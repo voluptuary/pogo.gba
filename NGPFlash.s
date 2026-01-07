@@ -1,5 +1,11 @@
-// Flash memory emulation, used in NeoGeo Pocket carts.
-
+;@
+;@  NGPFlash.s
+;@  NGPFlash
+;@
+;@  Created by Fredrik Ahlström on 2019.
+;@  Copyright © 2019-2023 Fredrik Ahlström. All rights reserved.
+;@
+;@ Flash memory emulation, used in NeoGeo Pocket carts.
 #ifdef __arm__
 
 #include "NGPFlash.i"
@@ -405,7 +411,7 @@ flashBlocks2:					;@ Bit 1=write enabled, bit 7=modified.
 	.align 2
 
 #ifdef NDS
-	.section .itcm						;@ For the NDS ARM9
+	.section .itcm, "ax", %progbits		;@ For the NDS ARM9
 #elif GBA
 	.section .iwram, "ax", %progbits	;@ For the GBA
 #endif

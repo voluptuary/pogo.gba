@@ -1,5 +1,15 @@
+;@
+;@  NGPFlash.i
+;@  NGPFlash
+;@
+;@  Created by Fredrik Ahlström on 2019.
+;@  Copyright © 2019-2023 Fredrik Ahlström. All rights reserved.
+;@
 ;@ ASM header for Flash memory used in NeoGeo Pocket carts.
 ;@
+#if !__ASSEMBLER__
+	#error This header file is only for use in assembly files!
+#endif
 
 /** Max number of blocks on a chip */
 #define MAX_BLOCKS (35)

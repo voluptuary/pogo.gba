@@ -1,3 +1,10 @@
+//
+//  NGPFlash.h
+//  NGPFlash
+//
+//  Created by Fredrik Ahlström on 2019.
+//  Copyright © 2019-2023 Fredrik Ahlström. All rights reserved.
+//
 #ifndef NGPFLASH_HEADER
 #define NGPFLASH_HEADER
 
