@@ -38,9 +38,9 @@
 	.global registersOfsMap
 
 #ifdef NDS
-	.section .dtcm, "ax", %progbits		;@ For the NDS
+	.section .dtcm, "a", %progbits		;@ For the NDS
 #elif GBA
-	.section .iwram, "ax", %progbits	;@ For the GBA
+	.section .iwram, "a", %progbits	;@ For the GBA
 #else
 	.section .text						;@ For anything else
 #endif

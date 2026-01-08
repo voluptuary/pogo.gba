@@ -5,6 +5,9 @@
 //  Created by Fredrik Ahlström on 2008-04-02.
 //  Copyright © 2008-2024 Fredrik Ahlström. All rights reserved.
 //
+#if !__ASSEMBLER__
+	#error This header file is only for use in assembly files!
+#endif
 
 				;@ r0,r1,r2&r3=temp regs
 t9Mem			.req r4	;@ Used by src and dst opcodes
@@ -67,13 +70,14 @@ tlcsIrqPrio:		.byte 0
 tlcsIrqVec:			.byte 0
 tlcsIrqDirty:		.byte 0
 tlcsHaltMode:		.byte 0
-tlcsPadding2:		.space 3
+tlcsPadding2:		.skip 3
 tlcsStateEnd:
 
 tff3Function:		.long 0
 romBaseLo:			.long 0
 romBaseHi:			.long 0
 biosBase:			.long 0
+tlcsPadding3:		.skip 4
 tlcsSize:
 
 ;@----------------------------------------------------------------------------

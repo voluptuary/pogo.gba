@@ -11,3 +11,10 @@ TLCS900H To do
 	Optimize DAA.
 
 	PUSH and POP are used from BIOS and interrupts!!!
+
+regBS1B:
+;@ Lookup the bit index using a 16-bit Debruijn sequence.
+	mov r1,#0x09<<24
+	orr r1,#0xAF<<16
+	muls r0,r1,r0
+	orreq t9f,t9f,#PSR_V

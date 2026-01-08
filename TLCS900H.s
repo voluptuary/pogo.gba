@@ -104,7 +104,7 @@ opcodeCounter:
 #endif
 
 #ifdef NDS
-	.section .itcm						;@ For the NDS ARM9
+	.section .itcm, "ax", %progbits		;@ For the NDS ARM9
 #elif GBA
 	.section .iwram, "ax", %progbits	;@ For the GBA
 #else
@@ -1070,9 +1070,9 @@ tlcs900HRedirectOpcode:		;@ In r0=opcode, r1=address.
 	bx lr
 ;@----------------------------------------------------------------------------
 #ifdef NDS
-	.section .dtcm, "ax", %progbits				;@ For the NDS
+	.section .dtcm, "a", %progbits				;@ For the NDS
 #elif GBA
-	.section .iwram, "ax", %progbits			;@ For the GBA
+	.section .iwram, "a", %progbits			;@ For the GBA
 #else
 	.section .text
 #endif

@@ -179,7 +179,7 @@
 	.arm
 
 #ifdef NDS
-	.section .itcm						;@ For the NDS ARM9
+	.section .itcm, "ax", %progbits		;@ For the NDS ARM9
 #elif GBA
 	.section .iwram, "ax", %progbits	;@ For the GBA
 #else
@@ -577,7 +577,7 @@ regBS1F:					;@ Bit Search 1 Forward
 bs1fLoop:
 	movs r0,r0,lsr#1
 	bcs bs1fEnd
-	add r1,r1,#1
+	addne r1,r1,#1
 	bne bs1fLoop
 	orr t9f,t9f,#PSR_V			;@ Bit not found
 bs1fEnd:
@@ -587,12 +587,17 @@ bs1fEnd:
 regBS1B:					;@ Bit Search 1 Backward
 ;@----------------------------------------------------------------------------
 	ldrh r0,[t9gprBank,t9Reg]
+	mov r0,r0,lsl#16
 	bic t9f,t9f,#PSR_V
-;@ Lookup the bit index using a 16-bit Debruijn sequence.
-	mov r1,#0x09<<24
-	orr r1,#0xAF<<16
-	muls r0,r1,r0
-	orreq t9f,t9f,#PSR_V
+	mov r1,#15
+bs1bLoop:
+	movs r0,r0,lsl#1
+	bcs bs1bEnd
+	subne r1,r1,#1
+	bne bs1bLoop
+	mov r1,#0
+	orr t9f,t9f,#PSR_V			;@ Bit not found
+bs1bEnd:
 	mov r0,r0,lsr#28
 	strb r0,[t9gprBank,#RegA]
 	t9fetch 4
@@ -937,7 +942,7 @@ regSTCFAW:					;@ Store Carry Flag
 	t9fetch 4
 
 ;@----------------------------------------------------------------------------
-;@ Should this also include interrupt nesting counter? (0x7C on TLCS-900/H1, has 8 DMA channels.)
+;@ This should also include interrupt nesting counter (0x3C on TLCS-900H).
 ;@----------------------------------------------------------------------------
 regLDCcrrB:					;@ Load Control Register cr, r
 ;@----------------------------------------------------------------------------

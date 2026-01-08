@@ -59,6 +59,7 @@ typedef struct {
 	void *romBaseLo;
 	void *romBaseHi;
 	void *biosBase;
+	u8 padding3[4];
 
 } TLCS900HCore;
 

@@ -5,7 +5,9 @@
 //  Created by Fredrik Ahlström on 2008-04-02.
 //  Copyright © 2008-2024 Fredrik Ahlström. All rights reserved.
 //
-
+#if !__ASSEMBLER__
+	#error This header file is only for use in assembly files!
+#endif
 
 #include "TLCS900H.i"
 							;@ ARM flags

@@ -27,9 +27,9 @@
 	.arm
 
 #ifdef GBA
-	.section .ewram, "ax"		;@ For the GBA
+	.section .ewram, "ax", %progbits	;@ For the GBA
 #else
-	.section .text				;@ For everything else
+	.section .text						;@ For everything else
 #endif
 	.align 2
 ;@---------------------------------------------------------------------------
@@ -772,7 +772,7 @@ setCommStatus:				;@ 0xB2
 	bx lr
 ;@---------------------------------------------------------------------------
 #ifdef NDS
-	.section .itcm						;@ For the NDS ARM9
+	.section .itcm, "ax", %progbits		;@ For the NDS ARM9
 #elif GBA
 	.section .iwram, "ax", %progbits	;@ For the GBA
 #else
@@ -832,14 +832,11 @@ testInterrupt:
 	bl t9LoadL
 	bl encode_r0_pc
 
-	ldmfd sp!,{r0}				;@ Int level
+	t9eatcycles 28
+	ldmfd sp!,{r0,lr}			;@ Int level
 	cmp r0,#0x07
 	addmi r0,r0,#0x01
-	bl setStatusIFF
-
-	t9eatcycles 28
-	ldmfd sp!,{lr}
-	bx lr
+	b setStatusIFF
 
 ;@---------------------------------------------------------------------------
 setVBlankInterrupt:
