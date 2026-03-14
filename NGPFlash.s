@@ -31,7 +31,11 @@
 	.syntax unified
 	.arm
 
-	.section .text
+#ifdef GBA
+	.section .ewram, "ax", %progbits	;@ For the GBA
+#else
+	.section .text						;@ For anything else
+#endif
 	.align 2
 ;@----------------------------------------------------------------------------
 ngpFlashInit:				;@ Only need to be called once
@@ -108,7 +112,6 @@ ngpFlashGetStateSize:		;@ Out r0=state size.
 ;@----------------------------------------------------------------------------
 	ldr r0,=NGPFlashSize
 	bx lr
-
 
 ;@----------------------------------------------------------------------------
 getFlashHIBlocksAddress:
