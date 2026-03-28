@@ -23,6 +23,45 @@ t9gprBank		.req r11
 				;@ r13=SP
 				;@ r14=LR
 				;@ r15=PC
+;@----------------------------------------------------------------------------
+;@ TLCS900h EQUs
+;@----------------------------------------------------------------------------
+	.equ TIMER_BASE_RATE,	16		;@ 1	// Ticks
+
+	.equ TIMER_T1_RATE,		(8 * TIMER_BASE_RATE)
+	.equ TIMER_T4_RATE,		(32 * TIMER_BASE_RATE)
+	.equ TIMER_T16_RATE,	(128 * TIMER_BASE_RATE)
+	.equ TIMER_T256_RATE,	(2048 * TIMER_BASE_RATE)
+
+	.equ T9_HINT_RATE,	515
+	.equ T9CYC_SHIFT,	4
+	.equ T9CYCLE,		1<<T9CYC_SHIFT
+
+	.equ RegW, 0x01
+	.equ RegA, 0x00
+	.equ RegB, 0x05
+	.equ RegC, 0x04
+	.equ RegD, 0x09
+	.equ RegE, 0x08
+	.equ RegH, 0x0D
+	.equ RegL, 0x0C
+	.equ RWA,  0x00
+	.equ RXWA, 0x00
+	.equ RBC,  0x04
+	.equ RXBC, 0x04
+	.equ RDE,  0x08
+	.equ RXDE, 0x08
+	.equ RHL,  0x0C
+	.equ RXHL, 0x0C
+	.equ RIX,  0x10
+	.equ RXIX, 0x10
+	.equ RIY,  0x14
+	.equ RXIY, 0x14
+	.equ RIZ,  0x18
+	.equ RXIZ, 0x18
+	.equ RSP,  0x1C
+	.equ RXSP, 0x1C
+;@----------------------------------------------------------------------------
 
 	.struct -1024*4		;@ Changes section so make sure it's set before real code.
 tlcsSrcOpCodesB:	.space 256*4
@@ -79,42 +118,3 @@ romBaseHi:			.long 0
 biosBase:			.long 0
 tlcsPadding3:		.skip 4
 tlcsSize:
-
-;@----------------------------------------------------------------------------
-;@ TLCS900h EQUs
-;@----------------------------------------------------------------------------
-	.equ TIMER_BASE_RATE,	16		;@ 1	// Ticks
-
-	.equ TIMER_T1_RATE,		(8 * TIMER_BASE_RATE)
-	.equ TIMER_T4_RATE,		(32 * TIMER_BASE_RATE)
-	.equ TIMER_T16_RATE,	(128 * TIMER_BASE_RATE)
-	.equ TIMER_T256_RATE,	(2048 * TIMER_BASE_RATE)
-
-	.equ T9_HINT_RATE,	515
-	.equ T9CYC_SHIFT,	4
-	.equ T9CYCLE,		1<<T9CYC_SHIFT
-
-	.equ RegW, 0x01
-	.equ RegA, 0x00
-	.equ RegB, 0x05
-	.equ RegC, 0x04
-	.equ RegD, 0x09
-	.equ RegE, 0x08
-	.equ RegH, 0x0D
-	.equ RegL, 0x0C
-	.equ RWA,  0x00
-	.equ RXWA, 0x00
-	.equ RBC,  0x04
-	.equ RXBC, 0x04
-	.equ RDE,  0x08
-	.equ RXDE, 0x08
-	.equ RHL,  0x0C
-	.equ RXHL, 0x0C
-	.equ RIX,  0x10
-	.equ RXIX, 0x10
-	.equ RIY,  0x14
-	.equ RXIY, 0x14
-	.equ RIZ,  0x18
-	.equ RXIZ, 0x18
-	.equ RSP,  0x1C
-	.equ RXSP, 0x1C
