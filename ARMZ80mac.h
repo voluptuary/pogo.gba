@@ -8,6 +8,9 @@
 
 #include "ARMZ80.i"
 
+	.equ MEM_RW_MASK, 0xE000	;@ Granularity of bank switching
+	.equ MEM_RW_SHIFT, 11		;@ Shift of adr to get bank
+
 #ifdef Z80_LARGE_MAP
 	.equ MEM_BANK_MASK, 0xFC00	;@ Granularity of bank switching
 	.equ MEM_BANK_SHIFT, 8		;@ Shift of adr to get bank
@@ -120,7 +123,7 @@
 		#endif
 		ldrb r0,[r1,addy]
 	#else
-		and r1,addy,#0xE000
+		and r1,addy,#MEM_RW_MASK
 		add r2,z80ptr,#z80ReadTbl
 		mov lr,pc
 		ldr pc,[r2,r1,lsr#11]		;@ In: addy,r0=val(bits 8-31=?)
@@ -144,7 +147,7 @@
 		ldrb r0,[r1,\reg,lsr#16]
 	#else
 		mov addy,\reg,lsr#16
-		and r1,addy,#0xE000
+		and r1,addy,#MEM_RW_MASK
 		add r2,z80ptr,#z80ReadTbl
 		mov lr,pc
 		ldr pc,[r2,r1,lsr#11]		;@ In: addy,r0=val(bits 8-31=?)
@@ -181,7 +184,7 @@
 
 	.macro writeMem8
 #ifdef Z80_FAST
-	and r1,addy,#0xE000
+	and r1,addy,#MEM_RW_MASK
 	add r2,z80ptr,#z80WriteTbl
 	mov lr,pc
 	ldr pc,[r2,r1,lsr#11]		;@ In: addy,r0=val(bits 8-31=?)
@@ -192,7 +195,7 @@
 
 	.macro writeMem8e adr
 #ifdef Z80_FAST
-	and r1,addy,#0xE000
+	and r1,addy,#MEM_RW_MASK
 	add r2,z80ptr,#z80WriteTbl
 	adr lr,\adr
 	ldr pc,[r2,r1,lsr#11]		;@ In: addy,r0=val(bits 8-31=?)
@@ -221,21 +224,11 @@
 	writeMem8
 	.endm
 
-	.macro writeMem8HLe adr
+	.macro reWriteMem8HL
+#ifdef Z80_DIRECT_MEM
 	mov addy,z80hl,lsr#16
-	writeMem8e \adr
-	.endm
-
-	.macro writeMem8HLminus adr
-	mov addy,z80hl,lsr#16
-	sub z80hl,z80hl,#0x00010000
-	writeMem8e \adr
-	.endm
-
-	.macro writeMem8HLplus adr
-	mov addy,z80hl,lsr#16
-	add z80hl,z80hl,#0x00010000
-	writeMem8e \adr
+#endif
+	writeMem8
 	.endm
 
 	.macro writeMem16 reg

@@ -3202,7 +3202,7 @@ _ED67:		;@ RRD
 	orr r0,r1,z80a,lsr#20
 	bic z80a,z80a,#0x0F000000
 	orr z80a,z80a,r1,lsr#4
-	writeMem8
+	reWriteMem8HL
 	getPzsTbl r1
 	ldrb r0,[r1,z80a,lsr#24]	;@ Get PZS
 	and z80f,z80f,#PSR_C		;@ Keep C
@@ -3244,7 +3244,7 @@ _ED6F:		;@ RLD
 	bic z80a,z80a,#0x0F000000
 	orr z80a,z80a,r0,lsl#16
 	and z80a,z80a,#0xFF000000
-	writeMem8
+	reWriteMem8HL
 	getPzsTbl r1
 	ldrb r1,[r1,z80a,lsr#24]	;@ Get PZS
 	and z80f,z80f,#PSR_C		;@ Keep C
@@ -3562,9 +3562,9 @@ memRead8HL:					;@ Mem read ($0000-$FFFF)
 ;@----------------------------------------------------------------------------
 memRead8:					;@ Mem read ($0000-$FFFF)
 ;@----------------------------------------------------------------------------
-	and r1,addy,#0xE000
+	and r1,addy,#MEM_RW_MASK
 	add r2,z80ptr,#z80ReadTbl
-	ldr pc,[r2,r1,lsr#11]		;@ In: addy,r0=val(bits 8-31=?)
+	ldr pc,[r2,r1,lsr#MEM_RW_SHIFT]	;@ In: addy,r0=val(bits 8-31=?)
 	#endif
 ;@----------------------------------------------------------------------------
 memWrite8DE:				;@ Mem write ($0000-$FFFF)
@@ -3573,9 +3573,9 @@ memWrite8DE:				;@ Mem write ($0000-$FFFF)
 ;@----------------------------------------------------------------------------
 memWrite8:					;@ Mem write ($0000-$FFFF)
 ;@----------------------------------------------------------------------------
-	and r1,addy,#0xE000
+	and r1,addy,#MEM_RW_MASK
 	add r2,z80ptr,#z80WriteTbl
-	ldr pc,[r2,r1,lsr#11]		;@ In: addy,r0=val(bits 8-31=?)
+	ldr pc,[r2,r1,lsr#MEM_RW_SHIFT]	;@ In: addy,r0=val(bits 8-31=?)
 ;@----------------------------------------------------------------------------
 translateZ80PCToOffset:		;@ In = z80pc, out = offset z80pc
 ;@----------------------------------------------------------------------------
