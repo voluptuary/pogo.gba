@@ -90,4 +90,4 @@ void Z80RunXCycles(int cycles);
 }
 #endif
 
-#endif // ARMZ80_HEADER
+#endif // !ARMZ80_HEADER
