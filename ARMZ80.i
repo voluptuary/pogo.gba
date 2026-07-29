@@ -61,7 +61,15 @@
 ;@----------------------------------------------------------------------------
 	.struct -((MEM_TBL_SIZE+READ_TBL_SIZE+30)*4)	;@ Changes section so make sure it's set before real code.
 z80StateStart:
-z80Regs:			.space 8*4
+z80Regs:
+z80F:				.long 0
+z80A:				.long 0
+z80BC:				.long 0
+z80DE:				.long 0
+z80HL:				.long 0
+z80Cyc:				.long 0
+z80PC:				.long 0
+z80SP:				.long 0
 z80Regs2:			.space 5*4
 z80IX:				.long 0
 z80IY:				.long 0

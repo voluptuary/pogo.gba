@@ -2,7 +2,7 @@ ARMZ80 revision history
 -=-=-=-=-=-=-=-=-=-=-=-=-
 
 
-V1.9.11 - 2026-07-05 (FluBBa)
+V1.9.11 - 2026-07-29 (FluBBa)
 	Fixed bug in RRD/RLD when Z80_DIRECT_MEM defined.
 	Added possibility to skip the memory read jump table.
 	Added support for different sized memmap table.

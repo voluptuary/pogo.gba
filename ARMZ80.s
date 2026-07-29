@@ -3782,7 +3782,7 @@ Z80SetResetPin:				;@ r0=pin state, r1=cpu
 	str z80pc,[z80ptr,#z80I]
 	strb z80pc,[z80ptr,#z80Iff1]
 	encodePC
-	str z80pc,[z80ptr,#z80Regs+6*4]	;@ Store z80pc
+	str z80pc,[z80ptr,#z80PC]	;@ Store z80pc
 	ldmfd sp!,{z80pc,z80ptr,lr}
 	bx lr
 
@@ -3848,10 +3848,10 @@ Z80SaveState:				;@ In r0=destination, r1=z80ptr. Out r0=size.
 	bl memcpy
 
 	;@ Convert copied PC to not offseted.
-	ldr r0,[r4,#z80Regs+6*4]			;@ Offsetted z80pc
+	ldr r0,[r4,#z80PC]			;@ Offsetted z80pc
 	loadLastBank r2
 	sub r0,r0,r2
-	str r0,[r4,#z80Regs+6*4]			;@ Normal z80pc
+	str r0,[r4,#z80PC]			;@ Normal z80pc
 
 	ldmfd sp!,{r4,z80ptr,lr}
 	mov r0,#z80StateEnd-z80StateStart	;@ Right now 0x48
@@ -3867,9 +3867,9 @@ Z80LoadState:				;@ In r0=z80ptr, r1=source. Out r0=size.
 	mov r2,#z80StateEnd-z80StateStart	;@ Right now 0x48
 	bl memcpy
 
-	ldr z80pc,[z80ptr,#z80Regs+6*4]	;@ Normal z80pc
+	ldr z80pc,[z80ptr,#z80PC]	;@ Normal z80pc
 	encodePC
-	str z80pc,[z80ptr,#z80Regs+6*4]	;@ Rewrite offseted z80pc
+	str z80pc,[z80ptr,#z80PC]	;@ Rewrite offseted z80pc
 
 	ldr r1,=Z80IRQMode0
 	ldrb r0,[z80ptr,#z80IM]

@@ -16,7 +16,14 @@ extern "C" {
 #endif
 
 typedef struct {
-	u32 regs[8];
+	u32 regF;
+	u32 regA;
+	u32 regBC;
+	u32 regDE;
+	u32 regHL;
+	u32 regCyc;
+	u32 regPC;
+	u32 regSP;
 	u32 regs2[5];
 	u32 IX;
 	u32 IY;
