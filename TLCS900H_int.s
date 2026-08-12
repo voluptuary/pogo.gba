@@ -3,9 +3,8 @@
 //  TLCS900H
 //
 //  Created by Fredrik Ahlström on 2008-04-02.
-//  Copyright © 2008-2024 Fredrik Ahlström. All rights reserved.
+//  Copyright © 2008-2026 Fredrik Ahlström. All rights reserved.
 //
-
 #ifdef __arm__
 
 #include "TLCS900H_mac.h"
@@ -1542,4 +1541,4 @@ timerTrdcW:					;@ 0x29
 
 ;@----------------------------------------------------------------------------
 
-#endif // #ifdef __arm__
+#endif // __arm__

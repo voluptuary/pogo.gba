@@ -3,9 +3,8 @@
 //  TLCS900H
 //
 //  Created by Fredrik Ahlström on 2008-04-02.
-//  Copyright © 2008-2024 Fredrik Ahlström. All rights reserved.
+//  Copyright © 2008-2026 Fredrik Ahlström. All rights reserved.
 //
-
 #ifdef __arm__
 
 #include "TLCS900H_mac.h"
@@ -95,7 +94,7 @@
 
 #ifdef COUNT_OP_CODES
 #ifdef GBA
-	.section .sbss				;@ For the GBA
+	.section .sbss				;@ This is EWRAM on GBA with devkitARM
 #else
 	.section .bss				;@ For anything else
 #endif
@@ -973,7 +972,7 @@ die:
 	b die
 
 	.pool
-#endif
+#endif // COUNT_OP_CODES
 ;@----------------------------------------------------------------------------
 tlcs900HReset:				;@ r0=t9ptr, r1=tff3Function
 ;@----------------------------------------------------------------------------
@@ -1389,4 +1388,4 @@ tlcsOpz:
 
 ;@----------------------------------------------------------------------------
 
-#endif // #ifdef __arm__
+#endif // __arm__

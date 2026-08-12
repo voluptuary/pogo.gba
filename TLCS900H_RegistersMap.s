@@ -3,9 +3,8 @@
 //  TLCS900H
 //
 //  Created by Fredrik Ahlström on 2008-04-02.
-//  Copyright © 2008-2024 Fredrik Ahlström. All rights reserved.
+//  Copyright © 2008-2026 Fredrik Ahlström. All rights reserved.
 //
-
 #ifdef __arm__
 
 #include "TLCS900H.i"
@@ -40,7 +39,7 @@
 #ifdef NDS
 	.section .dtcm, "a", %progbits		;@ For the NDS
 #elif GBA
-	.section .iwram, "a", %progbits	;@ For the GBA
+	.section .iwram, "a", %progbits		;@ For the GBA
 #else
 	.section .text						;@ For anything else
 #endif
@@ -292,4 +291,4 @@ registersOfsMap:
 	.byte BANK3C3+RXIZ+0, BANK3C3+RXIZ+1, BANK3C3+RXIZ+2, BANK3C3+RXIZ+3
 	.byte BANK3C3+RXSP+0, BANK3C3+RXSP+1, BANK3C3+RXSP+2, BANK3C3+RXSP+3
 
-#endif // #ifdef __arm__
+#endif // __arm__

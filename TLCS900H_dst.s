@@ -3,9 +3,8 @@
 //  TLCS900H
 //
 //  Created by Fredrik Ahlström on 2008-04-02.
-//  Copyright © 2008-2024 Fredrik Ahlström. All rights reserved.
+//  Copyright © 2008-2026 Fredrik Ahlström. All rights reserved.
 //
-
 #ifdef __arm__
 
 #include "TLCS900H_mac.h"
@@ -42,7 +41,7 @@
 #elif GBA
 	.section .iwram, "ax", %progbits	;@ For the GBA
 #else
-	.section .text				;@ For everything else
+	.section .text						;@ For everything else
 #endif
 	.align 2
 ;@----------------------------------------------------------------------------
@@ -458,4 +457,4 @@ dstNever:
 
 ;@----------------------------------------------------------------------------
 
-#endif // #ifdef __arm__
+#endif // __arm__

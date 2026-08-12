@@ -3,9 +3,8 @@
 //  TLCS900H
 //
 //  Created by Fredrik Ahlström on 2008-04-02.
-//  Copyright © 2008-2024 Fredrik Ahlström. All rights reserved.
+//  Copyright © 2008-2026 Fredrik Ahlström. All rights reserved.
 //
-
 #ifndef TLCS900H_HEADER
 #define TLCS900H_HEADER
 
@@ -108,4 +107,4 @@ void tlcs900HRunXCycles(int cycles);
 }
 #endif
 
-#endif // TLCS900H_HEADER
+#endif // !TLCS900H_HEADER
