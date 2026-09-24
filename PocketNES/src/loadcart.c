@@ -10,6 +10,18 @@ EWRAM_BSS char do_not_reset_all = 0;	//when loading an old savestate, do not cal
 
 EWRAM_BSS u32 my_checksum = 0;	//set by init_cache, called by loadcart
 
+//Banked CHR-RAM (mappers 28 and 30 with more than 8K): every 8K bank has a home in
+//chr_ram_shadow, and the live bank is copied into NES_VRAM so the PPU and dirty-tile
+//code keep working on a fixed 8K.  NULL when the game's CHR-RAM is not banked.
+EWRAM_BSS u8 *chr_ram_shadow=NULL;
+EWRAM_BSS u8 chr_ram_bank=0;		//bank currently held in NES_VRAM
+EWRAM_BSS u8 chr_ram_bank_mask=0;
+
+//Mapper 30 nametable/latch configuration, set by read_rom_header and read by map30.s:
+//bits 0-6: 0 = fixed by header, 1 = one-screen chosen by latch bit 7, 2 = H/V chosen by latch bit 7
+//bit 7: the latch only answers at $C000-$FFFF
+EWRAM_BSS u8 mapper30_mode=0;
+
 #if MAPPER_OVERLAYS
 APPEND void LoadMapperOverlay(int mapperNumber);
 #endif
@@ -93,6 +105,29 @@ APPEND static void read_rom_header(u8 *nesheader)
 			singlescreen=true;
 		}
 		if (mapper==99) cartflags|=VS;
+
+		//UNROM 512 (mapper 30), see map30.s
+		mapper30_mode=0;
+		if (mapper==30)
+		{
+			int submapper=isNes20?(nesheader[8]>>4):0;
+			int battery=(flags1&0x02)!=0;
+			if (submapper==3)
+			{
+				mapper30_mode=2;	//bit 7 of the latch picks H/V
+			}
+			else if ((flags1&0x09)==0x08)
+			{
+				//header %1..0 means one-screen, switchable by the latch, not four-screen
+				mapper30_mode=1;
+				cartflags&=~0x08;
+				fourscreen=false;
+			}
+			if ((submapper==0 && battery) || submapper==1 || submapper==3 || submapper==4)
+		{
+				mapper30_mode|=0x80;	//latch only at $C000-$FFFF ($8000-$BFFF is flash/LEDs)
+			}
+		}
 		if (!fourscreen) cartflags &= ~0x08;
 	}
 
