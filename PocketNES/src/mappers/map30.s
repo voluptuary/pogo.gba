@@ -44,6 +44,6 @@ map30w:
 	stmfd sp!,{r0,lr}
 	mov r0,r0,lsr#5
 1:
-	bl chr01234567_
+	bl_long chr_ram_bank8_
 	ldmfd sp!,{r0,lr}
 	b mapCDEF_

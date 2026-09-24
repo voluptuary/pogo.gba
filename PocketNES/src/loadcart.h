@@ -25,6 +25,8 @@ void redecompress(void);
 //static int get_prg_bank_size(int mapper);
 void loadcart(int rom_number, int emu_flags, int loading_state);
 void init_cache(u8* nes_header, int do_reset);
+void bigchr_setup(u8 *chr_base, int chr_1k_pages);
+int bigchr_page(int real);
 void suspend_hdma(void);
 void suspend_hdma_and_hide_bg0(void);
 void resume_hdma(void);

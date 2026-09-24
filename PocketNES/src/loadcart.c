@@ -1693,6 +1693,33 @@ void init_cache(u8* nes_header, int do_reset)
 		}
 	}
 	
+	//Banked CHR-RAM keeps its banks in the VRAM that novrom_bank would otherwise
+	//use for a PRG speed copy (0x06008000-0x0600FFFF, BG char blocks 2-3, which
+	//CHR-RAM games leave unused).  It is cleared above along with the rest of VRAM.
+	chr_ram_shadow=NULL;
+	chr_ram_bank_mask=0;
+	if (vrompages==0 && comptype==0 && (mapper==28 || mapper==30))
+	{
+		int chr_ram_size=32768;
+		if ((nes_header[7]&0x0C)==0x08 && (nes_header[11]&0x0F)!=0)
+		{
+			chr_ram_size=64<<(nes_header[11]&0x0F);	//NES 2.0 CHR-RAM size
+		}
+		if (chr_ram_size>32768)
+		{
+			chr_ram_size=32768;
+		}
+		if (chr_ram_size>8192)
+		{
+			chr_ram_shadow=novrom_bank;
+			chr_ram_bank_mask=chr_ram_size/8192-1;
+		}
+	}
+	if (do_reset!=0)
+	{
+		chr_ram_bank=0;
+	}
+	
 	cachebase = dest;
 	cache_end_of_rom=cachebase+192*1024;
 	
@@ -1870,6 +1897,14 @@ void init_cache(u8* nes_header, int do_reset)
 			chr_entries=8;
 		}
 		assign_chr_pages(_vrombase,0,chr_entries);
+		if (comptype==0 && vrompages>0)
+		{
+			bigchr_setup(_vrombase,chr_entries);	//more than 256K of CHR?
+		}
+		else
+		{
+			bigchr_setup(NULL,0);
+		}
 		
 		if (comptype==2)
 		{
@@ -2087,8 +2122,11 @@ void init_cache(u8* nes_header, int do_reset)
 					}
 					
 					
-					memcpy_if_okay(novrom_bank,_rombase+firstpage*16384,pages_to_copy*16384);
-					assign_prg_pages2(novrom_bank,firstpage*PRG_16,pages_to_copy*PRG_16);
+					if (chr_ram_shadow==NULL)	//that VRAM holds the CHR-RAM banks instead
+					{
+						memcpy_if_okay(novrom_bank,_rombase+firstpage*16384,pages_to_copy*16384);
+						assign_prg_pages2(novrom_bank,firstpage*PRG_16,pages_to_copy*PRG_16);
+					}
 					//sprite_vram_in_use=1;
 					if (page_size!=32)
 					{
