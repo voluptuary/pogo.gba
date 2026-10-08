@@ -203,6 +203,7 @@ mappertbl:
 	.byte 105
 	.endif
 	.byte 113
+	.byte 114
 	.byte 118
 	.byte 119
 	.byte 140
@@ -306,6 +307,7 @@ mappertbl2:
 	.word mapper105init	@105
 	.endif
 	.word mapper113init	@113
+	.word mapper114init	@114
 	.word mapper118init	@118
 	.word mapper119init	@119
 	.word mapper66init	@140

@@ -12,6 +12,7 @@ MAPPER_OVERLAY_TEXT(0)
 	global_func mapper249init
 	global_func mmc3_init_code
 	global_func mmc3_write0_even
+	global_func mmc3_write0
 	global_func mmc3_chr_base_switch
 	global_func mmc3_write2
 	global_func mmc3_write3
@@ -174,6 +175,7 @@ write0_206:
 	and r0,r0,#0x3F
 @----------------------------------------------------------------------------
 write0:		@$8000-8001
+mmc3_write0:	@(mapper 114 calls this with addy bit 0 picking select or data)
 @----------------------------------------------------------------------------
 	tst addy,#1
 	bne w8001
