@@ -69,6 +69,7 @@
 	global_func mirror2V_
 	global_func mirror2H_
 	global_func mirror2_
+	global_func mirrorchange
 	global_func mirror4_
 	global_func mirrorKonami_
 @	global_func chrfinish
@@ -459,6 +460,10 @@ lc2:
 	bl ntsc_pal_reset
 	bl timeout_reset
 	bl PPU_reset
+	.if LESSMAPPERS
+	.else
+	bl_long mmc5_unpatch	@(MMC5 extended attributes patch display_bg)
+	.endif
 	bl IO_reset
 	bl Sound_hardware_reset
 	bl sound_reset
