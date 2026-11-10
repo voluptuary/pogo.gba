@@ -24,6 +24,7 @@ EWRAM_BSS u8 chr_ram_bank_mask=0;
 EWRAM_BSS u8 nes_submapper=0;
 EWRAM_BSS u8 mapper30_mode=0;
 EWRAM_BSS u8 *mmc5_mem=NULL;	//MMC5: second PRG-RAM chip (map5.s)
+EWRAM_BSS u32 dma0_buff_ewram[164*2];
 
 #if MAPPER_OVERLAYS
 APPEND void LoadMapperOverlay(int mapperNumber);
@@ -554,11 +555,10 @@ APPEND static u8* allocate_end_variables(int do_reset)
 		{
 			//place scanline buffers into ram otherwise occupied by other 2 nametables
 			u8 * p= extra_nametables + 0x1000;
-			p -= 164*4;
-			_dma0buff = (u32*)p;
+			_dma0buff = dma0_buff_ewram;
 			p -= 164*2;
 			_dma1buff = (u16*)p;
-			p -= 164*2;
+			p -= 164*4;
 			_dma3buff = (u16*)p;
 
 			p -= 240*4;
@@ -571,17 +571,15 @@ APPEND static u8* allocate_end_variables(int do_reset)
 			_dmadispcntbuff = DISPCNTBUFF2;
 
 			//reset_buffers();
-			//880 bytes free in that vram block
 		}
 		else
 		{
 			//place scanline buffers into EWRAM, or if there is VRAM available, put them there?
 			u8 * p = end_of_cache;
-			p -= 164*4;
-			_dma0buff = (u32*)p;
+			_dma0buff = dma0_buff_ewram;
 			p -= 164*2;
 			_dma1buff = (u16*)p;
-			p -= 164*2;
+			p -= 164*4;
 			_dma3buff = (u16*)p;
 
 			p -= 240*4;
@@ -1849,11 +1847,10 @@ void init_cache(u8* nes_header, int do_reset)
 		{
 			//place scanline buffers into ram otherwise occupied by other 2 nametables
 			u8 * p= extra_nametables + 0x1000;
-			p -= 164*4;
-			_dma0buff = (u32*)p;
+			_dma0buff = dma0_buff_ewram;
 			p -= 164*2;
 			_dma1buff = (u16*)p;
-			p -= 164*2;
+			p -= 164*4;
 			_dma3buff = (u16*)p;
 
 			p -= 240*4;
@@ -1866,17 +1863,15 @@ void init_cache(u8* nes_header, int do_reset)
 			_dmadispcntbuff = DISPCNTBUFF2;
 
 			reset_buffers();
-			//880 bytes free in that vram block
 		}
 		else
 		{
 			//place scanline buffers into EWRAM, or if there is VRAM available, put them there?
 			u8 * p = end_of_cache;
-			p -= 164*4;
-			_dma0buff = (u32*)p;
+			_dma0buff = dma0_buff_ewram;
 			p -= 164*2;
 			_dma1buff = (u16*)p;
-			p -= 164*2;
+			p -= 164*4;
 			_dma3buff = (u16*)p;
 
 			p -= 240*4;
@@ -2381,7 +2376,7 @@ void suspend_hdma_and_hide_bg0()
 {
 	suspend_hdma();
 	//Disable BG 0, Enable BG 2  (text layer)
-	REG_DISPCNT = ((REG_DISPCNT) & ~BG0_EN) | BG2_EN;
+	REG_DISPCNT = ((REG_DISPCNT) & ~(BG0_EN|BG1_EN)) | BG2_EN; //disable BG 0 and BG 1
 }
 
 void suspend_hdma()
