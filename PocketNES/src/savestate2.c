@@ -32,6 +32,7 @@ typedef enum
 	SAVE_VRAM1,
 	SAVE_VRAM4,
 	SAVE_NONE,
+	SAVE_SRMX,
 	SAVE_INVALID
 } Savefunc_t;
 
@@ -43,6 +44,7 @@ static int save_deref(save_ptr *dest, const u8* src, int size, u32 tag);
 static int save_vram1(save_ptr *dest, const u8* src, int size, u32 tag);
 static int save_vram4(save_ptr *dest, const u8* src, int size, u32 tag);
 static int save_none(save_ptr *dest, const u8* src, int size, u32 tag);
+static int save_srmx(save_ptr *dest, const u8* src, int size, u32 tag);
 static int save_invalid(save_ptr *dest, const u8* src, int size, u32 tag);
 
 static int load_normal(u8* dest, load_ptr *src, int actualsize, int expectedsize);
@@ -52,6 +54,7 @@ static int load_ppustate(u8* dest, load_ptr *src, int actualsize, int expectedsi
 static int load_vram1(u8* dest, load_ptr *src, int actualsize, int expectedsize);
 static int load_vram4(u8* dest, load_ptr *src, int actualsize, int expectedsize);
 static int load_none(u8* dest, load_ptr *src, int actualsize, int expectedsize);
+static int load_srmx(u8* dest, load_ptr *src, int actualsize, int expectedsize);
 static int load_invalid(u8* dest, load_ptr *src, int actualsize, int expectedsize);
 
 extern const char saveversion[];
@@ -97,6 +100,7 @@ const savefunc save_functions[]=
 	save_vram1,
 	save_vram4,
 	save_none,
+	save_srmx,
 	save_invalid
 };
 const loadfunc load_functions[]=
@@ -108,6 +112,7 @@ const loadfunc load_functions[]=
 	load_vram1,
 	load_vram4,
 	load_none,
+	load_srmx,
 	load_invalid
 };
 
@@ -128,6 +133,7 @@ const char save_function_numbers[]=
 	SAVE_NONE,
 	SAVE_NORMAL,
 	SAVE_NORMAL,
+	SAVE_SRMX,
 	SAVE_INVALID
 };
 
@@ -537,6 +543,21 @@ int save_vram4(save_ptr *dest, const u8* src, int size, u32 tag)
 	{
 		return save_normal(dest,src,size,tag);
 	}
+}
+//MMC5 PRG RAM chip 0 banks 1-3 (see loadcart.c), only for games that have them
+int save_srmx(save_ptr *dest, const u8* src, int size, u32 tag)
+{
+	extern u8 *mmc5_chip0_extra(void);
+	u8 *p=mmc5_chip0_extra();
+	if (p==NULL) return -1;
+	return save_normal(dest,p,size,tag);
+}
+int load_srmx(u8* dest, load_ptr *src, int actualsize, int expectedsize)
+{
+	extern u8 *mmc5_chip0_extra(void);
+	u8 *p=mmc5_chip0_extra();
+	if (p==NULL) return load_writeonly(dest,src,actualsize,expectedsize);
+	return load_normal(p,src,actualsize,expectedsize);
 }
 int save_invalid(save_ptr *dest, const u8* src, int size, u32 tag)
 {

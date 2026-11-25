@@ -450,6 +450,38 @@ APPEND void loadcart2(int rom_number, int emu_flags, int loading_state)
 }
 
 #if CHEATFINDER
+//NES SRAM.  If an NES 2.0 header asks for more than 8K, banks 1-3 are 24K of
+//EWRAM just below the instant_prg_banks table, kept out of the ROM cache and
+//the menu's buffers (BUFFER1-3 end below it).  Returns the bank mask map5.s
+//uses: 0 = 8K, 1 = 16K, 3 = 32K.
+#define MMC5_RAM_EXTRA 0x6000
+static int mmc5_chip0_mask(const u8 *nes_header)
+{
+	int ram, nvram, size;
+	if (mapper!=5 || (nes_header[7]&0x0C)!=0x08) return 0;
+	ram=nes_header[10]&0x0F;
+	nvram=nes_header[10]>>4;
+	size=nvram ? 64<<nvram : (ram ? 64<<ram : 0);
+	if (size>=0x8000) return 3;
+	if (size>=0x4000) return 1;
+	return 0;
+}
+
+u8 *mmc5_chip0_extra()	//banks 1-3, or NULL (savestates)
+{
+	u8 *nesheader=rombase-16;
+	if (cartflags&TRAINER) nesheader-=512;
+	if (!mmc5_chip0_mask(nesheader)) return NULL;
+	return (u8*)instant_prg_banks-MMC5_RAM_EXTRA;
+}
+
+void mmc5_set_chip0_mask()	//after a savestate loads: from the header, not the state
+{
+	u8 *nesheader=rombase-16;
+	if (cartflags&TRAINER) nesheader-=512;
+	((u8*)mapperstate)[33]=mmc5_chip0_mask(nesheader);
+}
+
 u8 *get_end_of_cache()
 {
 	int chr_table_size;
@@ -482,6 +514,11 @@ u8 *get_end_of_cache()
 	end_of_cache-=chr_table_size;
 	prg_table_size=rompages*PRG_16*4;
 	end_of_cache-=prg_table_size;
+	{
+		u8 *nesheader=rombase-16;
+		if (cartflags&TRAINER) nesheader-=512;
+		if (mmc5_chip0_mask(nesheader)) end_of_cache-=MMC5_RAM_EXTRA;
+	}
 	
 	return end_of_cache;
 }
@@ -1809,6 +1846,20 @@ void init_cache(u8* nes_header, int do_reset)
 		end_of_cache=(u8*)instant_prg_banks;
 	}
 	*/
+	
+	//MMC5: PRG RAM chip 0 over 8K (see mmc5_chip0_mask)
+	{
+		int mask=mmc5_chip0_mask(nes_header);
+		((u8*)mapperstate)[33]=mask;	//m5_chip0mask
+		if (mask)
+		{
+			end_of_cache-=MMC5_RAM_EXTRA;
+			if (do_reset!=0)
+			{
+				memset32(end_of_cache,0,MMC5_RAM_EXTRA);
+			}
+		}
+	}
 	
 	//MMC5: a second PRG-RAM chip goes in the 8KB NES_VRAM, which CHR-ROM
 	//games don't use (see map5.s).  The menu's EWRAM buffers never reach it,
