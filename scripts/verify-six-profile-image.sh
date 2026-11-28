@@ -41,13 +41,13 @@ run_profile() {
   if [[ "$kind" == ez ]]; then
     A26_EZ_TRACE_PC=1 build/harness-cmake/ezflash-mgba-runner \
       "$kernel" 3200 "$run_image" "$capture" "$events" >"$log"
-    rg -q 'failures=0' "$log"
-    rg -q 'psram_reads=[1-9][0-9]*([[:space:]]|$)' "$log"
+    grep -qE 'failures=0' "$log"
+    grep -qE 'psram_reads=[1-9][0-9]*([[:space:]]|$)' "$log"
   else
     A26_SUPERCARD_BOARD="$board" build/harness-cmake/supercard-mgba-runner \
       "$kernel" 3200 "$run_image" "$capture" "$events" >"$log"
-    rg -q 'region=cartridge' "$log"
-    rg -q 'load_failures=0' "$log"
+    grep -qE 'region=cartridge' "$log"
+    grep -qE 'load_failures=0' "$log"
   fi
   fsck.exfat -n "$run_image" >/dev/null
   after="$(sha256sum "$run_image" | awk '{print $1}')"

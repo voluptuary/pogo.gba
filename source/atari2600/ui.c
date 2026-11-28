@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "types.h"
+#include "display.h"
 #include "vmachine.h"
 #include "resource.h"
 #include "tia_audio.h"
@@ -197,8 +198,8 @@ static void draw_menu(unsigned page,unsigned selected,unsigned sub) {
         text("D-pad: Joystick",8,64,0);text("A: Fire",8,72,0);
         text("Start: Reset",8,80,0);text("Select: Game select",8,88,0);
     } else if(page==2) {
-        text("Render: Auto",8,40,1);
-        text("Left/Right or A to change",8,64,0);
+        text(app_data.scaling?"Scaling: On":"Scaling: Off",8,40,1);
+        text("A: Toggle scaling",8,64,0);
     } else if(page==3) {
         text(app_data.audio?"Audio: On":"Audio: Off",8,40,sub==0);
         text(riotRead[0x282]&8?"Console: Color":"Console: B/W",8,48,sub==1);
@@ -236,9 +237,9 @@ int atari_menu(void) {
             }
         } else if(pressed&(1|16|32|64|128)) {
             if(page==1)app_data.swap^=1;
-            if(page==2) {
-                if(pressed&32)app_data.rr=app_data.rr==1?2:app_data.rr==2?5:1;
-                else app_data.rr=app_data.rr==5?2:app_data.rr==2?1:5;
+            if(page==2 && (pressed&(1|16|32))) {
+                app_data.scaling^=1;
+                tv_clear_pixel_cache();
             }
             if(page==3) {
                 if((pressed&64) && sub)--sub;

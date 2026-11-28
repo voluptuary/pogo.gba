@@ -28,7 +28,6 @@ typedef unsigned short u16;
 #include "memory.h"
 #include "display.h"
 #include "resource.h"
-extern BYTE squash;
 extern u16 *screen;
 void keyjoy(void) {
 	BYTE val;

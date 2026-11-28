@@ -26,7 +26,6 @@
 #include "collisio.h"
 typedef unsigned short u16;
 extern u16 *screen;
-extern BYTE squash;
 /* Playfield screen position */
 BYTE *pf_pos;
 unsigned int line_ptr;
@@ -34,6 +33,18 @@ BYTE bkc;
 //BYTE vline=0;
 BYTE bscreen[62000] __attribute__((section(".sbss")));
 extern int color[256];
+
+/* Scaling state is only touched by the optional full-screen path. */
+static unsigned int scale_next_row;
+static unsigned int scale_last_line=0xffffffffu;
+static void tv_scale_begin(void);
+static void tv_scale_ready(int line);
+
+void tv_clear_pixel_cache(void) {
+	unsigned int i;
+	for(i=0;i<sizeof(bscreen);++i)bscreen[i]=0xff;
+	tv_scale_begin();
+}
 void dodebug() {
 		//Set_Old_Int9();
 		//setmode(TEXT_MODE);
@@ -519,8 +530,16 @@ static void draw_missile(int line, int num){
 /* Draw one tv raster line */
 void tv_raster1( int line )
 {
-	if ( squash) line_ptr=35+line*vwidth/2;
-	else line_ptr=vwidth*line;
+	if (app_data.scaling) {
+		/* Render every active line into a compact 160-byte cache row. The
+		   optional resample pass maps these 192 rows to 160 GBA rows. */
+		if (line < 192) line_ptr=160u*(unsigned int)line;
+	} else if (line>=16 && line<176) {
+		/* Cheapest fit: native 1:1 pixels, centered horizontally, with a
+		   simple 16-line crop at top and bottom. No scaling arithmetic. */
+		if (line==16) line_ptr=40u;
+		else line_ptr+=240u;
+	}
 	bkc=tiaWrite[COLUBK];
 
 	if(tiaWrite[CTRLPF] & 0x02) {
@@ -570,7 +589,7 @@ void __attribute__((section(".iwram"))) draw_vector1(void)
 	int pending_unified_count=unified_count;
 	BYTE pad=0;
 	BYTE ctrlpf;
-	unsigned int tv_ptr;
+	unsigned int tv_ptr=line_ptr;
 #ifdef A26_MODE4_RENDER
 	BYTE dirty_pairs[81];
 	unsigned int mode4_line_base;
@@ -579,8 +598,6 @@ void __attribute__((section(".iwram"))) draw_vector1(void)
 	unsigned int last_dirty_pair=81;
 #endif
 
-	if ( squash) tv_ptr=line_ptr+240*25;
-	else tv_ptr=line_ptr;
 #ifdef A26_MODE4_RENDER
 	mode4_line_base=tv_ptr-35;
 #endif
@@ -662,6 +679,55 @@ void __attribute__((section(".iwram"))) draw_vector1(void)
 	unified_count=0;
 }
 
+/* Optional full-screen scaling. It runs outside the IWRAM hot loop: 192
+   Atari lines are resampled to 160 rows and 160 pixels expand to 240 columns,
+   keeping each four-pixel playfield bit at exactly six GBA pixels. */
+static unsigned int blend5(unsigned int a,unsigned int b,unsigned int wa,unsigned int wb) {
+	return (a*wa+b*wb+2u)/5u;
+}
+
+static void tv_scale_row(unsigned int row) {
+	unsigned int n=row*6u;
+	unsigned int src=n/5u;
+	unsigned int f=n%5u;
+	unsigned int base=240u*row;
+	unsigned int s0=160u*src;
+	unsigned int s1=s0+160u;
+	unsigned int i;
+
+	for(i=0;i<160;++i) {
+		int c0=color[bscreen[s0+i]];
+		int c;
+		if (!f) c=c0;
+		else {
+			int c1=color[bscreen[s1+i]];
+			unsigned int wa=5u-f;
+			unsigned int r=blend5((unsigned int)(c0>>10)&31u,(unsigned int)(c1>>10)&31u,wa,f);
+			unsigned int g=blend5((unsigned int)(c0>>5)&31u,(unsigned int)(c1>>5)&31u,wa,f);
+			unsigned int b=blend5((unsigned int)c0&31u,(unsigned int)c1&31u,wa,f);
+			c=(int)((r<<10)|(g<<5)|b);
+		}
+		{
+			unsigned int x=base+((i*3u)>>1);
+			screen[x]=(u16)c;
+			if (i&1) screen[x+1]=(u16)c;
+		}
+	}
+}
+
+static void tv_scale_begin(void) {
+	scale_next_row=0;
+	scale_last_line=0xffffffffu;
+}
+
+/* Emit each output row once both source lines it samples are available. */
+static void tv_scale_ready(int line) {
+	while(scale_next_row<160u &&
+	      ((scale_next_row*6u+4u)/5u)<=(unsigned int)line) {
+		tv_scale_row(scale_next_row++);
+	}
+}
+
 /* Used for when running in frame skipping mode */
 static void update_registers(void)
 {
@@ -695,23 +761,25 @@ static void update_registers(void)
 
 /* Main raster function, will have switches for different magsteps */
 void tv_raster( int line ){
-
-	int i;
-
 	keyboard();
 	if(!atari_pace_render()) {
 		update_registers();
 		return;
 	}
-	reset_vector();
-	tv_raster1(line);
-	
-	
-	if ( line < 200 ) {
-		
-	if (!(squash && (line %2))) draw_vector1();
-		
-	
+
+	/* Do no object/playfield work for lines that are not displayed. */
+	if (app_data.scaling) {
+		if (line<0 || line>=192) return;
+		if ((unsigned int)line<=scale_last_line) tv_scale_begin();
+		scale_last_line=(unsigned int)line;
+		reset_vector();
+		tv_raster1(line);
+		draw_vector1();
+		tv_scale_ready(line);
+	} else if (line>=16 && line<176) {
+		reset_vector();
+		tv_raster1(line);
+		draw_vector1();
 	}
 }
 

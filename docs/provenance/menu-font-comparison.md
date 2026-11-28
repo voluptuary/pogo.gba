@@ -72,3 +72,12 @@ The new Other Settings toggle defaults to Audio Off. With audio off,
 control. Turning the toggle on resets the TIA tone state and arms Direct Sound;
 `resume()` starts it when the menu closes. This is a code-path and mGBA baseline
 result; physical GBA sound output and timing remain UNVERIFIED.
+
+## Display scaling item
+
+The Display page now shows `Scaling: On/Off` in place of the previous dead
+`Render: Auto` item. The default is Off; A toggles the value and invalidates the
+pixel cache. Decoded 240x160 mGBA captures confirm the label changes from
+`Scaling: Off` to `Scaling: On` after one A press and that the three credit
+lines remain unchanged. Full display geometry, captures, and cycle evidence are
+in `docs/provenance/display-scaling.md`.

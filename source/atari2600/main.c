@@ -27,6 +27,7 @@
 #include "keyboard.h"
 #include "files.h"
 #include "config.h"
+#include "resource.h"
 #include "vmachine.h"
 #include "string.h"
 #include "gba.h"
@@ -39,18 +40,7 @@
 #define KEYPAD  0x03
 int FILE_LEN=0;
 BYTE squash=1;
-struct resource {
-	int rr;
-	int debug;
-	char bank;
-	char pad_sens;
-	char sc;
-	char autoconfig;
-	char left;
-	char right;
-	char swap;
-	char audio;
-} app_data;
+struct resource app_data;
 
 
 /* The mainloop from cpu.c */
@@ -101,6 +91,7 @@ int main(void)
 	app_data.autoconfig=0;
 	app_data.swap=0;
 	app_data.audio=0;
+	app_data.scaling=0;
 	//app_data.autoconfig=1;
 	app_data.rr=1;
 	//app_data.left=KEYPAD;
