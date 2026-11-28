@@ -8,7 +8,7 @@ fi
 
 rom_path=$(realpath "$1")
 output_path=$(realpath -m "$2")
-horizontal_crop=${3:-12}
+horizontal_crop=${3:-0}
 if [[ ! "$horizontal_crop" =~ ^[0-9]+$ ]] || (( horizontal_crop >= 80 )); then
   echo "horizontal crop must be an integer from 0 through 79 pixels per side" >&2
   exit 2

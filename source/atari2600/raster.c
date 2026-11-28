@@ -519,12 +519,10 @@ static void draw_missile(int line, int num){
 void tv_raster1( int line )
 {
 	if (app_data.scaling) {
-		/* Render every active line into a compact 160-byte cache row. The
-		   optional resample pass maps these 192 rows to 160 GBA rows. */
-		if (line < 192) line_ptr=160u*(unsigned int)line;
+		/* Reverted performance path: the old squashed renderer. */
+		if (line < 200) line_ptr=40u+(unsigned int)line*(vwidth/2u);
 	} else if (line>=16 && line<176) {
-		/* Cheapest fit: native 1:1 pixels, centered horizontally, with a
-		   simple 16-line crop at top and bottom. No scaling arithmetic. */
+		/* Native 1:1 pixels, centered horizontally, with a 16-line crop. */
 		if (line==16) line_ptr=40u;
 		else line_ptr+=240u;
 	}
@@ -580,7 +578,9 @@ void __attribute__((section(".iwram"))) draw_vector1(void)
 	BYTE mask;
 	BYTE ctrlpf;
 	u16 *dst=screen;
-	unsigned int tv_ptr=line_ptr;
+	unsigned int tv_ptr;
+	if (app_data.scaling) tv_ptr=line_ptr+240u*25u;
+	else tv_ptr=line_ptr;
 #ifdef A26_MODE4_RENDER
 	BYTE dirty_pairs[81];
 	unsigned int mode4_line_base;
@@ -751,21 +751,17 @@ static void update_registers(void)
 
 /* Main raster function, will have switches for different magsteps */
 void tv_raster( int line ){
-	keyboard();
 	if(!atari_pace_render()) {
 		update_registers();
 		return;
 	}
 
-	/* Do no object/playfield work for lines that are not displayed. */
+	/* Squashed compatibility path, or native centered 1:1 path. */
 	if (app_data.scaling) {
-		if (line<0 || line>=192) return;
-		if ((unsigned int)line<=scale_last_line) tv_scale_begin();
-		scale_last_line=(unsigned int)line;
+		if (line < 0 || line >= 200) return;
 		reset_vector();
 		tv_raster1(line);
-		draw_vector1();
-		tv_scale_ready(line);
+		if (!(line & 1)) draw_vector1();
 	} else if (line>=16 && line<176) {
 		reset_vector();
 		tv_raster1(line);
