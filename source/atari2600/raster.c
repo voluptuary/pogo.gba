@@ -519,8 +519,8 @@ static void draw_missile(int line, int num){
 void tv_raster1( int line )
 {
 	if (app_data.scaling) {
-		/* Reverted performance path: the old squashed renderer. */
-		if (line < 200) line_ptr=40u+(unsigned int)line*(vwidth/2u);
+		/* Cache every active Atari line; the resample pass maps 192 to 160. */
+		if (line < 192) line_ptr=160u*(unsigned int)line;
 	} else if (line>=16 && line<176) {
 		/* Native 1:1 pixels, centered horizontally, with a 16-line crop. */
 		if (line==16) line_ptr=40u;
@@ -578,9 +578,7 @@ void __attribute__((section(".iwram"))) draw_vector1(void)
 	BYTE mask;
 	BYTE ctrlpf;
 	u16 *dst=screen;
-	unsigned int tv_ptr;
-	if (app_data.scaling) tv_ptr=line_ptr+240u*25u;
-	else tv_ptr=line_ptr;
+	unsigned int tv_ptr=line_ptr;
 #ifdef A26_MODE4_RENDER
 	BYTE dirty_pairs[81];
 	unsigned int mode4_line_base;
@@ -613,7 +611,7 @@ void __attribute__((section(".iwram"))) draw_vector1(void)
 			if (ux < next_x) next_x = ux;
 		}
 		if (next_x <= i) next_x = i + 1;
-		for (; i < next_x && i < tv_width; i++) {
+		for (; i < next_x; i++) {
 	mask=colvect[i];
 	if (mask && coltable[mask]) set_collisions(mask);
 	if(ctrlpf & 0x04) {
@@ -768,12 +766,15 @@ void tv_raster( int line ){
 		return;
 	}
 
-	/* Squashed compatibility path, or native centered 1:1 path. */
+	/* High-quality full-screen scaling, or native centered 1:1 path. */
 	if (app_data.scaling) {
-		if (line < 0 || line >= 200) return;
+		if (line < 0 || line >= 192) return;
+		if ((unsigned int)line <= scale_last_line) tv_scale_begin();
+		scale_last_line = (unsigned int)line;
 		reset_vector();
 		tv_raster1(line);
-		if (!(line & 1)) draw_vector1();
+		draw_vector1();
+		tv_scale_ready(line);
 	} else if (line>=16 && line<176) {
 		reset_vector();
 		tv_raster1(line);
