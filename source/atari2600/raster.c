@@ -519,8 +519,11 @@ static void draw_missile(int line, int num){
 void tv_raster1( int line )
 {
 	if (app_data.scaling) {
-		/* Cache every active Atari line; the resample pass maps 192 to 160. */
-		if (line < 192) line_ptr=160u*(unsigned int)line;
+		/* Simple line-selection scaling: 192 active Atari lines -> 160 GBA rows.
+		   No filtering: just keep one line per output row using integer stride.
+		   Stride = 192/160 ≈ 1.2, so keep lines at indices 0,2,3,5,6,8,9,... 
+		   This preserves the bottom score bar area naturally. */
+		if (line < 192) line_ptr=160u*((line*5u+2u)/6u);
 	} else if (line>=16 && line<176) {
 		/* Native 1:1 pixels, centered horizontally, with a 16-line crop. */
 		if (line==16) line_ptr=40u;
@@ -687,30 +690,19 @@ static unsigned int blend5(unsigned int a,unsigned int b,unsigned int wa,unsigne
 }
 
 static void tv_scale_row(unsigned int row) {
-	unsigned int n=row*6u;
-	unsigned int src=n/5u;
-	unsigned int f=n%5u;
+	/* Line-selection scaling: 192 active Atari lines -> 160 GBA rows.
+	   No filtering: just copy the selected source line directly.
+	   The line-to-row mapping was set in tv_raster1() using integer stride. */
 	unsigned int base=240u*row;
-	unsigned int s0=160u*src;
-	unsigned int s1=s0+160u;
+	unsigned int s0=160u*((row*5u+2u)/6u);  /* same stride as tv_raster1 */
 	unsigned int i;
 
 	for(i=0;i<160;++i) {
 		int c0=color[bscreen[s0+i]];
-		int c;
-		if (!f) c=c0;
-		else {
-			int c1=color[bscreen[s1+i]];
-			unsigned int wa=5u-f;
-			unsigned int r=blend5((unsigned int)(c0>>10)&31u,(unsigned int)(c1>>10)&31u,wa,f);
-			unsigned int g=blend5((unsigned int)(c0>>5)&31u,(unsigned int)(c1>>5)&31u,wa,f);
-			unsigned int b=blend5((unsigned int)c0&31u,(unsigned int)c1&31u,wa,f);
-			c=(int)((r<<10)|(g<<5)|b);
-		}
 		{
 			unsigned int x=base+((i*3u)>>1);
-			screen[x]=(u16)c;
-			if (i&1) screen[x+1]=(u16)c;
+			screen[x]=(u16)c0;
+			if (i&1) screen[x+1]=(u16)c0;
 		}
 	}
 }
