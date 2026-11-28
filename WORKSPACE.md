@@ -1,29 +1,29 @@
-# Build the workspace offline from a repository checkout
+# Offline workspace for PogoShell plugin and DSSMM validation
 
-The primary setup path is repository-only after checkout: it restores exact-pinned mGBA, DSSMM, PocketNES, and devkitARM inputs from `vendor/offline/`. It makes no network requests. On a minimal Ubuntu 24.04 host, install the required packages from the repository's local `.deb` archive, then build and run the baseline:
+Use this repository-owned toolchain and pinned source bundle to build the Atari 2600 PogoShell plugin, the active PocketNES-performance subgoal, and validate launch/storage paths against the six EZ-FLASH Omega and SuperCard DSSMM profiles in `harnesses/cards.json`. After checkout, setup and baseline use local inputs without network access. On x86_64 Ubuntu 24.04:
 
     scripts/install-offline-host-tools.sh
     python3 scripts/setup-offline-workspace.py
     source work/offline/devkitpro/devkitarm.sh
     bash scripts/offline-baseline.sh
 
-`offline-baseline.sh` performs source restore, local libgba/Maxmod builds, plugin and fixture builds, PogoShell ABI check, FAT image check, stock and in-tree mGBA boots, all model/bus tests, the SuperCard mGBA runner build, the pinned SuperFW source/fixture suite, and all three EZ source-kernel/native-fixture/image lanes. It uses only repository inputs after host packages are available. Set `OFFLINE_SKIP_EXTENDED=1` only when tracing the core baseline under `strace`, because LeakSanitizer cannot run under ptrace; run the full command without that variable for the required checks.
+`offline-baseline.sh` restores pinned sources, builds plugin/fixtures and local libraries, checks the PogoShell ABI and FAT image, runs mGBA/model/bus tests, and verifies SuperFW plus all three EZ source-kernel fixture/image lanes. Set `OFFLINE_SKIP_EXTENDED=1` only for the `strace` core baseline because LeakSanitizer cannot run under ptrace; use the full command above for qualification.
 
-## Platform baseline and scope
+## Host requirements and limits
 
 A repository cannot boot a computer or supply its kernel/libc. The supported base is x86_64 Ubuntu 24.04 with apt/dpkg, sudo, a shell, and libc/kernel already present. `scripts/install-offline-host-tools.sh` uses only `vendor/offline/packages` and disables outside apt sources for that command; it includes GCC/CMake/Ninja, Python, Unicorn/lcov, FAT32 and exFAT tools, mGBA, Stella, Xvfb, xdotool, and Pillow. The repository therefore supplies the full workspace software after the OS checkout, but is not a self-contained operating system.
 
 Do not use an external apt source, `pip`, upstream `git clone`, or a container image pull for offline qualification. Generated binaries, SD images, and build directories stay ignored. Physical cards are unavailable in the standard Codespaces environment.
 
-## Offline bundle contents
+## Pinned inputs
 
 `vendor/offline/README.md` records the exact revisions, licenses/provenance, image digest, and SHA-256 values. The setup script verifies the manifest before restoring ignored checkouts and `work/offline/devkitpro/`; it builds pinned libgba and Maxmod from their local source bundles. The devkitARM archive is extracted from the official immutable devkitPro image and includes GCC 16.1.0 and `gbafix`; no image runtime is used. See the bundle README before updating any input.
 
-## Desktop Stella
+## Stella visual reference
 
 Stella, stock mGBA, Xvfb, xdotool, and Python Pillow are in the repository's offline Ubuntu package set. After `scripts/install-offline-host-tools.sh`, `scripts/capture-stella-reference.sh` can produce the documented native Atari comparison without contacting external services. See the Stella section for the crop and scaling method. Stella remains a visual diagnostic, not GBA timing evidence.
 
-## Build and check
+## Build and check commands
 
 Run from the repository root:
 
