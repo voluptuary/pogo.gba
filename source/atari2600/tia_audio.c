@@ -1,5 +1,6 @@
 #include "tia_audio.h"
 #include "address.h"
+#include "resource.h"
 #include <stdint.h>
 
 /*
@@ -75,6 +76,16 @@ static void tia_audio_dma_setup(void) {
 #endif
 }
 
+static void tia_audio_silence(void) {
+#ifdef A26_GBA_BUILD
+    *(volatile uint16_t *)0x040000c6 = 0;
+    *(volatile uint16_t *)0x04000102 = 0;
+    *(volatile uint16_t *)0x04000084 = 0;
+    *(volatile uint16_t *)0x04000082 = 0;
+    *(volatile uint16_t *)0x04000080 = 0;
+#endif
+}
+
 void tia_audio_refill(void) {
     unsigned samples = 272u;
     unsigned words;
@@ -82,6 +93,8 @@ void tia_audio_refill(void) {
     unsigned byte;
     unsigned sample;
     uint32_t packed;
+    if (!app_data.audio)
+        return;
     if (++audio_frame_phase == 15u) {
         samples = 288u;
         audio_frame_phase = 0;
@@ -106,7 +119,7 @@ void tia_audio_refill(void) {
 #endif
 }
 
-void tia_audio_init(void) {
+static void tia_audio_reset_state(void) {
     tone[0].control = tone[0].frequency = tone[0].volume = 0;
     tone[1].control = tone[1].frequency = tone[1].volume = 0;
     tone[0].divider = tone[1].divider = 0;
@@ -118,11 +131,41 @@ void tia_audio_init(void) {
     poly5[0] = poly5[1] = 0;
     poly9[0] = 137;
     poly9[1] = 271;
-    tia_audio_dma_setup();
+}
+
+void tia_audio_init(void) {
+    tia_audio_reset_state();
+    if (app_data.audio)
+        tia_audio_dma_setup();
+    else
+        tia_audio_silence();
+}
+
+/* The menu suspends hardware; enabling here only arms state for resume(). */
+void tia_audio_enable(void) {
+    app_data.audio = 1;
+    tia_audio_reset_state();
+}
+
+void tia_audio_disable(void) {
+    app_data.audio = 0;
+    tia_audio_silence();
+}
+
+void tia_audio_suspend(void) {
+    tia_audio_silence();
+}
+
+void tia_audio_resume(void) {
+    if (app_data.audio)
+        tia_audio_dma_setup();
 }
 
 void tia_audio_write(unsigned address, BYTE value) {
     unsigned channel;
+    if (!app_data.audio)
+        return;
+    if (address == AUDC0) channel = 0, tone[channel].control = value & 15;
     if (address == AUDC0) channel = 0, tone[channel].control = value & 15;
     else if (address == AUDC1) channel = 1, tone[channel].control = value & 15;
     else if (address == AUDF0) channel = 0, tone[channel].frequency = value & 31;

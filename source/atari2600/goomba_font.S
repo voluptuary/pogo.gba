@@ -5,3 +5,7 @@
 .global goomba_font
 goomba_font:
 .incbin "font/goomba-font.lz77"
+.align 2
+.global goomba_fontpal
+goomba_fontpal:
+.incbin "font/goomba-fontpal.bin"

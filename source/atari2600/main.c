@@ -49,6 +49,7 @@ struct resource {
 	char left;
 	char right;
 	char swap;
+	char audio;
 } app_data;
 
 
@@ -99,6 +100,7 @@ int main(void)
 	paddle1.val=0;
 	app_data.autoconfig=0;
 	app_data.swap=0;
+	app_data.audio=0;
 	//app_data.autoconfig=1;
 	app_data.rr=1;
 	//app_data.left=KEYPAD;

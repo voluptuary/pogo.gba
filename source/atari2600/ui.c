@@ -5,6 +5,7 @@
 #include "types.h"
 #include "vmachine.h"
 #include "resource.h"
+#include "tia_audio.h"
 #include "ui.h"
 
 #define KEYS (*(volatile uint16_t *)0x04000130)
@@ -13,7 +14,9 @@
 #define LR 0x300u
 static uint16_t saved_frame[240 * 160] __attribute__((section(".sbss")));
 static uint8_t goomba_font_tiles[2752] __attribute__((section(".sbss")));
+static uint16_t goomba_font_colors[32] __attribute__((section(".sbss")));
 extern const uint8_t goomba_font[];
+extern const uint8_t goomba_fontpal[];
 static unsigned goomba_font_ready;
 
 static unsigned char goomba_lookup(unsigned c) {
@@ -32,6 +35,7 @@ static unsigned char goomba_lookup(unsigned c) {
 static void goomba_font_unpack(void) {
     const uint8_t *src=goomba_font;
     unsigned ip=4,op=0,size=src[1]|((unsigned)src[2]<<8)|((unsigned)src[3]<<16);
+    unsigned i;
     if(src[0]!=0x10 || size>2752)return;
     while(op<size) {
         unsigned flags=src[ip++],bit;
@@ -50,18 +54,22 @@ static void goomba_font_unpack(void) {
             }
         }
     }
+    /* PocketNES palette 4 (normal) and palette 5 (highlight) in BGR555. */
+    for(i=0;i<32;++i)
+        goomba_font_colors[i]=(uint16_t)(goomba_fontpal[i*2]|((uint16_t)goomba_fontpal[i*2+1]<<8));
     goomba_font_ready=1;
 }
 
-static void goomba_tile(unsigned c,unsigned x,unsigned y,unsigned color) {
+static void goomba_tile(unsigned c,unsigned x,unsigned y,unsigned highlight) {
     unsigned tile=goomba_lookup(c),row,col,byte,nibble;
+    const uint16_t *colors=goomba_font_colors+(highlight?16:0);
     if(!goomba_font_ready)goomba_font_unpack();
     if(!goomba_font_ready)return;
     for(row=0;row<8;++row) {
         byte=(tile*32)+(row*4);
         for(col=0;col<8;++col) {
             nibble=(goomba_font_tiles[byte+(col>>1)]>>((col&1)*4))&15u;
-            if(nibble)VIDEO[(y+row)*240+x+col]=color;
+            if(nibble)VIDEO[(y+row)*240+x+col]=colors[nibble];
         }
     }
 }
@@ -126,11 +134,11 @@ static uint8_t glyph(unsigned c,unsigned row) {
     if(c=='\"')return row==1||row==2?10:0;
     return 0;
 }
-static void text(const char *s,unsigned x,unsigned y,unsigned color) {
-    unsigned row,col;
-    while(*s && x+5<=240) {
+static void text(const char *s,unsigned x,unsigned y,unsigned highlight) {
+    unsigned row,col,color=highlight?0x7ff7u:0x7fffu;
+    while(*s && x+8<=240) {
         if(goomba_font_ready) {
-            goomba_tile((unsigned char)*s,x,y,color);
+            goomba_tile((unsigned char)*s,x,y,highlight);
             ++s;x+=8;
         } else {
             for(row=0;row<7;++row)for(col=0;col<5;++col)
@@ -147,12 +155,13 @@ static void wait_frame(void) {
 }
 static void release_keys(void) {while((KEYS&0x30f)!=0x30f)wait_frame();}
 static void footer(void) {
-    text("2600 GBA - DSSMM",72,134,0x7fff);
-    text("MikeDX / Virtual VCS",60,146,0x4210);
+    text("2600 GBA - DSSMM by Merkin",16,128,0);
+    text("Original work by MikeDX",28,140,0);
+    text("& Virtual VCS",68,152,0);
 }
 static void title(const char *s) {
     unsigned len=0;while(s[len])++len;
-    text(s,(240-(len*6))/2,24,0x7fff);
+    text(s,(240-(len*8))/2,24,0);
 }
 int atari_return_ready(void) {
     const volatile uint32_t *image=(const volatile uint32_t *)0x09800000;
@@ -162,47 +171,51 @@ int atari_return_ready(void) {
         size>=256 && size<=0x200000 && !(size&511) && stub[1]==0x54525344;
 }
 void atari_exit(void) {
+    tia_audio_suspend();
     if(atari_return_ready())((void(*)(void))0x09a00000)();
-    blank();text("Return unavailable",48,64,0x7fff);
-    text("Power off to return",48,80,0x7fff);
+    blank();text("Return unavailable",52,64,0);
+    text("Power off to return",44,80,0);
     for(;;)wait_frame();
 }
 void atari_bad_rom(void) {
-    blank();text("Unsupported ROM",48,48,0x7fff);
-    text("Use 2K 4K F8 or F6",48,64,0x7fff);
-    text("L+R to exit",48,88,0x7fff);
+    blank();text("Unsupported ROM",60,48,0);
+    text("Use 2K 4K F8 or F6",40,64,0);
+    text("L+R to exit",76,88,0);
     release_keys();while(KEYS&LR)wait_frame();atari_exit();
 }
-static void draw_menu(unsigned page,unsigned selected) {
+static void draw_menu(unsigned page,unsigned selected,unsigned sub) {
     static const char *main_items[]={"Controller->","Display->","Other Settings->",
         "Help->","Resume","Restart","Exit"};
-    unsigned i;char value[]="Frame skip: 0";
+    unsigned i;
     blank();footer();
     if(!page) {
         title("2600 GBA");
-        for(i=0;i<7;++i)text(main_items[i],8,40+i*8,i==selected?0x7fe0:0x7fff);
-        text("*",0,40+selected*8,0x7fe0);
+        for(i=0;i<7;++i)text(main_items[i],8,40+i*8,i==selected);
+        text("*",0,40+selected*8,1);
     } else if(page==1) {
-        text(app_data.swap?"Swap players: On":"Swap players: Off",8,40,0x7fe0);
-        text("D-pad: Joystick",8,64,0x7fff);text("A: Fire",8,72,0x7fff);
-        text("Start: Reset",8,80,0x7fff);text("Select: Game select",8,88,0x7fff);
+        text(app_data.swap?"Swap players: On":"Swap players: Off",8,40,1);
+        text("D-pad: Joystick",8,64,0);text("A: Fire",8,72,0);
+        text("Start: Reset",8,80,0);text("Select: Game select",8,88,0);
     } else if(page==2) {
-        text("Render: Auto",8,40,0x7fe0);
-        text("Left/Right or A to change",8,64,0x7fff);
+        text("Render: Auto",8,40,1);
+        text("Left/Right or A to change",8,64,0);
     } else if(page==3) {
-        text(riotRead[0x282]&8?"Console: Color":"Console: B/W",8,40,0x7fe0);
+        text(app_data.audio?"Audio: On":"Audio: Off",8,40,sub==0);
+        text(riotRead[0x282]&8?"Console: Color":"Console: B/W",8,48,sub==1);
+        text("Up/Down: Select  A: Change",8,72,0);
     } else {
-        text("L+R: Menu",8,40,0x7fff);text("A: Select  B: Back",8,48,0x7fff);
-        text("ROMs: 2K 4K F8 F6",8,64,0x7fff);
-        text("TIA sound: Direct Sound",8,80,0x7fff);
-        text("Alex Hornby / Daniel Boris",8,96,0x7fff);
+        text("L+R: Menu",8,40,0);text("A: Select  B: Back",8,48,0);
+        text("ROMs: 2K 4K F8 F6",8,64,0);
+        text("Audio: 2600 TIA sound",8,80,0);
+        text("Alex Hornby / Daniel Boris",8,96,0);
     }
 }
 int atari_menu(void) {
-    unsigned i,page=0,selected=0,parent=0,previous,pressed,held;
+    unsigned i,page=0,selected=0,parent=0,sub=0,previous,pressed,held;
     goomba_font_unpack();
     for(i=0;i<240*160;++i)saved_frame[i]=VIDEO[i];
-    release_keys();previous=0;draw_menu(page,selected);
+    tia_audio_suspend();
+    release_keys();previous=0;draw_menu(page,selected,sub);
     for(;;) {
         wait_frame();held=(~KEYS)&0x3ff;pressed=held&~previous;previous=held;
         if(!pressed)continue;
@@ -213,7 +226,7 @@ int atari_menu(void) {
             if((pressed&64) && selected)--selected;
             if((pressed&128) && selected<6)++selected;
             if(pressed&1) {
-                if(selected<4)parent=selected,page=selected+1;
+                if(selected<4)parent=selected,page=selected+1,sub=0;
                 else if(selected==4)break;
                 else if(selected==5){
                     for(i=0;i<240*160;++i)VIDEO[i]=saved_frame[i];
@@ -221,16 +234,26 @@ int atari_menu(void) {
                 }
                 else atari_exit();
             }
-        } else if(pressed&(1|16|32)) {
+        } else if(pressed&(1|16|32|64|128)) {
             if(page==1)app_data.swap^=1;
             if(page==2) {
                 if(pressed&32)app_data.rr=app_data.rr==1?2:app_data.rr==2?5:1;
                 else app_data.rr=app_data.rr==5?2:app_data.rr==2?1:5;
             }
-            if(page==3)riotRead[0x282]^=8;
+            if(page==3) {
+                if((pressed&64) && sub)--sub;
+                if((pressed&128) && sub<1)++sub;
+                if(pressed&(1|16|32)) {
+                    if(!sub) {
+                        if(app_data.audio)tia_audio_disable();
+                        else tia_audio_enable();
+                    } else riotRead[0x282]^=8;
+                }
+            }
         }
-        draw_menu(page,selected);
+        draw_menu(page,selected,sub);
     }
     for(i=0;i<240*160;++i)VIDEO[i]=saved_frame[i];
+    tia_audio_resume();
     release_keys();return 0;
 }

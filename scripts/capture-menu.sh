@@ -11,8 +11,8 @@ cd "$1"
 pid=$!
 trap "kill $pid 2>/dev/null || true" EXIT
 sleep 4
-xdotool keydown l; xdotool keydown r; sleep 0.25
-xdotool keyup l; xdotool keyup r
+xdotool keydown a; xdotool keydown s; sleep 0.25
+xdotool keyup a; xdotool keyup s
 sleep 1
 xdotool key F12
 ' _ "$(dirname "$fixture")"
