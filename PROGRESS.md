@@ -7,7 +7,7 @@ This file is the concise working-state index. `AGENTS.md` defines durable goals 
 
 ## 1. Current task
 
-Continue measured Atari optimization toward PocketNES-class performance; compare matching workloads and account for game time, rendering, input, and audio before claiming parity. Accepted candidate: `candidate/a26.gba`, SHA-256 `9a04be84a55b571b81b49cde0964d7ff613052ea5e3f824b2d683780890d2aff`. Published as pre-release `a26-prerelease-2026-11-28-optimization`. Next inspect `draw_vector1()` for one bounded local/table change while preserving the 44-byte sampled IWRAM stack margin, or profile full-screen scaling On. Keep Mode 3 output and exact Atari-state comparisons.
+Continue measured Atari optimization toward PocketNES-class performance; compare matching workloads and account for game time, rendering, input, and audio before claiming parity. Accepted candidate: `candidate/a26.gba`, SHA-256 `fe862f015a0092bbb609853f415acc5be6594a51cc70ffc3e4eb88c1fbe3b0a0`. Exact-state window: 107,687,617 mGBA master cycles (from 112,217,288; 4.0% reduction) with matching bscreen/vram/capture hashes. Published pre-release remains `a26-prerelease-2026-11-28-optimization`. Next inspect `draw_vector1()` for one bounded local/table change while preserving the 44-byte sampled IWRAM stack margin, or profile full-screen scaling On. Keep Mode 3 output and exact Atari-state comparisons.
 
 The Display page offers `Scaling: On/Off`, default Off. On caches all 192 active Atari lines and resamples to 240x160; Off writes centered native 1:1 pixels. Menu text uses the PocketNES font/shades, pauses emulation, and Audio defaults Off. Details: `docs/provenance/display-scaling.md` and `docs/provenance/menu-font-comparison.md`.
 
