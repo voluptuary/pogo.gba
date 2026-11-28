@@ -598,12 +598,22 @@ void __attribute__((section(".iwram"))) draw_vector1(void)
 	use_unified_change(&unified[uct++]);
 	ctrlpf=tiaWrite[CTRLPF];
 
-	for(i=0; i< tv_width; i++) {
-
-	if(uct < pending_unified_count && unified[uct].x==i) {
+	i=0;
+	while (i < tv_width) {
+	/* Match the original one-event-per-pixel rule. */
+	if (uct < pending_unified_count && unified[uct].x == i) {
 		use_unified_change(&unified[uct++]);
 		ctrlpf=tiaWrite[CTRLPF];
 	}
+	{
+		int next_x = tv_width;
+		if (uct < pending_unified_count) {
+			int ux = unified[uct].x;
+			if (ux < i) ux = i;
+			if (ux < next_x) next_x = ux;
+		}
+		if (next_x <= i) next_x = i + 1;
+		for (; i < next_x && i < tv_width; i++) {
 	mask=colvect[i];
 	if (mask && coltable[mask]) set_collisions(mask);
 	if(ctrlpf & 0x04) {
@@ -656,6 +666,8 @@ void __attribute__((section(".iwram"))) draw_vector1(void)
 #endif
 		}
 	tv_ptr++;
+		}
+	}
 	}
 #ifdef A26_MODE4_RENDER
 	for(pair_index=0;pair_index<dirty_pair_count;pair_index++) {
