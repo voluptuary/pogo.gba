@@ -588,6 +588,7 @@ void __attribute__((section(".iwram"))) draw_vector1(void)
 	int uct=0;
 	int pending_unified_count=unified_count;
 	BYTE pad=0;
+	BYTE mask;
 	BYTE ctrlpf;
 	unsigned int tv_ptr=line_ptr;
 #ifdef A26_MODE4_RENDER
@@ -613,9 +614,10 @@ void __attribute__((section(".iwram"))) draw_vector1(void)
 		use_unified_change(&unified[uct++]);
 		ctrlpf=tiaWrite[CTRLPF];
 	}
-	if (coltable[colvect[i]]) set_collisions(colvect[i]);
+	mask=colvect[i];
+	if (mask && coltable[mask]) set_collisions(mask);
 	if(ctrlpf & 0x04) {
-		if(colvect[i] & (BL_MASK | PF_MASK)) {
+		if(mask & (BL_MASK | PF_MASK)) {
 			if (ctrlpf & 0x02) {
 				pad=pl[0].col;
 				if (i > 79) pad=pl[1].col;
@@ -625,28 +627,26 @@ void __attribute__((section(".iwram"))) draw_vector1(void)
 				pad=pf[0].col;
 			}
 		}
-		else if(colvect[i] & (PL0_MASK | ML0_MASK))
+		else if(mask & (PL0_MASK | ML0_MASK))
 			pad=pl[0].col;
-		else if(colvect[i] & (PL1_MASK | ML1_MASK))
+		else if(mask & (PL1_MASK | ML1_MASK))
 			pad=pl[1].col;
 		else
 			pad=tiaWrite[COLUBK];
 	} else {
 		/* Normal Priority */
-		if(colvect[i] & (PL0_MASK | ML0_MASK))
+		if(mask & (PL0_MASK | ML0_MASK))
 			pad=pl[0].col;
-		else if(colvect[i] & (PL1_MASK | ML1_MASK))
+		else if(mask & (PL1_MASK | ML1_MASK))
 			pad=pl[1].col;
-		else if(colvect[i] & (BL_MASK | PF_MASK)) {
-			if(colvect[i] & (BL_MASK | PF_MASK)) {
-				if (ctrlpf & 0x02) {
-					pad=pl[0].col;
-					if (i > 79) pad=pl[1].col;
-				}
-				else
-				{
-					pad=pf[0].col;
-				}
+		else if(mask & (BL_MASK | PF_MASK)) {
+			if (ctrlpf & 0x02) {
+				pad=pl[0].col;
+				if (i > 79) pad=pl[1].col;
+			}
+			else
+			{
+				pad=pf[0].col;
 			}
 		}
 		else
