@@ -7,6 +7,8 @@ This file is the concise working-state index. `AGENTS.md` defines durable goals 
 
 ## 1. Current task
 
+Project goal: build and qualify a robust PogoShell plugin development, testing, and build environment across DSSMM SuperCard and EZ-Flash Omega kernels, then deliver `a26.gba` with Atari 2600 gameplay performance parity against PocketNES on GBA (real-time game speed, input latency, framerate, and audio quality), using desktop Stella as an additional like-for-like benchmark. Treat mGBA/Stella as diagnostic references, not physical GBA evidence.
+
 The product subgoal is an Atari 2600 GBA emulator with performance on par with PocketNES. Continue the measured optimization pass toward that target; compare matching workloads and account for game time, rendering, input, and audio before claiming parity. The accepted production candidate is `candidate/a26.gba`, SHA-256 `1b712e0fd757c2cf6858a281b3604fe6224af94a00a301d0aa2bf3b01fe291e8`. Next inspect `draw_vector1()` for one bounded local/table change while preserving the 44-byte sampled IWRAM stack margin, or profile the full-screen scaling On path. Keep Mode 3 output and exact Atari-state comparisons.
 
 The Display page offers `Scaling: On/Off`, default Off. On caches all 192 active Atari lines and resamples to 240x160; Off writes centered native 1:1 pixels. Menu text uses the PocketNES font/shades, pauses emulation, and Audio defaults Off. Details: `docs/provenance/display-scaling.md` and `docs/provenance/menu-font-comparison.md`.

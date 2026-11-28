@@ -1,5 +1,7 @@
 # Offline workspace for PogoShell plugin and DSSMM validation
 
+Project goal: provide a robust PogoShell plugin build/test environment across DSSMM SuperCard and EZ-Flash Omega kernels, and bring `a26.gba` to PocketNES-class real-time Atari 2600 gameplay, input, framerate, and audio performance, with desktop Stella as an additional like-for-like benchmark.
+
 Use this repository-owned toolchain and pinned source bundle to build the Atari 2600 PogoShell plugin, the active PocketNES-performance subgoal, and validate launch/storage paths against the six EZ-FLASH Omega and SuperCard DSSMM profiles in `harnesses/cards.json`. After checkout, setup and baseline use local inputs without network access. On x86_64 Ubuntu 24.04:
 
     scripts/install-offline-host-tools.sh
