@@ -158,3 +158,11 @@ Three fresh 64 MiB FAT32 Chis replays per build used the accepted mask-cache plu
 | One keypad snapshot per query | `8ebf9031b18a3cf499b5ca78ced6c6f84ae449ceb1db7f11dfe67f4f09b8293d` | 118,171,704 | 2,518 |
 
 The repeatable 1,755-cycle reduction (0.0015%) is too small to imply a meaningful fps or latency change. The change is retained as a semantics-preserving cleanup with no added input delay, not as a performance breakthrough. `bash scripts/build-plugin.sh`, `bash scripts/test-baseline.sh`, and the six-profile exFAT gate passed on the final binary (`work/input-evidence/`). Physical GBA input latency remains `UNVERIFIED`.
+
+## Rejected resolved-color cache in `draw_vector1()` (2026-11-28)
+
+A follow-up cached `pl[0].col`, `pl[1].col`, `pf[0].col`, and `tiaWrite[COLUBK]` in four locals, initializing them after pre-line unified events and refreshing them after every in-line unified event. Candidate SHA-256 was `3ba870089ccbd9be98b86907e9a30fef0c7bc834cc3de6381f83ad2e27d44691`; the accepted input-snapshot baseline was `8ebf9031b18a3cf499b5ca78ced6c6f84ae449ceb1db7f11dfe67f4f09b8293d`.
+
+Three candidate runs with the exact counter-10-to-41 gate and per-ELF observer offsets never printed `atari_start precise=1` or `atari_stop precise=1` in 3,000 external frames. A diagnostic trace reached only 3 display calls and 2 rendered calls, with Atari PC/clock/TV globals still zero at the first probe and framebuffer FNV64 `81525B0090ABEAA7`. A paired baseline trace using the same observer setup reached the precise gate with 41 display calls, 40 rendered calls, and minimum SP `0x03007D90`. The candidate's linked static IWRAM ended at `0x03007D84` and its sampled minimum SP was `0x03007DB0`, only 44 bytes above static data, versus 68 bytes for the baseline. The specific failure mechanism is not isolated, but the candidate cannot meet the synchronized-state gate and is rejected; no cycle comparison is claimed.
+
+The accepted source and candidate were restored and hash-verified to `8ebf9031b18a3cf499b5ca78ced6c6f84ae449ceb1db7f11dfe67f4f09b8293d`. Generated diagnostics are under `work/color-evidence/`. This remains mGBA diagnostic evidence only.
