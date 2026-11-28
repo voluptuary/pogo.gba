@@ -4,15 +4,7 @@ If the user says “Read AGENTS.md,” treat that as the task kickoff. Read this
 
 ## Project outcome
 
-Make this repository a reliable base for PogoShell-compatible emulator plugins, qualified against the EZ-FLASH OMEGA family and SuperCard family using their matching DSSMM kernels: [voluptuary/dssmm](https://github.com/voluptuary/dssmm). Keep each card revision, kernel build, GBA behavior, and SD-storage path distinct. The active product subgoal is an Atari 2600 emulator for GBA with performance on par with PocketNES on GBA. Use PocketNES as both the performance benchmark and the established PogoShell/menu control; do not claim parity until comparable gameplay, timing, input, and audio are measured. Improve the shared plugin, launch, input, video, audio, and save foundation through that work.
-
-### Project goal outline
-
-- Build and qualify a robust PogoShell plugin development, testing, and build environment for emulator plugins across the DSSMM kernels for SuperCard and EZ-Flash Omega families.
-- Deliver `a26.gba` with Atari 2600 gameplay performance parity against PocketNES on GBA: comparable real-time game speed, input latency, framerate, and audio quality.
-- Use desktop Stella as an additional like-for-like gameplay, timing, and rendering benchmark, while treating mGBA/Stella as diagnostic references rather than physical GBA evidence.
-
-For Atari, target accurate native game time, responsive input, smooth rendering, and TIA audio synchronized to emulation. Smooth 30 rendered fps is a working target, not an achieved result. Preserve emulated time and audio if video frames must be dropped. State only what measurements establish. `PROGRESS.md` is the concise current-state and evidence index.
+Reliable PogoShell plugin build/test base across DSSMM SuperCard and EZ-Flash Omega kernels. Active subgoal: Atari 2600 GBA emulator at PocketNES-class performance (speed, input, framerate, audio). Use PocketNES as benchmark/PogoShell control; do not claim parity until comparable gameplay, timing, input, and audio are measured. Improve shared plugin, launch, input, video, audio, and save foundation. Project goal: robust PogoShell plugin build/test environment across DSSMM SuperCard/EZ-Flash Omega kernels; `a26.gba` parity with PocketNES on GBA; desktop Stella as an additional like-for-like benchmark (mGBA/Stella are diagnostics, not physical GBA evidence). For Atari, target accurate native game time, responsive input, smooth rendering, and synchronized TIA audio; smooth 30 fps is a working target, not achieved. Preserve emulated time/audio if frames are dropped. State only measured results. `PROGRESS.md` is the concise current-state and evidence index.
 
 ## Priority order
 
@@ -39,7 +31,7 @@ For Atari, target accurate native game time, responsive input, smooth rendering,
 
 `HANDOFF.md` tells you what to do first in this session. `PROGRESS.md` is the source of truth for current objectives, exact state, evidence, and test results. `WORKSPACE.md` is the single source of truth for installing tools, restoring ignored clones, building, and running checks in a fresh unrestricted Ubuntu 24.04 Codespace. Do not reintroduce `.devcontainer` or Docker-in-Docker; nested Docker failed in restricted Codespaces. Build scripts use host devkitARM.
 
-At session start, reconcile the handoff and progress index with the repository. Update `PROGRESS.md` at meaningful task boundaries, not by duplicating detailed test logs. At session end, keep generated artifacts ignored, run relevant checks, and refresh the handoff when the next action or candidate changes.
+At session start, reconcile handoff/progress with the checkout. Update `PROGRESS.md` at meaningful task boundaries, not by duplicating test logs. At session end, keep generated artifacts ignored, run relevant checks, and refresh the handoff when the next action or candidate changes.
 
 ## Repository constraints
 
