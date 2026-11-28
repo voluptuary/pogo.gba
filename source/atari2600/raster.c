@@ -69,10 +69,8 @@ void draw_pf0(struct PlayField *pf, int dir) {
 	if(dir) {
 		for(pfm=0x10;pfm<0x100;pfm<<=1){
 			if (pf->pf0 & pfm) {
-				*(pf_pos++)|=PF_MASK;
-				*(pf_pos++)|=PF_MASK;
-				*(pf_pos++)|=PF_MASK;
-				*(pf_pos++)|=PF_MASK;
+				*(unsigned int *)pf_pos |= 0x20202020u;
+				pf_pos+=4;
 			}
 			else {
 				pf_pos+=4;
@@ -83,10 +81,8 @@ void draw_pf0(struct PlayField *pf, int dir) {
 	{
 		for(pfm=0x80;pfm >0x08; pfm>>=1){
 			if(pf->pf0 & pfm) {
-				*(pf_pos++)|=PF_MASK;
-				*(pf_pos++)|=PF_MASK;
-				*(pf_pos++)|=PF_MASK;
-				*(pf_pos++)|=PF_MASK;
+				*(unsigned int *)pf_pos |= 0x20202020u;
+				pf_pos+=4;
 			}
 			else {
 				pf_pos+=4;
@@ -104,10 +100,8 @@ void draw_pf1(struct PlayField *pf, int dir) {
 		/* do PF1 */
 		for(pfm=0x80; pfm>0; pfm>>=1){
 			if(pf->pf1 & pfm) {
-				*(pf_pos++)|=PF_MASK;
-				*(pf_pos++)|=PF_MASK;
-				*(pf_pos++)|=PF_MASK;
-				*(pf_pos++)|=PF_MASK;
+				*(unsigned int *)pf_pos |= 0x20202020u;
+				pf_pos+=4;
 			}
 			else {
 				pf_pos+=4;
@@ -117,10 +111,8 @@ void draw_pf1(struct PlayField *pf, int dir) {
 		/* do PF1 */
 		for(pfm=0x01;pfm < 0x100;pfm<<=1){
 			if(pf->pf1 & pfm) {
-				*(pf_pos++)|=PF_MASK;
-				*(pf_pos++)|=PF_MASK;
-				*(pf_pos++)|=PF_MASK;
-				*(pf_pos++)|=PF_MASK;
+				*(unsigned int *)pf_pos |= 0x20202020u;
+				pf_pos+=4;
 			}
 			else {
 				pf_pos+=4;
@@ -138,10 +130,8 @@ void draw_pf2(struct PlayField *pf, int dir) {
 		/* do PF2 */
 		for(pfm=0x01;pfm<0x100; pfm<<=1){
 			if (pf->pf2 & pfm) {
-				*(pf_pos++)|=PF_MASK;
-				*(pf_pos++)|=PF_MASK;
-				*(pf_pos++)|=PF_MASK;
-				*(pf_pos++)|=PF_MASK;
+				*(unsigned int *)pf_pos |= 0x20202020u;
+				pf_pos+=4;
 			}
 			else {
 				pf_pos+=4;
@@ -151,10 +141,8 @@ void draw_pf2(struct PlayField *pf, int dir) {
 	else {
 		for(pfm=0x80;pfm>0; pfm>>=1){
 			if (pf->pf2 & pfm) {
-				*(pf_pos++)|=PF_MASK;
-				*(pf_pos++)|=PF_MASK;
-				*(pf_pos++)|=PF_MASK;
-				*(pf_pos++)|=PF_MASK;
+				*(unsigned int *)pf_pos |= 0x20202020u;
+				pf_pos+=4;
 			}
 			else {
 				pf_pos+=4;
@@ -576,8 +564,9 @@ void tv_raster1( int line )
 /* Reset the collision vector */
 void reset_vector(void)
 {
-	BYTE i=0;
-	while(i<160) colvect[i++]=0;
+	unsigned int *p=(unsigned int *)colvect;
+	unsigned int i;
+	for (i=0; i<40; ++i) p[i]=0;
 }
 
 /* draw the collision vector */
