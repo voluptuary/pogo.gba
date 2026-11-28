@@ -590,6 +590,7 @@ void __attribute__((section(".iwram"))) draw_vector1(void)
 	BYTE pad=0;
 	BYTE mask;
 	BYTE ctrlpf;
+	u16 *dst=screen;
 	unsigned int tv_ptr=line_ptr;
 #ifdef A26_MODE4_RENDER
 	BYTE dirty_pairs[81];
@@ -662,7 +663,7 @@ void __attribute__((section(".iwram"))) draw_vector1(void)
 			last_dirty_pair=pair_index;
 		}
 #else
-		screen[tv_ptr]=color[pad];
+		dst[tv_ptr]=color[pad];
 #endif
 		}
 	tv_ptr++;
