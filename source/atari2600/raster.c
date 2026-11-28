@@ -32,7 +32,7 @@ unsigned int line_ptr;
 BYTE bkc;
 //BYTE vline=0;
 BYTE bscreen[62000] __attribute__((section(".sbss")));
-extern int color[256];
+extern uint16_t color[256];
 
 /* Scaling state is only touched by the optional full-screen path. */
 static unsigned int scale_next_row;
