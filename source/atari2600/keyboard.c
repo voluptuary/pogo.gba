@@ -32,13 +32,14 @@ extern u16 *screen;
 void keyjoy(void) {
 	BYTE val;
 	BYTE v1,v2;
+	u32 keys=*KEYS;
 
 	v1=v2=0x0f;
-	if(!((*KEYS) & KEY_UP)) v1&=0x0E;
-	if(!((*KEYS) & KEY_DOWN)) v1&=0x0D;
+	if(!(keys & KEY_UP)) v1&=0x0E;
+	if(!(keys & KEY_DOWN)) v1&=0x0D;
 	//if (keys[kDARROW]) v1&=0x0D;
-	if(!((*KEYS) & KEY_LEFT)) v1&=0x0B;
-	if(!((*KEYS) & KEY_RIGHT)) v1&=0x07;
+	if(!(keys & KEY_LEFT)) v1&=0x0B;
+	if(!(keys & KEY_RIGHT)) v1&=0x07;
 	//if (keys[kRARROW]) v1&=0x07;
 	//if (keys[kW]) v2&=0x0E;
 	//if (keys[kZ]) v2&=0x0D;
@@ -53,11 +54,12 @@ void keyjoy(void) {
 void keycons(void) {
 	BYTE val;
 	int x=0;
+	u32 keys=*KEYS;
 	riotRead[0x282] |= 0x03;
 //	if (keys[kF7]) riotRead[0x282] &= 0xF7;		/* BW */
 //	if (keys[kF8]) riotRead[0x282] |= 0x08;		/* Color */
-if(!((*KEYS) & KEY_START)) riotRead[0x282] &=0xFE;
-if(!((*KEYS) & KEY_SELECT)) riotRead[0x282] &=0xFD;
+if(!(keys & KEY_START)) riotRead[0x282] &=0xFE;
+if(!(keys & KEY_SELECT)) riotRead[0x282] &=0xFD;
 /* Keep the bounded half-height display. */
 //	if (keys[kF1]) riotRead[0x282] &= 0xFE;		/* Reset */
 //	if (keys[kF2]) riotRead[0x282] &= 0xFD;     /* Select */

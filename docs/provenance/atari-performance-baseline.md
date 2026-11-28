@@ -145,3 +145,16 @@ Three fresh 64 MiB FAT32 Chis replays per build used observer offsets verified f
 | Collision-mask cache | `ce7467bef3f848d0dba3f52e1930e4a2b9322c5f1bfff4ac451022499c0bfa8d` | 118,173,459 | 2,518 |
 
 The candidate used 9.72% fewer mGBA master cycles in the exact Atari-state window. `bash scripts/build-plugin.sh`, `bash scripts/test-baseline.sh`, and `SNAILMAZE_ROM=work/test-roms/minimal.nes bash scripts/verify-six-profile-image.sh` passed on the final binary (`work/mask-short-evidence/`). This remains a repeatable mGBA diagnostic result only; physical GBA timing, fps, input latency, and audio remain `UNVERIFIED`.
+
+## GBA keypad snapshot per input query (2026-11-28)
+
+`keyjoy()` previously issued four volatile reads of `REG_KEYINPUT` (one per direction bit), and `keycons()` issued two (Start/Select). Both now snapshot the register into a local `u32` once per call and test that value. `keytrig()` already did one read and is unchanged. This does not introduce a scanline-delayed input cache: every emulated read still samples the register at the moment it is handled.
+
+Three fresh 64 MiB FAT32 Chis replays per build used the accepted mask-cache plugin as the baseline and observer offsets from each build's own ELF. The passive replay sequence was `600:0x1,1200:0x1,1800:0x80,1900:0x1`. A second pair of three-replay runs added `2150:0x1,2200:0x80,2250:0x40` inside the measured window. Both sequences started at Atari `PC=0xF9F9`, `clk=182308`, TV counter 10 and stopped at `PC=0xF9F9`, `clk=799673`, `clkcount=2`, TV counter 41. All six runs per sequence produced identical Atari CPU/RAM/TIA/RIOT, pixel-cache, VRAM, framebuffer, and capture hashes; PPM SHA-256 was `289473db5e00ac15f976f200505436129c634326ecf779c05f8deb590c5511f1`. SD load failures were zero.
+
+| Build | Plugin SHA-256 | Exact window (mGBA master cycles) | External frames to stop |
+|---|---|---:|---:|
+| Pairwise key reads | `ce7467bef3f848d0dba3f52e1930e4a2b9322c5f1bfff4ac451022499c0bfa8d` | 118,173,459 | 2,518 |
+| One keypad snapshot per query | `8ebf9031b18a3cf499b5ca78ced6c6f84ae449ceb1db7f11dfe67f4f09b8293d` | 118,171,704 | 2,518 |
+
+The repeatable 1,755-cycle reduction (0.0015%) is too small to imply a meaningful fps or latency change. The change is retained as a semantics-preserving cleanup with no added input delay, not as a performance breakthrough. `bash scripts/build-plugin.sh`, `bash scripts/test-baseline.sh`, and the six-profile exFAT gate passed on the final binary (`work/input-evidence/`). Physical GBA input latency remains `UNVERIFIED`.
