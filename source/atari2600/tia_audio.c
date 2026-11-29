@@ -165,7 +165,6 @@ void tia_audio_write(unsigned address, BYTE value) {
     if (!app_data.audio)
         return;
     if (address == AUDC0) channel = 0, tone[channel].control = value & 15;
-    if (address == AUDC0) channel = 0, tone[channel].control = value & 15;
     else if (address == AUDC1) channel = 1, tone[channel].control = value & 15;
     else if (address == AUDF0) channel = 0, tone[channel].frequency = value & 31;
     else if (address == AUDF1) channel = 1, tone[channel].frequency = value & 31;
