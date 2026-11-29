@@ -69,7 +69,11 @@ Separate WAV-capture validation (not included in the cycle table) confirmed the 
 
 The current scaler precomputes the existing k=5→4 row pointer in a 195-entry ROM table and passes it into `draw_vector1()`; no output geometry, cache, palette, or emulator timing changed. A phase-matched TV14 (`PC=0xF7F3`, `clk=264849`) → TV40 (`PC=0xF7F3`, `clk=783018`) gate with three identical replays reduced 96,345,217 → 83,426,303 cycles (13.41%) while matching every start/stop CPU/RAM/TIA/RIOT, `bscreen`, VRAM, and capture hash. The 12-case TV10→41 matrix reduced scaling-On cycles by 13.41%/10.83%/6.83% (Accurate/Fast, audio Off) with all frozen capture hashes preserved; scaling Off was unchanged. Plugin SHA `8d490b6bda647a612ed68ec6e3353132d89d23492d9dce00028148b57781ebe3`. Full method, rejected variants, and raw locations: `docs/provenance/scaling-lookup-table.md`.
 
-A fourth renderer, `Renderer: Plaid`, was added after this matrix: fixed skip-four-draw-one (`tv_counter % 5 == 4`) through the existing frame-skip path. It measured 60,244,808 cycles at the same TV10→41 scaling-On/audio-Off gate (11.07% below Turbo) with stable captures and active PCM DMA/FIFO. The current published build is GitHub release `0.1.13` (SHA-256 `fc67aa01b34b469b5ca7c891bb6e7aa711fb4fa73937408be7531885d3e5c159`). See `docs/provenance/plaid-display-mode.md`.
+A fourth renderer, `Renderer: Plaid`, was added after this matrix: fixed skip-four-draw-one (`tv_counter % 5 == 4`) through the existing frame-skip path. It measured 60,244,808 cycles at the same TV10→41 scaling-On/audio-Off gate (11.07% below Turbo) with stable captures and active PCM DMA/FIFO. See `docs/provenance/plaid-display-mode.md`.
+
+## ARM raster + zero-mask word fast path (2026-11-29)
+
+The current source builds `draw_vector1()` as ARM code in IWRAM and resolves aligned four-zero-mask groups with 32-bit `bscreen`/VRAM stores; the cold palette moved to late `.sbss` to preserve the stack margin and hash layout. At the same TV10→41 Accurate/Off/Scaling On gate, `99,447,566 → 91,089,352` cycles (8.40%, 3/3) with capture FNV64 `367C55793E5697C4` and unchanged `bscreen`, VRAM, game-RAM and RIOT hashes. The 12-case matrix gained 3.97–9.37% with all frozen capture/video hashes and `load_failures=0`; sampled `min_iwram_sp=0x03007DD8` is 232 B above the static IWRAM end, and forced B/W output remains fully grayscale. Because the optimization changes guest advance per sampled GBA frame, sampled CPU/TIA phase can differ; no second common sampled phase was available for a matched CPU-state gate. Plugin SHA `6987dbf9d7e6987db5d6d23722dc72913feb6975f40e2248b7492d06d71c1b62`. The current published build remains GitHub release `0.1.13` with asset SHA `fc67aa01b34b469b5ca7c891bb6e7aa711fb4fa73937408be7531885d3e5c159`; this source advance is not published yet. Full method/rejected variants: `docs/provenance/arm-raster-wordfast.md`.
 
 ## Rejected experiments (do not re-try without new evidence)
 
@@ -77,6 +81,7 @@ A fourth renderer, `Renderer: Plaid`, was added after this matrix: fixed skip-fo
 - **LTO**: end state diverged (EWRAM/VRAM/RAM/framebuffer hashes all differ) despite faster-looking numbers; reverted and O3 restored.
 - **Raster beam-shortcut**, **branch-flattened `do_screen()`**, **unconditional line-start `CTRLPF` hoist**: no measurable gain or inconclusive at whole-frame resolution; reverted.
 - **Resolved-color cache** (locals for `pl[0/1].col`, `pf[0].col`, `COLUBK`): candidate never reached the precise gate in 3,000 frames (PC/clock/TV zero, only 2 rendered calls); rejected.
+- **Resolved pad-priority/source tables**: 2×256 pad table plus pixel-80 split measured 105,679,363 cycles vs 99,447,566 baseline (~6.2% slower); rejected. Full four-pixel packed priority resolution with a noinline helper measured 191,467,265 cycles; rejected. Only the narrow four-zero-mask word path was kept.
 - **Source transplants**: at pinned revisions, `MikeDX/2600_gba` has the same switch loop; `PocketStella` lacks its ARM assembly source; `StellaDS` (GPL-2, DS ARM9) is architectural inspiration only. No code copied.
 
 ## Host-only diagnostics

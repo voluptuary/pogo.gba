@@ -15,6 +15,10 @@ static void tia_audio_psg_apply(unsigned channel);
  */
 
 
+/* Palette storage lives after the raster buffers in .sbss so the existing
+ * bscreen/out_color addresses (and state-hash layout) stay unchanged. */
+uint16_t color[256] __attribute__((section(".sbss")));
+
 typedef struct {
     BYTE control;
     BYTE frequency;

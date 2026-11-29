@@ -1,0 +1,73 @@
+# ARM raster and zero-mask word fast path (2026-11-29)
+
+Measured on the SuperFW Build769 Chis **mGBA software model** with the bundled prebuilt kernel. These are diagnostic cycles, not physical GBA timing; physical speed/input/audio remain `UNVERIFIED`. Current plugin state: `PROGRESS.md` §1.
+
+## Change
+
+`source/atari2600/raster.c`:
+
+- `draw_vector1()` is compiled as ARM code in IWRAM (`target("arm")`) with the existing Thumb→ARM veneer; only the cold 256-entry palette was moved out of IWRAM so the stack margin stays safe.
+- Aligned groups of four collision-mask bytes that are all zero are resolved as one 32-bit `bscreen` comparison. Changed bytes are written individually and, when all four bytes change, the `bscreen` word and the four Mode-3 VRAM halfwords are written as 32-bit stores. Event boundaries, pixel-80 score/player split, collision calls, dirty-pair bookkeeping, and per-pixel color priority are unchanged.
+
+`source/atari2600/display.c` / `source/atari2600/tia_audio.c`:
+
+- `color[256]` moved from IWRAM to a late `.sbss` contribution in `tia_audio.c`. It is cold (palette setup and cache invalidation only). Putting it after `raster.o` preserves the existing `out_color`/`bscreen` addresses, so runner state-hash layout is unchanged.
+
+No TIA timing, ROM, input, menu, renderer cadence, audio, or output geometry changed.
+
+## Method
+
+- Kernel: `vendor/offline/kernels/superfw-chis-v8.4.2-superfw.fw`, SHA-256 `f9ecf71d8a185295af580f93afa883288ec34efaaa1e8c3e04514c35e85a620e`.
+- Runner: `build/harness-cmake/supercard-mgba-runner`; fresh 64 MiB FAT32 SD image per replay from the exact `source/atari2600/prototype.gba` under test. Observer offsets were re-read from each relinked ELF with `arm-none-eabi-nm` and masked to 15-bit IWRAM offsets.
+- Input taps were identical and before the start gate: `600:0x1,1200:0x1,1800:0x80,1900:0x1`. Gate: TV counter 10 → 41; `load_failures=0` on every run; three replays per build/case produced identical cycles and hashes.
+- Because the guest advances less per sampled GBA frame after the raster speedup, no second common sampled CPU phase was found for a matched-phase gate (the only common non-boot phase was TV23 `PC=0xF8A8`, `clk=455400`). Parity therefore uses the same frozen matrix convention as `docs/provenance/atari-performance-baseline.md`: capture, `bscreen`, VRAM, game RAM and RIOT hashes at both gate edges. Sampled CPU registers/TIA scratch registers can differ by the TV41 frame-boundary phase and are not treated as a behavior change.
+
+## Measured result
+
+Default build (Accurate / audio Off / scaling On), plugin SHA-256 `6987dbf9d7e6987db5d6d23722dc72913feb6975f40e2248b7492d06d71c1b62`:
+
+| Build | TV10→41 cycles | Capture FNV64 |
+|---|---:|---|
+| Accepted `fc67aa01…` baseline | 99,447,566 | `367C55793E5697C4` |
+| Thumb zero-mask word path | 95,865,253 | `367C55793E5697C4` |
+| ARM raster + word path (accepted) | 91,089,352 | `367C55793E5697C4` |
+
+Accepted gain: **8.40%** fewer model cycles than the published baseline and **4.98%** fewer than the Thumb word-path intermediate. Start/stop game-RAM hashes (`82ED60596D157A21` / `B41B384D77D63371`), RIOT hashes, `bscreen` (`751FA1629FD78FC2` / `5C9226CEF1129918`) and VRAM (`50136912DA7FA10D` / `C0D1EC085E5A4C83`) match the baseline.
+
+### Full 12-case matrix (3 identical replays/case)
+
+| Renderer | Audio | Scaling | Baseline cycles | Accepted cycles | Gain | Capture FNV64 |
+|---|---|---|---:|---:|---:|---|
+| Accurate | Off | Off | 92,987,670 | 84,276,120 | 9.37% | `1516966A2BFFC365` |
+| Accurate | Off | On | 99,447,566 | 91,089,352 | 8.40% | `367C55793E5697C4` |
+| Accurate | PCM | Off | 93,255,576 | 84,528,195 | 9.36% | `1516966A2BFFC365` |
+| Accurate | PCM | On | 99,727,997 | 91,355,046 | 8.40% | `367C55793E5697C4` |
+| Fast | Off | Off | 81,331,940 | 75,380,629 | 7.32% | `916678FAC052ED65` |
+| Fast | Off | On | 85,818,359 | 80,118,189 | 6.64% | `367C55793E5697C4` |
+| Fast | PCM | Off | 81,578,799 | 75,616,948 | 7.31% | `916678FAC052ED65` |
+| Fast | PCM | On | 86,073,674 | 80,362,629 | 6.64% | `367C55793E5697C4` |
+| Turbo | Off | Off | 65,560,694 | 62,761,653 | 4.27% | `76FCA674C3C55CC5` |
+| Turbo | Off | On | 67,717,879 | 65,028,317 | 3.97% | `703B1FFA76CFA285` |
+| Turbo | PCM | Off | 65,778,736 | 62,975,084 | 4.26% | `76FCA674C3C55CC5` |
+| Turbo | PCM | On | 67,940,177 | 65,245,747 | 3.97% | `703B1FFA76CFA285` |
+
+Every case kept its frozen capture FNV64, start/stop `bscreen` and VRAM hashes, and `load_failures=0`. PCM WAV validation still shows DMA/FIFO active, while audio Off is silent. Raw CSVs/logs/captures are under ignored `work/perf/arm-raster/` and `work/perf/pad-table/`.
+
+## Memory and extra checks
+
+- `draw_vector1()` size is `0x604` bytes in ARM code; static IWRAM end is `0x03007CF0` (`riotWrite` end). Sampled `min_iwram_sp=0x03007DD8`, leaving 232 bytes at the sampled low-water mark. The sample is not a worst-case stack proof, but it is unchanged from the baseline while static usage moved down after the palette relocation.
+- A forced B/W build (`riotRead[SWCHB]=0x03`, temporary only) produced a 240×160 capture with 0 non-grayscale pixels out of 38,400; source was restored and rebuilt to the SHA above.
+- `scripts/build-plugin.sh`, `scripts/test-baseline.sh`, and `scripts/verify-harness.sh` passed; `verify-harness.sh` read `6987dbf9…` from the SD image. No card/kernel/SD harness change was used. The six-profile exFAT qualification remains the earlier `8a501360…` plugin evidence and was not repeated for this code-only change.
+
+## Measured alternatives rejected
+
+| Variant | Default TV10→41 cycles | Result |
+|---|---:|---|
+| Accepted `fc67aa01…` baseline | 99,447,566 | reference, output `367C55793E5697C4` |
+| Resolved 2×256 pad-priority tables + pixel-80 split | 105,679,363 | ~6.2% slower; rejected |
+| Full 4-pixel packed priority resolution (noinline helper) | 191,467,265 | far slower; rejected |
+| Four-zero-mask word path, byte `bscreen` updates | 96,599,664 | faster, superseded |
+| Four-zero-mask word path + 32-bit `bscreen` store | 96,011,769 | faster, superseded |
+| Four-zero-mask word path + 32-bit `bscreen`/VRAM stores | 95,865,253 | fastest Thumb form, superseded by ARM |
+
+The resolved-pad table added a large IWRAM/SRAM data footprint and per-event rebuild cost without beating the baseline. The full packed-priority form lost to function-call/branch bookkeeping. The zero-mask word path is narrow: it only triggers on four consecutive empty collision masks, which is where the measured win is.

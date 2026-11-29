@@ -602,13 +602,16 @@ static u16 a26_output_color(BYTE pad)
     return c;
 }
 
-void __attribute__((section(".iwram"))) draw_vector1(unsigned int start_ptr)
+void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int start_ptr)
 {
 	int i;
 	int uct=0;
 	int pending_unified_count=unified_count;
 	BYTE pad=0;
 	BYTE mask;
+	unsigned int mask4,old4,pad4,diff4,c32;
+	u16 c16;
+	int k,whole;
 	BYTE ctrlpf;
 	BYTE pl0col,pl1col,pf0col,colubk;
 	u16 *dst=screen;
@@ -647,7 +650,52 @@ void __attribute__((section(".iwram"))) draw_vector1(unsigned int start_ptr)
 			if (ux < next_x) next_x = ux;
 		}
 		if (next_x <= i) next_x = i + 1;
-		for (; i < next_x; i++) {
+		while (i < next_x) {
+		/* Four consecutive empty mask bytes all resolve to the background
+		 * color. Both buffers are 32-bit aligned in this case, so compare
+		 * and update a whole word instead of four byte loads/stores. */
+		if ((((unsigned)i) & 3)==0 && i+4 <= next_x) {
+			mask4=*(unsigned int *)(colvect+i);
+			if (mask4==0) {
+				pad4=(unsigned int)colubk*0x01010101u;
+				old4=*(unsigned int *)(bscreen+tv_ptr);
+				if (old4 != pad4) {
+					diff4=old4 ^ pad4;
+					whole=(diff4==0xFFFFFFFFu);
+					if (whole) {
+						*(unsigned int *)(bscreen+tv_ptr)=pad4;
+#ifndef A26_MODE4_RENDER
+						c16=out_color[colubk];
+						c32=(unsigned int)c16 | ((unsigned int)c16<<16);
+						*(unsigned int *)(dst+tv_ptr)=c32;
+						*(unsigned int *)(dst+tv_ptr+2)=c32;
+#endif
+					}
+					for(k=0;k<4;++k) {
+						if (diff4 & (0xffu << (k*8))) {
+#ifndef A26_MODE4_RENDER
+							if (!whole) {
+								pad=colubk;
+								bscreen[tv_ptr+k]=pad;
+								dst[tv_ptr+k]=out_color[pad];
+							}
+#else
+							pad=colubk;
+							if (!whole) bscreen[tv_ptr+k]=pad;
+							pair_index=(i+k+1)>>1;
+							if(pair_index!=last_dirty_pair) {
+								dirty_pairs[dirty_pair_count++]=(BYTE)pair_index;
+								last_dirty_pair=pair_index;
+							}
+#endif
+						}
+					}
+				}
+				i+=4;
+				tv_ptr+=4;
+				continue;
+			}
+		}
 	mask=colvect[i];
 	if (mask && coltable[mask]) set_collisions(mask);
 	if(ctrlpf & 0x04) {
@@ -700,6 +748,7 @@ void __attribute__((section(".iwram"))) draw_vector1(unsigned int start_ptr)
 #endif
 		}
 	tv_ptr++;
+	i++;
 		}
 	}
 	}

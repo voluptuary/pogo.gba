@@ -47,7 +47,7 @@ unsigned long white,black;
 /* The pointer to the graphics buffer */
 BYTE vscreen[64000] __attribute__((section(".sbss")));
 
-uint16_t color[256];
+extern uint16_t color[256];
 
 /* The width and height of the buffer */
 int vwidth,vheight;
