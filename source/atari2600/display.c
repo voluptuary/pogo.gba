@@ -60,10 +60,10 @@ int redraw_flag=1;
 static unsigned pace_frame=1;
 static unsigned pace_budget=0;
 int atari_pace_render(void) {
-	if (app_data.renderer == 1)
+ 	if (app_data.renderer == 1)
 		return (tv_counter % 3) != 0;
-	if (app_data.renderer == 2)
-		return (tv_counter & 1) == 0;
+ 	if (app_data.renderer == 2)
+		return (tv_counter % 3) == 2;
 	return 1;
 }
 
