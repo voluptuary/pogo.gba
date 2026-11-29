@@ -201,8 +201,9 @@ static void draw_menu(unsigned page,unsigned selected,unsigned sub) {
         text("Left/Right or A to change",8,64,0);
     } else if(page==3) {
         text(app_data.audio?"Audio: On":"Audio: Off",8,40,sub==0);
-        text(riotRead[0x282]&8?"Console: Color":"Console: B/W",8,48,sub==1);
-        text("Up/Down: Select  A: Change",8,72,0);
+    } else if(page==4) {
+        text(riotRead[0x282]&8?"Console: Color":"Console: B/W",8,40,sub==1);
+        text("Up/Down: Select  A: Change",8,48,sub==1);
     } else {
         text("L+R: Menu",8,40,0);text("A: Select  B: Back",8,48,0);
         text("ROMs: 2K 4K F8 F6",8,64,0);
@@ -224,11 +225,11 @@ int atari_menu(void) {
             page=0;selected=parent;
         } else if(!page) {
             if((pressed&64) && selected)--selected;
-            if((pressed&128) && selected<6)++selected;
+            if((pressed&128) && selected<7)++selected;
             if(pressed&1) {
-                if(selected<4)parent=selected,page=selected+1,sub=0;
-                else if(selected==4)break;
-                else if(selected==5){
+                if(selected<5)parent=selected,page=selected+1,sub=0;
+                else if(selected==5)break;
+                else if(selected==6){
                     for(i=0;i<240*160;++i)VIDEO[i]=saved_frame[i];
                     release_keys();return 1;
                 }
@@ -245,8 +246,7 @@ int atari_menu(void) {
                 if((pressed&128) && sub<1)++sub;
                 if(pressed&(1|16|32)) {
                     if(!sub) {
-                        if(app_data.audio)tia_audio_disable();
-                        else tia_audio_enable();
+                        app_data.audio = !app_data.audio;
                     } else riotRead[0x282]^=8;
                 }
             }
