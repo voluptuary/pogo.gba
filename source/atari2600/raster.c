@@ -561,7 +561,7 @@ void tv_raster1( int line )
 }
 
 /* Reset the collision vector */
-void reset_vector(void)
+void __attribute__((section(".iwram"))) reset_vector(void)
 {
 	unsigned int *p=(unsigned int *)colvect;
 	unsigned int i;
