@@ -518,7 +518,7 @@ void tv_raster1( int line )
 		   which are centred on the 160-row screen (3-row top/bottom margin)
 		   and horizontally on the 240-wide screen (40 px margins, cols
 		   40..199, width 160). Direct stores, no separate resample pass. */
-		if (line < 192) line_ptr=40+vwidth*(line-(line+1)/6);
+		if (line < 195) line_ptr=40+vwidth*((line/5)*4+(line%5)+2);
 	} else if (line>=16 && line<176) {
 		/* Native 1:1 pixels, centered horizontally, with a 16-line crop. */
 		if (line==16) line_ptr=40u;
@@ -717,13 +717,12 @@ void tv_raster( int line ){
 
 	/* One-pass squash path (e25691a renderer), or native centered 1:1 path. */
 	if (app_data.scaling) {
-		if (line < 0 || line >= 192) return;
+		if (line < 0 || line >= 195) return;
 		reset_vector();
 		tv_raster1(line);
-		/* k=6->5 REDRAW: draw every line; the 6th of each group is drawn
-		   over the previous row, NOT skipped -- nothing is dropped, all
-		   192 lines fill 160 rows, no crop. */
-		draw_vector1();
+		/* k=5->4: skip every 5th line, 4 kept per 5; ~156 rows centred +2. */
+		if (line % 5 != 4)
+			draw_vector1();
 	} else if (line>=16 && line<176) {
 		reset_vector();
 		tv_raster1(line);
