@@ -9,7 +9,7 @@ Repository-owned toolchain and pinned sources for the Atari 2600 PogoShell plugi
     source work/offline/devkitpro/devkitarm.sh
     bash scripts/offline-baseline.sh
 
-`offline-baseline.sh` restores pinned sources, builds plugin/fixtures/libs, checks PogoShell ABI + FAT image, runs mGBA/model/bus tests, and verifies SuperFW + three EZ source-kernel lanes. `OFFLINE_SKIP_EXTENDED=1` only for the `strace` core baseline (LeakSanitizer cannot run under ptrace).
+`offline-baseline.sh` restores pinned sources, builds plugin/fixtures/libs, checks PogoShell ABI + FAT image, runs mGBA/model/bus tests, and verifies SuperFW + three EZ source-kernel lanes. Prebuilt-kernel qualification uses the override flows in **EZ release lanes** and **Six-profile shared exFAT image** below; source-kernel lanes remain part of the offline baseline. `OFFLINE_SKIP_EXTENDED=1` only for the `strace` core baseline (LeakSanitizer cannot run under ptrace).
 
 ## Quick build/check commands
 

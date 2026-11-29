@@ -26,7 +26,7 @@ Use this before calling a new plugin build good or measuring a change. Setup det
    cmake -S harnesses -B build/harness-cmake -G Ninja
    cmake --build build/harness-cmake --target supercard-mgba-runner ezflash-mgba-runner -j2
    ```
-5. **Make a fresh SD image from the exact plugin under test.** Kernel is the runner's first argument (SuperFW `.fw`) or supplied via the EZ runner flow; never copy kernels onto the image for SuperFW runs. Optionally place `work/folder-art.zip` (downloaded from DSSMM releases) so `SYSTEM/IMGS*`/`NAME.TXT` are staged automatically (`FOLDER_ART_ZIP` to override).
+5. **Make a fresh SD image from the exact plugin under test.** Kernels are runner inputs (SuperFW `.fw` as argument 1; EZ via `EZ_*_KERNEL_GBA`), never SD contents. Stage the qualification binaries from `vendor/offline/kernels/` (see `WORKSPACE.md`); for EZ use `scripts/verify-ezflash-mgba.sh` with the three overrides. Optionally copy `vendor/offline/kernels/dssmm-folder-art-v8.4.2.zip` to `work/folder-art.zip` (or set `FOLDER_ART_ZIP`) so `SYSTEM/IMGS*`/`NAME.TXT` are staged automatically — no download needed.
    ```sh
    PLUGIN_GBA=source/atari2600/prototype.gba bash scripts/make-sd-image.sh work/a26-sd.img 64
    fsck.fat -n work/a26-sd.img >/dev/null
@@ -41,11 +41,11 @@ Use this before calling a new plugin build good or measuring a change. Setup det
    A26_ATARI_TV_COUNTER_OFFSET=... A26_ATARI_EBEAMY_OFFSET=... \
    A26_ATARI_HBEAM_OFFSET=... A26_ATARI_VBEAM_OFFSET=... \
    build/harness-cmake/supercard-mgba-runner \
-     harnesses/third_party/dssmm/superfw/build/chis/superfw.fw \
+     vendor/offline/kernels/superfw-chis-v8.4.2-superfw.fw \
      3200 work/a26-sd.img work/run.ppm \
      '600:0x1,1200:0x1,1800:0x80,1900:0x1'
    ```
-   Input taps must happen **before** the start gate. Accept the run only with `atari_start precise=1`, `atari_stop precise=1`, cartridge-range PC, plausible `clk`, and `load_failures=0`. The reported `gba_cycles` is the interval from start to stop; `atari_probe` globals without a precise gate are not a timing result.
+   The bundled prebuilt firmware above is the qualification baseline; `harnesses/third_party/dssmm/superfw/build/chis/superfw.fw` remains available for source-era comparisons and must be identified as such. Input taps must happen **before** the start gate. Accept the run only with `atari_start precise=1`, `atari_stop precise=1`, cartridge-range PC, plausible `clk`, and `load_failures=0`. The reported `gba_cycles` is the interval from start to stop; `atari_probe` globals without a precise gate are not a timing result.
 7. **Re-read observer offsets after every relink; this is the biggest time sink.** `arm-none-eabi-nm` addresses are full IWRAM addresses, but the runner's `A26_ATARI_*_OFFSET` environment variables accept only 15-bit offsets (`<= 0x7FFC`). Mask the symbol address, e.g. `0x03006154` → `0x6154`; passing the full address silently falls back to stale defaults and yields zero/garbage globals with no `atari_start`/`atari_stop` lines.
    ```sh
    syms=$(arm-none-eabi-nm source/atari2600/prototype.elf)

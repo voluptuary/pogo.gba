@@ -34,11 +34,11 @@ Before testing or measuring a new build, follow `harnesses/README.md` → **New-
 
 1. `source work/offline/devkitpro/devkitarm.sh` in the shell; otherwise `test-baseline.sh` fails on the missing host toolchain.
 2. `bash scripts/build-plugin.sh`, then `bash scripts/test-baseline.sh` and `bash scripts/verify-harness.sh`. The latter prints the **actual** plugin SHA read from the SD image.
-3. Build direct mGBA runner targets if needed, then make a fresh SD image from the exact `source/atari2600/prototype.gba` under test.
+3. Build direct mGBA runner targets if needed, then make a fresh SD image from the exact `source/atari2600/prototype.gba` under test. Qualification kernels come from `vendor/offline/kernels/` (SuperFW `.fw` as runner arg, EZ via `EZ_*_KERNEL_GBA` with `scripts/verify-ezflash-mgba.sh`); source-built DSSMM kernels are only for source-era comparisons.
 4. **Re-read observer offsets after every relink** with `arm-none-eabi-nm`; the runner's `A26_ATARI_*_OFFSET` values are 15-bit IWRAM offsets (`0x03006154` → `0x6154`), not full addresses. Passing full addresses silently uses stale defaults and produces garbage with no precise gate.
 5. A useful measurement requires `atari_start precise=1`, `atari_stop precise=1`, cartridge-range PC, plausible clock, zero `load_failures`, identical inputs before the start gate, and repeated runs. Fixed-frame captures are smoke tests, not synchronized comparisons.
 6. Compare before/after only at the same state and renderer mode; render-skip modes legitimately have different capture hashes. Record physical GBA results as `UNVERIFIED`.
-7. The six-profile exFAT gate is separate: build both runners, provide the licensed control inputs, restore one pristine image hash, and use the default 4 GiB image for qualification (`SIX_PROFILE_IMAGE_MIB=64` is debug only).
+7. The six-profile exFAT gate is separate: build both runners, provide the licensed control inputs, restore one pristine image hash, and use the default 4 GiB image for qualification (`SIX_PROFILE_IMAGE_MIB=64` is debug only). Qualify with the same bundled prebuilt kernels via `EZ_*_KERNEL_GBA` and `SUPERFW_*_FW` overrides; the script prints each `kernel_sha256`.
 
 ## Workspace contract
 

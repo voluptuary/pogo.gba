@@ -1,4 +1,12 @@
-9c54429bc54a4a114e5373216de809d767fcbae68b16306b21759d9a79b23427  ./README.md
+10f61de1701a9dbe780adf3cace87bf64501c092bdc3e49ce95e7b92c2f9526e  ./README.md
+342e259b0bed98b44914c7f73caaab5cc5bb8797bd12d58396c52e7a0c3f3e32  ./kernels/README.md
+8c6dffce82da8e4915f37a0d0b71d53cb88844ab23ab584d36b4f348a172079b  ./kernels/dssmm-folder-art-v8.4.2.zip
+5cbe549c5ccfd9f09fc231cebed82d45d23a5048c6d075901552f8b0f7271597  ./kernels/ezbluekernel-v8.4.2-blue.bin
+0eeec52bd000bc638aad9197371f4fb7c8a5653a6a3559e7a00c8dde5b6b1d35  ./kernels/ezkernel-v8.4.2-omega.bin
+6f1a827b8e1c29ba7fd76d0a473c4eb1bbf50cc547898d964b22f0f609ca5637  ./kernels/ezkernelnew-v8.4.2.bin
+f9ecf71d8a185295af580f93afa883288ec34efaaa1e8c3e04514c35e85a620e  ./kernels/superfw-chis-v8.4.2-superfw.fw
+2b9676b27dbedd3ac63029b9169e80e345c70a66337ab3b73789b04433d17157  ./kernels/superfw-lite-v8.4.2-superfw.fw
+6682d01b7b6dff5e53b31a5af8f3c86a3af583f32d10e17cd6648df2bb9233bc  ./kernels/superfw-sd-v8.4.2-superfw.fw
 9611b00700ac39521ee60a9b3694d058dd3ea55db2b982e7ffbeb01bd68cad8d  ./packages/Packages
 592b2c183f3875f44bdb6e4193a9dfdc5c0c181e04665cead69910947b42c25d  ./packages/Packages.gz
 542aff2395eb912a56833e11a78076342779689d8fede7adcf08d1d6b0d0cd8b  ./packages/adduser_3.137ubuntu1_all.deb
@@ -560,6 +568,9 @@ ceeac76b9c94973c71e4e6566fa9ff5d3caae9716775d840810a4e1ad749a737  ./packages/xse
 2011271eabcc2eb460e99995c5ef26e46633e87d04f570e305b62f178f7b452c  ./packages/xvfb_2%3a21.1.12-1ubuntu1.9_amd64.deb
 18ef3c30308990626cfbda8b6336ef6ef5a412d1991bdad0cdaa226fd2041ffe  ./packages/xz-utils_5.6.1+really5.4.5-1ubuntu0.4_amd64.deb
 376249c8de139568221dbb242318cc8cb8f02299e3a62b7432948e1754fbddf9  ./packages/zlib1g_1%3a1.3.dfsg-3.1ubuntu2.3_amd64.deb
+1f6d866458dac2d1d857037f55339f2531447d0032608e8cf28bd34353366184  ./roms/snailmaze.nes
+155d12715743f2db874c50026550b65000f3dd80d63f453d6d1955b5c059bd2f  ./roms/snailmaze.png
+ca2d5545d2bff113584ba65980b391caa72f94b56606ab6c39a07c701cda9ed9  ./roms/snailmaze.txt
 885f8a4d9f12430fd19f9e6c53dec0c2d222595a0181a538708fe12467e2b042  ./sources/dssmm-37c9e069c1f44c2d53ea633fa1bdcf97e788dcd4.bundle
 12cfa8fd9beaad8a1dbce6ef1342cffb3c0c9566aba730c0add2a5040ed557fa  ./sources/libgba-b8fa7f9c5c47289ec2e1e199d970042315bc1900.bundle
 d5cb66b4122dbb276283d43207e27cf3a77e72a0fb5e36a6d13e5d9302568501  ./sources/maxmod-ce8adb2a6bf1f29ec203b6c3410c1ddf8e270811.bundle
