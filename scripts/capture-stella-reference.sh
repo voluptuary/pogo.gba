@@ -57,6 +57,9 @@ import sys
 from PIL import Image
 
 source_path, output_path, crop_arg = sys.argv[1:]
+crop_x = int(crop_arg)
+if crop_x < 0 or crop_x >= 80:
+    raise SystemExit("horizontal crop must be an integer from 0 through 79 pixels per side")
 with Image.open(source_path) as source:
     source = source.convert("RGB")
     if source.width % 160:
@@ -66,9 +69,23 @@ with Image.open(source_path) as source:
         raise SystemExit(f"Stella snapshot has only {native.height} scanlines; expected at least 192")
     top = (native.height - 192) // 2
     playfield = native.crop((0, top, 160, top + 192))
-    if crop_x := int(crop_arg):
+    if crop_x:
         playfield = playfield.crop((crop_x, 0, 160 - crop_x, 192))
-    scaled = playfield.resize((240, 160), Image.Resampling.NEAREST)
-    scaled.save(output_path, format="PNG", optimize=False)
-print(f"Stella snapshot {source.width}x{source.height} -> 160x192 TIA viewport, {crop_arg}px side crop -> 240x160: {output_path}")
+    # Match the GBA Scaling On vertical squash: k=5->4, line<195, output
+    # row (line//5)*4 + (line%5) + 2, skipping every 5th line and output
+    # row 157; horizontal crop is scaled to the 240-wide GBA screen.
+    if playfield.width != 240:
+        playfield = playfield.resize((240, playfield.height), Image.Resampling.NEAREST)
+    canvas = Image.new("RGB", (240, 160), (0, 0, 0))
+    drawn = 0
+    for line in range(192):
+        if line % 5 == 4:
+            continue
+        out_row = (line // 5) * 4 + (line % 5) + 2
+        if out_row == 157:
+            continue
+        canvas.paste(playfield.crop((0, line, 240, line + 1)), (0, out_row))
+        drawn += 1
+    canvas.save(output_path, format="PNG", optimize=False)
+print(f"Stella snapshot {source.width}x{source.height} -> 160x192 TIA viewport, {crop_arg}px side crop, GBA k=5->4 vertical squash ({drawn} rows) -> 240x160: {output_path}")
 PY
