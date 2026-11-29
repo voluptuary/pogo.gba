@@ -157,6 +157,7 @@ int tv_on()
 		setmode(VGA256);
 	} */
 	create_window();
+	tv_clear_pixel_cache();
 	/* #ifdef VERBOSE
 	   printf("OK\n  Allocating screen buffer...");
 	#endif

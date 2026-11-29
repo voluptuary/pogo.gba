@@ -32,12 +32,15 @@ unsigned int line_ptr;
 BYTE bkc;
 //BYTE vline=0;
 BYTE bscreen[62000] __attribute__((section(".sbss")));
+static u16 out_color[256] __attribute__((section(".sbss")));
 extern uint16_t color[256];
 
 /* Invalidate the pixel cache so a mode change repaints every pixel. */
+static u16 a26_output_color(BYTE pad);
 void tv_clear_pixel_cache(void) {
 	unsigned int i;
 	for(i=0;i<sizeof(bscreen);++i)bscreen[i]=0xff;
+	for(i=0;i<256;++i)out_color[i]=a26_output_color((BYTE)i);
 }
 void dodebug() {
 		//Set_Old_Int9();
@@ -671,7 +674,7 @@ void __attribute__((section(".iwram"))) draw_vector1(void)
 			last_dirty_pair=pair_index;
 		}
 #else
-		dst[tv_ptr]=a26_output_color(pad);
+		dst[tv_ptr]=out_color[pad];
 #endif
 		}
 	tv_ptr++;
