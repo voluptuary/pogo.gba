@@ -1,5 +1,6 @@
 #include "tia_audio.h"
 #include "address.h"
+#include "extern.h"
 #include "resource.h"
 #include <stdint.h>
 
@@ -19,9 +20,9 @@ typedef struct {
 } TiaTone;
 
 static TiaTone tone[2];
-static volatile uint32_t tia_fifo_ring[2][72] __attribute__((section(".sbss")));
+static volatile uint32_t tia_fifo_ring[2][256] __attribute__((section(".sbss")));
 static unsigned audio_buffer_index;
-static unsigned audio_frame_phase;
+static unsigned long last_audio_clk;
 static uint8_t poly4[2];
 static uint8_t poly5[2];
 static uint16_t poly9[2];
@@ -86,7 +87,8 @@ static void tia_audio_silence(void) {
 }
 
 void tia_audio_refill(void) {
-    unsigned samples = 272u;
+    unsigned long delta;
+    unsigned samples;
     unsigned words;
     unsigned i;
     unsigned byte;
@@ -94,12 +96,24 @@ void tia_audio_refill(void) {
     uint32_t packed;
     if (!app_data.audio)
         return;
-    if (++audio_frame_phase == 15u) {
-        samples = 288u;
-        audio_frame_phase = 0;
+    delta = clk - last_audio_clk;
+    if (delta == 0UL)
+        samples = 272u;
+    else {
+        samples = (unsigned)((delta * 16384UL) / 1193182UL);
+        if (samples < 1u)
+            samples = 1u;
+        if (samples > 1024u)
+            samples = 1024u;
     }
+    last_audio_clk = clk;
     audio_buffer_index ^= 1u;
     words = samples / 4u;
+    if (words == 0u)
+        words = 1u;
+    if (words > 256u)
+        words = 256u;
+    samples = words * 4u;
     for (i = 0; i < words; ++i) {
         packed = 0;
         for (byte = 0; byte < 4u; ++byte) {
@@ -125,7 +139,7 @@ static void tia_audio_reset_state(void) {
     tone[0].divider_max = tone[1].divider_max = 0;
     tone[0].phase = tone[1].phase = 0;
     audio_buffer_index = 0;
-    audio_frame_phase = 0;
+    last_audio_clk = 0;
     poly4[0] = poly4[1] = 0;
     poly5[0] = poly5[1] = 0;
     poly9[0] = 137;
