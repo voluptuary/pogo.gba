@@ -659,7 +659,7 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 		if ((((unsigned)i) & 3)==0 && i+4 <= next_x) {
 			mask4=*(unsigned int *)(colvect+i);
 			if (mask4==0) {
-				pad4=(unsigned int)colubk*0x01010101u;
+				pad4=(unsigned int)colubk|((unsigned int)colubk<<8)|((unsigned int)colubk<<16)|((unsigned int)colubk<<24);
 				old4=*(unsigned int *)(bscreen+tv_ptr);
 				if (old4 != pad4) {
 					diff4=old4 ^ pad4;
