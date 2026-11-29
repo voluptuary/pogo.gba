@@ -8,7 +8,7 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 
 Repository goal: GBA emulation-plugin testing/development platform (PogoShell), currently the Atari 2600 plugin toward PocketNES-class gameplay. Continue the measured optimization pass in §4: profile the current raster/scaler path for bounded changes; before/after measurements must match state and preserve output.
 
-**Accepted candidate:** `candidate/a26.gba` SHA-256 `03b60bdfeda5a1f2cdd1c773f2e1f9f85571805cccef31233bdd2f0b570bafb9` (HEAD `366d817`, Console B/W fix). Latest release `0.1.2` contains the previous `c9e81ca` binary (SHA `b586b79b…`). Scaling On = single-pass k=5→4 + `line<195` + vertical +2 + skip output row 157, cols 40..199, ~156 rows; Off = native centered 1:1. Menu: no Resume; Restart reloads game with current settings; Scaling and Console Color/B/W toggles clear the screen + pixel cache; B/W renders grayscale luma. Audio defaults Off. Details: `docs/provenance/display-scaling.md`, `docs/provenance/menu-font-comparison.md`.
+**Accepted candidate:** `candidate/a26.gba` SHA-256 `03b60bdfeda5a1f2cdd1c773f2e1f9f85571805cccef31233bdd2f0b570bafb9` (HEAD `366d817`, Console B/W fix). Latest release `0.1.3` publishes this candidate (B/W fix); `0.1.2` was the previous `c9e81ca` binary (SHA `b586b79b…`). Scaling On = single-pass k=5→4 + `line<195` + vertical +2 + skip output row 157, cols 40..199, ~156 rows; Off = native centered 1:1. Menu: no Resume; Restart reloads game with current settings; Scaling and Console Color/B/W toggles clear the screen + pixel cache; B/W renders grayscale luma. Audio defaults Off. Details: `docs/provenance/display-scaling.md`, `docs/provenance/menu-font-comparison.md`.
 
 ## 2. Latest verified evidence
 
