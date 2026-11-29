@@ -46,7 +46,7 @@
       "artifact": "superfw-chis.fw (from GitHub release v8.4.2-superfw)",
       "source": "superfw/",
       "firmware_sha256": "f9ecf71d8a185295af580f93afa883288ec34efaaa1e8c3e04514c35e85a620e",
-      "status": "Updated to prebuilt v8.4.2-superfw release assets (downloaded to work/kernels/superfw-chis.fw). Prior Build769 mGBA qualification evidence remains recorded separately and must be re-verified for this firmware version; physical/hardware behavior UNVERIFIED."
+      "status": "Prebuilt v8.4.2-superfw (work/kernels/superfw-chis.fw). 300-frame smoke (A26_SUPERCARD_BOARD=chis, fresh FAT32 image, prototype.gba+flappy.a26): entered EWRAM ~frame 47, decoded SD commands 69 (blocks_read 58, load_failures 0), capture written (work/sc-chis-v842-300.ppm). Source-shaped model only; Chis NOR/SRAM mapping still UNVERIFIED, physical behavior/timing UNVERIFIED."
     },
     {
       "id": "supercard-sd",
@@ -57,7 +57,7 @@
       "artifact": "superfw-sd.fw (from GitHub release v8.4.2-superfw)",
       "source": "superfw/",
       "firmware_sha256": "6682d01b7b6dff5e53b31a5af8f3c86a3af583f32d10e17cd6648df2bb9233bc",
-      "status": "Updated to prebuilt v8.4.2-superfw release assets (downloaded to work/kernels/superfw-sd.fw). Prior Build769 mGBA qualification evidence remains recorded separately and must be re-verified for this firmware version; physical/hardware behavior UNVERIFIED."
+      "status": "Prebuilt v8.4.2-superfw (work/kernels/superfw-sd.fw). 2000-frame smoke (A26_SUPERCARD_BOARD=sd, fresh FAT32 image, prototype.gba+flappy.a26): entered IWRAM then EWRAM around frames 12/445; decoded SD commands 69 (29 read cmds, 58 blocks read, load_failures 0, 2203 response-line reads), capture work/sc-sd-v842b-2000.ppm (fnv64 E760DCD3B41F1BF8). Source-shaped model only; physical behavior/timing UNVERIFIED."
     },
     {
       "id": "supercard-lite",
@@ -68,7 +68,7 @@
       "artifact": "superfw-lite.fw (from GitHub release v8.4.2-superfw)",
       "source": "superfw/",
       "firmware_sha256": "2b9676b27dbedd3ac63029b9169e80e345c70a66337ab3b73789b04433d17157",
-      "status": "Updated to prebuilt v8.4.2-superfw release assets (downloaded to work/kernels/superfw-lite.fw). Prior Build769 mGBA qualification evidence remains recorded separately and must be re-verified for this firmware version; physical/hardware behavior UNVERIFIED."
+      "status": "Prebuilt v8.4.2-superfw (work/kernels/superfw-lite.fw). 2000-frame smoke (A26_SUPERCARD_BOARD=lite, fresh FAT32 image, prototype.gba+flappy.a26): entered IWRAM then EWRAM around frames 12/445; decoded SD commands 69 (29 read cmds, 58 blocks read, load_failures 0, 3770 data-port reads), capture work/sc-lite-v842b-2000.ppm (fnv64 E760DCD3B41F1BF8). Source-shaped model only; physical behavior/timing UNVERIFIED."
     }
   ],
   "mGBA_upstream": {
