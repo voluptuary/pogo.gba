@@ -1,4 +1,4 @@
-# ARM raster and zero-mask word fast path (2026-11-29)
+# ARM raster/collision and resolved-color fast paths (2026-11-29)
 
 Measured on the SuperFW Build769 Chis **mGBA software model** with the bundled prebuilt kernel. These are diagnostic cycles, not physical GBA timing; physical speed/input/audio remain `UNVERIFIED`. Current plugin state: `PROGRESS.md` §1.
 
@@ -31,7 +31,8 @@ Default build (Accurate / audio Off / scaling On), plugin SHA-256 `6987dbf9d7e69
 | Accepted `fc67aa01…` baseline | 99,447,566 | `367C55793E5697C4` |
 | Thumb zero-mask word path | 95,865,253 | `367C55793E5697C4` |
 | ARM raster + word path (intermediate; superseded below) | 91,089,352 | `367C55793E5697C4` |
-| ARM raster + collisions + word path (current source) | 90,678,390 | `367C55793E5697C4` |
+| ARM raster + collisions + word path (superseded) | 90,678,390 | `367C55793E5697C4` |
+| ARM raster + collisions + resolved colors (current source) | 90,065,447 | `367C55793E5697C4` |
 
 Intermediate gain: **8.40%** fewer model cycles than the published baseline and **4.98%** fewer than the Thumb word-path intermediate. Start/stop game-RAM hashes (`82ED60596D157A21` / `B41B384D77D63371`), RIOT hashes, `bscreen` (`751FA1629FD78FC2` / `5C9226CEF1129918`) and VRAM (`50136912DA7FA10D` / `C0D1EC085E5A4C83`) match the baseline.
 
@@ -80,3 +81,9 @@ The resolved-pad table added a large IWRAM/SRAM data footprint and per-event reb
 At the same TV10→41 Accurate/Off/Scaling On gate, `91,089,352 → 90,678,390` cycles (**0.45%** fewer, 3/3). This build happened to land on the same sampled CPU phase as the original `fc67aa01…` baseline (`start PC=0xF9F4`, `clk=182303`; `stop PC=0xF9F4`, `clk=799668`, `clkcount=3`), so start/stop CPU registers, game RAM, TIA, RIOT, `bscreen`, VRAM and capture hashes all match exactly while cycles fell 8.89% from the published baseline. The 12-case matrix gained 0.20–0.59% over the preceding ARM raster build with all frozen capture/video hashes preserved and `load_failures=0`. Sampled `min_iwram_sp=0x03007DD8`, now 272 B above the reduced static IWRAM end (`0x03007CC8`). `test-baseline.sh`, `verify-harness.sh`, and a forced B/W capture (0/38,400 non-grayscale pixels) passed.
 
 A further aligned **two-zero-mask** pair path was tried before this change: it required growing `draw_vector1()` by `0x170` bytes, so `cartram` had to move out of IWRAM to avoid a stack/data collision. With `cartram` held constant, the pair path measured `92,581,514` vs `91,089,352` cycles (~1.6% slower) and was rejected; the four-zero-mask word path remains the only packed form.
+
+## Follow-up: resolved output-color locals (2026-11-29)
+
+`draw_vector1()` now caches the already-computed `out_color[]` values for the four current TIA color registers (`COLUBK`, player 0, player 1, playfield 0) and assigns the matching halfword alongside `pad` in every priority branch, so the per-pixel store no longer indexes `out_color[]`. The four-zero-mask word path also reuses the cached background halfword. Color values are refreshed after every `use_unified_change()` in the same places as the existing `pad` locals; B/W conversion still happens once in `tv_clear_pixel_cache()`. Plugin SHA-256 `8ffd38253069dc698bd1166085771f43a89cda3a588aed30220ee77992807989`.
+
+At the TV10→41 Accurate/Off/Scaling On gate, `90,678,390 → 90,065,447` cycles (**0.68%** fewer, 3/3), with capture FNV64 `367C55793E5697C4` and start/stop CPU, game-RAM, TIA, RIOT, `bscreen` and VRAM hashes matching the preceding collision build (stop clock differs by 3 Atari clocks). The 12-case matrix gained 0.22–0.76% over ARM collisions (4.59–10.59% total vs the published baseline) with all frozen capture/video hashes preserved and `load_failures=0`. A background-only cache variant was simpler but measured `91,268,017` cycles (~0.65% slower than the collision build) and was rejected. `draw_vector1()` grew from `0x604` to `0x644` bytes, moving the static IWRAM end to `0x03007D08`; sampled `min_iwram_sp=0x03007DD8` is still 208 B above it. `build-plugin.sh`, `test-baseline.sh`, `verify-harness.sh`, and a forced B/W capture (0/38,400 non-grayscale pixels) passed.

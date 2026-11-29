@@ -610,7 +610,7 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 	BYTE pad=0;
 	BYTE mask;
 	unsigned int mask4,old4,pad4,diff4,c32;
-	u16 c16;
+	u16 c16,bg16,pl0c16,pl1c16,pf0c16;
 	int k,whole;
 	BYTE ctrlpf;
 	BYTE pl0col,pl1col,pf0col,colubk;
@@ -633,6 +633,7 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 	use_unified_change(&unified[uct++]);
 	ctrlpf=tiaWrite[CTRLPF];
 	pl0col=pl[0].col; pl1col=pl[1].col; pf0col=pf[0].col; colubk=tiaWrite[COLUBK];
+	bg16=out_color[colubk]; pl0c16=out_color[pl0col]; pl1c16=out_color[pl1col]; pf0c16=out_color[pf0col];
 
 	i=0;
 	while (i < tv_width) {
@@ -641,6 +642,7 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 		use_unified_change(&unified[uct++]);
 		ctrlpf=tiaWrite[CTRLPF];
 		pl0col=pl[0].col; pl1col=pl[1].col; pf0col=pf[0].col; colubk=tiaWrite[COLUBK];
+		bg16=out_color[colubk]; pl0c16=out_color[pl0col]; pl1c16=out_color[pl1col]; pf0c16=out_color[pf0col];
 	}
 	{
 		int next_x = tv_width;
@@ -665,7 +667,7 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 					if (whole) {
 						*(unsigned int *)(bscreen+tv_ptr)=pad4;
 #ifndef A26_MODE4_RENDER
-						c16=out_color[colubk];
+						c16=bg16;
 						c32=(unsigned int)c16 | ((unsigned int)c16<<16);
 						*(unsigned int *)(dst+tv_ptr)=c32;
 						*(unsigned int *)(dst+tv_ptr+2)=c32;
@@ -677,7 +679,7 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 							if (!whole) {
 								pad=colubk;
 								bscreen[tv_ptr+k]=pad;
-								dst[tv_ptr+k]=out_color[pad];
+								dst[tv_ptr+k]=bg16;
 							}
 #else
 							pad=colubk;
@@ -701,38 +703,34 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 	if(ctrlpf & 0x04) {
 		if(mask & (BL_MASK | PF_MASK)) {
 			if (ctrlpf & 0x02) {
-				pad=pl0col;
-				if (i > 79) pad=pl1col;
+				pad=pl0col; c16=pl0c16;
+				if (i > 79) { pad=pl1col; c16=pl1c16; }
+			} else {
+				pad=pf0col; c16=pf0c16;
 			}
-			else
-					{
-				pad=pf0col;
-			}
+		} else if(mask & (PL0_MASK | ML0_MASK)) {
+			pad=pl0col; c16=pl0c16;
+		} else if(mask & (PL1_MASK | ML1_MASK)) {
+			pad=pl1col; c16=pl1c16;
+		} else {
+			pad=colubk; c16=bg16;
 		}
-		else if(mask & (PL0_MASK | ML0_MASK))
-			pad=pl0col;
-		else if(mask & (PL1_MASK | ML1_MASK))
-			pad=pl1col;
-		else
-			pad=colubk;
 	} else {
 		/* Normal Priority */
-		if(mask & (PL0_MASK | ML0_MASK))
-			pad=pl0col;
-		else if(mask & (PL1_MASK | ML1_MASK))
-			pad=pl1col;
-		else if(mask & (BL_MASK | PF_MASK)) {
+		if(mask & (PL0_MASK | ML0_MASK)) {
+			pad=pl0col; c16=pl0c16;
+		} else if(mask & (PL1_MASK | ML1_MASK)) {
+			pad=pl1col; c16=pl1c16;
+		} else if(mask & (BL_MASK | PF_MASK)) {
 			if (ctrlpf & 0x02) {
-				pad=pl0col;
-				if (i > 79) pad=pl1col;
+				pad=pl0col; c16=pl0c16;
+				if (i > 79) { pad=pl1col; c16=pl1c16; }
+			} else {
+				pad=pf0col; c16=pf0c16;
 			}
-			else
-			{
-				pad=pf0col;
-			}
+		} else {
+			pad=colubk; c16=bg16;
 		}
-		else
-			pad=colubk;
 	}
 
 	if ( bscreen[tv_ptr]!=pad) {
@@ -744,7 +742,7 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 			last_dirty_pair=pair_index;
 		}
 #else
-		dst[tv_ptr]=out_color[pad];
+		dst[tv_ptr]=c16;
 #endif
 		}
 	tv_ptr++;
