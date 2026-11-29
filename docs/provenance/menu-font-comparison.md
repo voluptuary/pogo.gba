@@ -66,7 +66,7 @@ frames advance. It additionally calls `tia_audio_suspend()` on entry and
 `tia_audio_resume()` on exit; PocketNES likewise stops Direct Sound while its
 menu is open.
 
-The new Other Settings toggle defaults to Audio Off. With audio off,
+The Audio toggle (now a top-level menu item) defaults Off. With audio off,
 `tia_audio_write()` and `tia_audio_refill()` return before doing mixer work and
 `tia_audio_silence()` clears SOUNDCNT_H, SOUNDCNT_X, DMA1 control and timer 0
 control. Turning the toggle on resets the TIA tone state and arms Direct Sound;
@@ -75,9 +75,4 @@ result; physical GBA sound output and timing remain UNVERIFIED.
 
 ## Display scaling item
 
-The Display page now shows `Scaling: On/Off` in place of the previous dead
-`Render: Auto` item. The default is Off; A toggles the value and invalidates the
-pixel cache. Decoded 240x160 mGBA captures confirm the label changes from
-`Scaling: Off` to `Scaling: On` after one A press and that the three credit
-lines remain unchanged. Full display geometry, captures, and cycle evidence are
-in `docs/provenance/display-scaling.md`.
+The Display page replaced the old dead `Render: Auto` item with `Scaling: On/Off`. Decoded 240x160 mGBA captures confirmed the label changed `Scaling: Off` → `Scaling: On` after one A press, with the three credit lines unchanged. The default has since been changed to On and the scaler redesigned; see `PROGRESS.md` §1 and `display-scaling.md` for the current geometry and cycle evidence.
