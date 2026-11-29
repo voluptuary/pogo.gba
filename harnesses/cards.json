@@ -144,14 +144,14 @@
   },
   "verification": "The latest shared exFAT qualification in shared_image_test passes for all six source-kernel/mGBA storage models using the event-aware CTRLPF Mode 3 plugin. Prior per-profile PocketNES controls and SuperCard save/return evidence remain distinct experiments and are not upgraded by the shared-image result. EZ final captures showed a kernel save-error dialog; EZ PocketNES/Atari handoff remains UNVERIFIED in this scenario. Physical card compatibility, real GBA timing, synchronized Atari correctness, and audio are not inferred from mGBA.",
   "kernel_update": {
-    "local_staging_directory": "work/kernels/ (ignored)",
+    "local_staging_directory": "work/kernels/ (ignored); prebuilt offline copies in vendor/offline/kernels/",
     "ezflash_binary_overrides": {
-      "ezfomegade": "EZ_DE_KERNEL_GBA",
+      "ezfomegade": "EZ_DE_KERNEL_GBA (e.g. work/kernels/ezkernelnew.bin or vendor/offline/kernels/ezkernelnew-v8.4.2.bin)",
       "ezfomega": "EZ_OMEGA_KERNEL_GBA",
       "ezfblue": "EZ_BLUE_KERNEL_GBA"
     },
-    "qualify_command": "EZFLASH_PROFILE=<ezfomegade|ezfomega|ezfblue> <profile override>=work/kernels/<new-kernel>.gba scripts/verify-ezflash-mgba.sh",
-    "supercard_runner": "Pass the new kernel as argument 1 to supercard-mgba-runner. Do not copy the kernel onto the shared SD image.",
+    "qualify_command": "EZFLASH_PROFILE=<ezfomegade|ezfomega|ezfblue> <profile override>=<kernel> scripts/verify-ezflash-mgba.sh",
+    "supercard_runner": "Pass the new kernel/firmware as argument 1 to supercard-mgba-runner (e.g. vendor/offline/kernels/superfw-*.fw). Do not copy firmware onto the shared SD image.",
     "provenance_required": [
       "kernel release/version",
       "source URL or archive origin",
@@ -184,8 +184,8 @@
     "filesystem": "exFAT",
     "image_size_bytes": 4294967296,
     "cluster_size_bytes": 32768,
-    "pristine_sha256": "770121c3355eed0a362b654c3c9432721a57ed9c9aa5af27fe579f404af3834a",
-    "plugin_sha256": "5e33206de61b1534c350fe9c6221f2d5180627ae1da8a1adf327f489c6ff97f8",
+    "pristine_sha256": "cf73d0258414aa3fd59faaf161eb47dc14f33212f3cd35ef416b708c18d3e8c1",
+    "plugin_sha256": "8a50136003f0f8b48ccc3791b584aa0eb3cdc8eafa97c62bce88bf9fdfe30404",
     "layout": [
       "SYSTEM/PLUG/a26.gba",
       "SYSTEM/PLUG/nes.gba",
@@ -195,8 +195,8 @@
     ],
     "kernel_on_image": false,
     "theme_style_payload_on_image": false,
-    "method": "Copy the byte-identical pristine image to the run path before each matching profile; fsck.exfat -n before and after each run; profile kernels are supplied directly to their matching runners.",
-    "result": "Verified 2026-11-26 with plugin SHA-256 5e33206de61b1534c350fe9c6221f2d5180627ae1da8a1adf327f489c6ff97f8: all six matching source-kernel/mGBA model runs restored this same pristine 4 GiB exFAT image (SHA-256 770121c3355eed0a362b654c3c9432721a57ed9c9aa5af27fe579f404af3834a), completed 3,200 GBA frames, and reported zero storage/model load failures; exFAT checks passed before/after each run. SuperCard SD/Lite/Chis reached cartridge-mapped code. EZ Atari/PocketNES handoff remains UNVERIFIED in this shared-image scenario. This validates the synthetic storage boundary only.",
+    "method": "Copy the byte-identical pristine image to the run path before each matching profile; fsck.exfat -n before and after each run; profile kernels are supplied directly to their matching runners (prebuilt EZ v8.4.2/v8.4.2-omega/v8.4.2-blue or current checkout binaries as used by override flow; SuperFW v8.4.2-superfw .fw passed as runner arg).",
+    "result": "Verified 2026-11-29 (scripts/verify-six-profile-image.sh, 4 GiB exFAT, control ROM from work/retrobrews-nes-games/snailmaze.nes copied into image). All six profiles restored pristine image SHA-256 cf73d0258414aa3fd59faaf161eb47dc14f33212f3cd35ef416b708c18d3e8c1 before each run, completed 3200 GBA frames, reported zero storage/model load failures; exFAT checks passed before/after each run (see work/six-profile-results/*.log, *.ppm). This is a synthetic mGBA/storage-model qualification for the current prebuilt kernels + current Atari plugin (cc8682… baseline in prior runs replaced by 8a5013… in this run) — not physical card/GBA timing evidence.",
     "physical_status": "UNVERIFIED: no physical card or GBA timing evidence"
   }
 }
