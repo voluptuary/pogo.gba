@@ -80,7 +80,12 @@ void __attribute__((section(".iwram"))) mainloop()
 	while (1) {
   if ((menu_poll++ & 15) == 0 && ((~(*KEYS)) & 0x300) == 0x300 && atari_menu()) return;
 //	  keyboard();
-	  do_screen(clkcount);
+	  if (vbeam_state == DRAWSTATE && hbeam_state == DRAWSTATE &&
+	      ebeamx + (int)clkcount * 3 < tv_width) {
+	    ebeamx += clkcount * 3;
+	  } else {
+	    do_screen(clkcount);
+	  }
 	//  if (app_data.debug) x_loop();
 	  b=LOADEXEC(PC);
 	  beamadj=0;
