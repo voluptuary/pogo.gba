@@ -28,6 +28,7 @@
 #include "files.h"
 #include "config.h"
 #include "resource.h"
+#include "tia_audio.h"
 #include "vmachine.h"
 #include "string.h"
 #include "gba.h"
@@ -90,7 +91,7 @@ int main(void)
 	paddle1.val=0;
 	app_data.autoconfig=0;
 	app_data.swap=0;
-	app_data.audio=0;
+	app_data.audio=A26_AUDIO_OFF;
 	app_data.scaling=1;
 	//app_data.autoconfig=1;
 	app_data.rr=1;

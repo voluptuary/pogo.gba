@@ -2,7 +2,12 @@
 #define DSSMM_TIA_AUDIO_H
 #include "types.h"
 
+#define A26_AUDIO_OFF 0
+#define A26_AUDIO_PCM 1
+#define A26_AUDIO_PSG 2
+
 void tia_audio_init(void);
+void tia_audio_set_mode(unsigned mode);
 void tia_audio_write(unsigned address, BYTE value);
 unsigned tia_audio_mix(void);
 void tia_audio_refill(void);

@@ -1,6 +1,10 @@
 #include "tia_audio.h"
 #include "address.h"
 #include "extern.h"
+
+static void tia_audio_psg_setup(void);
+static void tia_audio_psg_silence(void);
+static void tia_audio_psg_apply(unsigned channel);
 #include "resource.h"
 #include <stdint.h>
 
@@ -9,6 +13,7 @@
  * StellaDS Copyright (c) 2020-2026 Dave Bernazzani and Stella Team.
  * Licensed GPL-2.0; see StellaDS LICENSE/Copyright.txt.
  */
+
 
 typedef struct {
     BYTE control;
@@ -84,6 +89,63 @@ static void tia_audio_silence(void) {
     *(volatile uint16_t *)0x04000082 = 0;
     *(volatile uint16_t *)0x04000080 = 0;
 #endif
+    tia_audio_psg_silence();
+}
+
+
+static void tia_audio_psg_setup(void) {
+#ifdef A26_GBA_BUILD
+    *(volatile uint16_t *)0x04000084 = 0x0080;
+    *(volatile uint16_t *)0x04000080 = 0x770F;
+    *(volatile uint16_t *)0x04000060 = 0x0000;
+    *(volatile uint16_t *)0x04000062 = 0x0080;
+    *(volatile uint16_t *)0x04000064 = 0x0000;
+    *(volatile uint16_t *)0x04000068 = 0x0080;
+    *(volatile uint16_t *)0x0400006A = 0x0080;
+    *(volatile uint16_t *)0x0400006C = 0x0000;
+#endif
+}
+
+static void tia_audio_psg_silence(void) {
+#ifdef A26_GBA_BUILD
+    *(volatile uint16_t *)0x04000062 = 0x0080;
+    *(volatile uint16_t *)0x0400006A = 0x0080;
+    *(volatile uint16_t *)0x04000060 = 0x0000;
+    *(volatile uint16_t *)0x04000068 = 0x0000;
+#endif
+}
+
+static void tia_audio_psg_apply(unsigned channel) {
+#ifdef A26_GBA_BUILD
+    unsigned control = (channel == 0) ? tone[0].control : tone[1].control;
+    unsigned frequency = (channel == 0) ? tone[0].frequency : tone[1].frequency;
+    unsigned volume = (channel == 0) ? tone[0].volume : tone[1].volume;
+    unsigned divisor = frequency + 1u;
+    unsigned tia_freq;
+    unsigned gba_freq;
+    volatile uint16_t *freq_reg = (channel == 0) ?
+        (volatile uint16_t *)0x04000064 : (volatile uint16_t *)0x0400006C;
+    volatile uint16_t *ctrl_reg = (channel == 0) ?
+        (volatile uint16_t *)0x04000062 : (volatile uint16_t *)0x0400006A;
+    if ((control & 12u) == 12u)
+        divisor *= 3u;
+    if (divisor == 0u)
+        divisor = 1u;
+    tia_freq = 31400u / divisor;
+    if (tia_freq < 64u)
+        tia_freq = 64u;
+    if (tia_freq > 131072u)
+        tia_freq = 131072u;
+    gba_freq = 2048u - (131072u / tia_freq);
+    if (gba_freq < 1u)
+        gba_freq = 1u;
+    if (gba_freq > 2047u)
+        gba_freq = 2047u;
+    *freq_reg = (uint16_t)(gba_freq | 0xC000u);
+    *ctrl_reg = (uint16_t)(0x0080u | ((volume & 0x0Fu) << 12));
+    if (volume == 0u)
+        *ctrl_reg = 0x0080u;
+#endif
 }
 
 void tia_audio_refill(void) {
@@ -94,7 +156,7 @@ void tia_audio_refill(void) {
     unsigned byte;
     unsigned sample;
     uint32_t packed;
-    if (!app_data.audio)
+    if (app_data.audio != A26_AUDIO_PCM)
         return;
     delta = clk - last_audio_clk;
     if (delta == 0UL)
@@ -146,23 +208,31 @@ static void tia_audio_reset_state(void) {
     poly9[1] = 271;
 }
 
-void tia_audio_init(void) {
+void tia_audio_set_mode(unsigned mode) {
+    if (mode > A26_AUDIO_PSG)
+        mode = A26_AUDIO_OFF;
+    app_data.audio = (char)mode;
     tia_audio_reset_state();
-    if (app_data.audio)
+    if (mode == A26_AUDIO_PCM)
         tia_audio_dma_setup();
-    else
+    else if (mode == A26_AUDIO_PSG) {
         tia_audio_silence();
+        tia_audio_psg_setup();
+    } else
+        tia_audio_silence();
+}
+
+void tia_audio_init(void) {
+    tia_audio_set_mode((unsigned)app_data.audio);
 }
 
 /* The menu suspends hardware; enabling here only arms state for resume(). */
 void tia_audio_enable(void) {
-    app_data.audio = 1;
-    tia_audio_reset_state();
+    tia_audio_set_mode(A26_AUDIO_PCM);
 }
 
 void tia_audio_disable(void) {
-    app_data.audio = 0;
-    tia_audio_silence();
+    tia_audio_set_mode(A26_AUDIO_OFF);
 }
 
 void tia_audio_suspend(void) {
@@ -170,13 +240,18 @@ void tia_audio_suspend(void) {
 }
 
 void tia_audio_resume(void) {
-    if (app_data.audio)
+    if (app_data.audio == A26_AUDIO_PCM)
         tia_audio_dma_setup();
+    else if (app_data.audio == A26_AUDIO_PSG) {
+        tia_audio_silence();
+        tia_audio_psg_setup();
+    } else
+        tia_audio_silence();
 }
 
 void tia_audio_write(unsigned address, BYTE value) {
     unsigned channel;
-    if (!app_data.audio)
+    if (app_data.audio == A26_AUDIO_OFF)
         return;
     if (address == AUDC0) channel = 0, tone[channel].control = value & 15;
     else if (address == AUDC1) channel = 1, tone[channel].control = value & 15;
@@ -196,6 +271,8 @@ void tia_audio_write(unsigned address, BYTE value) {
         if (tone[channel].divider == 0)
             tone[channel].divider = divisor;
     }
+    if (app_data.audio == A26_AUDIO_PSG)
+        tia_audio_psg_apply(channel);
 }
 
 static unsigned channel_mix(TiaTone *t) {
