@@ -513,13 +513,12 @@ static void draw_missile(int line, int num){
 void tv_raster1( int line )
 {
 	if (app_data.scaling) {
-		/* Squash method from the e25691a renderer, single pass, scaled to
-		   fill the screen: the 192 active Atari lines map onto the 160 GBA
-		   rows with row = line-(line+1)/6. Five source lines advance to a
-		   new row and the sixth line of each group lands on the previous
-		   row. Every store goes straight to screen[240*row+35+x], so there
-		   is no separate resample pass and nothing that can skew the image. */
-		if (line < 192) line_ptr=35+vwidth*(line-(line+1)/6);
+		/* k=5->4 squash, single pass: every 5th Atari line is skipped
+		   (4 kept per 5); the 192 active lines produce ~154 output rows,
+		   which are centred on the 160-row screen (3-row top/bottom margin)
+		   and horizontally on the 240-wide screen (40 px margins, cols
+		   40..199, width 160). Direct stores, no separate resample pass. */
+		if (line < 192) line_ptr=40+vwidth*(((line/5)*4+(line%5<4?line%5:4))+3);
 	} else if (line>=16 && line<176) {
 		/* Native 1:1 pixels, centered horizontally, with a 16-line crop. */
 		if (line==16) line_ptr=40u;
@@ -718,15 +717,11 @@ void tv_raster( int line ){
 
 	/* One-pass squash path (e25691a renderer), or native centered 1:1 path. */
 	if (app_data.scaling) {
-		unsigned int row;
 		if (line < 0 || line >= 192) return;
 		reset_vector();
 		tv_raster1(line);
-		/* The sixth line of each group repeats the previous output row, so
-		   it is not drawn again: measured 3.55% fewer master cycles than
-		   redrawing it over itself, with identical row coverage. */
-		row=(unsigned int)line-(unsigned int)(line+1)/6u;
-		if (line == 0 || row != (unsigned int)(line-1)-(unsigned int)line/6u)
+		/* Skip every 5th line (4 kept per 5, ~154 rows, centred). */
+		if (line % 5 != 4)
 			draw_vector1();
 	} else if (line>=16 && line<176) {
 		reset_vector();
