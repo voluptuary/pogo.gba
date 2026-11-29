@@ -160,7 +160,7 @@ static void wait_frame(void) {
 static void release_keys(void) {while((KEYS&0x30f)!=0x30f)wait_frame();}
 static void footer(void) {
     text("2600 GBA - DSSMM by Merkin",16,128,0);
-    text("Original work by MikeDX",28,140,0);
+    text("Original by MikeDX",28,140,0);
     text("& Virtual VCS",68,152,0);
 }
 static void title(const char *s) {
