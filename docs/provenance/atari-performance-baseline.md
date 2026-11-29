@@ -1,4 +1,4 @@
-# Atari performance evidence on the Chis mGBA model (historical, 2026-11-25/28)
+# Atari performance evidence on the Chis mGBA model (2026-11-25/29)
 
 Method and measured results for Atari optimizations. All numbers are **mGBA software-model** observations, not physical GBA timing; physical speed/input/audio remain `UNVERIFIED`. Current candidate/state: `PROGRESS.md` §1.
 
@@ -37,6 +37,32 @@ Question: after adding the common no-boundary `do_screen()` shortcut, did Fast/T
 | Turbo (render 1/skip 2) | 74,370,815 | 72,705,399 | 2.24% | 36.66% fewer cycles |
 
 Capture FNV64 is stable per renderer across prefast/current (`367C55793E5697C4` for Accurate and Fast, `703B1FFA76CFA285` for Turbo; Turbo differs from Accurate because it ends on a skipped raster cadence, not from state divergence). Conclusion: in the mGBA model the shortcut did **not** regress any renderer; it saves about 1.665M cycles in every mode, so its gains and frame skipping are additive. Physical GBA speed/input latency remains `UNVERIFIED`.
+
+## New-kernel baseline matrix (2026-11-29)
+
+Freeze the current build for future A/B work: renderer Accurate/Fast/Turbo (`app_data.renderer` 0/1/2) × PCM `OFF`/`PCM` (`app_data.audio`) × scaling `Off`/`On` (`app_data.scaling`). Method: same Chis mGBA TV10→41 gate and input taps as above, fresh 64 MiB FAT32 image per replay, observer offsets re-read from each relinked ELF, three replays per case. The kernel was the bundled prebuilt `vendor/offline/kernels/superfw-chis-v8.4.2-superfw.fw` (SHA-256 `f9ecf71d8a185295af580f93afa883288ec34efaaa1e8c3e04514c35e85a620e`). One build per case patched only the three defaults; afterward the source was restored and rebuilt to plugin SHA-256 `8a50136003f0f8b48ccc3791b584aa0eb3cdc8eafa97c62bce88bf9fdfe30404`. All 36 replays were identical within each case, had `load_failures=0`, and reached TV10→41. Start/stop game-RAM hashes were identical across all cases (`82ED60596D157A21` / `B41B384D77D63371`), as were RIOT read/write hashes; sampled PC (`0xF9F4`/`0xF9F6`), `clkcount` (2/3), and TIA/register hashes vary slightly with the frame-boundary sample phase, so they are not used as state-parity evidence here.
+
+| Renderer | Scaling | Audio OFF cycles | PCM cycles | PCM cost | Capture FNV64 |
+|---|---|---:|---:|---:|---|
+| Accurate | On | 114,793,357 | 115,100,607 | +0.27% | `367C55793E5697C4` |
+| Accurate | Off | 92,931,414 | 93,199,038 | +0.29% | `1516966A2BFFC365` |
+| Fast | On | 96,245,336 | 96,519,497 | +0.28% | `367C55793E5697C4` |
+| Fast | Off | 81,324,592 | 81,572,245 | +0.30% | `916678FAC052ED65` |
+| Turbo | On | 72,706,053 | 72,936,870 | +0.32% | `703B1FFA76CFA285` |
+| Turbo | Off | 65,581,246 | 65,799,671 | +0.33% | `76FCA674C3C55CC5` |
+
+Build SHA-256 by row (audio OFF / PCM):
+
+- Accurate, scaling On: `8a50136003f0f8b48ccc3791b584aa0eb3cdc8eafa97c62bce88bf9fdfe30404` / `7264338104ac1d4792769c0b9643f0e4c992590dfdbaa442937bb36e98e32f99`
+- Accurate, scaling Off: `dacd18a0def0e002564c0273aec4b55365a302935ce28b12c07edbba41cc115f` / `005c975eb8f2492f0c05818ee726055123894bf95e4a027829ad3e4e37405c60`
+- Fast, scaling On: `79cc5537b11db8a076b72f8ac0c0db34c7de17484e834389abad557b435b9ece` / `3cdb40726d1bea833f93ed03a0250c636948b8356ee14cf70438dbb797ea41ee`
+- Fast, scaling Off: `8c1c4b5f418606270e2213794505302bd4896881e4975c94cb4490900ce8c54f` / `7344753cab499393f0bc6daaf0c555e1ef7c47dc67f58d85442526d6cf1fb838`
+- Turbo, scaling On: `aaebc78e901d745c0a0da22a172f8983afff851e02fd15951eed49bcd2904a88` / `8b269f47b0812b1ab0691cbc11d4e19e50bec2667f789e4375e3420bd886977e`
+- Turbo, scaling Off: `32528c801f49876b93f0c1cb559ce7bc422ee54a9ca903f891b4c3818ef111c3` / `ac14ce2854a707402218694b6a62681211bc9f7de1eb3a85fb3c0cc40b192a32`
+
+With audio Off, scaling Off uses 19.04%/15.50%/9.80% fewer model cycles than scaling On for Accurate/Fast/Turbo; with scaling On, Fast/Turbo use 16.16%/36.66% fewer cycles than Accurate (same relative gap as the earlier source-kernel matrix). The default audio-off/scaling-on cells differ from the earlier source-built-Chis values by only −115/−59/+654 cycles (−0.0001%/−0.0001%/+0.0009% for Accurate/Fast/Turbo), so the bundled prebuilt kernel did not change the measured guest-cycle baseline.
+
+Separate WAV-capture validation (not included in the cycle table) confirmed the audio defaults: OFF has `enabled=0`, `soundcnt_x=0x0000`, `dma1_control=0x0000`, capture peak 0; PCM has `enabled=1`, `soundcnt_h=0x030C`, `soundcnt_x=0x0080`, `dma1_control=0xB640`, capture peak 24576 / RMS² 13913777. Raw per-replay logs, PPM captures, WAVs and `results.csv` are under ignored `work/perf/new-kernel-baseline/`. This is mGBA model evidence only; physical GBA speed, input latency and audio remain `UNVERIFIED`.
 
 ## Rejected experiments (do not re-try without new evidence)
 

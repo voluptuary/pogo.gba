@@ -58,7 +58,7 @@ if [[ -n "${EZ_THEME_STYLE_BIN:-}" ]]; then
   image_copy "$EZ_THEME_STYLE_BIN" "SYSTEM/KERNELS/$(basename "$EZ_THEME_STYLE_BIN")"
 fi
 
-# Optional DSSMM folder artwork pack (from https://github.com/voluptuary/dssmm releases, e.g. work/folder-art.zip)
+# Optional DSSMM folder artwork pack (bundled vendor/offline/kernels/dssmm-folder-art-v8.4.2.zip, staged as work/folder-art.zip)
 folder_art_zip="${FOLDER_ART_ZIP:-work/folder-art.zip}"
 if [[ -f "$folder_art_zip" ]]; then
   if [[ "$filesystem" == exfat ]]; then
