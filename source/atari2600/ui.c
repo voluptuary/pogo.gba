@@ -269,7 +269,10 @@ int atari_menu(void) {
                            leaves pixels it never rewrites behind. */
                         blank();
                         scaling_changed=1;
-                    } else riotRead[0x282]^=8;
+                    } else {
+                        riotRead[0x282]^=8;
+                        tv_clear_pixel_cache();   /* repaint in color or B/W */
+                    }
                 }
             }
         }

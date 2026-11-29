@@ -567,6 +567,19 @@ void reset_vector(void)
 
 /* draw the collision vector */
 
+/* Console B/W (SWCHB bit3 clear): render grayscale luma. */
+static u16 a26_output_color(BYTE pad)
+{
+    u16 c=color[pad];
+    if (!(riotRead[0x282]&8u)) {
+        unsigned r=c&31u,g=(c>>5)&31u,b=(c>>10)&31u;
+        unsigned y=(r*299u+g*587u+b*114u)/1000u;
+        if (y>31u) y=31u;
+        return (u16)(y|(y<<5)|(y<<10));
+    }
+    return c;
+}
+
 void __attribute__((section(".iwram"))) draw_vector1(void)
 {
 	int i;
@@ -658,7 +671,7 @@ void __attribute__((section(".iwram"))) draw_vector1(void)
 			last_dirty_pair=pair_index;
 		}
 #else
-		dst[tv_ptr]=color[pad];
+		dst[tv_ptr]=a26_output_color(pad);
 #endif
 		}
 	tv_ptr++;
