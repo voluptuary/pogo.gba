@@ -193,7 +193,7 @@ static void draw_menu(unsigned page,unsigned selected,unsigned sub) {
         title("2600 GBA");
         text("Controller->",8,40,0==selected);
         text("Display->",8,48,1==selected);
-        text(app_data.audio?"Audio: On":"Audio: Off",8,56,2==selected);
+        text(app_data.audio==A26_AUDIO_PSG?"Audio: PSG":app_data.audio==A26_AUDIO_PCM?"Audio: PCM":"Audio: Off",8,56,2==selected);
         text("Help->",8,64,3==selected);
         text("Restart",8,72,4==selected);
         text("Exit",8,80,5==selected);
@@ -271,7 +271,7 @@ int atari_menu(void) {
                         blank();
                         scaling_changed=1;
                     } else if(sub==1) {
-                        app_data.renderer ^= 1;
+                        app_data.renderer = (app_data.renderer + 1) % 3;
                         tv_clear_pixel_cache();
                         blank();
                         scaling_changed=1;
