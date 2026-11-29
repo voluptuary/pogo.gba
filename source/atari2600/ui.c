@@ -185,23 +185,23 @@ void atari_bad_rom(void) {
     release_keys();while(KEYS&LR)wait_frame();atari_exit();
 }
 static void draw_menu(unsigned page,unsigned selected,unsigned sub) {
-    static const char *main_items[]={"Controller->","Display->","Other Settings->",
-        "Help->","Resume","Restart","Exit"};
-    unsigned i;
     blank();footer();
     if(!page) {
         title("2600 GBA");
-        for(i=0;i<7;++i)text(main_items[i],8,40+i*8,i==selected);
+        text("Controller->",8,40,0==selected);
+        text("Display->",8,48,1==selected);
+        text(app_data.audio?"Audio: On":"Audio: Off",8,56,2==selected);
+        text("Help->",8,64,3==selected);
+        text("Resume",8,72,4==selected);
+        text("Restart",8,80,5==selected);
+        text("Exit",8,88,6==selected);
         text("*",0,40+selected*8,1);
     } else if(page==1) {
         text(app_data.swap?"Swap players: On":"Swap players: Off",8,40,1);
         text("D-pad: Joystick",8,64,0);text("A: Fire",8,72,0);
         text("Start: Reset",8,80,0);text("Select: Game select",8,88,0);
     } else if(page==2) {
-        text(app_data.scaling?"Scaling: On":"Scaling: Off",8,40,1);
-        text("A: Toggle scaling",8,64,0);
-    } else if(page==3) {
-        text(app_data.audio?"Audio: On":"Audio: Off",8,40,sub==0);
+        text(app_data.scaling?"Scaling: On":"Scaling: Off",8,40,sub==0);
         text(riotRead[0x282]&8?"Console: Color":"Console: B/W",8,48,sub==1);
         text("Up/Down: Select  A: Change",8,72,0);
     } else {
@@ -226,8 +226,14 @@ int atari_menu(void) {
         } else if(!page) {
             if((pressed&64) && selected)--selected;
             if((pressed&128) && selected<6)++selected;
-            if(pressed&1) {
-                if(selected<4)parent=selected,page=selected+1,sub=0;
+            if(pressed&(1|16|32)) {
+                if(selected==0)parent=0,page=1,sub=0;
+                else if(selected==1)parent=1,page=2,sub=0;
+                else if(selected==2) {
+                    if(app_data.audio)tia_audio_disable();
+                    else tia_audio_enable();
+                }
+                else if(selected==3)parent=3,page=3,sub=0;
                 else if(selected==4)break;
                 else if(selected==5){
                     for(i=0;i<240*160;++i)VIDEO[i]=saved_frame[i];
@@ -237,17 +243,13 @@ int atari_menu(void) {
             }
         } else if(pressed&(1|16|32|64|128)) {
             if(page==1)app_data.swap^=1;
-            if(page==2 && (pressed&(1|16|32))) {
-                app_data.scaling^=1;
-                tv_clear_pixel_cache();
-            }
-            if(page==3) {
+            if(page==2) {
                 if((pressed&64) && sub)--sub;
                 if((pressed&128) && sub<1)++sub;
                 if(pressed&(1|16|32)) {
                     if(!sub) {
-                        if(app_data.audio)tia_audio_disable();
-                        else tia_audio_enable();
+                        app_data.scaling^=1;
+                        tv_clear_pixel_cache();
                     } else riotRead[0x282]^=8;
                 }
             }

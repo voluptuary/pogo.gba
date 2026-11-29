@@ -79,7 +79,6 @@ static void tia_audio_dma_setup(void) {
 static void tia_audio_silence(void) {
 #ifdef A26_GBA_BUILD
     *(volatile uint16_t *)0x040000c6 = 0;
-    *(volatile uint16_t *)0x04000102 = 0;
     *(volatile uint16_t *)0x04000084 = 0;
     *(volatile uint16_t *)0x04000082 = 0;
     *(volatile uint16_t *)0x04000080 = 0;
@@ -125,7 +124,7 @@ static void tia_audio_reset_state(void) {
     tone[0].divider = tone[1].divider = 0;
     tone[0].divider_max = tone[1].divider_max = 0;
     tone[0].phase = tone[1].phase = 0;
-    audio_buffer_index = 1;
+    audio_buffer_index = 0;
     audio_frame_phase = 0;
     poly4[0] = poly4[1] = 0;
     poly5[0] = poly5[1] = 0;
