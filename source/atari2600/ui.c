@@ -7,7 +7,10 @@
 #include "vmachine.h"
 #include "resource.h"
 #include "tia_audio.h"
+#include "files.h"
 #include "ui.h"
+
+extern BYTE stack_pointer;
 
 #define KEYS (*(volatile uint16_t *)0x04000130)
 #define VCOUNT (*(volatile uint16_t *)0x04000006)
@@ -192,9 +195,8 @@ static void draw_menu(unsigned page,unsigned selected,unsigned sub) {
         text("Display->",8,48,1==selected);
         text(app_data.audio?"Audio: On":"Audio: Off",8,56,2==selected);
         text("Help->",8,64,3==selected);
-        text("Resume",8,72,4==selected);
-        text("Restart",8,80,5==selected);
-        text("Exit",8,88,6==selected);
+        text("Restart",8,72,4==selected);
+        text("Exit",8,80,5==selected);
         text("*",0,40+selected*8,1);
     } else if(page==1) {
         text(app_data.swap?"Swap players: On":"Swap players: Off",8,40,1);
@@ -211,8 +213,20 @@ static void draw_menu(unsigned page,unsigned selected,unsigned sub) {
         text("Alex Hornby / Daniel Boris",8,96,0);
     }
 }
+/* Restart: reload the game (ROM banking, RAM, TIA, CPU) keeping the
+   current user settings (scaling, audio, swap, console color). */
+void atari_restart(void) {
+    unsigned swchb_color=riotRead[0x282]&8u;   /* keep console Color/BW choice */
+    blank();
+    tv_clear_pixel_cache();
+    restoreCartBank();
+    init_hardware();                            /* resets TIA/RIOT/CPU; app_data kept */
+    riotRead[0x282]=(riotRead[0x282]&~8u)|swchb_color;
+    stack_pointer=0xFF;                         /* 2600 reset stack */
+    tia_audio_resume();                         /* re-arm audio per app_data */
+}
 int atari_menu(void) {
-    unsigned i,page=0,selected=0,parent=0,sub=0,previous,pressed,held;
+    unsigned i,page=0,selected=0,parent=0,sub=0,previous,pressed,held,scaling_changed=0;
     goomba_font_unpack();
     for(i=0;i<240*160;++i)saved_frame[i]=VIDEO[i];
     tia_audio_suspend();
@@ -225,7 +239,7 @@ int atari_menu(void) {
             page=0;selected=parent;
         } else if(!page) {
             if((pressed&64) && selected)--selected;
-            if((pressed&128) && selected<6)++selected;
+            if((pressed&128) && selected<5)++selected;
             if(pressed&(1|16|32)) {
                 if(selected==0)parent=0,page=1,sub=0;
                 else if(selected==1)parent=1,page=2,sub=0;
@@ -234,10 +248,11 @@ int atari_menu(void) {
                     else tia_audio_enable();
                 }
                 else if(selected==3)parent=3,page=3,sub=0;
-                else if(selected==4)break;
-                else if(selected==5){
-                    for(i=0;i<240*160;++i)VIDEO[i]=saved_frame[i];
-                    release_keys();return 1;
+                else if(selected==4){
+                    /* Restart: reload the game with current user settings;
+                       return 0 (resume) with hardware re-initialised. */
+                    atari_restart();
+                    release_keys();return 0;
                 }
                 else atari_exit();
             }
@@ -250,13 +265,22 @@ int atari_menu(void) {
                     if(!sub) {
                         app_data.scaling^=1;
                         tv_clear_pixel_cache();
+                        /* Clear the whole screen: the other scaling mode
+                           leaves pixels it never rewrites behind. */
+                        blank();
+                        scaling_changed=1;
                     } else riotRead[0x282]^=8;
                 }
             }
         }
         draw_menu(page,selected,sub);
     }
-    for(i=0;i<240*160;++i)VIDEO[i]=saved_frame[i];
+    if(scaling_changed) {
+        /* Do not restore the pre-menu frame drawn with the other mode. */
+        blank();
+    } else {
+        for(i=0;i<240*160;++i)VIDEO[i]=saved_frame[i];
+    }
     tia_audio_resume();
     release_keys();return 0;
 }

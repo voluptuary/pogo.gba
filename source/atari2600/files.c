@@ -19,6 +19,9 @@
 #include "vmachine.h"
 #include "resource.h"
 
+/* ROM size in bytes (2048/4096/8192/16384) as loaded by loadCart(). */
+unsigned atari_rom_size __attribute__((section(".sbss")));
+
 int loadCart(char *name) {
     const volatile uint32_t *abi = (const volatile uint32_t *)0x0203fbf8;
     uint32_t size = abi[0], address = abi[1];
@@ -33,5 +36,16 @@ int loadCart(char *name) {
            size > 4096 ? 4096 : size);
     if (size == 2048)
         memcpy(theRom + 2048, cart, 2048);
+    atari_rom_size = size;
     return 0;
+}
+
+/* Restore the power-on bank layout and clear cartridge RAM. */
+void restoreCartBank(void) {
+    unsigned size = atari_rom_size;
+    memcpy(theRom, cart + (size > 4096 ? size - 4096 : 0),
+           size > 4096 ? 4096 : size);
+    if (size == 2048)
+        memcpy(theRom + 2048, cart, 2048);
+    memset(cartram, 0, sizeof(cartram));
 }
