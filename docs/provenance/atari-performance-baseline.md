@@ -26,6 +26,18 @@ Method and measured results for Atari optimizations. All numbers are **mGBA soft
 
 Static IWRAM end / sampled SP after these builds: `0x03007D5C` / `0x03007D88` (44-byte sampled gap). Later scaler/menu work changed offsets again.
 
+## Renderer cadence × `do_screen` fast path (2026-11-29)
+
+Question: after adding the common no-boundary `do_screen()` shortcut, did Fast/Turbo stop helping, and did the shortcut still combine with frame skipping? Method: same Chis mGBA TV10→41 gate, identical input taps, offsets re-read from each relinked ELF, default `app_data.renderer` temporarily set to 0/1/2. `work/perf/measure-matrix.sh` ran the full 6-build matrix twice with identical results. "Prefast" is `d46b083^` `cpu.c` with current `display.c`; "current" is HEAD `cpu.c` (the shortcut). All runs `load_failures=0`.
+
+| Renderer | Prefast cycles | Current cycles | Shortcut gain | Current vs current Accurate |
+|---|---:|---:|---:|---:|
+| Accurate (render all) | 116,457,264 | 114,793,472 | 1.43% | — |
+| Fast (render 2/skip 1) | 97,911,103 | 96,245,395 | 1.70% | 16.16% fewer cycles |
+| Turbo (render 1/skip 2) | 74,370,815 | 72,705,399 | 2.24% | 36.66% fewer cycles |
+
+Capture FNV64 is stable per renderer across prefast/current (`367C55793E5697C4` for Accurate and Fast, `703B1FFA76CFA285` for Turbo; Turbo differs from Accurate because it ends on a skipped raster cadence, not from state divergence). Conclusion: in the mGBA model the shortcut did **not** regress any renderer; it saves about 1.665M cycles in every mode, so its gains and frame skipping are additive. Physical GBA speed/input latency remains `UNVERIFIED`.
+
 ## Rejected experiments (do not re-try without new evidence)
 
 - **ARM-mode `mainloop()`**: per-function `target("arm")` in IWRAM failed to link (`.data` at `0x3009274`); moved to EWRAM → 27,856 B code, only 35 display calls and different framebuffer `cbce2ec7…` vs `3F6510F5…`. Reverted.
