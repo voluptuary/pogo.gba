@@ -993,7 +993,11 @@ int main(int argc, char **argv) {
     core->readRegister(core, "r2", &r2);
     core->readRegister(core, "r3", &r3);
     core->readRegister(core, "lr", &lr);
-    if(profile_guest_pc) guest_pc_report();
+    if(profile_guest_pc) {
+        guest_pc_report();
+        printf("guest_pc_steps total=%" PRIu32 " measured_from_tv=%lu\n",
+               guest_pc_steps, start_atari_tv_counter);
+    }
     printf("mGBA platform=GBA requested_frames=%lu frame_counter_delta=%" PRIu32
            " pc=%s0x%08" PRIX32 " r0=%08" PRIX32 " r1=%08" PRIX32
            " r2=%08" PRIX32 " r3=%08" PRIX32 " lr=%08" PRIX32
