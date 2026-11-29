@@ -31,6 +31,32 @@ BYTE *pf_pos;
 unsigned int line_ptr;
 BYTE bkc;
 //BYTE vline=0;
+/* Precomputed k=5->4 output pointer for each Atari line. Entry = 40+240*row
+ * where row = line+2-line/5; 0xFFFF means no output row (every 5th line and
+ * source line 193, whose row 157 was the hardware trailing junk line). */
+static const u16 a26_line_ptr[195] = {
+	520, 760, 1000, 1240, 65535, 1480, 1720, 1960, 2200, 65535,
+	2440, 2680, 2920, 3160, 65535, 3400, 3640, 3880, 4120, 65535,
+	4360, 4600, 4840, 5080, 65535, 5320, 5560, 5800, 6040, 65535,
+	6280, 6520, 6760, 7000, 65535, 7240, 7480, 7720, 7960, 65535,
+	8200, 8440, 8680, 8920, 65535, 9160, 9400, 9640, 9880, 65535,
+	10120, 10360, 10600, 10840, 65535, 11080, 11320, 11560, 11800, 65535,
+	12040, 12280, 12520, 12760, 65535, 13000, 13240, 13480, 13720, 65535,
+	13960, 14200, 14440, 14680, 65535, 14920, 15160, 15400, 15640, 65535,
+	15880, 16120, 16360, 16600, 65535, 16840, 17080, 17320, 17560, 65535,
+	17800, 18040, 18280, 18520, 65535, 18760, 19000, 19240, 19480, 65535,
+	19720, 19960, 20200, 20440, 65535, 20680, 20920, 21160, 21400, 65535,
+	21640, 21880, 22120, 22360, 65535, 22600, 22840, 23080, 23320, 65535,
+	23560, 23800, 24040, 24280, 65535, 24520, 24760, 25000, 25240, 65535,
+	25480, 25720, 25960, 26200, 65535, 26440, 26680, 26920, 27160, 65535,
+	27400, 27640, 27880, 28120, 65535, 28360, 28600, 28840, 29080, 65535,
+	29320, 29560, 29800, 30040, 65535, 30280, 30520, 30760, 31000, 65535,
+	31240, 31480, 31720, 31960, 65535, 32200, 32440, 32680, 32920, 65535,
+	33160, 33400, 33640, 33880, 65535, 34120, 34360, 34600, 34840, 65535,
+	35080, 35320, 35560, 35800, 65535, 36040, 36280, 36520, 36760, 65535,
+	37000, 37240, 37480, 65535, 65535,
+};
+
 BYTE bscreen[62000] __attribute__((section(".sbss")));
 static u16 out_color[256] __attribute__((section(".sbss")));
 extern uint16_t color[256];
@@ -515,14 +541,7 @@ static void draw_missile(int line, int num){
 /* Draw one tv raster line */
 void tv_raster1( int line )
 {
-	if (app_data.scaling) {
-		/* k=5->4 squash, single pass: every 5th Atari line is skipped
-		   (4 kept per 5); the 192 active lines produce ~154 output rows,
-		   which are centred on the 160-row screen (3-row top/bottom margin)
-		   and horizontally on the 240-wide screen (40 px margins, cols
-		   40..199, width 160). Direct stores, no separate resample pass. */
-		if (line < 195) line_ptr=40+vwidth*((line/5)*4+(line%5)+2);
-	} else if (line>=16 && line<176) {
+	if (!app_data.scaling && line>=16 && line<176) {
 		/* Native 1:1 pixels, centered horizontally, with a 16-line crop. */
 		if (line==16) line_ptr=40u;
 		else line_ptr+=240u;
@@ -583,7 +602,7 @@ static u16 a26_output_color(BYTE pad)
     return c;
 }
 
-void __attribute__((section(".iwram"))) draw_vector1(void)
+void __attribute__((section(".iwram"))) draw_vector1(unsigned int start_ptr)
 {
 	int i;
 	int uct=0;
@@ -593,7 +612,7 @@ void __attribute__((section(".iwram"))) draw_vector1(void)
 	BYTE ctrlpf;
 	BYTE pl0col,pl1col,pf0col,colubk;
 	u16 *dst=screen;
-	unsigned int tv_ptr=line_ptr;
+	unsigned int tv_ptr=start_ptr;
 #ifdef A26_MODE4_RENDER
 	BYTE dirty_pairs[81];
 	unsigned int mode4_line_base;
@@ -736,16 +755,18 @@ void tv_raster( int line ){
 
 	/* One-pass squash path (e25691a renderer), or native centered 1:1 path. */
 	if (app_data.scaling) {
+		u16 scaled_ptr;
 		if (line < 0 || line >= 195) return;
+		scaled_ptr=a26_line_ptr[line];
+		/* Skipped lines still compose collision masks; only VRAM output is
+		   suppressed. Row 157 (source line 193) is encoded as skipped. */
 		reset_vector();
 		tv_raster1(line);
-		/* k=5->4: skip every 5th line; don't render output line 157. */
-		if (line % 5 != 4 && (line/5)*4+(line%5)+2 != 157)
-			draw_vector1();
+		if (scaled_ptr != 0xFFFFu) draw_vector1(scaled_ptr);
 	} else if (line>=16 && line<176) {
 		reset_vector();
 		tv_raster1(line);
-		draw_vector1();
+		draw_vector1(line_ptr);
 	}
 }
 

@@ -1,13 +1,13 @@
 # Squash-scaler restore and skip/redraw A/B (2026-11-28, historical)
 
-Why the post-`e25691a` scalers were removed, and the measured skip-vs-redraw result. **Current scaler state: `PROGRESS.md` §1; latest image work is in `0.1.x` releases, not the k=6→5 variant below.**
+Why the post-`e25691a` scalers were removed, and the measured skip-vs-redraw result. **Current scaler state: `PROGRESS.md` §1 and `docs/provenance/scaling-lookup-table.md`; the k=6→5 variant below is historical.**
 
 ## Why the resamplers were wrong
 
 - `b0eeea0`/`30361f7` HQ: cached source lines at `line_ptr=160*line`; read pass used `src=6*row/5` and wrote `screen[240*row + (3*i)>>1]`.
 - `d87cb84` line-selection: wrote source line to cache row `(line*5+2)/6`, then read row `(row*5+2)/6` — the forward formula used as if it were its own inverse — and stored at a 160-wide pitch on a 240-wide framebuffer.
 
-Neither read pass inverted its write pass, so rows sampled the wrong source lines and stores landed mid-row: skewed/duplicated image (`work/visual-1.ppm`). This was a renderer mapping defect, not a harness/card issue. Restored approach: **one mapping, one pass, direct 240-wide stores**.
+Neither read pass inverted its write pass, so rows sampled the wrong source lines and stores landed mid-row: skewed/duplicated image (`work/visual-1.ppm`). This was a renderer mapping defect, not a harness/card issue. Restored approach: **one mapping, one pass, direct 240-wide stores**. The accepted lookup-table optimization preserves this mapping exactly; it only precomputes the row pointer and skip decision (`docs/provenance/scaling-lookup-table.md`).
 
 ## Restored k=6→5 variant (superseded)
 

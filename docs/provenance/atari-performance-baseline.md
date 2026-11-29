@@ -23,6 +23,7 @@ Method and measured results for Atari optimizations. All numbers are **mGBA soft
 | collision-mask local cache | 130,890,554 → 118,173,459 | 9.72% | skips `set_collisions(0)`; six runs matched `289473db…` |
 | one keypad snapshot per query | 118,173,459 → 118,171,704 | 0.0015% | retained as semantics cleanup, not perf |
 | cached `dst` pointer in `draw_vector1()` | 118,171,704 → 117,342,823 | 0.70% | placement only |
+| precomputed k=5→4 row table | 114,793,357 → 99,400,553 | 13.41% | exact matched-phase gate and 12-case matrix; `docs/provenance/scaling-lookup-table.md` |
 
 Static IWRAM end / sampled SP after these builds: `0x03007D5C` / `0x03007D88` (44-byte sampled gap). Later scaler/menu work changed offsets again.
 
@@ -63,6 +64,10 @@ Build SHA-256 by row (audio OFF / PCM):
 With audio Off, scaling Off uses 19.04%/15.50%/9.80% fewer model cycles than scaling On for Accurate/Fast/Turbo; with scaling On, Fast/Turbo use 16.16%/36.66% fewer cycles than Accurate (same relative gap as the earlier source-kernel matrix). The default audio-off/scaling-on cells differ from the earlier source-built-Chis values by only −115/−59/+654 cycles (−0.0001%/−0.0001%/+0.0009% for Accurate/Fast/Turbo), so the bundled prebuilt kernel did not change the measured guest-cycle baseline.
 
 Separate WAV-capture validation (not included in the cycle table) confirmed the audio defaults: OFF has `enabled=0`, `soundcnt_x=0x0000`, `dma1_control=0x0000`, capture peak 0; PCM has `enabled=1`, `soundcnt_h=0x030C`, `soundcnt_x=0x0080`, `dma1_control=0xB640`, capture peak 24576 / RMS² 13913777. Raw per-replay logs, PPM captures, WAVs and `results.csv` are under ignored `work/perf/new-kernel-baseline/`. This is mGBA model evidence only; physical GBA speed, input latency and audio remain `UNVERIFIED`.
+
+## Accepted scaling lookup table (2026-11-29)
+
+The current scaler precomputes the existing k=5→4 row pointer in a 195-entry ROM table and passes it into `draw_vector1()`; no output geometry, cache, palette, or emulator timing changed. A phase-matched TV14 (`PC=0xF7F3`, `clk=264849`) → TV40 (`PC=0xF7F3`, `clk=783018`) gate with three identical replays reduced 96,345,217 → 83,426,303 cycles (13.41%) while matching every start/stop CPU/RAM/TIA/RIOT, `bscreen`, VRAM, and capture hash. The 12-case TV10→41 matrix reduced scaling-On cycles by 13.41%/10.83%/6.83% (Accurate/Fast, audio Off) with all frozen capture hashes preserved; scaling Off was unchanged. Plugin SHA `8d490b6bda647a612ed68ec6e3353132d89d23492d9dce00028148b57781ebe3`. Full method, rejected variants, and raw locations: `docs/provenance/scaling-lookup-table.md`.
 
 ## Rejected experiments (do not re-try without new evidence)
 
