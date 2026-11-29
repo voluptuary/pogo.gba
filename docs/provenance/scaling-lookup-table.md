@@ -67,4 +67,4 @@ The 32-bit pair-store experiment confirms that merging stores is possible withou
 
 ## Checks
 
-`scripts/build-plugin.sh`, `scripts/test-baseline.sh`, and `scripts/verify-harness.sh` pass with plugin SHA `8d490b6bda647a612ed68ec6e3353132d89d23492d9dce00028148b57781ebe3`; the runner read that exact SHA from the SD image. No launch/card-harness patch was used. The full six-profile exFAT qualification remains the earlier baseline-plugin evidence and was not re-run for this code-only change.
+`scripts/build-plugin.sh`, `scripts/test-baseline.sh`, and `scripts/verify-harness.sh` passed with plugin SHA `8d490b6bda647a612ed68ec6e3353132d89d23492d9dce00028148b57781ebe3` when this change was accepted; the runner read that exact SHA from the SD image. No launch/card-harness patch was used. A later display-mode addition advanced the default plugin SHA to `fc67aa01b34b469b5ca7c891bb6e7aa711fb4fa73937408be7531885d3e5c159`; see `docs/provenance/plaid-display-mode.md`. The full six-profile exFAT qualification remains the earlier baseline-plugin evidence and was not re-run for these code-only changes.

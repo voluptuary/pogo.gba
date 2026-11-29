@@ -202,7 +202,7 @@ static void draw_menu(unsigned page,unsigned selected,unsigned sub) {
         text("Start: Reset",8,80,0);text("Select: Game select",8,88,0);
     } else if(page==2) {
         text(app_data.scaling?"Scaling: On":"Scaling: Off",8,40,sub==0);
-        text(app_data.renderer==2?"Renderer: Turbo":app_data.renderer==1?"Renderer: Fast":"Renderer: Accurate",8,48,sub==1);
+        text(app_data.renderer==3?"Renderer: Plaid":app_data.renderer==2?"Renderer: Turbo":app_data.renderer==1?"Renderer: Fast":"Renderer: Accurate",8,48,sub==1);
         text(riotRead[0x282]&8?"Console: Color":"Console: B/W",8,56,sub==2);
         text("Up/Down: Select  A: Change",8,72,0);
     } else {
@@ -271,7 +271,7 @@ int atari_menu(void) {
                         blank();
                         scaling_changed=1;
                     } else if(sub==1) {
-                        app_data.renderer = (app_data.renderer + 1) % 3;
+                        app_data.renderer = (app_data.renderer + 1) % 4;
                         tv_clear_pixel_cache();
                         blank();
                         scaling_changed=1;
