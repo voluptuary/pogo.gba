@@ -30,13 +30,14 @@ Default build (Accurate / audio Off / scaling On), plugin SHA-256 `6987dbf9d7e69
 |---|---:|---|
 | Accepted `fc67aa01…` baseline | 99,447,566 | `367C55793E5697C4` |
 | Thumb zero-mask word path | 95,865,253 | `367C55793E5697C4` |
-| ARM raster + word path (accepted) | 91,089,352 | `367C55793E5697C4` |
+| ARM raster + word path (intermediate; superseded below) | 91,089,352 | `367C55793E5697C4` |
+| ARM raster + collisions + word path (current source) | 90,678,390 | `367C55793E5697C4` |
 
-Accepted gain: **8.40%** fewer model cycles than the published baseline and **4.98%** fewer than the Thumb word-path intermediate. Start/stop game-RAM hashes (`82ED60596D157A21` / `B41B384D77D63371`), RIOT hashes, `bscreen` (`751FA1629FD78FC2` / `5C9226CEF1129918`) and VRAM (`50136912DA7FA10D` / `C0D1EC085E5A4C83`) match the baseline.
+Intermediate gain: **8.40%** fewer model cycles than the published baseline and **4.98%** fewer than the Thumb word-path intermediate. Start/stop game-RAM hashes (`82ED60596D157A21` / `B41B384D77D63371`), RIOT hashes, `bscreen` (`751FA1629FD78FC2` / `5C9226CEF1129918`) and VRAM (`50136912DA7FA10D` / `C0D1EC085E5A4C83`) match the baseline.
 
 ### Full 12-case matrix (3 identical replays/case)
 
-| Renderer | Audio | Scaling | Baseline cycles | Accepted cycles | Gain | Capture FNV64 |
+| Renderer | Audio | Scaling | Baseline cycles | ARM raster cycles | Gain | Capture FNV64 |
 |---|---|---|---:|---:|---:|---|
 | Accurate | Off | Off | 92,987,670 | 84,276,120 | 9.37% | `1516966A2BFFC365` |
 | Accurate | Off | On | 99,447,566 | 91,089,352 | 8.40% | `367C55793E5697C4` |
@@ -71,3 +72,11 @@ Every case kept its frozen capture FNV64, start/stop `bscreen` and VRAM hashes, 
 | Four-zero-mask word path + 32-bit `bscreen`/VRAM stores | 95,865,253 | fastest Thumb form, superseded by ARM |
 
 The resolved-pad table added a large IWRAM/SRAM data footprint and per-event rebuild cost without beating the baseline. The full packed-priority form lost to function-call/branch bookkeeping. The zero-mask word path is narrow: it only triggers on four consecutive empty collision masks, which is where the measured win is.
+
+## Follow-up: ARM collision updates (2026-11-29)
+
+`set_collisions()` was also compiled as ARM code in IWRAM. Its ~`0xE8`-byte growth was offset by moving the cold 256-byte bankswitch RAM (`cartram`) to late `.sbss`; moving `cartram` alone was measured as cycle-neutral. Plugin SHA-256 `57c09ad72cbcebfd303ea883c43388b3c91cc7bd64eed36cb7977576f4edeb91`.
+
+At the same TV10→41 Accurate/Off/Scaling On gate, `91,089,352 → 90,678,390` cycles (**0.45%** fewer, 3/3). This build happened to land on the same sampled CPU phase as the original `fc67aa01…` baseline (`start PC=0xF9F4`, `clk=182303`; `stop PC=0xF9F4`, `clk=799668`, `clkcount=3`), so start/stop CPU registers, game RAM, TIA, RIOT, `bscreen`, VRAM and capture hashes all match exactly while cycles fell 8.89% from the published baseline. The 12-case matrix gained 0.20–0.59% over the preceding ARM raster build with all frozen capture/video hashes preserved and `load_failures=0`. Sampled `min_iwram_sp=0x03007DD8`, now 272 B above the reduced static IWRAM end (`0x03007CC8`). `test-baseline.sh`, `verify-harness.sh`, and a forced B/W capture (0/38,400 non-grayscale pixels) passed.
+
+A further aligned **two-zero-mask** pair path was tried before this change: it required growing `draw_vector1()` by `0x170` bytes, so `cartram` had to move out of IWRAM to avoid a stack/data collision. With `cartram` held constant, the pair path measured `92,581,514` vs `91,089,352` cycles (~1.6% slower) and was rejected; the four-zero-mask word path remains the only packed form.

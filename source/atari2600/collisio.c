@@ -68,7 +68,7 @@ void reset_collisions(void)
 
 
 /* Does collision testing on the pixel b */
-void __attribute__((section(".iwram"))) set_collisions(BYTE b)
+void __attribute__((target("arm"),section(".iwram"))) set_collisions(BYTE b)
 {
 	BYTE p=collision_table[b&63];
 	tiaRead[CXM0P]|=(p&0x01)?0x80:0;

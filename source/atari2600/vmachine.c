@@ -32,7 +32,7 @@
 #include "mouse.h"
 
 /* The Rom define might need altering for paged carts */
-BYTE cartram[256];
+BYTE cartram[256] __attribute__((section(".sbss")));
 BYTE cart[16384] __attribute__((section(".sbss")));
 BYTE theRom[4096];
 BYTE theRam[128];
