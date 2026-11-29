@@ -520,22 +520,11 @@ static void draw_missile(int line, int num){
 void tv_raster1( int line )
 {
 	if ( squash) {
-		/* Line-skipping scaling: 192 active Atari lines -> 160 GBA rows.
-		   Integer stride: keep ~1.2 lines per output row.
-		   Lines are skipped in a repeating pattern to cover full height
-		   over alternating frames, preserving the bottom score bar area. */
-		static int frame_counter;
-		frame_counter++;
-		int skip_residue = frame_counter & 1; /* 0 or 1, alternates each frame */
-		/* Keep lines where line % 5 != skip_residue: 4 of every 5 lines kept */
-		if (line < 192) {
-			if (line % 5 != skip_residue) {
-				/* Map 4 kept lines per 5-source-group to output row:
-				   4u * (line/5) + (line%5 < 4 ? line%5 : 3) */
-				line_ptr = 160u * (4u * (line / 5u) + (line % 5u < 4u ? line % 5u : 3u));
-			}
-			/* else: skipped line - line_ptr stays unchanged for this row */
-		}
+		/* Modified squash from e25691a: less aggressive vertical mapping.
+		   Keeps more lines visible, fills GBA screen vertically.
+		   Stride adjusted from vwidth/2 to vwidth*3/5/2 ≈ 72px/line
+		   (vs original 120px/line) to preserve score bar area. */
+		line_ptr = 35u + (unsigned int)line * (vwidth * 3u / 5u) / 2u;
 	} else {
 		line_ptr=vwidth*line;
 	}
