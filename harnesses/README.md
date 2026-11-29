@@ -2,6 +2,75 @@
 
 Three independent layers: (1) mGBA runs GBA kernel/plugin code (CPU/memory/timers/video/DMA/input); (2) the matching DSSMM kernel + per-model card profile — never merge card mappings or kernel builds; (3) SD storage raw block image with plugins/ROMs/saves. The kernel is the runner's cartridge input, not a file on the SD image. Restore the pristine image byte-for-byte before every matching-kernel run; filesystem checks alone don't prove the emulated SD path. Profiles: `cards.json`; kernels: [voluptuary/dssmm](https://github.com/voluptuary/dssmm) (old untagged `f6350776…` audit snapshot is not release validation).
 
+## New-build test playbook (first-try checklist)
+
+Use this before calling a new plugin build good or measuring a change. Setup details are in `WORKSPACE.md`; this section sequences the **existing** scripts/runner so the first run produces usable evidence. Generated logs/images/captures stay under ignored `work/`.
+
+1. **Source the toolchain in every fresh shell.** `build-plugin.sh` defaults to `/opt/devkitpro`, which is absent here; without the offline env `test-baseline.sh` fails with `devkitARM and devkitPro general-tools are required`.
+   ```sh
+   source work/offline/devkitpro/devkitarm.sh
+   ```
+2. **Build once, record identity.** Keep production options fixed (`A26_OPT_LEVEL=3`, `A26_RENDER_MODE=mode3`, no LTO) unless the change under test is the option itself.
+   ```sh
+   bash scripts/build-plugin.sh
+   sha256sum candidate/a26.gba source/atari2600/prototype.gba
+   ```
+3. **Run the fast gates before any measurement.**
+   ```sh
+   bash scripts/test-baseline.sh
+   bash scripts/verify-harness.sh
+   ```
+   They catch ABI, FAT image, fixture-boot, card-bus and plugin-copy breakage. `verify-harness.sh` now prints the **actual** plugin SHA read out of the SD image; a stale hard-coded value was removed. They do not prove gameplay speed or rendering parity.
+4. **Build the mGBA runner targets before using them directly** (the fast gates only build `mgba-core-smoke`):
+   ```sh
+   cmake -S harnesses -B build/harness-cmake -G Ninja
+   cmake --build build/harness-cmake --target supercard-mgba-runner ezflash-mgba-runner -j2
+   ```
+5. **Make a fresh SD image from the exact plugin under test.** Kernel is the runner's first argument, never a file on the image.
+   ```sh
+   PLUGIN_GBA=source/atari2600/prototype.gba bash scripts/make-sd-image.sh work/a26-sd.img 64
+   fsck.fat -n work/a26-sd.img >/dev/null
+   ```
+6. **Pick the right run type.** A fixed-frame run (`supercard-mgba-runner <kernel> 3200 <img> <ppm> <events>`) is a smoke/capture only: fixed-total-frame images are not synchronized game-state comparisons. Performance claims need a precise window:
+   ```sh
+   A26_SUPERCARD_BOARD=chis \
+   A26_TRACE_ATARI_GLOBALS=1 \
+   A26_START_ATARI_TV_COUNTER=10 \
+   A26_STOP_ATARI_TV_COUNTER=41 \
+   A26_ATARI_PC_OFFSET=... A26_ATARI_CLK_OFFSET=... A26_ATARI_CLKCOUNT_OFFSET=... \
+   A26_ATARI_TV_COUNTER_OFFSET=... A26_ATARI_EBEAMY_OFFSET=... \
+   A26_ATARI_HBEAM_OFFSET=... A26_ATARI_VBEAM_OFFSET=... \
+   build/harness-cmake/supercard-mgba-runner \
+     harnesses/third_party/dssmm/superfw/build/chis/superfw.fw \
+     3200 work/a26-sd.img work/run.ppm \
+     '600:0x1,1200:0x1,1800:0x80,1900:0x1'
+   ```
+   Input taps must happen **before** the start gate. Accept the run only with `atari_start precise=1`, `atari_stop precise=1`, cartridge-range PC, plausible `clk`, and `load_failures=0`. The reported `gba_cycles` is the interval from start to stop; `atari_probe` globals without a precise gate are not a timing result.
+7. **Re-read observer offsets after every relink; this is the biggest time sink.** `arm-none-eabi-nm` addresses are full IWRAM addresses, but the runner's `A26_ATARI_*_OFFSET` environment variables accept only 15-bit offsets (`<= 0x7FFC`). Mask the symbol address, e.g. `0x03006154` → `0x6154`; passing the full address silently falls back to stale defaults and yields zero/garbage globals with no `atari_start`/`atari_stop` lines.
+   ```sh
+   syms=$(arm-none-eabi-nm source/atari2600/prototype.elf)
+   off() {
+     addr=$(printf '%s' "$syms" | awk -v n="$1" '$3==n {print $1; exit}')
+     printf '0x%X' $(( (16#$addr) & 0x7FFF ))
+   }
+   ```
+   Do this for `program_counter`, `clk`, `clkcount`, `tv_counter`, `ebeamy`, `hbeam_state`, `vbeam_state` (and `pace_frame` only if tracing it). Confirm the values are present before launching the runner.
+8. **Before/after discipline.** Use the same ROM, renderer, audio/scaling settings, inputs, TV-counter window, and host model for both builds; repeat 2–3 times. Compare interval cycles plus capture FNV64/state hashes. Capture hashes must match **within a renderer mode** before/after a CPU/raster change; render-skip modes legitimately end on a different raster cadence, so do not compare Fast/Turbo captures to Accurate captures. Record `UNVERIFIED` for physical GBA behavior.
+9. **Six-profile qualification is a separate gate.** It needs the PocketNES control plugin, a licensed Snail Maze ROM, and both runners built above. Default is the 4 GiB exFAT image: `scripts/verify-six-profile-image.sh`; `SIX_PROFILE_IMAGE_MIB=64` is debug only. The script restores one pristine image hash before all six matching-kernel runs and checks `fsck.exfat -n` pre/post. Keep GBA, card/kernel, and SD-image evidence separate; do not use `-64` results as qualification. `make clean` before switching SuperFW `BOARD`.
+10. **UI/audio/visual checks use their own diagnostics.** `scripts/capture-menu.sh` for menu text, `A26_CAPTURE_AUDIO=work/audio.wav` with the mGBA runner for PCM evidence, and `scripts/capture-stella-reference.sh` for scaled visual comparison. None are physical timing evidence; `tia-audio.md` and `display-scaling.md` own the caveats.
+11. **Publishing.** After the gates and measurements pass, upload the built asset and re-download it to compare SHA-256 against `candidate/a26.gba`. Release notes contain only user-visible adds/fixes, not hashes or diagnostic logs.
+
+### Symptoms and first fixes
+
+| Symptom | First check |
+|---|---|
+| `devkitARM and devkitPro general-tools are required` | `source work/offline/devkitpro/devkitarm.sh` in the current shell |
+| No `atari_start`/`atari_stop` lines; globals zero or `0x20202020` | Offsets are full addresses or stale; re-run `nm`, mask `& 0x7FFF`, check PC/clk gate |
+| Before/after capture differs | State not synchronized, or renderer cadence differs; compare within one mode and re-check input timing |
+| `load_failures>0` or wrong plugin SHA on SD | Rebuild image from the exact `prototype.gba`; verify `mtype ... ::SYSTEM/PLUG/a26.gba` hash |
+| Six-profile gate reports missing runner/control input | Build the runner targets; provide licensed control inputs; do not substitute debug ROM for qualification |
+| Wrong card registers after switching board | Wrong kernel/board pair; `make clean`, rebuild SuperFW for `chis`/`sd`/`lite`, verify `SUPERCHIS_IO` / `SUPERCARD_FLASH_ADDRPERM` / `SUPERCARD_LITE_IO` |
+
 ## Shared six-profile exFAT result
 
 `scripts/verify-six-profile-image.sh`: 4 GiB exFAT / 32 KiB clusters, both control plugins + ROMs + Atari plugin/ROM, no kernel/theme; 3,200 frames per profile, `fsck.exfat -n` pre/post. Latest verified run: pristine SHA `2593e5da…`, Atari plugin `dc487cf2…`, zero synthetic storage failures. SD/Lite/Chis reach cartridge-mapped code; EZ runs ended in a kernel save-error dialog, so this run alone does **not** establish EZ handoff. Separate controlled scenarios below remain distinct. Physical cards `UNVERIFIED`.

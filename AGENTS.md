@@ -27,6 +27,18 @@ This repository is a **testing and development platform for emulation plugins fo
 - **Code-use authorization:** the owner permits code from any GitHub repository under GPL-2.0 without extra permission requests; keep attribution/provenance/notices. This does not authorize redistributing commercial ROMs, copyrighted BIOS files, or proprietary kernels/firmware; use provided open-source homebrew.
 - **Autonomy:** don't pause for routine clarification. Resolve choices with repository evidence; if a hardware-only fact is unavailable, record the blocker and proceed with other tasks. Ask only when the owner's observation/decision is truly required.
 
+## New-build harness checklist
+
+Before testing or measuring a new build, follow `harnesses/README.md` → **New-build test playbook (first-try checklist)**. Minimum sequence:
+
+1. `source work/offline/devkitpro/devkitarm.sh` in the shell; otherwise `test-baseline.sh` fails on the missing host toolchain.
+2. `bash scripts/build-plugin.sh`, then `bash scripts/test-baseline.sh` and `bash scripts/verify-harness.sh`. The latter prints the **actual** plugin SHA read from the SD image.
+3. Build direct mGBA runner targets if needed, then make a fresh SD image from the exact `source/atari2600/prototype.gba` under test.
+4. **Re-read observer offsets after every relink** with `arm-none-eabi-nm`; the runner's `A26_ATARI_*_OFFSET` values are 15-bit IWRAM offsets (`0x03006154` → `0x6154`), not full addresses. Passing full addresses silently uses stale defaults and produces garbage with no precise gate.
+5. A useful measurement requires `atari_start precise=1`, `atari_stop precise=1`, cartridge-range PC, plausible clock, zero `load_failures`, identical inputs before the start gate, and repeated runs. Fixed-frame captures are smoke tests, not synchronized comparisons.
+6. Compare before/after only at the same state and renderer mode; render-skip modes legitimately have different capture hashes. Record physical GBA results as `UNVERIFIED`.
+7. The six-profile exFAT gate is separate: build both runners, provide the licensed control inputs, restore one pristine image hash, and use the default 4 GiB image for qualification (`SIX_PROFILE_IMAGE_MIB=64` is debug only).
+
 ## Workspace contract
 
 `HANDOFF.md` is the cold-start pointer; `PROGRESS.md` is the source of truth for current objectives/state/evidence; `WORKSPACE.md` owns setup, restore, build, and checks for a fresh unrestricted Ubuntu 24.04 Codespace. No `.devcontainer` or Docker-in-Docker (nested Docker failed in restricted Codespaces); build scripts use host devkitARM. Reconcile handoff/progress with the checkout at session start; update `PROGRESS.md` at task boundaries, not with duplicated logs; at session end keep artifacts ignored, run checks, refresh the handoff.
