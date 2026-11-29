@@ -720,8 +720,8 @@ void tv_raster( int line ){
 		if (line < 0 || line >= 195) return;
 		reset_vector();
 		tv_raster1(line);
-		/* k=5->4: skip every 5th line, 4 kept per 5; ~156 rows centred +2. */
-		if (line % 5 != 4)
+		/* k=5->4: skip every 5th line; don't render output line 157. */
+		if (line % 5 != 4 && (line/5)*4+(line%5)+2 != 157)
 			draw_vector1();
 	} else if (line>=16 && line<176) {
 		reset_vector();
