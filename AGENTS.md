@@ -4,7 +4,7 @@ If the owner says “Read AGENTS.md,” treat it as the kickoff: read this file,
 
 ## Goal
 
-This repository is a **testing and development platform for GBA emulation plugins (PogoShell)**. Current focus: the Atari 2600 plugin (`a26.gba`), developed toward PocketNES-class gameplay (speed, input, framerate, audio). Keep the reproducible offline build/test base and six-profile DSSMM SuperCard/EZ-Flash Omega harness reliable. PocketNES is the PogoShell control; desktop Stella and mGBA are diagnostic/visual references only — never real GBA timing evidence. State only measured results; mark unknowns `UNVERIFIED`. For Atari, target accurate native game time, responsive input, smooth rendering, and synchronized TIA audio; smooth 30 fps is a working target, not achieved. Preserve emulated time/audio if frames are dropped. `PROGRESS.md` is the concise current-state/evidence index.
+This repository is a **testing and development platform for emulation plugins for the GBA** (current work: PogoShell plugins). Current focus: the Atari 2600 plugin (`a26.gba`), developed toward PocketNES-class gameplay (speed, input, framerate, audio). Keep the reproducible offline build/test base and six-profile DSSMM SuperCard/EZ-Flash Omega harness reliable. PocketNES is the PogoShell control; desktop Stella and mGBA are diagnostic/visual references only — never real GBA timing evidence. State only measured results; mark unknowns `UNVERIFIED`. For Atari, target accurate native game time, responsive input, smooth rendering, and synchronized TIA audio; smooth 30 fps is a working target, not achieved. Preserve emulated time/audio if frames are dropped. `PROGRESS.md` is the concise current-state/evidence index.
 
 ## Priorities
 
