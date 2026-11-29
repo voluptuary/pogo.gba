@@ -10,6 +10,15 @@ run_image="${SIX_PROFILE_RUN_IMAGE:-work/six-profile-run.img}"
 results="${SIX_PROFILE_RESULTS:-work/six-profile-results}"
 image_mib="${SIX_PROFILE_IMAGE_MIB:-4096}"
 
+# Kernels/firmware are runner inputs, never SD contents. Defaults keep the
+# pinned DSSMM source builds; overrides allow qualification of prebuilt assets.
+ez_de_kernel="${EZ_DE_KERNEL_GBA:-harnesses/third_party/dssmm/ezfomegade/ezfomegade.gba}"
+ez_omega_kernel="${EZ_OMEGA_KERNEL_GBA:-harnesses/third_party/dssmm/ezfomega/ezfomega.gba}"
+ez_blue_kernel="${EZ_BLUE_KERNEL_GBA:-harnesses/third_party/dssmm/ezfblue/targets/blue/ezbluekernel-development.gba}"
+superfw_sd="${SUPERFW_SD_FW:-harnesses/third_party/dssmm/superfw/build/sd/superfw.fw}"
+superfw_lite="${SUPERFW_LITE_FW:-harnesses/third_party/dssmm/superfw/build/lite/superfw.fw}"
+superfw_chis="${SUPERFW_CHIS_FW:-harnesses/third_party/dssmm/superfw/build/chis/superfw.fw}"
+
 for input in "$pocketnes" "$snailmaze"; do
   if [[ ! -s "$input" ]]; then
     echo "missing shared control input: $input" >&2
@@ -51,17 +60,17 @@ run_profile() {
   fi
   fsck.exfat -n "$run_image" >/dev/null
   after="$(sha256sum "$run_image" | awk '{print $1}')"
-  printf 'profile=%s baseline_image_sha256=%s post_run_image_sha256=%s log=%s capture=%s\n' \
-    "$id" "$before" "$after" "$log" "$capture"
+  printf 'profile=%s kernel_sha256=%s baseline_image_sha256=%s post_run_image_sha256=%s log=%s capture=%s\n' \
+    "$id" "$(sha256sum "$kernel" | awk '{print $1}')" "$before" "$after" "$log" "$capture"
 }
 
 ez_events='350-360:0x80,380-390:0x1,450-470:0x1,550-580:0x1'
 sc_events='600:0x1,1200:0x1,1800:0x80,1900:0x1,2200-2210:0x1'
-run_profile ezfomegade ezfomegade harnesses/third_party/dssmm/ezfomegade/ezfomegade.gba ez "$ez_events"
-run_profile ezfomega ezfomega harnesses/third_party/dssmm/ezfomega/ezfomega.gba ez "$ez_events"
-run_profile ezfblue ezfblue harnesses/third_party/dssmm/ezfblue/targets/blue/ezbluekernel-development.gba ez "$ez_events"
-run_profile supercard-sd sd harnesses/third_party/dssmm/superfw/build/sd/superfw.fw supercard "$sc_events"
-run_profile supercard-lite lite harnesses/third_party/dssmm/superfw/build/lite/superfw.fw supercard "$sc_events"
-run_profile supercard-chis chis harnesses/third_party/dssmm/superfw/build/chis/superfw.fw supercard "$sc_events"
+run_profile ezfomegade ezfomegade "$ez_de_kernel" ez "$ez_events"
+run_profile ezfomega ezfomega "$ez_omega_kernel" ez "$ez_events"
+run_profile ezfblue ezfblue "$ez_blue_kernel" ez "$ez_events"
+run_profile supercard-sd sd "$superfw_sd" supercard "$sc_events"
+run_profile supercard-lite lite "$superfw_lite" supercard "$sc_events"
+run_profile supercard-chis chis "$superfw_chis" supercard "$sc_events"
 
 echo "PASS: the same pristine exFAT image hash was restored before all six matching kernel/model runs."

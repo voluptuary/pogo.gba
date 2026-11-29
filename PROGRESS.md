@@ -1,6 +1,6 @@
 # Current state and next actions
 
-**Updated:** 2026-11-28 · **Branch:** `main`
+**Updated:** 2026-11-29 · **Branch:** `main`
 
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
@@ -12,18 +12,36 @@ Repository goal: GBA emulation-plugin testing/development platform (PogoShell), 
 
 ## 2. Latest verified evidence
 
-- `scripts/build-plugin.sh`, `scripts/test-baseline.sh`, and `scripts/verify-harness.sh` pass at HEAD; the six-profile exFAT gate passed on earlier accepted builds and has not been re-run for the current CPU/UI build; B/W verified by a forced-grayscale mGBA capture (all pixels `r==g==b`), color path unchanged.
+- `scripts/build-plugin.sh`, `scripts/test-baseline.sh`, and `scripts/verify-harness.sh` pass at HEAD; the six-profile exFAT gate was re-run 2026-11-29 for the current plugin with the bundled prebuilt kernels (see kernel re-qual below); B/W verified by a forced-grayscale mGBA capture (all pixels `r==g==b`), color path unchanged.
 - Owner hardware testing: `0.1.1` shows full bottom `00 00`; trailing junk line reported and removed in `0.1.2` (skip output row 157). mGBA now shows no junk and complete `00 00`.
 - Scaler history (mGBA diagnostic only): original `e25691a` is k=2→1 ÷2 → ~100 rows + `line<200` + `+240*25` + col35; the later HQ/line-selection resamplers skewed the image and were removed. k=6→5 A/B: skip 323,191,400 vs redraw 335,095,367 master cycles (TV 10→101, 3/3 identical). k=6→5-redraw on `line<192` still cropped `00 00` on owner hardware; k=5→4 + `line<195` retained it. This port has `tv_height=192`; `line<195` exposes VBLANK lines, hence the output-row-157 skip. No speed claim for k=5→4: performance was not re-measured for that path.
 - Renderer-mode A/B after the `do_screen` fast path (Chis mGBA TV10→41, matrix run twice identically): Accurate `116,457,264 → 114,793,472` cycles, Fast `97,911,103 → 96,245,395`, Turbo `74,370,815 → 72,705,399`. Current Fast/Turbo are 16.16%/36.66% below current Accurate; capture FNV64 and `load_failures=0` match per mode. The shortcut did not regress any mode in mGBA; physical GBA feel remains `UNVERIFIED`. See `docs/provenance/atari-performance-baseline.md`.
 - No physical GBA timing/fps/input/audio result; the mGBA replay remains far below the 30 fps working target. PocketNES parity is not established. See `docs/provenance/squash-scaling-restore.md`, `docs/provenance/atari-performance-baseline.md`.
 
+### Kernel re-qualification (2026-11-29)
+
+The 2026-11-29 qualification runs used the bundled prebuilt DSSMM assets in `vendor/offline/kernels/` (release tags v8.4.2 / v8.4.2-omega / v8.4.2-blue / v8.4.2-superfw) via explicit harness overrides; harness defaults still point at the pinned source builds. Inputs: Atari plugin SHA-256 `8a50136003f0f8b48ccc3791b584aa0eb3cdc8eafa97c62bce88bf9fdfe30404`, Flappy ROM `ad7bc56f0e4ae5938cc06f7cbd9be8a2cc8de715ca4a3eadfb057fd9d260afcb`, PocketNES `56489d3951c43081e5acbf2d508f7794dd2a37a17b5c27c00c72f5da2414256c`, Snail Maze `1f6d866458dac2d1d857037f55339f2531447d0032608e8cf28bd34353366184` (offline copy `vendor/offline/roms/snailmaze.nes`, retrobrews commit `d20061bf9917e8bb8b947d4dba8c59372f5762a0`).
+
+| Profile | Bundled asset | SHA-256 |
+|---|---|---|
+| ezfomegade | `ezkernelnew-v8.4.2.bin` | `6f1a827b8e1c29ba7fd76d0a473c4eb1bbf50cc547898d964b22f0f609ca5637` |
+| ezfomega | `ezkernel-v8.4.2-omega.bin` | `0eeec52bd000bc638aad9197371f4fb7c8a5653a6a3559e7a00c8dde5b6b1d35` |
+| ezfblue | `ezbluekernel-v8.4.2-blue.bin` | `5cbe549c5ccfd9f09fc231cebed82d45d23a5048c6d075901552f8b0f7271597` |
+| supercard-sd | `superfw-sd-v8.4.2-superfw.fw` | `6682d01b7b6dff5e53b31a5af8f3c86a3af583f32d10e17cd6648df2bb9233bc` |
+| supercard-lite | `superfw-lite-v8.4.2-superfw.fw` | `2b9676b27dbedd3ac63029b9169e80e345c70a66337ab3b73789b04433d17157` |
+| supercard-chis | `superfw-chis-v8.4.2-superfw.fw` | `f9ecf71d8a185295af580f93afa883288ec34efaaa1e8c3e04514c35e85a620e` |
+
+- EZ: `scripts/verify-ezflash-mgba.sh` with the three `EZ_*_KERNEL_GBA` overrides exited 0 for all lanes (300 frames each, plugin/ROM hashes matched).
+- `scripts/verify-six-profile-image.sh` with explicit prebuilt overrides: **PASS** on the 4 GiB exFAT image (32 KiB clusters). Pristine SHA-256 `5c91d113be32bcdf7a2b30b4258ba2a91b78b42b2f6f3765a1d992858cf2a47a` was restored before all six runs; each ran 3,200 frames with `failures=0` / `load_failures=0` and clean `fsck.exfat -n` pre/post. SuperCard SD/Lite/Chis reached cartridge code (~frames 2297/2293/2293) and read 986 blocks; EZ captures are byte-identical (`2e3ec637ff8a87dc0300e6b142808249b48694ec21b9c4bf87734654a399ba92`, consistent with the save/error state). SuperCard Lite/Chis capture `1368734a4d0b6a54047324597615e40f5f68df96d4a17a6d374e6109ea8689d7`, SD `bfb65cf93914eb953b9066a318f212f1561aaa9bd80a2dcca5824038fb48586b`. Summary: `work/six-profile-prebuilt-requal.log`; per-profile logs/captures in `work/six-profile-results/`. Full record: `harnesses/cards.json`.
+- Standalone SuperFW smokes with the same .fw files: Chis 300 frames (`fnv64=4215522A25D49A98`), SD/Lite 2,000 frames (`fnv64=E760DCD3B41F1BF8`), all `load_failures=0`.
+- Scope: synthetic mGBA/storage-model evidence only. EZ handoff, physical cards, GBA timing/input/audio stay `UNVERIFIED`; no performance claim from these fixed-frame captures.
+
 ## 3. Plugin and card support
 
-Six DSSMM profiles/qualification state: `harnesses/cards.json`; protocol evidence/tests/commands/limits: `harnesses/README.md`. Kernel sources: voluptuary/dssmm. Reuse existing tests/runners; keep GBA, card/kernel, and SD layers separate.
+Six DSSMM profiles/qualification state: `harnesses/cards.json`; protocol evidence/tests/commands/limits: `harnesses/README.md`. Prebuilt kernels: `vendor/offline/kernels/` (source: voluptuary/dssmm). Reuse existing tests/runners; keep GBA, card/kernel, and SD layers separate.
 
-- SuperCard SD/Lite/Chis: source + fixture + synthetic mGBA paths; PocketNES control reaches cartridge code, creates/reads a save, and returns to kernel in the recorded Chis scenario. Physical card/timing/persistence `UNVERIFIED`; Chis NOR/SRAM modeling incomplete.
-- EZ DE/OMEGA/BLUE: DSSMM fixtures, source builds, synthetic SD/PSRAM/NOR runs; PocketNES handoff passed in a controlled scenario, shared exFAT scenario ends in a kernel save-error dialog. Physical behavior `UNVERIFIED`.
+- SuperCard SD/Lite/Chis: source + fixture + synthetic mGBA paths; prebuilt-v8.4.2 re-qual above passed; PocketNES control reaches cartridge code, creates/reads a save, and returns to kernel in the recorded Build769 Chis scenario (older firmware, still distinct). Physical card/timing/persistence `UNVERIFIED`; Chis NOR/SRAM modeling incomplete.
+- EZ DE/OMEGA/BLUE: DSSMM fixtures, source builds, synthetic SD/PSRAM/NOR runs; prebuilt-v8.4.2 re-qual above passed; PocketNES handoff passed in an older controlled scenario, shared exFAT scenario ends in a kernel save/error state. Physical behavior `UNVERIFIED`.
 - Scenario details: `docs/provenance/pocketnes-control.md`, `docs/provenance/supercard-pocketnes-control.md`, `docs/provenance/ezflash-source-audit.md`, `docs/provenance/superchis-source-audit.md`.
 
 ## 4. Remaining product work

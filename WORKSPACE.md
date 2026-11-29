@@ -68,6 +68,18 @@ Direct EZ runner examples (kernel is the runner cartridge input, not on the SD i
     scripts/verify-six-profile-image.sh
     SIX_PROFILE_IMAGE_MIB=64 scripts/verify-six-profile-image.sh   # fast debug only; default 4096 for qualification
 
+The gate defaults to the pinned DSSMM source builds. To qualify the bundled prebuilt kernels instead, pass them explicitly (all six values are required for a prebuilt-only run; the log prints each `kernel_sha256`):
+
+    EZ_DE_KERNEL_GBA="$PWD/work/kernels/ezkernelnew.bin" \
+    EZ_OMEGA_KERNEL_GBA="$PWD/work/kernels/ezkernel.bin" \
+    EZ_BLUE_KERNEL_GBA="$PWD/work/kernels/ezbluekernel.bin" \
+    SUPERFW_SD_FW="$PWD/work/kernels/superfw-sd.fw" \
+    SUPERFW_LITE_FW="$PWD/work/kernels/superfw-lite.fw" \
+    SUPERFW_CHIS_FW="$PWD/work/kernels/superfw-chis.fw" \
+      scripts/verify-six-profile-image.sh
+
+The offline control ROM is `vendor/offline/roms/snailmaze.nes` (retrobrews/nes-games `d20061bf...`); stage it under `work/retrobrews-nes-games/` or set `SNAILMAZE_ROM`. Snail Maze rights vary; keep it out of new distributions.
+
 SuperFW validation (Unicorn/lcov; system Python for Unicorn, ASan workaround for GCC trampoline only in that fixture):
 
     export PATH=/usr/bin:$PATH
