@@ -518,7 +518,7 @@ void tv_raster1( int line )
 		   which are centred on the 160-row screen (3-row top/bottom margin)
 		   and horizontally on the 240-wide screen (40 px margins, cols
 		   40..199, width 160). Direct stores, no separate resample pass. */
-		if (line < 192) line_ptr=40+vwidth*(((line/5)*4+(line%5<4?line%5:4))+3);
+		if (line < 192) line_ptr=40+vwidth*(((line/6)*5)+(line%6==5?4:(line%6<4?line%6:0)));
 	} else if (line>=16 && line<176) {
 		/* Native 1:1 pixels, centered horizontally, with a 16-line crop. */
 		if (line==16) line_ptr=40u;
@@ -721,7 +721,7 @@ void tv_raster( int line ){
 		reset_vector();
 		tv_raster1(line);
 		/* Skip every 5th line (4 kept per 5, ~154 rows, centred). */
-		if (line % 5 != 4)
+		if (line % 6 != 4)
 			draw_vector1();
 	} else if (line>=16 && line<176) {
 		reset_vector();
