@@ -338,67 +338,37 @@ void use_plraster_change( struct Player *pl, struct RasterChange *rc)
    setting it.
 */
 /* Main screen logic */
-void __attribute__((section(".iwram"))) do_screen(int clks)
+void __attribute__((target("arm"),section(".iwram"))) do_screen(int clks)
 {
-	switch (vbeam_state) {
-		case VSYNCSTATE:
-		case VBLANKSTATE:
-		switch(hbeam_state) {
-			case HSYNCSTATE:
-				ebeamx+=clks*3;
-				if(ebeamx>=0){
-					hbeam_state=DRAWSTATE;
-				}
-				break;
-			case DRAWSTATE:
-				ebeamx+=clks*3;
-				if( ebeamx >= tv_width ){
-					ebeamx-=(tv_hsync+tv_width);
-							tv_raster(ebeamy);
-
-					/* Insert hsync stuff here */
-					sbeamx=ebeamx;
-					hbeam_state=HSYNCSTATE;
-				}
-				break;
-			case OVERSTATE:
-				break;
-		}
-		break;
-		case DRAWSTATE:
-			switch(hbeam_state) {
-			case HSYNCSTATE:
-				ebeamx+=clks*3;
-				if(ebeamx>=0){
-					hbeam_state=DRAWSTATE;
-					/* Copy across left playfield mask to right playfield */
-					pf[1].pf0=pf[0].pf0;
-					pf[1].pf1=pf[0].pf1;
-					pf[1].pf2=pf[0].pf2;
-					pf[1].col=pf[0].col;
+	int in_draw = (vbeam_state == DRAWSTATE);
+	if (vbeam_state == OVERSTATE || hbeam_state == OVERSTATE) return;
+	ebeamx += clks * 3;
+	if (hbeam_state == HSYNCSTATE) {
+		if (ebeamx >= 0) {
+			hbeam_state = DRAWSTATE;
+			if (in_draw) {
+				/* Copy across left playfield mask to right playfield */
+				pf[1].pf0=pf[0].pf0;
+				pf[1].pf1=pf[0].pf1;
+				pf[1].pf2=pf[0].pf2;
+				pf[1].col=pf[0].col;
 			}
-			break;
-			case DRAWSTATE:
-				ebeamx+=clks*3;
-				if( ebeamx >= tv_width ){
-					/* Insert hsync stuff here */
-					sbeamx=ebeamx;
-					ebeamx-=(tv_hsync+tv_width);
-					tv_raster(ebeamy);
-					ebeamy++;
-					hbeam_state=HSYNCSTATE;
-				}
-				if( ebeamy >= tv_height + tv_overscan){
-					vbeam_state=OVERSTATE;
-					ebeamy=0;
-				}
-				break;
-			case OVERSTATE:
-			break;
 		}
-		break;
-	case OVERSTATE:
-		break;
+		return;
+	}
+	if (ebeamx >= tv_width) {
+		/* Insert hsync stuff here */
+		sbeamx=ebeamx;
+		ebeamx-=(tv_hsync+tv_width);
+		tv_raster(ebeamy);
+		if (in_draw) {
+			ebeamy++;
+			if (ebeamy >= tv_height + tv_overscan) {
+				vbeam_state=OVERSTATE;
+				ebeamy=0;
+			}
+		}
+		hbeam_state=HSYNCSTATE;
 	}
 }
 

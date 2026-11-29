@@ -96,3 +96,45 @@ The repeated-background word used by the four-zero-mask path is now built as `co
 At the same TV10→41 Accurate/Off/Scaling On gate, `90,065,447 → 89,826,708` cycles (**0.27%** fewer, 3/3), with capture FNV64 `367C55793E5697C4`, `bscreen`, VRAM, game RAM, RIOT and stop CPU/clock (`0xF9F4`, `799668`, `clkcount=3`) matching the resolved-color build and published baseline. The start sample shifted by 5 Atari clocks (`0xF9F9`, `182308`), so start CPU/TIA scratch hashes reflect that phase while game RAM and RIOT still match. The 12-case matrix gained 0.12–0.30% over resolved colors (4.70–10.85% total vs the published baseline) with all frozen capture/video hashes and `load_failures=0`. `draw_vector1()` shrank to `0x638` bytes, moving the static IWRAM end down to `0x03007D00`; sampled `min_iwram_sp=0x03007DD8` is 216 B above it. `build-plugin.sh`, `test-baseline.sh`, `verify-harness.sh`, and a forced B/W capture (0/38,400 non-grayscale pixels) passed.
 
 Two other bounded forms were rejected: precomputing the repeated-background word as a hot local cost 24 more code bytes and measured `90,040,521` cycles (only ~0.03% faster than resolved colors), and combining the two contiguous collision-register words into 32-bit OR stores grew `set_collisions()` by `0x2C` bytes and measured `90,191,696` cycles (~0.14% slower). After this pass, ARM-targeting the small IWRAM `reset_vector()` measured `89,827,030` cycles (322 cycles slower, rejected) and ARM-targeting the large ROM `draw_playfield()` measured `99,863,122` cycles (~11% slower, rejected); both were restored without a committed change.
+
+## Follow-up: slim ARM `do_screen()` (2026-11-29)
+
+`source/atari2600/vmachine.c` now compiles `do_screen()` as ARM code in IWRAM and rewrites the nested state switches as two early returns plus one `ebeamx += clks * 3` update and one `in_draw` flag. The `vbeam_state`/`hbeam_state` transitions, playfield left→right copy, `tv_raster()` call timing, `tv_height + tv_overscan` check, and all global writes are unchanged. Plugin SHA-256 `c29ea18dfd6cd7c90aa699689aeeb34f0cb71ee22999a9e1e2ccadde09191664`. This is an unpublished code-only candidate on top of release `0.1.14`.
+
+At the TV10→41 Accurate/Off/Scaling On gate with `GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, and `GATE_STOP_PC_PATTERN=0xF9F4`, `89,826,708 → 88,290,316` cycles (**1.71%** fewer, 3/3; 11.29% vs the published `fc67aa01…` baseline). Start `PC=0xF9F9`/`clk=182308` and stop `PC=0xF9F4` match the baseline; stop `clk` is `799671` vs `799668`, but start/stop game RAM, TIA, RIOT, CPU registers, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4` all match `d81ff3fe…` exactly. `load_failures=0` on every run.
+
+Full 12-case matrix (3 identical replays/case, frozen per-case plugin settings; baseline was `work/perf/bg32/full-matrix-shifts.csv`):
+
+| Renderer | Audio | Scaling | Baseline cycles | Slim ARM `do_screen` cycles | Gain | Capture FNV64 |
+|---|---|---|---:|---:|---:|---|
+| Accurate | Off | Off | 82,898,622 | 81,361,982 | 1.85% | `1516966A2BFFC365` |
+| Accurate | Off | On | 89,826,708 | 88,290,651 | 1.71% | `367C55793E5697C4` |
+| Accurate | PCM | Off | 83,149,116 | 81,610,138 | 1.85% | `1516966A2BFFC365` |
+| Accurate | PCM | On | 90,090,997 | 88,551,408 | 1.71% | `367C55793E5697C4` |
+| Fast | Off | Off | 74,721,889 | 73,184,904 | 2.06% | `916678FAC052ED65` |
+| Fast | Off | On | 79,482,700 | 77,946,367 | 1.93% | `367C55793E5697C4` |
+| Fast | PCM | Off | 74,957,037 | 73,418,289 | 2.05% | `916678FAC052ED65` |
+| Fast | PCM | On | 79,727,130 | 78,187,882 | 1.93% | `367C55793E5697C4` |
+| Turbo | Off | Off | 62,250,393 | 60,714,194 | 2.47% | `76FCA674C3C55CC5` |
+| Turbo | Off | On | 64,528,381 | 62,992,411 | 2.38% | `703B1FFA76CFA285` |
+| Turbo | PCM | Off | 62,463,124 | 60,923,500 | 2.46% | `76FCA674C3C55CC5` |
+| Turbo | PCM | On | 64,745,518 | 63,206,271 | 2.38% | `703B1FFA76CFA285` |
+
+Every case kept its frozen capture FNV64 and start/stop `bscreen`/VRAM hashes with `load_failures=0`; game-RAM/RIOT/TIA-read hashes matched, with a few start/stop CPU or TIA-scratch differences explained by the TV41 frame-boundary phase (the forced-phase single gate above matches those too). PCM WAV validation still shows DMA/FIFO active and audio Off silent. `do_screen()` is `0x14C` bytes (Thumb baseline `0x11C`), static IWRAM end moved from `0x03007D00` to `0x03007D38`, and sampled `min_iwram_sp=0x03007DD8` leaves 160 B. `build-plugin.sh`, `test-baseline.sh`, and `verify-harness.sh` passed; `verify-harness.sh` read `c29ea18d…` from the SD image. B/W color logic was not touched, so the prior forced-grayscale result still applies. Physical GBA timing/input/audio remain `UNVERIFIED`, and the six-profile exFAT gate was not repeated for this code-only change.
+
+### Rejected variants in this pass
+
+| Variant | Result |
+|---|---|
+| Link-time optimization (`A26_LTO=1`) | Removed the observer symbol `status_register`; gate unusable, rejected |
+| Whole-build `A26_OPT_LEVEL=2` | `104,198,147` default-gate cycles (~16% slower), rejected |
+| Pointer-induction rewrite of `draw_vector1()` | Smaller function but sampled a different phase; `90,339,533` cycles, rejected |
+| Replacing `coltable[mask]` with `mask & (mask - 1)` | Reached TV41 at a different phase (`stop A=0x24`), so no exact-state comparison; rejected |
+| Replacing `coltable[mask]` with `mask > 1` | Same phase problem and up to `109,172,107` cycles in combinations; rejected |
+| Naive ARM `do_screen()` (`0x1F0` bytes) without relocation | Data/stack collision: capture `A39F30C9E6C98325`, different `riotWrite`/VRAM hashes; rejected |
+| Naive ARM `do_screen()` plus `riotWrite` or `theRom` moved to `.sbss` | `89,222,608` / `90,359,089` cycles; observer hash or TIA-write phase parity failed, rejected |
+| Naive ARM `do_screen()` plus `coltable` moved to `.sbss` | `89,704,145` cycles with shifted `bscreen` observer layout; rejected |
+| Combined slim ARM `do_screen()` with ARM `use_unified_change()` | Exact parity but only `88,281,627` cycles (8,689 cycles / 0.01% better); not worth a second full matrix, reverted |
+| Function-level `optimize("Os")` on ARM `do_screen()` | Plugin stalled at TV1 with no precise gate; rejected |
+
+The useful gain came from reducing ARM-mode code size and branch count in the state machine, not from moving data out of IWRAM or changing emulator semantics.
