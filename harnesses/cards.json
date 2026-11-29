@@ -1,74 +1,74 @@
 {
   "kernel_repository": "https://github.com/voluptuary/dssmm",
-  "kernel_repository_commit": "published release tags listed per profile; untagged prior test snapshot f6350776f07eba91ba2ffa34c6833d85f348f2a1 is not current validation",
+  "kernel_repository_commit": "prefer prebuilt release assets from GitHub Releases (tags listed per profile); tags v8.4.2/v8.4.2-omega/v8.4.2-blue/v8.4.2-superfw published 2026-11-29",
   "layers": [
     "mGBA GBA-system model",
     "DSSMM per-card firmware/kernel and cartridge behavior",
-    "one unchanged exFAT SD block image shared across profile runs; restore its pristine bytes before each run"
+    "one unchanged exFAT SD block image shared across profile runs; restore its pristine bytes before each run (optional folder-art.zip from releases may be staged into SYSTEM/IMGS* via scripts/make-sd-image.sh)"
   ],
   "profiles": [
     {
       "id": "ezfomegade-rev-a-b",
       "card": "EZ-FLASH OMEGA Definitive Edition Rev. A/B",
-      "kernel": "DSSMM v8.4.1",
-      "release_tag": "v8.4.1",
-      "source_commit": "a948b936c11bc984ca8a84d141dc1b7ea81751a6",
-      "artifact": "ezkernelnew.bin",
+      "kernel": "DSSMM v8.4.2 (prebuilt release)",
+      "release_tag": "v8.4.2",
+      "source_commit": "0667532be999f6d0f43a8e01380b679989d6b074",
+      "artifact": "ezkernelnew.bin (from GitHub release v8.4.2)",
       "source": "ezfomegade/",
-      "status": "v8.4.1 five-case native launch fixture passed on mGBA 0.10.2; separate fresh DE kernel/plugin/ROM image passed its 300-frame storage baseline and a controlled 2,500-frame PocketNES/Snail Maze run with 803 blocks read, 216 written, zero synthetic failures, and framebuffer FNV64 ABA1E9FDDE9F1C85; source-shaped SD/PSRAM/S71 only; physical behavior and shell return UNVERIFIED; shared 4 GiB 32 KiB-cluster exFAT image run completed 3,200 frames with zero synthetic storage failures; final screen is a kernel save-error dialog, so PocketNES and Atari plugin handoff are UNVERIFIED in this scenario"
+      "status": "Updated to prebuilt v8.4.2 (release asset ezkernelnew.bin). Prior mGBA qualification evidence above was for v8.4.1-era artifacts and must be re-verified before treating current runs as qualified; shared-image/runner validation not yet repeated against this kernel."
     },
     {
       "id": "ezfomega-original",
       "card": "EZ-FLASH OMEGA",
-      "kernel": "DSSMM v8.4.1 OMEGA Test 5",
-      "release_tag": "v8.4.1-omega-test5",
-      "source_commit": "29bbb055b26968468cadf7358bdffd340209a355",
-      "artifact": "ezkernel.bin",
+      "kernel": "DSSMM v8.4.2 Original OMEGA (prebuilt release)",
+      "release_tag": "v8.4.2-omega",
+      "source_commit": "0667532be999f6d0f43a8e01380b679989d6b074",
+      "artifact": "ezkernel.bin (from GitHub release v8.4.2-omega)",
       "source": "ezfomega/",
-      "status": "v8.4.1-omega-test5 five-case native launch fixture passed on mGBA 0.10.2; separate fresh Original OMEGA kernel/plugin/ROM image passed its 300-frame storage baseline and a controlled 2,500-frame PocketNES/Snail Maze run with 751 blocks read, 224 written, zero synthetic failures, and framebuffer FNV64 ABA1E9FDDE9F1C85; source-shaped SD/PSRAM/S71 only; physical behavior and shell return UNVERIFIED; shared 4 GiB 32 KiB-cluster exFAT image run completed 3,200 frames with zero synthetic storage failures; final screen is a kernel save-error dialog, so PocketNES and Atari plugin handoff are UNVERIFIED in this scenario"
+      "status": "Updated to prebuilt v8.4.2-omega (release asset ezkernel.bin). Prior mGBA qualification evidence above was for v8.4.1-omega-test5 and must be re-verified; shared-image/runner validation not yet repeated against this kernel."
     },
     {
       "id": "ezfblue",
       "card": "EZ-FLASH OMEGA Definitive Edition B / BLUE",
-      "kernel": "DSSMM v8.4.1 BLUE Test 5",
-      "release_tag": "v8.4.1-blue-test5",
-      "source_commit": "9bc24e04efe4fa815c6a2d83bf319ec9ebbcd278",
-      "artifact": "ezbluekernel.bin",
+      "kernel": "DSSMM v8.4.2 BLUE (prebuilt release; hardware untested by upstream note)",
+      "release_tag": "v8.4.2-blue",
+      "source_commit": "0667532be999f6d0f43a8e01380b679989d6b074",
+      "artifact": "ezbluekernel.bin (from GitHub release v8.4.2-blue)",
       "source": "ezfblue/",
-      "status": "v8.4.1-blue-test5 five-case native launch fixture passed on mGBA 0.10.2; separate fresh BLUE kernel/plugin/ROM image passed its 300-frame storage baseline and a controlled 2,500-frame PocketNES/Snail Maze run with 802 blocks read, 216 written, zero synthetic failures, and framebuffer FNV64 3BDA64DE762CE6D0; source-shaped SD/PSRAM/S98 only; physical behavior and shell return UNVERIFIED; shared 4 GiB 32 KiB-cluster exFAT image run completed 3,200 frames with zero synthetic storage failures; final screen is a kernel save-error dialog, so PocketNES and Atari plugin handoff are UNVERIFIED in this scenario"
+      "status": "Updated to prebuilt v8.4.2-blue (release asset ezbluekernel.bin). Prior mGBA qualification evidence above was for v8.4.1-blue-test5 and must be re-verified; shared-image/runner validation not yet repeated against this kernel."
     },
     {
       "id": "supercard-chis",
       "card": "SuperChis / SuperChis Prime",
-      "kernel": "DSSMM SuperFW Build 769",
-      "release_tag": "superfw-build769",
-      "source_commit": "37c9e069c1f44c2d53ea633fa1bdcf97e788dcd4",
-      "artifact": "SuperFW Chis build",
+      "kernel": "DSSMM SuperFW v8.4.2 (prebuilt release)",
+      "release_tag": "v8.4.2-superfw",
+      "source_commit": "4093e380c24d183f087bfe150c581a35b49d8e02",
+      "artifact": "superfw-chis.fw (from GitHub release v8.4.2-superfw)",
       "source": "superfw/",
-      "firmware_sha256": "7fa0e67e66345b05d6ffe9896c2dfc10f0095877e4b2cd8664ad13e15d999d24",
-      "status": "Build769 clean board build, two-boot settings, full native menu scenes and Chis NOR carousel mGBA fixtures passed. In the separate fresh 64 MiB FAT image, with the kernel passed directly to the runner, the A26 runner completed 2,000 global GBA frames, reported 30 read commands/60 model blocks, zero failures, and framebuffer FNV64 357015EFA2DF90AB; first traced EWRAM execution frame 47. Chis NOR/SRAM page mapping is not modeled: Build769 register sequences conflict with pinned ChisBread CPLD source; board-revision equivalence and physical behavior are UNVERIFIED. Matching Build769 PocketNES/Snail Maze control reached cartridge code at 2,200 frames; a repeat 3,000-frame run created and read back the 131,072-byte save and returned to kernel EWRAM. Extracted save SHA-256 b5a41c3758763bbec72769fab4a2533bf2db0b6312d93d25a695f9e4b9e02260; physical behavior remains UNVERIFIED; shared 4 GiB 32 KiB-cluster exFAT image run completed 3,200 frames with zero SD load failures and reached cartridge-mapped code; physical behavior UNVERIFIED"
+      "firmware_sha256": "f9ecf71d8a185295af580f93afa883288ec34efaaa1e8c3e04514c35e85a620e",
+      "status": "Updated to prebuilt v8.4.2-superfw release assets (downloaded to work/kernels/superfw-chis.fw). Prior Build769 mGBA qualification evidence remains recorded separately and must be re-verified for this firmware version; physical/hardware behavior UNVERIFIED."
     },
     {
       "id": "supercard-sd",
       "card": "SuperCard SD (including miniSD/microSD shell variants where supported)",
-      "kernel": "DSSMM SuperFW Build 769",
-      "release_tag": "superfw-build769",
-      "source_commit": "37c9e069c1f44c2d53ea633fa1bdcf97e788dcd4",
-      "artifact": "SuperFW SD build",
+      "kernel": "DSSMM SuperFW v8.4.2 (prebuilt release)",
+      "release_tag": "v8.4.2-superfw",
+      "source_commit": "4093e380c24d183f087bfe150c581a35b49d8e02",
+      "artifact": "superfw-sd.fw (from GitHub release v8.4.2-superfw)",
       "source": "superfw/",
-      "firmware_sha256": "89786c48771c8df7b73c2009af4db74699a7147bafad1d2c21e39acd74d6fecf",
-      "status": "Build769 clean board build, two-boot settings, and full native menu mGBA fixtures passed. In the separate fresh 64 MiB FAT image, with the kernel passed directly to the runner, the A26 runner completed 2,000 global GBA frames, reported 1 read command/1 model block, zero failures, and framebuffer FNV64 30C994B7E348742D; first traced EWRAM execution frame 47. Fixed-total-frame output is not synchronized to other boards. Runner models 0x09100000/0x0B100000 reads with source-described upper-halfword lane packing and serial writes; physical behavior is UNVERIFIED. Matching Build769 PocketNES/Snail Maze control reached cartridge code at 2,200 frames; a repeat 3,000-frame run created and read back the 131,072-byte save and returned to kernel EWRAM. Extracted save SHA-256 b5a41c3758763bbec72769fab4a2533bf2db0b6312d93d25a695f9e4b9e02260; physical behavior remains UNVERIFIED; shared 4 GiB 32 KiB-cluster exFAT image run completed 3,200 frames with zero SD load failures and reached cartridge-mapped code; physical behavior UNVERIFIED"
+      "firmware_sha256": "6682d01b7b6dff5e53b31a5af8f3c86a3af583f32d10e17cd6648df2bb9233bc",
+      "status": "Updated to prebuilt v8.4.2-superfw release assets (downloaded to work/kernels/superfw-sd.fw). Prior Build769 mGBA qualification evidence remains recorded separately and must be re-verified for this firmware version; physical/hardware behavior UNVERIFIED."
     },
     {
       "id": "supercard-lite",
       "card": "SuperCard Lite",
-      "kernel": "DSSMM SuperFW Build 769",
-      "release_tag": "superfw-build769",
-      "source_commit": "37c9e069c1f44c2d53ea633fa1bdcf97e788dcd4",
-      "artifact": "SuperFW Lite build",
+      "kernel": "DSSMM SuperFW v8.4.2 (prebuilt release)",
+      "release_tag": "v8.4.2-superfw",
+      "source_commit": "4093e380c24d183f087bfe150c581a35b49d8e02",
+      "artifact": "superfw-lite.fw (from GitHub release v8.4.2-superfw)",
       "source": "superfw/",
-      "firmware_sha256": "476e9d5fef4b07cc2b3a59476bae7692ea7405ab41fb92166489778b5a48c283",
-      "status": "Build769 clean board build, two-boot settings, and full native menu mGBA fixtures passed. In the separate fresh 64 MiB FAT image, with the kernel passed directly to the runner, the A26 runner completed 2,000 global GBA frames, reported 30 read commands/60 model blocks, 3,900 data-port reads, zero failures, and framebuffer FNV64 357015EFA2DF90AB; first traced EWRAM execution frame 47. Fixed-total-frame output is not synchronized to other boards. Lite 0x09200000 data port and common SDRAM fetch mapping are source-shaped; physical SD behavior is UNVERIFIED. Matching Build769 PocketNES/Snail Maze control reached cartridge code at 2,200 frames; a repeat 3,000-frame run created and read back the 131,072-byte save and returned to kernel EWRAM. Extracted save SHA-256 b5a41c3758763bbec72769fab4a2533bf2db0b6312d93d25a695f9e4b9e02260; physical behavior remains UNVERIFIED; shared 4 GiB 32 KiB-cluster exFAT image run completed 3,200 frames with zero SD load failures and reached cartridge-mapped code; physical behavior UNVERIFIED"
+      "firmware_sha256": "2b9676b27dbedd3ac63029b9169e80e345c70a66337ab3b73789b04433d17157",
+      "status": "Updated to prebuilt v8.4.2-superfw release assets (downloaded to work/kernels/superfw-lite.fw). Prior Build769 mGBA qualification evidence remains recorded separately and must be re-verified for this firmware version; physical/hardware behavior UNVERIFIED."
     }
   ],
   "mGBA_upstream": {

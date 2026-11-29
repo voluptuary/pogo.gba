@@ -26,7 +26,7 @@ Use this before calling a new plugin build good or measuring a change. Setup det
    cmake -S harnesses -B build/harness-cmake -G Ninja
    cmake --build build/harness-cmake --target supercard-mgba-runner ezflash-mgba-runner -j2
    ```
-5. **Make a fresh SD image from the exact plugin under test.** Kernel is the runner's first argument, never a file on the image.
+5. **Make a fresh SD image from the exact plugin under test.** Kernel is the runner's first argument (SuperFW `.fw`) or supplied via the EZ runner flow; never copy kernels onto the image for SuperFW runs. Optionally place `work/folder-art.zip` (downloaded from DSSMM releases) so `SYSTEM/IMGS*`/`NAME.TXT` are staged automatically (`FOLDER_ART_ZIP` to override).
    ```sh
    PLUGIN_GBA=source/atari2600/prototype.gba bash scripts/make-sd-image.sh work/a26-sd.img 64
    fsck.fat -n work/a26-sd.img >/dev/null
@@ -97,20 +97,25 @@ Source-derived traces: Lite/Chis read 3,900 data-port values per 30 CMD18 reads 
 
 PocketNES control (separate FAT32 images, identical taps `600:0x1,1200:0x1,1800:0x80,1900:0x1`): all three profiles reached cartridge code, frame-2200 splash captures FNV64 `C8F4325206720D24` / PPM `8595aa48…`, 1,432 blocks read/13 written, zero failures. 3,000-frame runs with `2350:0x8,2450:0x1` created `SYSTEM/SAVER/snailmaze.sav` (131,072 B, SHA `b5a41c37…`) and returned to kernel EWRAM (PPM `5bb42bf2…`); Snail Maze title/game not confirmed. Save semantics/power-cycle persistence `UNVERIFIED`; see `docs/provenance/supercard-pocketnes-control.md`.
 
-## Reuse DSSMM fixtures and runner
+## Reuse DSSMM fixtures and runner (prebuilt kernels)
 
-From `harnesses/third_party/dssmm/` (switch tags before each suite; restore `37c9e069…` after):
+EZ native launch + 300-frame model checks are run via the repo script with prebuilt kernels (no DSSMM tag checkouts/builds required):
 
 ```sh
-git checkout v8.4.1 && bash ezfomegade/scripts/test-native-launch-mgba.sh
-git checkout v8.4.1-omega-test5 && bash ezfomega/scripts/test-native-launch-mgba.sh
-git checkout v8.4.1-blue-test5 && bash ezfblue/scripts/test-native-launch-mgba.sh
-git checkout 37c9e069c1f44c2d53ea633fa1bdcf97e788dcd4
+source work/offline/devkitpro/devkitarm.sh
+mkdir -p work/kernels
+cp vendor/offline/kernels/ezkernelnew-v8.4.2.bin work/kernels/ezkernelnew.bin
+cp vendor/offline/kernels/ezkernel-v8.4.2-omega.bin work/kernels/ezkernel.bin
+cp vendor/offline/kernels/ezbluekernel-v8.4.2-blue.bin work/kernels/ezbluekernel.bin
+export EZ_DE_KERNEL_GBA="$PWD/work/kernels/ezkernelnew.bin"
+export EZ_OMEGA_KERNEL_GBA="$PWD/work/kernels/ezkernel.bin"
+export EZ_BLUE_KERNEL_GBA="$PWD/work/kernels/ezbluekernel.bin"
+bash scripts/verify-ezflash-mgba.sh
 ```
 
-These exercise real launch UI/path/metadata code but mock save/FAT/patch/card boot; not full card emulation. SuperFW native menu/renderer tests also skip physical SD/NOR/SDRAM init. DSSMM fixtures need devkitARM (see `WORKSPACE.md`); no Docker/devcontainer; absolute workspace paths matter (stale `/work/build-launch/` `.d` deps can break rebuilds). Checkouts/binaries/BIOS/firmware/SD images are ignored — never commit them.
+These exercise real launch UI/path/metadata code but mock save/FAT/patch/card boot; not full card emulation. SuperFW native menu/renderer tests in `harnesses/third_party/dssmm/` also skip physical SD/NOR/SDRAM init. DSSMM fixtures need devkitARM (see `WORKSPACE.md`); no Docker/devcontainer; absolute workspace paths matter. Checkouts/binaries/BIOS/firmware/SD images are ignored — never commit them.
 
-`supercard-mgba-runner <kernel.gba> [frames [sd-image [capture.ppm [key-events]]]]` — key events `frame:mask` taps or `first-last:mask` holds (A `0x1`, B `0x2`, Up `0x40`, Down `0x80`); board via `A26_SUPERCARD_BOARD=lite|sd|chis` (default `lite`). Use a fresh image per profile (`scripts/make-sd-image.sh work/a26-sd-<board>.img 64`), matching kernel as first arg; no kernel/theme on image. ARM block transfers go through `loadMultiple`/`storeMultiple` — hooks must preserve upstream behavior; `struct mCore` needs inherited `$<TARGET_PROPERTY:mgba,COMPILE_DEFINITIONS>`.
+`supercard-mgba-runner <kernel.fw|kernel.gba> [frames [sd-image [capture.ppm [key-events]]]]` — key events `frame:mask` taps or `first-last:mask` holds (A `0x1`, B `0x2`, Up `0x40`, Down `0x80`); board via `A26_SUPERCARD_BOARD=lite|sd|chis` (default `lite`). Use a fresh image per profile (`scripts/make-sd-image.sh work/a26-sd-<board>.img 64`), pass a prebuilt SuperFW firmware as first arg (e.g. `vendor/offline/kernels/superfw-chis-v8.4.2-superfw.fw` or a copied `work/kernels/superfw-chis.fw`); no kernel/theme on image. ARM block transfers go through `loadMultiple`/`storeMultiple` — hooks must preserve upstream behavior; `struct mCore` needs inherited `$<TARGET_PROPERTY:mgba,COMPILE_DEFINITIONS>`.
 
 ## Atari diagnostics (read-only mGBA observations)
 

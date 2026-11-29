@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 out="${1:-work/a26-sd.img}"
 size_mb="${2:-64}"
 filesystem="${3:-fat32}"
+if [[ "$out" != /* ]]; then out="$(pwd)/$out"; fi
 mkdir -p "$(dirname "$out")"
 
 rm -f "$out"
@@ -55,6 +56,27 @@ if [[ -n "${EZ_THEME_STYLE_BIN:-}" ]]; then
   fi
   image_mkdir SYSTEM/KERNELS
   image_copy "$EZ_THEME_STYLE_BIN" "SYSTEM/KERNELS/$(basename "$EZ_THEME_STYLE_BIN")"
+fi
+
+# Optional DSSMM folder artwork pack (from https://github.com/voluptuary/dssmm releases, e.g. work/folder-art.zip)
+folder_art_zip="${FOLDER_ART_ZIP:-work/folder-art.zip}"
+if [[ -f "$folder_art_zip" ]]; then
+  if [[ "$filesystem" == exfat ]]; then
+    unzip -oq "$folder_art_zip" "SYSTEM/IMGS/*" "SYSTEM/IMGS2/*" "SYSTEM/NAME.TXT" -d "$mount_dir" 2>/dev/null || true
+  else
+    folder_art_stage="$(mktemp -d "${TMPDIR:-/tmp}/a26-folder-art.XXXXXX")"
+    unzip -oq "$folder_art_zip" "SYSTEM/IMGS/*" "SYSTEM/IMGS2/*" "SYSTEM/NAME.TXT" -d "$folder_art_stage"
+    if [[ -d "$folder_art_stage/SYSTEM/IMGS" ]]; then
+      (cd "$folder_art_stage" && mcopy -i "$out" -s SYSTEM/IMGS "::SYSTEM/")
+    fi
+    if [[ -d "$folder_art_stage/SYSTEM/IMGS2" ]]; then
+      (cd "$folder_art_stage" && mcopy -i "$out" -s SYSTEM/IMGS2 "::SYSTEM/")
+    fi
+    if [[ -f "$folder_art_stage/SYSTEM/NAME.TXT" ]]; then
+      mcopy -i "$out" "$folder_art_stage/SYSTEM/NAME.TXT" "::SYSTEM/NAME.TXT"
+    fi
+    rm -rf "$folder_art_stage"
+  fi
 fi
 
 if [[ -n "${CONTROL_PLUGIN_GBA:-}" || -n "${CONTROL_PLUGIN_EXT:-}" ||

@@ -32,29 +32,34 @@ From repo root:
 
 ## EZ release lanes (full suites / individual steps)
 
-    scripts/verify-ezflash-mgba.sh    # three five-case native launch suites + matching kernels + 300-frame model runs
+    scripts/verify-ezflash-mgba.sh    # EZ native launch + 300-frame model runs (uses prebuilt kernels)
 
-Exact source tags in `harnesses/cards.json`; kernels built into ignored DSSMM checkout:
+Prebuilt kernels are included in the repo at `vendor/offline/kernels/` (see `vendor/offline/kernels/README.md`). Stage them into `work/kernels/` (ignored), or point env vars directly at the vendor files:
+
+    mkdir -p work/kernels
+    cp vendor/offline/kernels/ezkernelnew-v8.4.2.bin work/kernels/ezkernelnew.bin
+    cp vendor/offline/kernels/ezkernel-v8.4.2-omega.bin work/kernels/ezkernel.bin
+    cp vendor/offline/kernels/ezbluekernel-v8.4.2-blue.bin work/kernels/ezbluekernel.bin
+    cp vendor/offline/kernels/superfw-chis-v8.4.2-superfw.fw work/kernels/superfw-chis.fw
+    cp vendor/offline/kernels/superfw-sd-v8.4.2-superfw.fw work/kernels/superfw-sd.fw
+    cp vendor/offline/kernels/superfw-lite-v8.4.2-superfw.fw work/kernels/superfw-lite.fw
+    cp vendor/offline/kernels/dssmm-folder-art-v8.4.2.zip work/folder-art.zip   # optional artwork
+
+Run EZ verification with prebuilt kernels:
 
     source work/offline/devkitpro/devkitarm.sh
-    git -C harnesses/third_party/dssmm checkout v8.4.1
-    make -C harnesses/third_party/dssmm/ezfomegade clean && make -C harnesses/third_party/dssmm/ezfomegade -j2
-    git -C harnesses/third_party/dssmm checkout v8.4.1-omega-test5
-    make -C harnesses/third_party/dssmm/ezfomega clean && make -C harnesses/third_party/dssmm/ezfomega -j2
-    git -C harnesses/third_party/dssmm checkout v8.4.1-blue-test5
-    make -C harnesses/third_party/dssmm/ezfblue clean && make -C harnesses/third_party/dssmm/ezfblue -j2
+    export EZ_DE_KERNEL_GBA="$PWD/work/kernels/ezkernelnew.bin"
+    export EZ_OMEGA_KERNEL_GBA="$PWD/work/kernels/ezkernel.bin"
+    export EZ_BLUE_KERNEL_GBA="$PWD/work/kernels/ezbluekernel.bin"
+    scripts/verify-ezflash-mgba.sh
 
-Images/runs (kernel is the runner cartridge input, **not** on the SD image):
+Direct EZ runner examples (kernel is the runner cartridge input, not on the SD image):
 
     bash scripts/make-sd-image.sh work/ez-de-sd.img 64
-    bash scripts/make-sd-image.sh work/ez-omega-sd.img 64
-    bash scripts/make-sd-image.sh work/ez-blue-sd.img 64
-    build/harness-cmake/ezflash-mgba-runner harnesses/third_party/dssmm/ezfomegade/ezfomegade.gba 300 work/ez-de-sd.img work/ez-de.ppm
-    build/harness-cmake/ezflash-mgba-runner harnesses/third_party/dssmm/ezfomega/ezfomega.gba 300 work/ez-omega-sd.img work/ez-omega.ppm
-    build/harness-cmake/ezflash-mgba-runner harnesses/third_party/dssmm/ezfblue/targets/blue/ezbluekernel-development.gba 300 work/ez-blue-sd.img work/ez-blue.ppm
-    fsck.fat -n work/ez-de-sd.img work/ez-omega-sd.img work/ez-blue-sd.img
+    build/harness-cmake/ezflash-mgba-runner "$EZ_DE_KERNEL_GBA" 300 work/ez-de-sd.img work/ez-de.ppm
+    fsck.fat -n work/ez-de-sd.img
 
-`make-sd-image.sh` creates `SYSTEM/PLUG`, `SYSTEM/SAVER`, `ROMS` + plugin/test ROM. `SYSTEM/KERNELS` is for optional theme-style `.bin` (`EZ_THEME_STYLE_BIN`), not the active kernel. Control plugin/ROM: `CONTROL_PLUGIN_GBA`, `CONTROL_PLUGIN_EXT`, `CONTROL_ROM`, `CONTROL_ROM_NAME`. Runner events: comma-separated `frame:mask` tap or `first-last:mask` hold (GBA button bits); `A26_EZ_TRACE_PC=1`, `A26_EZ_TRACE_EWRAM=<aligned>`. Model uses synthetic ready status/no card latency but upstream mGBA callbacks retain GBA-side costs. Newer kernels: ignored `work/kernels/` + `EZ_DE_KERNEL_GBA`/`EZ_OMEGA_KERNEL_GBA`/`EZ_BLUE_KERNEL_GBA`, `EZFLASH_PROFILE` to limit a lane; record provenance/hash/result in `harnesses/cards.json`. SuperCard: pass new kernel directly to `supercard-mgba-runner`.
+`make-sd-image.sh` creates `SYSTEM/PLUG`, `SYSTEM/SAVER`, `ROMS` + plugin/test ROM and may stage `SYSTEM/IMGS*`/`NAME.TXT` from `work/folder-art.zip` (or `FOLDER_ART_ZIP`). `SYSTEM/KERNELS` is for optional theme-style `.bin` (`EZ_THEME_STYLE_BIN`), not the active kernel. Control plugin/ROM: `CONTROL_PLUGIN_GBA`, `CONTROL_PLUGIN_EXT`, `CONTROL_ROM`, `CONTROL_ROM_NAME`. Runner events: comma-separated `frame:mask` tap or `first-last:mask` hold (GBA button bits); `A26_EZ_TRACE_PC=1`, `A26_EZ_TRACE_EWRAM=<aligned>`. Model uses synthetic ready status/no card latency but upstream mGBA callbacks retain GBA-side costs. SuperCard: pass a prebuilt `work/kernels/superfw-*.fw` (or `vendor/offline/kernels/*`) directly to `supercard-mgba-runner` with `A26_SUPERCARD_BOARD=lite|sd|chis`; firmware is not on the SD image. Record provenance/hash/result in `harnesses/cards.json` for any re-qualification.
 
 ## Six-profile shared exFAT image
 
