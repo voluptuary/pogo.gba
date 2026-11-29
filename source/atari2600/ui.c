@@ -204,7 +204,8 @@ static void draw_menu(unsigned page,unsigned selected,unsigned sub) {
         text("Start: Reset",8,80,0);text("Select: Game select",8,88,0);
     } else if(page==2) {
         text(app_data.scaling?"Scaling: On":"Scaling: Off",8,40,sub==0);
-        text(riotRead[0x282]&8?"Console: Color":"Console: B/W",8,48,sub==1);
+        text(app_data.renderer?"Renderer: Fast":"Renderer: Accurate",8,48,sub==1);
+        text(riotRead[0x282]&8?"Console: Color":"Console: B/W",8,56,sub==2);
         text("Up/Down: Select  A: Change",8,72,0);
     } else {
         text("L+R: Menu",8,40,0);text("A: Select  B: Back",8,48,0);
@@ -260,13 +261,18 @@ int atari_menu(void) {
             if(page==1)app_data.swap^=1;
             if(page==2) {
                 if((pressed&64) && sub)--sub;
-                if((pressed&128) && sub<1)++sub;
+                if((pressed&128) && sub<2)++sub;
                 if(pressed&(1|16|32)) {
                     if(!sub) {
                         app_data.scaling^=1;
                         tv_clear_pixel_cache();
                         /* Clear the whole screen: the other scaling mode
                            leaves pixels it never rewrites behind. */
+                        blank();
+                        scaling_changed=1;
+                    } else if(sub==1) {
+                        app_data.renderer ^= 1;
+                        tv_clear_pixel_cache();
                         blank();
                         scaling_changed=1;
                     } else {

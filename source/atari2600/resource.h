@@ -14,6 +14,7 @@ extern struct resource {
 	char swap;
 	char audio;
 	char scaling;
+	char renderer;
 } app_data;
 
 #define STICK 	0x01

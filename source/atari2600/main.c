@@ -92,6 +92,7 @@ int main(void)
 	app_data.autoconfig=0;
 	app_data.swap=0;
 	app_data.audio=A26_AUDIO_OFF;
+	app_data.renderer=0;
 	app_data.scaling=1;
 	//app_data.autoconfig=1;
 	app_data.rr=1;
