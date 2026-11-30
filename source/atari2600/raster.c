@@ -657,7 +657,7 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 	BYTE mask;
 	BYTE last_mask=0xFF;
 	int split80=0;
-	unsigned int mask4,pad4,c32,bg_word,bg_pair;
+	unsigned int mask4,pad4,rep4,c32,bg_word,bg_pair;
 	unsigned int coll_lo=0,coll_hi=0;
 	BYTE cidx;
 	u16 c16,bg16,pl0c16,pl1c16,pf0c16;
@@ -715,6 +715,7 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 			split80=1;
 		}
 		while (i < next_x) {
+		int run4=0;
 		/* Four consecutive empty mask bytes all resolve to the background
 		 * color. Both buffers are 32-bit aligned in this case, so compare
 		 * and update a whole word instead of four byte loads/stores. */
@@ -743,9 +744,14 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 				i+=4;
 				tv_ptr+=4;
 				continue;
+			} else {
+				BYTE m=(BYTE)mask4;
+				rep4=(unsigned int)m|((unsigned int)m<<8)|
+				     ((unsigned int)m<<16)|((unsigned int)m<<24);
+				if (mask4==rep4) { mask=m; run4=1; }
 			}
 		}
-	mask=colvect[i];
+	if (!run4) mask=colvect[i];
 	/* One guard drives both collision accumulation and color resolution.
 	 * Color events set last_mask to an impossible value so the first pixel
 	 * after them re-resolves; repeating a collision OR is harmless. */
@@ -793,18 +799,39 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 	}
 	}
 
-	bscreen[tv_ptr]=pad;
-#ifdef A26_MODE4_RENDER
-	pair_index=(i+1)>>1;
-	if(pair_index!=last_dirty_pair) {
-		dirty_pairs[dirty_pair_count++]=(BYTE)pair_index;
-		last_dirty_pair=pair_index;
-	}
+	if (run4) {
+		pad4=(unsigned int)pad|((unsigned int)pad<<8)|
+		     ((unsigned int)pad<<16)|((unsigned int)pad<<24);
+		*(unsigned int *)(bscreen+tv_ptr)=pad4;
+#ifndef A26_MODE4_RENDER
+		c32=(unsigned int)c16|((unsigned int)c16<<16);
+		*(unsigned int *)(dst+tv_ptr)=c32;
+		*(unsigned int *)(dst+tv_ptr+2)=c32;
 #else
-	dst[tv_ptr]=c16;
+		for(k=0;k<4;++k) {
+			pair_index=(i+k+1)>>1;
+			if(pair_index!=last_dirty_pair) {
+				dirty_pairs[dirty_pair_count++]=(BYTE)pair_index;
+				last_dirty_pair=pair_index;
+			}
+		}
 #endif
-	tv_ptr++;
-	i++;
+		tv_ptr+=4;
+		i+=4;
+	} else {
+		bscreen[tv_ptr]=pad;
+#ifdef A26_MODE4_RENDER
+		pair_index=(i+1)>>1;
+		if(pair_index!=last_dirty_pair) {
+			dirty_pairs[dirty_pair_count++]=(BYTE)pair_index;
+			last_dirty_pair=pair_index;
+		}
+#else
+		dst[tv_ptr]=c16;
+#endif
+		tv_ptr++;
+		i++;
+	}
 		}
 	if (split80) {
 		last_mask=0xFF;

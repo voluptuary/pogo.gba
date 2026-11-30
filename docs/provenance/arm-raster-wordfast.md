@@ -333,3 +333,33 @@ Full 12-case matrix for `2d5c5717039533cc325dfadd83abe961ea09194f578b324fe8124df
 Every case preserved its frozen capture FNV64 and `bscreen`/VRAM hash with `load_failures=0`. Game RAM, TIA-read and RIOT hashes matched; seven sampled cells differed only in `tia_write` at the TV41 frame-boundary phase, which the forced gate matches exactly. PCM WAV validation showed `soundcnt_x=0x0080`, `dma1_control=0xB640`, capture peak `24576` and RMS² `19673544`; Off was silent with peak 0. A temporary forced B/W build (`riotRead[SWCHB]=0x03`) captured 0/38,400 non-grayscale pixels before the source was restored and rebuilt to the SHA above. `draw_vector1()` is `0x6B8` bytes; static IWRAM end fell further to `0x03007B80` and sampled `min_iwram_sp=0x03007DE8` leaves 616 B. `build-plugin.sh`, `test-baseline.sh`, and `verify-harness.sh` passed; the runner read `2d5c5717…` from the SD image. Physical GBA behavior and PocketNES parity remain `UNVERIFIED`.
 
 Rejected in this pass: writing the four-background-pixel word unconditionally without comparing `bscreen` first was `71,974,085` cycles, 0.92% slower than keeping the whole-word compare. A 64-mask `seen_lo`/`seen_hi` bitmap that ORs each collision mask only once measured `73,337,553` cycles, 0.41% slower, and dropping the `cidx=mask&63` local was `73,728,500` cycles, 0.95% slower. An interleaved 128-word collision-pair table intended for `ldmia` measured `71,428,640` cycles, 0.16% slower than the two separate tables. Cached playfield/score-half locals moved the sampled phase (`start clk=198043`, TV 11) and changed the final capture hash to `AA8B9C3B5B9046FD`; they were reverted. Restoring the conditional zero-mask collision OR produced a better forced gate (`71,767,199` cycles) but was 0.25–0.71% slower in every one of the 12 matrix cases, so the unconditional table OR was retained.
+
+## Follow-up: aligned nonzero-mask word writes (2026-11-29, unpublished)
+
+A second guest-PC sample of `2d5c5717…` still concentrated top ranks in `draw_vector1()` stores at `0x0300570C`–`0x0300571C`, the mask compare at `0x030056BC`, and the four-zero path at `0x03005728`–`0x03005740`. Since playfield and player masks usually repeat across four TIA pixels, the aligned four-mask check now also detects a repeated nonzero byte (`mask4 == mask | mask<<8 | mask<<16 | mask<<24`). That run resolves the color and collision once through the shared guard, then writes one `bscreen` word and two VRAM halfword-pair stores; all event boundaries and the pixel-80 score split still end a run.
+
+| Build | Plugin SHA-256 | Cycles | Step gain |
+|---|---|---:|---:|
+| Simplified output writes | `2d5c5717…` | 71,314,635 | — |
+| Four identical nonzero masks per word | `559407e2…` | 69,353,151 | 2.75% |
+
+The forced gate had 3/3 identical replays with exact start/stop CPU/RAM/TIA/RIOT, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4`; `load_failures=0`.
+
+Full 12-case matrix for `559407e243fc592a0970ed7507aca2929160170b81694849e521900cbe5b4745` against `work/perf/scaling-opt/full-matrix-final/results.csv` (3 identical replays/case):
+
+| Renderer | Audio | Scaling | 0.1.16 cycles | Current cycles | Gain | Capture FNV64 |
+|---|---|---|---:|---:|---:|---|
+| Accurate | Off | Off | 78,533,945 | 70,344,039 | 10.43% | `1516966A2BFFC365` |
+| Accurate | Off | On | 77,158,130 | 69,353,486 | 10.12% | `367C55793E5697C4` |
+| Accurate | PCM | Off | 78,777,083 | 70,571,110 | 10.42% | `1516966A2BFFC365` |
+| Accurate | PCM | On | 77,398,553 | 69,580,244 | 10.10% | `367C55793E5697C4` |
+| Fast | Off | Off | 71,344,065 | 66,031,801 | 7.45% | `916678FAC052ED65` |
+| Fast | Off | On | 70,499,623 | 65,404,116 | 7.23% | `367C55793E5697C4` |
+| Fast | PCM | Off | 71,573,656 | 66,251,391 | 7.44% | `916678FAC052ED65` |
+| Fast | PCM | On | 70,727,235 | 65,622,481 | 7.22% | `367C55793E5697C4` |
+| Turbo | Off | Off | 59,962,570 | 57,195,921 | 4.61% | `76FCA674C3C55CC5` |
+| Turbo | Off | On | 59,576,000 | 56,915,463 | 4.47% | `703B1FFA76CFA285` |
+| Turbo | PCM | Off | 60,170,971 | 57,399,736 | 4.61% | `76FCA674C3C55CC5` |
+| Turbo | PCM | On | 59,784,028 | 57,118,708 | 4.46% | `703B1FFA76CFA285` |
+
+Every case preserved its frozen capture FNV64 and `bscreen`/VRAM hash with `load_failures=0`. Game RAM, TIA-read and RIOT hashes matched; ten sampled cells differed only in `tia_write` at the TV41 frame-boundary phase, which the forced gate matches exactly. PCM WAV validation showed `soundcnt_x=0x0080`, `dma1_control=0xB640`, capture peak `24576` / RMS² `19411219`; Off was silent with peak 0. A temporary forced B/W build (`riotRead[SWCHB]=0x03`) captured 0/38,400 non-grayscale pixels before the source was restored and rebuilt to the SHA above. `draw_vector1()` is `0x690` bytes; static IWRAM end fell to `0x03007B58` and sampled `min_iwram_sp=0x03007DE8` leaves 656 B. `build-plugin.sh`, `test-baseline.sh`, and `verify-harness.sh` passed; the runner read `559407e2…` from the SD image. Physical GBA behavior and PocketNES parity remain `UNVERIFIED`.
