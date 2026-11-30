@@ -657,7 +657,7 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 	BYTE mask;
 	BYTE last_mask=0xFF;
 	int split80=0;
-	unsigned int mask4,old4,pad4,diff4,c32,bg_word,bg_pair;
+	unsigned int mask4,pad4,c32,bg_word,bg_pair;
 	unsigned int coll_lo=0,coll_hi=0;
 	BYTE cidx;
 	u16 c16,bg16,pl0c16,pl1c16,pf0c16;
@@ -722,35 +722,23 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 			mask4=*(unsigned int *)(colvect+i);
 			if (mask4==0) {
 				pad4=bg_word;
-				old4=*(unsigned int *)(bscreen+tv_ptr);
-				if (old4 != pad4) {
-					diff4=old4 ^ pad4;
-					whole=(diff4==0xFFFFFFFFu);
-					if (whole) {
-						*(unsigned int *)(bscreen+tv_ptr)=pad4;
+				if (*(unsigned int *)(bscreen+tv_ptr) != pad4) {
+					*(unsigned int *)(bscreen+tv_ptr)=pad4;
 #ifndef A26_MODE4_RENDER
-						c32=bg_pair;
-						*(unsigned int *)(dst+tv_ptr)=c32;
-						*(unsigned int *)(dst+tv_ptr+2)=c32;
-#endif
-					}
-					for(k=0;k<4;++k) {
-						if (diff4 & (0xffu << (k*8))) {
-#ifndef A26_MODE4_RENDER
-							if (!whole) {
-								bscreen[tv_ptr+k]=colubk;
-								dst[tv_ptr+k]=bg16;
-							}
+					c32=bg_pair;
+					*(unsigned int *)(dst+tv_ptr)=c32;
+					*(unsigned int *)(dst+tv_ptr+2)=c32;
 #else
-							if (!whole) bscreen[tv_ptr+k]=colubk;
-							pair_index=(i+k+1)>>1;
-							if(pair_index!=last_dirty_pair) {
-								dirty_pairs[dirty_pair_count++]=(BYTE)pair_index;
-								last_dirty_pair=pair_index;
-							}
-#endif
+					bscreen[tv_ptr]=colubk; bscreen[tv_ptr+1]=colubk;
+					bscreen[tv_ptr+2]=colubk; bscreen[tv_ptr+3]=colubk;
+					for(k=0;k<4;++k) {
+						pair_index=(i+k+1)>>1;
+						if(pair_index!=last_dirty_pair) {
+							dirty_pairs[dirty_pair_count++]=(BYTE)pair_index;
+							last_dirty_pair=pair_index;
 						}
 					}
+#endif
 				}
 				i+=4;
 				tv_ptr+=4;
@@ -763,11 +751,9 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 	 * after them re-resolves; repeating a collision OR is harmless. */
 	if (mask != last_mask) {
 		last_mask=mask;
-		if (mask) {
-			cidx=mask&63;
-			coll_lo |= a26_coll_lo[cidx];
-			coll_hi |= a26_coll_hi[cidx];
-		}
+		cidx=mask&63;
+		coll_lo |= a26_coll_lo[cidx];
+		coll_hi |= a26_coll_hi[cidx];
 	if(ctrlpf & 0x04) {
 		if(mask & (BL_MASK | PF_MASK)) {
 			if (ctrlpf & 0x02) {
@@ -807,18 +793,16 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 	}
 	}
 
-	if ( bscreen[tv_ptr]!=pad) {
-		bscreen[tv_ptr]=pad;
+	bscreen[tv_ptr]=pad;
 #ifdef A26_MODE4_RENDER
-		pair_index=(i+1)>>1;
-		if(pair_index!=last_dirty_pair) {
-			dirty_pairs[dirty_pair_count++]=(BYTE)pair_index;
-			last_dirty_pair=pair_index;
-		}
+	pair_index=(i+1)>>1;
+	if(pair_index!=last_dirty_pair) {
+		dirty_pairs[dirty_pair_count++]=(BYTE)pair_index;
+		last_dirty_pair=pair_index;
+	}
 #else
-		dst[tv_ptr]=c16;
+	dst[tv_ptr]=c16;
 #endif
-		}
 	tv_ptr++;
 	i++;
 		}

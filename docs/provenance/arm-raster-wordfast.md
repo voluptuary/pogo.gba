@@ -299,3 +299,37 @@ Full 12-case matrix for `4d8fa4a71bc005ab394ab1cd761b623c6c44145693fc6cf62ecb11b
 Every case preserved its frozen capture FNV64 and `bscreen`/VRAM hash with `load_failures=0`. Game RAM, TIA-read and RIOT hashes matched; seven sampled cells differed only in `tia_write` at the TV41 frame-boundary phase, which the forced gate matches exactly. PCM WAV validation still shows DMA/FIFO active and audio Off silent, and a temporary forced B/W build (`riotRead[SWCHB]=0x03`) captured 0/38,400 non-grayscale pixels before the source was restored and rebuilt to the SHA above. `draw_vector1()` is `0x794` bytes; static IWRAM end fell to `0x03007C58` and sampled `min_iwram_sp=0x03007DE8` leaves 400 B. `build-plugin.sh`, `test-baseline.sh`, and `verify-harness.sh` passed; the runner read `4d8fa4a7…` from the SD image. Physical GBA behavior and PocketNES parity remain `UNVERIFIED`.
 
 Rejected variants in this pass: an aligned eight-zero path inlined two background-word update loops and grew `draw_vector1()` from `0x7EC` to `0xC0C`, pushing `.data` outside IWRAM; moving the update loop into a non-inlined ARM helper kept the build but raised static end to `0x03007E30` above the `0x03007DF8` stack low-water mark and produced no precise gate, so it was reverted. A compact inline two-word loop fit in `0x75C` bytes but measured `76,083,198` cycles, 2.3% slower. Inlining `use_unified_change()` into the ARM raster and selectively refreshing only the changed color were both slower and changed sampled RIOT-write hashes, so both were reverted. Dropping the redundant `CTRLPF` reload also changed the sampled RIOT hash despite only 259 fewer cycles. A 512-byte resolved-color source table, first in ROM and then in IWRAM, fixed an initial stale-`cidx` capture mismatch but still measured `73,234,353`/`73,275,193` cycles, 0.34–0.40% slower than the branch-chain-free merged guard.
+
+## Follow-up: simplified output writes (2026-11-29, unpublished)
+
+Guest-PC sampling of the merged-guard build still put most samples in `draw_vector1()`, split between the per-pixel mask/collision/color guard and the `bscreen`/VRAM compare-and-write sequence. Three output-path changes were then measured at the same TV10→41 forced phase. Collision bits are ORed from the existing two 64-entry tables for every changed mask (entry 0 is zero), removing a zero test. An aligned four-zero-mask group now writes one whole `bscreen` word plus two VRAM halfwords instead of computing a byte-difference mask and updating only changed bytes. Each resolved pixel is written unconditionally rather than comparing `bscreen` first; the final pixel content is identical, and `tv_clear_pixel_cache()` still clears the cache on scaling/B/W changes.
+
+| Build | Plugin SHA-256 | Cycles | Step gain |
+|---|---|---:|---:|
+| Merged guard | `4d8fa4a7…` | 72,985,687 | — |
+| Unconditional collision table OR | — | 73,035,181 | −0.07% |
+| Whole-word background writes without diff loop | — | 72,159,900 | 1.20% |
+| Unconditional resolved-pixel writes | `2d5c5717…` | 71,314,635 | 1.17% |
+
+All four builds had 3/3 identical forced-gate replays with exact start/stop CPU/RAM/TIA/RIOT, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4`; `load_failures=0`. The small collision-table regression was retained because the following two output changes more than compensated and the final build is fastest across the full matrix.
+
+Full 12-case matrix for `2d5c5717039533cc325dfadd83abe961ea09194f578b324fe8124dfefcc31aed` against the `0.1.16` `work/perf/scaling-opt/full-matrix-final/results.csv` (3 identical replays/case):
+
+| Renderer | Audio | Scaling | 0.1.16 cycles | Current cycles | Gain | Capture FNV64 |
+|---|---|---|---:|---:|---:|---|
+| Accurate | Off | Off | 78,533,945 | 72,219,996 | 8.04% | `1516966A2BFFC365` |
+| Accurate | Off | On | 77,158,130 | 71,314,934 | 7.57% | `367C55793E5697C4` |
+| Accurate | PCM | Off | 78,777,083 | 72,450,749 | 8.03% | `1516966A2BFFC365` |
+| Accurate | PCM | On | 77,398,553 | 71,543,589 | 7.56% | `367C55793E5697C4` |
+| Fast | Off | Off | 71,344,065 | 67,308,080 | 5.66% | `916678FAC052ED65` |
+| Fast | Off | On | 70,499,623 | 66,735,325 | 5.34% | `367C55793E5697C4` |
+| Fast | PCM | Off | 71,573,656 | 67,530,857 | 5.65% | `916678FAC052ED65` |
+| Fast | PCM | On | 70,727,235 | 66,955,707 | 5.33% | `367C55793E5697C4` |
+| Turbo | Off | Off | 59,962,570 | 57,816,959 | 3.58% | `76FCA674C3C55CC5` |
+| Turbo | Off | On | 59,576,000 | 57,556,871 | 3.39% | `703B1FFA76CFA285` |
+| Turbo | PCM | Off | 60,170,971 | 58,021,032 | 3.57% | `76FCA674C3C55CC5` |
+| Turbo | PCM | On | 59,784,028 | 57,761,023 | 3.38% | `703B1FFA76CFA285` |
+
+Every case preserved its frozen capture FNV64 and `bscreen`/VRAM hash with `load_failures=0`. Game RAM, TIA-read and RIOT hashes matched; seven sampled cells differed only in `tia_write` at the TV41 frame-boundary phase, which the forced gate matches exactly. PCM WAV validation showed `soundcnt_x=0x0080`, `dma1_control=0xB640`, capture peak `24576` and RMS² `19673544`; Off was silent with peak 0. A temporary forced B/W build (`riotRead[SWCHB]=0x03`) captured 0/38,400 non-grayscale pixels before the source was restored and rebuilt to the SHA above. `draw_vector1()` is `0x6B8` bytes; static IWRAM end fell further to `0x03007B80` and sampled `min_iwram_sp=0x03007DE8` leaves 616 B. `build-plugin.sh`, `test-baseline.sh`, and `verify-harness.sh` passed; the runner read `2d5c5717…` from the SD image. Physical GBA behavior and PocketNES parity remain `UNVERIFIED`.
+
+Rejected in this pass: writing the four-background-pixel word unconditionally without comparing `bscreen` first was `71,974,085` cycles, 0.92% slower than keeping the whole-word compare. A 64-mask `seen_lo`/`seen_hi` bitmap that ORs each collision mask only once measured `73,337,553` cycles, 0.41% slower, and dropping the `cidx=mask&63` local was `73,728,500` cycles, 0.95% slower. An interleaved 128-word collision-pair table intended for `ldmia` measured `71,428,640` cycles, 0.16% slower than the two separate tables. Cached playfield/score-half locals moved the sampled phase (`start clk=198043`, TV 11) and changed the final capture hash to `AA8B9C3B5B9046FD`; they were reverted. Restoring the conditional zero-mask collision OR produced a better forced gate (`71,767,199` cycles) but was 0.25–0.71% slower in every one of the 12 matrix cases, so the unconditional table OR was retained.
