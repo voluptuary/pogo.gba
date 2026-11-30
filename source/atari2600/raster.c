@@ -715,7 +715,7 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 			split80=1;
 		}
 		while (i < next_x) {
-		int run4=0;
+		int run=0;
 		/* Four consecutive empty mask bytes all resolve to the background
 		 * color. Both buffers are 32-bit aligned in this case, so compare
 		 * and update a whole word instead of four byte loads/stores. */
@@ -746,11 +746,12 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 				continue;
 			} else {
 				BYTE m=(BYTE)mask4;
+				mask=m;
 				rep4=(unsigned int)m*0x01010101u;
-				if (mask4==rep4) { mask=m; run4=1; }
+				run=(mask4==rep4) ? 4 : 1;
 			}
 		}
-	if (!run4) mask=colvect[i];
+	if (!run) { mask=colvect[i]; run=1; }
 	/* One guard drives both collision accumulation and color resolution.
 	 * Color events set last_mask to an impossible value so the first pixel
 	 * after them re-resolves; repeating a collision OR is harmless. */
@@ -798,7 +799,7 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 	}
 	}
 
-	if (run4) {
+	if (run==4) {
 		pad4=(unsigned int)pad|((unsigned int)pad<<8)|
 		     ((unsigned int)pad<<16)|((unsigned int)pad<<24);
 		*(unsigned int *)(bscreen+tv_ptr)=pad4;
