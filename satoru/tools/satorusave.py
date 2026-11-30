@@ -1,0 +1,542 @@
+#!/usr/bin/env python3
+"""Move Game Boy battery saves in and out of Satoru's GBA save.
+
+Satoru keeps every game's cart RAM in the GBA save (the .sav of the GBA flash cart or emulator,
+32KB or 64KB), LZO-packed and identified by a checksum of the game's ROM. Other places keep a Game
+Boy save as plain cart RAM: real cartridges (dumped with GBxCart RW, Joey Jr, ...), the EverDrive
+GB X7 and Game Boy emulators. This tool converts between the two.
+
+  satorusave.py list   SATORU.sav [ROM.gb ...]          what the GBA save holds
+  satorusave.py export SATORU.sav ROM.gb OUT.sav        a game's cart RAM as a plain save
+  satorusave.py import SATORU.sav ROM.gb IN.sav [--delete-states] [--out NEW.sav]
+                                                       a plain save into the GBA save
+
+ROM.gb is the Game Boy ROM (Satoru finds a game's save by a checksum of its first 16KB). import
+rewrites SATORU.sav in place unless --out is given; the original is kept as SATORU.sav.bak.
+Satoru's saved states hold their own copy of cart RAM: loading an older state brings the older save
+back, so import warns about them (--delete-states removes that game's states).
+
+MBC3 clock (carts with a timer, as Pokemon Gold/Silver/Crystal): export appends the 48-byte clock
+block emulators (BGB, VBA-M, mGBA) and flash carts read after the cart RAM: the clock as the game set
+it in Satoru (kept in the config), or else as Satoru starts it from the GBA cart's clock,
+taken here from this computer's local time; the block's timestamp lets the reader add the time since.
+import takes such a block (44 or 48 bytes) back as the game's clock setting, advanced to now.
+--no-clock leaves the clock out either way. The GBA cart's clock is taken to run on local time.
+"""
+import argparse, calendar, os, shutil, struct, sys, time
+
+STATEID, STATEID2 = 0x57A731D8, 0x57A731D9
+STATESAVE, SRAMSAVE, CONFIGSAVE = 0, 1, 2
+HEADER = 48                     # stateheader: size, type, uncompressed size, frame, checksum, title[32]
+SAVE_START = {0x8000: 0x6000, 0x10000: 0xE000}   # GBA SRAM size -> end of the saves (live 8KB after it)
+LIVE32_START = 0x8000           # a 32KB game's live cart RAM (64KB GBA SRAM, config live_sram)
+TYPES = {STATESAVE: "state", SRAMSAVE: "cart RAM", CONFIGSAVE: "config"}
+CFG_RTC = 20                    # config: MBC3 clock settings (rtc.c rtc_slots), after "CFG\0"
+RTC_SLOT = 13                   # checksum, GBA seconds since 2000 (+1, 0 = no clock), S M H DL DH
+DEFAULT_PALETTEBANK = 1         # config defaults as Satoru starts (lcd.s palettebank, gbz80.s
+DEFAULT_MISC = 2 << 2           # request_gb_type 2 = prefer GBC over SGB; sleep, autostate, gamma 0)
+EPOCH_2000 = 946684800          # 2000-01-01 00:00:00 UTC as a Unix time
+
+
+# ---------------------------------------------------------------- MBC3 clock
+
+def cart_has_clock(rom):
+    return rom[0x147] in (0x0F, 0x10)
+
+
+def rtc_tick(r):
+    """One second on an MBC3 clock, out-of-range values as on hardware (rtc.c rtc_tick)."""
+    r[0] += 1
+    if r[0] == 60:
+        r[0] = 0
+        r[1] += 1
+        if r[1] == 60:
+            r[1] = 0
+            r[2] += 1
+            if r[2] == 24:
+                r[2] = 0
+                day = (r[3] | (r[4] & 1) << 8) + 1
+                if day == 512:
+                    day, r[4] = 0, r[4] | 0x80
+                r[3], r[4] = day & 0xFF, (r[4] & ~1) | day >> 8
+            elif r[2] == 32:
+                r[2] = 0
+        elif r[1] == 64:
+            r[1] = 0
+    elif r[0] == 64:
+        r[0] = 0
+
+
+def rtc_add_seconds(regs, n):
+    """regs (S M H DL DH) after n seconds, unless halted (rtc.c rtc_add_seconds)."""
+    r = list(regs)
+    if r[4] & 0x40 or n <= 0:
+        return r
+    while n > 0 and (r[0] >= 60 or r[1] >= 60 or r[2] >= 24):
+        rtc_tick(r)
+        n -= 1
+    day = r[3] | (r[4] & 1) << 8
+    total = r[0] + 60 * r[1] + 3600 * r[2] + n % 86400
+    days = day + n // 86400 + total // 86400
+    total %= 86400
+    r[0], r[1], r[2] = total % 60, total // 60 % 60, total // 3600
+    if days >= 512:
+        r[4] |= 0x80
+        days &= 511
+    r[3], r[4] = days & 0xFF, (r[4] & ~1) | days >> 8
+    return r
+
+
+def local_since_2000(unix):
+    """Seconds since 2000-01-01 on the local clock (the GBA cart's clock runs on local time)."""
+    return calendar.timegm(time.localtime(unix)) - EPOCH_2000
+
+
+def clock_from_gba_time(unix):
+    """The clock as Satoru starts it from the GBA cart's clock (rtc.c rtc_init)."""
+    t = local_since_2000(unix)
+    days, secs = t // 86400, t % 86400
+    return [secs % 60, secs // 60 % 60, secs // 3600, days & 0xFF, (days >> 8) & 1]
+
+
+def rtc_block(regs, unix):
+    """The 48-byte clock block: registers, latched registers, Unix time (BGB / VBA-M / mGBA)."""
+    return struct.pack("<10IQ", *regs, *regs, unix)
+
+
+# ---------------------------------------------------------------- LZO1X (minilzo's format)
+
+def lzo_decompress(src):
+    out = bytearray()
+    ip, state = 0, 0
+
+    def length(base, mask):
+        nonlocal ip
+        t = src[ip] & mask
+        ip += 1
+        if t == 0:
+            t = base
+            while src[ip] == 0:
+                t += 255
+                ip += 1
+            t += src[ip]
+            ip += 1
+        return t
+
+    if src[0] > 17:
+        t = src[0] - 17
+        ip = 1
+        out += src[ip:ip + t]
+        ip += t
+        state = 4 if t >= 4 else t
+    while True:
+        t = src[ip]
+        if t >= 64:
+            ip += 1
+            dist = ((t >> 2) & 7) + (src[ip] << 3) + 1
+            ip += 1
+            ln, st = (t >> 5) + 1, t & 3
+        elif t >= 32:
+            ln = length(31, 31) + 2
+            d = src[ip] | src[ip + 1] << 8
+            ip += 2
+            dist, st = (d >> 2) + 1, d & 3
+        elif t >= 16:
+            hi = (t & 8) << 11
+            ln = length(7, 7) + 2
+            d = src[ip] | src[ip + 1] << 8
+            ip += 2
+            dist, st = hi + (d >> 2), d & 3
+            if dist == 0:
+                return bytes(out)
+            dist += 0x4000
+        else:
+            ip += 1
+            if state == 0:              # literal run
+                if t == 0:
+                    t = 15
+                    while src[ip] == 0:
+                        t += 255
+                        ip += 1
+                    t += src[ip]
+                    ip += 1
+                t += 3
+                out += src[ip:ip + t]
+                ip += t
+                state = 4
+                continue
+            if state < 4:               # 2-byte match after a short literal run
+                dist, ln = (t >> 2) + (src[ip] << 2) + 1, 2
+            else:                       # 3-byte match after a long literal run
+                dist, ln = (t >> 2) + (src[ip] << 2) + 2049, 3
+            ip += 1
+            st = t & 3
+        if dist > len(out):
+            raise ValueError("corrupt LZO data")
+        for _ in range(ln):
+            out.append(out[-dist])
+        out += src[ip:ip + st]
+        ip += st
+        state = st
+
+
+def lzo_compress(data):
+    """Greedy LZO1X compressor; any minilzo lzo1x_decompress reads its output."""
+    n = len(data)
+    out = bytearray()
+    table = {}
+    lit = 0                             # start of the pending literal run
+    ip = 4                              # the first run has at least 4 literals (or is the whole input)
+
+    def put_literals(end):
+        nonlocal out
+        t = end - lit
+        if t == 0:
+            return
+        if not out and t <= 238:
+            out.append(17 + t)
+        elif t <= 3:
+            out[-2] |= t                # stuffed into the previous match
+        elif t <= 18:
+            out.append(t - 3)
+        else:
+            tt = t - 18
+            out.append(0)
+            while tt > 255:
+                tt -= 255
+                out.append(0)
+            out.append(tt)
+        out += data[lit:end]
+
+    while ip + 3 <= n:
+        key = data[ip:ip + 3]
+        cand = table.get(key)
+        table[key] = ip
+        if cand is None or ip - cand > 0xBFFF:
+            ip += 1
+            continue
+        m_len = 3
+        while ip + m_len < n and data[cand + m_len] == data[ip + m_len]:
+            m_len += 1
+        m_off = ip - cand
+        put_literals(ip)
+        if m_len <= 8 and m_off <= 0x800:
+            m_off -= 1
+            out += bytes(((m_len - 1) << 5 | (m_off & 7) << 2, m_off >> 3))
+        elif m_off <= 0x4000:
+            m_off -= 1
+            if m_len <= 33:
+                out.append(32 | (m_len - 2))
+            else:
+                rest = m_len - 33
+                out.append(32)
+                while rest > 255:
+                    rest -= 255
+                    out.append(0)
+                out.append(rest)
+            out += bytes(((m_off << 2) & 0xFF, (m_off >> 6) & 0xFF))
+        else:
+            m_off -= 0x4000
+            hi = (m_off >> 11) & 8
+            if m_len <= 9:
+                out.append(16 | hi | (m_len - 2))
+            else:
+                rest = m_len - 9
+                out.append(16 | hi)
+                while rest > 255:
+                    rest -= 255
+                    out.append(0)
+                out.append(rest)
+            out += bytes(((m_off << 2) & 0xFF, (m_off >> 6) & 0xFF))
+        for k in range(ip + 1, min(ip + m_len, n - 2)):
+            table[data[k:k + 3]] = k
+        ip += m_len
+        lit = ip
+    put_literals(n)
+    out += b"\x11\x00\x00"              # end of stream
+    return bytes(out)
+
+
+# ---------------------------------------------------------------- Satoru's GBA save
+
+def rom_checksum(rom):
+    """Satoru's checksum_this/checksum_mem: 128 words, every 128 bytes of the first 16KB."""
+    rom = rom[:0x4000]
+    if len(rom) < 0x4000:
+        rom = rom + bytes([rom[-1]]) * (0x4000 - len(rom))
+    return sum(struct.unpack_from("<I", rom, i * 128)[0] for i in range(128)) & 0xFFFFFFFF
+
+
+def rom_title(rom):
+    return rom[0x134:0x143].split(b"\0")[0]
+
+
+def cart_ram_size(rom):
+    """Bytes Satoru keeps for this cart's RAM (save_new_sram), or 0."""
+    if rom[0x147] in (5, 6, 0x22):
+        return 512                      # MBC2: 512 x 4 bits; MBC7: 256 or 512-byte EEPROM
+    return {1: 0x2000, 2: 0x2000, 3: 0x8000, 4: 0x8000}.get(rom[0x149], 0)
+
+
+class Entry:
+    def __init__(self, raw):
+        self.raw = bytearray(raw)
+
+    size = property(lambda s: struct.unpack_from("<H", s.raw, 0)[0])
+    type = property(lambda s: struct.unpack_from("<H", s.raw, 2)[0])
+    uncompressed = property(lambda s: struct.unpack_from("<I", s.raw, 4)[0])
+    checksum = property(lambda s: struct.unpack_from("<I", s.raw, 12)[0])
+    title = property(lambda s: s.raw[16:48].split(b"\0")[0].decode("latin-1"))
+
+    # config entries
+    live_sram = property(lambda s: s.raw[7])
+    owner = property(lambda s: struct.unpack_from("<I", s.raw, 8)[0])
+
+    def rtc_slots(self):
+        return [bytes(self.raw[CFG_RTC + i * RTC_SLOT:CFG_RTC + (i + 1) * RTC_SLOT]) for i in range(2)]
+
+    def rtc_get(self, checksum):
+        """(GBA seconds since 2000 + 1 or 0, registers) of the game's kept clock setting, or None."""
+        for slot in self.rtc_slots():
+            chk, then = struct.unpack_from("<II", slot)
+            if chk == checksum and chk:
+                return then, list(slot[8:13])
+        return None
+
+    def rtc_put(self, checksum, then, regs):
+        """Keep a game's clock setting, as the newest of the two (rtc.c rtc_persist)."""
+        slots = [s for s in self.rtc_slots() if struct.unpack_from("<I", s)[0] != checksum]
+        new = struct.pack("<II", checksum, then) + bytes(regs)
+        self.raw[CFG_RTC:CFG_RTC + 2 * RTC_SLOT] = new + slots[0]
+
+    def set_owner(self, owner, live):
+        struct.pack_into("<I", self.raw, 8, owner)
+        self.raw[7] = live
+
+    def cart_ram(self):
+        return lzo_decompress(bytes(self.raw[HEADER:self.size]))[:self.uncompressed]
+
+
+def make_sram_entry(ram, checksum, title, old=None):
+    """A cart RAM entry; an old entry's header (title, frame count) is kept, like Satoru does."""
+    packed = lzo_compress(ram)
+    size = (HEADER + len(packed) + 3) & ~3
+    head = bytearray(old.raw[:HEADER]) if old else bytearray(HEADER)
+    struct.pack_into("<HHIII", head, 0, size, SRAMSAVE, len(ram),
+                     struct.unpack_from("<I", head, 8)[0] if old else 0, checksum)
+    if not old:
+        head[16:48] = title[:15].ljust(32, b"\0")
+    return Entry(bytes(head) + packed + bytes(size - HEADER - len(packed)))
+
+
+class SatoruSave:
+    def __init__(self, data):
+        if len(data) not in SAVE_START:
+            raise SystemExit("a Satoru GBA save is 32KB or 64KB, this one is %d bytes" % len(data))
+        self.data = bytearray(data)
+        self.save_start = SAVE_START[len(data)]
+        self.entries = []
+        if struct.unpack_from("<I", data, 0)[0] not in (STATEID, STATEID2):
+            return                      # blank: Satoru initialises it on first use
+        off = 4
+        while off + HEADER <= self.save_start:
+            size = struct.unpack_from("<H", data, off)[0]
+            if size == 0:
+                break
+            if size < HEADER or off + size > self.save_start:
+                raise SystemExit("damaged save: bad entry at offset 0x%x" % off)
+            self.entries.append(Entry(data[off:off + size]))
+            off += size
+
+    def config(self, create=False):
+        cfg = next((e for e in self.entries if e.type == CONFIGSAVE), None)
+        if cfg is None and create:      # Satoru's configtemplate
+            raw = bytearray(HEADER)
+            struct.pack_into("<HH", raw, 0, HEADER, CONFIGSAVE)
+            raw[16:19] = b"CFG"
+            # Satoru's start-up settings (readconfig takes every field): an all-zero config would
+            # set the game mode to GB, and GBC-only games (Polished Crystal) crash in it
+            raw[5] = DEFAULT_PALETTEBANK
+            raw[6] = DEFAULT_MISC
+            cfg = Entry(bytes(raw))
+            self.entries.insert(0, cfg)
+        return cfg
+
+    def find(self, type_, checksum):
+        return [e for e in self.entries if e.type == type_ and e.checksum == checksum]
+
+    def live(self):
+        """(owner checksum, its live cart RAM area) or None."""
+        cfg = self.config()
+        if not cfg or not cfg.owner:
+            return None
+        if cfg.live_sram and len(self.data) == 0x10000:
+            return cfg.owner, bytes(self.data[LIVE32_START:])
+        return cfg.owner, bytes(self.data[self.save_start:self.save_start + 0x2000])
+
+    def cart_ram(self, checksum):
+        """The game's cart RAM: its live copy if it owns it (newer), else its packed entry."""
+        ents = self.find(SRAMSAVE, checksum)
+        if not ents:
+            return None
+        live = self.live()
+        if live and live[0] == checksum:
+            return live[1][:ents[-1].uncompressed]
+        return ents[-1].cart_ram()
+
+    def settle(self):
+        """Pack the live owner's cart RAM into its entry and release it, as Satoru does at boot."""
+        live = self.live()
+        if not live:
+            return
+        ents = self.find(SRAMSAVE, live[0])
+        if ents:
+            old = ents[-1]
+            new = make_sram_entry(live[1][:old.uncompressed], old.checksum, None, old)
+            self.entries[self.entries.index(old)] = new
+        self.config().set_owner(0, 0)
+        self.data[self.save_start:] = bytes(len(self.data) - self.save_start)
+
+    def write(self):
+        body = b"".join(bytes(e.raw) for e in self.entries)
+        if 4 + len(body) + 8 > self.save_start:
+            raise SystemExit("does not fit: %d bytes of saves, %d available (delete some states in "
+                             "Satoru's menu or use --delete-states)" % (4 + len(body) + 8, self.save_start))
+        start = struct.pack("<I", STATEID) + body + struct.pack("<II", 0, 0xFFFFFFFF)
+        self.data[:self.save_start] = start + bytes(self.save_start - len(start))
+        return bytes(self.data)
+
+
+# ---------------------------------------------------------------- commands
+
+def cmd_list(a):
+    sav = SatoruSave(open(a.satoru, "rb").read())
+    roms = {}
+    for path in a.roms:
+        rom = open(path, "rb").read()
+        roms[rom_checksum(rom)] = os.path.basename(path)
+    live = sav.live()
+    print("%dKB GBA save, %d of %d bytes used" % (len(sav.data) // 1024,
+          4 + sum(e.size for e in sav.entries) + 8, sav.save_start))
+    for e in sav.entries:
+        if e.type == CONFIGSAVE:
+            continue
+        extra = ""
+        if e.type == SRAMSAVE and live and live[0] == e.checksum:
+            extra = "  (live copy is newer)"
+        print("  %-8s %-16s %5d bytes  checksum %08x%s%s" % (TYPES.get(e.type, "?"), e.title, e.size,
+              e.checksum, ("  " + roms[e.checksum]) if e.checksum in roms else "", extra))
+
+
+def cmd_export(a):
+    sav = SatoruSave(open(a.satoru, "rb").read())
+    rom = open(a.rom, "rb").read()
+    ram = sav.cart_ram(rom_checksum(rom))
+    if ram is None:
+        raise SystemExit("no cart RAM for %s (checksum %08x) in %s"
+                         % (rom_title(rom).decode("latin-1"), rom_checksum(rom), a.satoru))
+    want = cart_ram_size(rom)
+    if rom[0x149] == 1:
+        ram = ram[:0x800]               # 2KB carts: Satoru keeps 8KB
+    elif want and want < len(ram):
+        ram = ram[:want]
+    clock = ""
+    if cart_has_clock(rom) and not a.no_clock:
+        now = int(time.time())
+        cfg = sav.config()
+        kept = cfg.rtc_get(rom_checksum(rom)) if cfg else None
+        if kept:
+            then, regs = kept
+            # the setting as of then (GBA cart clock, local time), or as last kept without one
+            unix = then - 1 + EPOCH_2000 - (calendar.timegm(time.localtime(now)) - now) if then else now
+            clock = ", clock as the game set it"
+        else:
+            regs, unix = clock_from_gba_time(now), now
+            clock = ", clock from the local time"
+        ram = ram + rtc_block(regs, unix)
+    open(a.out, "wb").write(ram)
+    print("wrote %s: %d bytes of cart RAM for %s%s" % (a.out, len(ram) - (48 if clock else 0),
+          rom_title(rom).decode("latin-1"), clock))
+
+
+def cmd_import(a):
+    data = open(a.satoru, "rb").read()
+    sav = SatoruSave(data)
+    rom = open(a.rom, "rb").read()
+    chk = rom_checksum(rom)
+    size = cart_ram_size(rom)
+    if not size:
+        raise SystemExit("%s has no battery-backed cart RAM Satoru saves" % a.rom)
+    if rom[0x149] in (4, 5):
+        print("warning: this cart has more RAM than Satoru keeps (32KB)", file=sys.stderr)
+    ram = open(a.save, "rb").read()
+    expect = 0x800 if rom[0x149] == 1 else size
+    clock = None
+    if len(ram) in (expect + 44, expect + 48):
+        block = ram[expect:]
+        ram = ram[:expect]
+        if cart_has_clock(rom) and not a.no_clock:
+            regs = [v & m for v, m in zip(struct.unpack_from("<5I", block), (0x3F, 0x3F, 0x1F, 0xFF, 0xC1))]
+            unix = struct.unpack_from("<Q" if len(block) == 48 else "<I", block, 40)[0]
+            now = int(time.time())
+            clock = rtc_add_seconds(regs, now - unix), local_since_2000(now) + 1
+        else:
+            print("dropping the %d-byte clock block" % len(block))
+    elif len(ram) != expect and not (size == 0x2000 and len(ram) == 0x800):
+        raise SystemExit("%s is %d bytes; this cart's RAM is %d" % (a.save, len(ram), expect))
+    ram = ram + bytes(size - len(ram))  # 2KB carts: Satoru keeps 8KB
+
+    sav.settle()
+    old = sav.find(SRAMSAVE, chk)
+    new = make_sram_entry(ram, chk, rom_title(rom), old[-1] if old else None)
+    if old:
+        sav.entries[sav.entries.index(old[-1])] = new
+    else:
+        sav.entries.append(new)
+    if clock:
+        regs, then = clock
+        sav.config(create=True).rtc_put(chk, then, regs)
+        print("clock: day %d, %02d:%02d:%02d%s" % (regs[3] | (regs[4] & 1) << 8, regs[2], regs[1], regs[0],
+              " (halted)" if regs[4] & 0x40 else ""))
+    states = sav.find(STATESAVE, chk)
+    if states and a.delete_states:
+        sav.entries = [e for e in sav.entries if e not in states]
+        print("deleted %d saved state(s) of this game" % len(states))
+    elif states:
+        print("note: %d saved state(s) of this game hold older cart RAM; loading one brings it back "
+              "(--delete-states removes them)" % len(states))
+    out = sav.write()
+    target = a.out or a.satoru
+    if not a.out:
+        shutil.copyfile(a.satoru, a.satoru + ".bak")
+    open(target, "wb").write(out)
+    print("wrote %s: %s's cart RAM (%d bytes) from %s" % (target, rom_title(rom).decode("latin-1"), size, a.save))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("list", help="what the GBA save holds")
+    p.add_argument("satoru")
+    p.add_argument("roms", nargs="*", help="ROMs to name the entries with")
+    p.set_defaults(func=cmd_list)
+    p = sub.add_parser("export", help="a game's cart RAM as a plain save")
+    p.add_argument("satoru")
+    p.add_argument("rom")
+    p.add_argument("out")
+    p.add_argument("--no-clock", action="store_true", help="no MBC3 clock block")
+    p.set_defaults(func=cmd_export)
+    p = sub.add_parser("import", help="a plain save into the GBA save")
+    p.add_argument("satoru")
+    p.add_argument("rom")
+    p.add_argument("save")
+    p.add_argument("--delete-states", action="store_true", help="remove this game's saved states")
+    p.add_argument("--out", help="write here instead of rewriting SATORU.sav")
+    p.add_argument("--no-clock", action="store_true", help="drop an MBC3 clock block")
+    p.set_defaults(func=cmd_import)
+    a = ap.parse_args()
+    a.func(a)
+
+
+if __name__ == "__main__":
+    main()
