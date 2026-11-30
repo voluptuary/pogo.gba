@@ -423,3 +423,21 @@ Full 12-case matrix for `06a14474fba49cd1060c9a8a8e289b537d4766469b13f2b8985710c
 | Turbo | PCM | On | 59,784,028 | 56,967,214 | 4.71% | `703B1FFA76CFA285` |
 
 Every case preserved its frozen capture FNV64 and `bscreen`/VRAM hash with `load_failures=0`. Game RAM, TIA-read and RIOT hashes matched; nine sampled cells differed only in `tia_write` at the TV41 frame-boundary phase, which the forced gate matches exactly. PCM WAV validation showed `soundcnt_x=0x0080`, `dma1_control=0xB640`, capture peak `24576` / RMS² `19382854`; Off was silent with peak 0. A temporary forced B/W build (`riotRead[SWCHB]=0x03`) captured 0/38,400 non-grayscale pixels before the source was restored and rebuilt to the SHA above. `draw_vector1()` is `0x668` bytes; static IWRAM end fell to `0x03007B30` and sampled `min_iwram_sp=0x03007DE8` leaves 696 B. `build-plugin.sh`, `test-baseline.sh`, and `verify-harness.sh` passed; the runner read `06a14474…` from the SD image. Physical GBA behavior and PocketNES parity remain `UNVERIFIED`.
+
+### Rejection sweep after the reused-mask change (2026-11-29)
+
+A fresh `A26_PROFILE_GUEST_PC=1` sample still ranked the aligned-word check (`0x0300577C`–`0x030057B4`) alongside the 6507 dispatch loop. Each variant below was built from `06a14474…`, re-read with `arm-none-eabi-nm`, and measured with the same forced gate (3/3 identical replays, capture FNV64 `367C55793E5697C4`, exact forced-phase state/video parity); none was accepted, and the source and artifact were restored to `06a14474…`.
+
+| Variant | Default TV10→41 cycles | Result |
+|---|---:|---|
+| `pad4 = pad * 0x01010101` / `c32 = c16 * 0x00010001` | 68,894,448 cycle-neutral | GCC emits the same stores; rejected |
+| Precomputed `word_end = next_x & ~3` | 70,856,381 | 2.85% slower; extra live local spilled registers |
+| Reused unused `whole` for `word_end` | 70,856,381 | 2.85% slower; same spill |
+| `whole = next_x - 4`, compare `i <= whole` | 69,922,774 | 1.49% slower |
+| Inline `i < (next_x & ~3)` | 70,044,548 | 1.67% slower |
+| Eight-byte runs for zero and repeated nonzero masks | 70,134,252 | 1.80% slower; `draw_vector1()` grew to `0x87C` |
+| Eight-byte zero runs only | 69,312,938 | 0.61% slower; `draw_vector1()` grew to `0x770` |
+| Eight-byte repeated nonzero runs only | 69,416,140 | 0.76% slower; `draw_vector1()` grew to `0x754` |
+| Cache `pad4`/`c32` in the mask-change guard | 69,207,836 | 0.45% slower; multiply form was identical |
+
+The instruction-count reductions did not survive ARM register allocation: replacing `i+4 <= next_x` with any precomputed limit added a live value and caused spills, while eight-pixel paths added code and extra compares without enough long runs to pay for them. The current `i+4 <= next_x` check and per-run `pad4`/`c32` rebuild remain the fastest measured forms. `build-plugin.sh`, `test-baseline.sh`, `verify-harness.sh`, `git diff --check`, and a rebuild to SHA `06a14474…` passed after the sweep; physical GBA behavior and PocketNES parity remain `UNVERIFIED`.
