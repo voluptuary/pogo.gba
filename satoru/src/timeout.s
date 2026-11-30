@@ -40,30 +40,25 @@ line0:
 
 	adr lr,line0x		@return here after doing L/R + SEL/START
 
-	eor r3,r0,#0x300	@both L+R held?
-	tst r3,#0x300
-	bne 1f
-	tst r1,#0x300		@and either newly pressed?
-	ldrne r1,=ui
-	bxne r1			@do menu
-1:
-
-	tst r1,#0x20		@LEFT pressed while L is held:
-	tstne r0,#0x200
-	ldrne r1,=display_hotkey	@next screen mode (ui.c)
-	bxne r1
-
+	ldrb_ r2,hotkey_cooldown_
+	cmp r2,#0x20
+	bhs_long hotkey_pending_handler
+	subs r2,r2,#1
+	movmi r2,#0
+	strb_ r2,hotkey_cooldown_
+	bgt hotkeys_skip
+	b_long hotkey_check
+hotkeys_skip:
 	tst r0,#0x200
 	bicne r0,r0,#0x20		@L: hide LEFT (L+LEFT: screen mode)
-	stmfd sp!,{r0,r1}		@save held/new buttons
-	tst r1,#0x300		@L or R newly pressed?
-	blne fullscreen_toggle	@pass held buttons in r0
-	ldmfd sp!,{r0,r1}		@restore held/new buttons
 	ands r3,r0,#0x300		@if either L or R is pressed (not both)
 	eornes r3,r3,#0x300
 	bicne r0,r0,#0x0c		@	hide sel,start from NES
 	str_ r0,XGBjoypad
 	beq line0x		@skip ahead if neither or both are pressed
+	ldrb_ r2,hotkey_cooldown_
+	cmp r2,#0
+	bgt line0x		@hotkey cooldown/pending active
 
 @	tst r0,#0x200
 @	tstne r1,#4		;L+SEL for BG adjust
@@ -73,21 +68,33 @@ line0:
 
 	tst r0,#0x200		@L?
 	tstne r1,#8		@START?
+	beq 6f
+	mov r2,#15
+	strb_ r2,hotkey_cooldown_
 	ldrb_ r2,novblankwait_	@0=Normal, 1=No wait, 2=Slomo
-	addne r2,r2,#1
+	add r2,r2,#1
 	cmp r2,#3
 	moveq r2,#0
 	strb_ r2,novblankwait_
+6:
 
 	tst r0,#0x100		@R?
 	tstne r1,#8		@START:
-	ldrne r1,=quickload
-	bxne r1
+	beq 4f
+	mov r2,#15
+	strb_ r2,hotkey_cooldown_
+	ldr r1,=quickload
+	bx r1
+4:
 
 	tst r0,#0x100		@R?
 	tstne r1,#4		@SELECT:
-	ldrne r1,=quicksave
-	bxne r1
+	beq 5f
+	mov r2,#15
+	strb_ r2,hotkey_cooldown_
+	ldr r1,=quicksave
+	bx r1
+5:
 
 line0x:
 	bl_long refreshNESjoypads	@Z=1 if communication ok
@@ -873,12 +880,106 @@ ie_push:	@in: gb_pc=vector, gb_sp=new SP, addy=memmap base for $Fxxx, r0=PC high
 .popsection
 
 
- .section .iwram.end.105, "ax", %progbits
+ 
+
+	.pushsection .text
+hotkey_check:
+	@r0=held, r1=newly pressed, lr=line0x
+	eor r3,r0,#0x300	@both L+R held?
+	tst r3,#0x300
+	bne 1f
+	tst r1,#0x300		@and either newly pressed?
+	beq 1f
+	mov r2,#15
+	strb_ r2,hotkey_cooldown_
+	ldr r1,=ui
+	bx r1
+1:
+	tst r1,#0x20		@LEFT pressed while L is held:
+	tstne r0,#0x200
+	beq 2f
+	mov r2,#15
+	strb_ r2,hotkey_cooldown_
+	ldr r1,=display_hotkey
+	bx r1
+2:
+	tst r1,#0x300		@L or R newly pressed?
+	beq 3f
+	tst r0,#0x300
+	eorne r3,r0,#0x300
+	tstne r3,#0x300
+	beq 3f			@both held: already handled
+	tst r1,#0x200
+	movne r2,#0x26		@pending L, 6 frames
+	moveq r2,#0x46		@pending R, 6 frames
+	strb_ r2,hotkey_cooldown_
+3:
+	ldr pc,=hotkeys_skip
+	.ltorg
+	.popsection
+	.pushsection .text
+hotkey_pending_handler:
+	@r0=held, r1=newly pressed, r2=hotkey_cooldown_
+	cmp r2,#0x40
+	blo 1f
+	@pending R
+	subs r2,r2,#1
+	and r3,r2,#0x1f
+	cmp r3,#0
+	moveq r2,#0
+	strb_ r2,hotkey_cooldown_
+	tst r0,#0x300		@L+R both held?
+	eoreq r3,r3,r3		@Z set already
+	beq 0f
+	eor r3,r0,#0x300
+	tst r3,#0x300
+	beq hotkey_pending_lr
+0:	and r3,r2,#0x1f
+	cmp r3,#0
+	ldrne pc,=hotkeys_skip
+	mov r2,#15
+	strb_ r2,hotkey_cooldown_
+	stmfd sp!,{r0,r1}
+	mov r0,#0x100
+	bl fullscreen_toggle
+	ldmfd sp!,{r0,r1}
+	ldr pc,=hotkeys_skip
+1:	@pending L
+	subs r2,r2,#1
+	and r3,r2,#0x1f
+	cmp r3,#0
+	moveq r2,#0
+	strb_ r2,hotkey_cooldown_
+	eor r3,r0,#0x300
+	tst r3,#0x300
+	beq hotkey_pending_lr
+	and r3,r2,#0x1f
+	cmp r3,#0
+	ldrne pc,=hotkeys_skip
+	mov r2,#15
+	strb_ r2,hotkey_cooldown_
+	stmfd sp!,{r0,r1}
+	mov r0,#0x200
+	bl fullscreen_toggle
+	ldmfd sp!,{r0,r1}
+	ldr pc,=hotkeys_skip
+hotkey_pending_lr:
+	mov r2,#15
+	strb_ r2,hotkey_cooldown_
+	ldr r1,=ui
+	bx r1
+hotkey_pending_cancel:
+	mov r2,#0
+	strb_ r2,hotkey_cooldown_
+	ldr pc,=hotkeys_skip
+	.ltorg
+	.popsection
+.section .iwram.end.105, "ax", %progbits
 @----------------------------------------------------------------------------
 fiveminutes: .word 0x7F000000 @fiveminutes_
 sleeptime: .word 0x7F000000 @sleeptime_
 dontstop: .byte 0 @dontstop_
+hotkey_cooldown_: .byte 0 @hotkey_cooldown__
 g_hackflags: .byte 0 @hackflags
 g_hackflags2: .byte 0 @hackflags2
- .byte 0
 @----------------------------------------------------------------------------

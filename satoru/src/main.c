@@ -746,6 +746,8 @@ void rommenu(void)
 #if CARTSRAM
 	if(autostate)quickload();
 #endif
+	extern u8 stretchmode;
+	stretchmode = 0;
 	setdarkness(0);
 	make_ui_invisible();
 	
