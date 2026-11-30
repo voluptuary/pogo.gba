@@ -44,11 +44,12 @@ include $(DEVKITARM)/gba_rules
 # BUILD is the directory where object files & intermediate files will be placed
 # SOURCES is a list of directories containing source code
 # INCLUDES is a list of directories containing extra header files
-# VARIANT selects a flash cart build: ezo (EZ-Flash Omega), ezode (Omega Definitive Edition), everdrive
-# (EverDrive GBA: clock always on, game code RTCX), superchis (SuperChis / SuperCard with SuperFW:
-# for now the standard build, clock detected, game code GMBC), rumble (rumble also on GPIO pin 3) or
-# batteryless_carts (repro carts without a save battery: SRAM kept in the flash ROM, batteryless.c;
-# only this build has that code)
+# VARIANT selects a flash cart build: ezflash (EZ-Flash Blue/DE/Omega, universal),
+# supercard (SuperCard Chis/SD/Lite with SuperFW, universal), or other development variants.
+#---------------------------------------------------------------------------------
+# Universal DSSMM plugin builds:
+#   make VARIANT=ezflash   -> build_ezflash/satoru_ezflash.gba
+#   make VARIANT=supercard -> build_supercard/satoru_supercard.gba
 #---------------------------------------------------------------------------------
 # GAMECODE sets the 4-character game code in the ROM header (default GMBC, EverDrive build RTCX).
 # Flash carts and emulators may pick the save type by it: test a new one on your carts before
@@ -89,7 +90,11 @@ CXXFLAGS := $(CFLAGS) \
 ASFLAGS	:=	$(ARCH)
 LDFLAGS	=	-g $(ARCH) -Wl,-Map,$(notdir $@).map -Wl,--no-warn-rwx-segments
 
-ifeq ($(VARIANT),ezo)
+ifeq ($(VARIANT),ezflash)
+VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD -DEZFLASH_DE_BUILD=1 -DRUMBLE_GPIO_BUILD=1
+else ifeq ($(VARIANT),supercard)
+VARIANTDEFS	:=
+else ifeq ($(VARIANT),ezo)
 VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD
 else ifeq ($(VARIANT),ezode)
 VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD -DEZFLASH_DE_BUILD=1 -DRUMBLE_GPIO_BUILD=1
@@ -102,7 +107,7 @@ VARIANTDEFS	:=	-DRUMBLE_GPIO_BUILD=1
 else ifeq ($(VARIANT),batteryless_carts)
 VARIANTDEFS	:=	-DFLASHCART=1
 else ifneq ($(VARIANT),)
-$(error Unknown VARIANT "$(VARIANT)": use ezo, ezode, everdrive, superchis, rumble or batteryless_carts)
+$(error Unknown VARIANT "$(VARIANT)": use ezflash, supercard, ezo, ezode, everdrive, superchis, rumble or batteryless_carts)
 endif
 
 CFLAGS	+=	$(VARIANTDEFS)
