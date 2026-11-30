@@ -489,6 +489,7 @@ void ui()
 //the game fades in for 2 seconds to show the result, then fades back to black. Called once per
 //frame (getmenuinput waits a frame); *show counts the frames left.
 #define PREVIEW_FRAMES 120
+static int display_sub_changed;
 static void display_preview(int *show)
 {
 	int d = darkness & 0x7F;
@@ -522,10 +523,22 @@ void subui(int menunr)
 				show=PREVIEW_FRAMES;
 		}
 		if(key&(A_BTN)) {
+			int old_palettebank = palettebank;
+			int old_gammavalue = gammavalue;
+			int old_colorcorrect = colorcorrect;
+			int old_stretchmode = stretchmode;
+			int old_fs_rate = fs_rate;
+			int old_fs_linepal = fs_linepal_off;
+			int old_sgbpal = sgb_palette_number;
 			oldsel=selected;
+			display_sub_changed = 0;
 			fnlistX[menunr][selected]();
 			selected=oldsel;
-			show=PREVIEW_FRAMES;
+			if(menunr!=3 || display_sub_changed || old_palettebank!=palettebank || old_gammavalue!=gammavalue
+			|| old_colorcorrect!=colorcorrect || old_stretchmode!=stretchmode
+			|| old_fs_rate!=fs_rate || old_fs_linepal!=fs_linepal_off
+			|| old_sgbpal!=sgb_palette_number)
+				show=PREVIEW_FRAMES;
 		}
 		if(menunr==3) display_preview(&show);
 		if(key&(A_BTN+UP+DOWN+LEFT+RIGHT+L_BTN+R_BTN)) {
@@ -1283,6 +1296,7 @@ static void edit_custom_palette(int n, int from)
 					paletteinit();
 					PaletteTxAll();
 					transfer_palette();
+					display_sub_changed = 1;
 				}
 			}
 		}
