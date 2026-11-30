@@ -538,9 +538,9 @@ RECENT_TILENUM_SIZE = 128
  _m_ fiveminutes_,4
    _m_ sleeptime_,4
     _m_ dontstop_,1
-	 _m_ hotkey_cooldown_,1
 	 _m_ hackflags,1
 	 _m_ hackflags2,1
+ _m_ ,1
 			@lcd.s (wram_globals6)
  _m_ FF41_R_function,4
  _m_ FF41_R_vblank_function,4

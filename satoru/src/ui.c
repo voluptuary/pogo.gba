@@ -214,22 +214,10 @@ u32 getmenuinput(int menuitems)
 }
 */
 
-//Icon menu: the main menu is pages of 4x2 tiles, each a 48x48 picture with its name below
-//(tools/menuicons/make_icons.py draws them). The pictures are GBA sprites, 4 a tile (32x32,
-//16x32, 32x16, 16x16), with sprite palettes 14 (not selected) and 15 (selected), which no game
-//mode uses. Their cells go where the game's sprite tiles are (0x06014000, cell 512 on; the
-//other half of the sprite cells is the ROM cache, cache.c): those are a copy of the BG tiles
-//at 0x06000000 (lcd.s writes every tile to both), so icons_hide copies them back from there.
-//While the tiles show, ui_icons keeps vbl_display (fullscreen.s) from writing the game's sprites; the
-//tiles are semi-transparent sprites with BLDALPHA 16:0, which the menu's darkening leaves
-//alone (lcd.s _add_ui_border_2). The names are text (L->tile). A tile runs a function of the
-//menus below or opens one of them.
-extern const u8 menuicons_bin[], menuiconspal_bin[];
-extern u32 ui_icons;
+// Main menu actions, shared by the text renderer and input loop.
 enum { T_SAVE, T_LOAD, T_DISPLAY, T_PALETTE, T_BUTTONS, T_OPTIONS, T_SPEED, T_LANG,
-	T_SRAM, T_SLEEP, T_RESTART, T_EXIT, T_CREDITS, T_LINK, T_MBOOT };	//(make_icons.py's order)
+	T_SRAM, T_SLEEP, T_RESTART, T_EXIT, T_CREDITS, T_LINK, T_MBOOT };
 typedef struct { u8 id; fptr fn; } tile_t;
-static void tile_palette(void);
 static const tile_t tiles_cart[] = {
 #if CARTSRAM
 	{T_SAVE,savestatemenu}, {T_LOAD,loadstatemenu},
@@ -257,88 +245,6 @@ static const tile_t tiles_multi[] = {
 #define UI_MB ((u32)textstart<0x8000000)		//running from RAM (multiboot): no cart SRAM
 #define grid (UI_MB ? tiles_multi : tiles_cart)
 #define grid_n ((int)(UI_MB ? ARRSIZE(tiles_multi) : ARRSIZE(tiles_cart)))
-#define TILES_PAGE 8
-#define ICON_BYTES 1152		//36 cells
-#define ICON_VRAM ((u8*)0x06014000)
-#define ICON_CELL 512
-#define AGB_OAM16 ((u16*)0x07000000)
-//The game's DISPCNT for each line (lcd.s, both buffers) has sprites off where the game has
-//them off: for some lines (Hugo: its status bar) or all of them (its LCD off). While the tiles
-//show, every line has them on; what the buffers held is kept behind the tiles' cells, which
-//icons_hide restores with them.
-extern u16 DISPCNTBUFF[], DISPCNTBUFF2[];
-#define ICON_KEEP ((u16*)(ICON_VRAM + TILES_PAGE * ICON_BYTES))
-#define ICON_KEEP_BYTES (2 * 144 * 2)
-
-static void icons_blank(void)		//no sprite on screen, the game's stay away (ui_icons: 1, or 2
-{					//with the tiles' pictures loaded)
-	int i;
-	if (!ui_icons)
-	{
-		ui_icons = 1;
-	}
-	for (i = 0; i < 128; i++)
-	{
-		AGB_OAM16[i * 4] = 0x02A0;
-	}
-}
-static void icons_hide(void)		//the sprites back to the game (vbl_display writes its 40)
-{
-	int loaded = ui_icons == 2;
-	icons_blank();
-	if (loaded)
-	{
-		memcpy32(DISPCNTBUFF, ICON_KEEP, 288);
-		memcpy32(DISPCNTBUFF2, ICON_KEEP + 144, 288);
-		memcpy32(ICON_VRAM, (u8*)0x06000000, TILES_PAGE * ICON_BYTES + ICON_KEEP_BYTES);	//the game's sprite tiles
-	}
-	ui_icons = 0;
-}
-static void icons_load(int page)	//the pictures of a page's tiles
-{
-	int k;
-	icons_blank();
-	if (ui_icons != 2)
-	{
-		memcpy32(ICON_KEEP, DISPCNTBUFF, 288);
-		memcpy32(ICON_KEEP + 144, DISPCNTBUFF2, 288);
-		for (k = 0; k < 144; k++)
-		{
-			DISPCNTBUFF[k] |= 0x1000;
-			DISPCNTBUFF2[k] |= 0x1000;
-		}
-	}
-	ui_icons = 2;
-	for (k = 0; k < TILES_PAGE && page * TILES_PAGE + k < grid_n; k++)
-	{
-		memcpy32(ICON_VRAM + k * ICON_BYTES, menuicons_bin + grid[page * TILES_PAGE + k].id * ICON_BYTES, ICON_BYTES);
-	}
-	memcpy32((u16*)0x05000200 + 14 * 16, menuiconspal_bin, 64);
-}
-static void icons_draw(int sel)		//the page of tile sel, that one in the bright palette
-{
-	int page = sel / TILES_PAGE, k;
-	icons_blank();
-	for (k = 0; k < TILES_PAGE && page * TILES_PAGE + k < grid_n; k++)
-	{
-		int x = 6 + 60 * (k & 3), y = 10 + 74 * (k >> 2), c = ICON_CELL + k * 36;
-		int pal = (page * TILES_PAGE + k == sel ? 15 : 14) << 12;
-		u16 *o = AGB_OAM16 + (96 + k * 4) * 4;
-		o[1] = x | 0x8000;            o[2] = c | pal;          o[0] = y | 0x0400;			//32x32
-		o[5] = (x + 32) | 0x8000;     o[6] = (c + 16) | pal;   o[4] = y | 0x8400;			//16x32
-		o[9] = x | 0x8000;            o[10] = (c + 24) | pal;  o[8] = (y + 32) | 0x4400;	//32x16
-		o[13] = (x + 32) | 0x4000;    o[14] = (c + 32) | pal;  o[12] = (y + 32) | 0x0400;	//16x16
-	}
-}
-static void tile_palette(void)		//the palette list of Display, straight from its tile
-{
-	cls(2);
-	scrolll(0);
-	chpalette();
-	setdarkness(0);
-	drawui1();
-	scrollr(0);
-}
 void ui5()
 {
 	subui(5);
@@ -385,15 +291,10 @@ void ui()
 #endif
 	selected=0;
 	main_ui_selection = selected;
-	ui_x=0;
-	move_ui();
-	make_ui_visible();
-	ui_x=0;
-	move_ui();
 	drawui1();
-	setdarkness(16);
 	if (usefade)
 	{
+		scrollr(1);
 		drawui1();			//(the selected name's highlight: only on the page on screen)
 		/*
 		for(i=0;i<8;i++)
@@ -420,39 +321,28 @@ void ui()
 	
 
 	oldkey=~REG_P1;			//reset key input
-	drawui1();
 	do {
 		int sel=selected;
 		drawclock();
 		key=getmenuinput(0);
-		if(key&DOWN) sel=(sel+1)%grid_n;
 		if(key&UP) sel=(sel+grid_n-1)%grid_n;
+		if(key&DOWN) sel=(sel+1)%grid_n;
 		if(sel!=selected) {
 			selected=sel;
 			main_ui_selection=sel;
 			drawui1();
 		}
-		if(key&(A_BTN)) {
-			fptr fn=grid[selected].fn;
-			if(fn==langset) {			//(stays on the page: its names change)
-				fn();
-				setdarkness(16);
-				drawui1();
-			} else {
-				fn();
-				selected=main_ui_selection;
-				if (mb != ((u32)textstart<0x8000000))
-				{
-					mb=1;
-					selected=0;
-					main_ui_selection=selected;
-				}
-				setdarkness(16);
-				drawui1();
+		if(key&A_BTN) {
+			grid[selected].fn();
+			selected=main_ui_selection;
+			if (mb != UI_MB) {
+				mb=UI_MB;
+				selected=0;
+				main_ui_selection=0;
 			}
+			drawui1();
 		}
-	} while(!(key&(B_BTN+R_BTN+L_BTN)));
-	setdarkness(0);
+	} while(!(key&B_BTN));
 #if CARTSRAM
 	if (get_sram_owner()==0)
 	{
@@ -489,19 +379,19 @@ void ui()
 //the game fades in for 2 seconds to show the result, then fades back to black. Called once per
 //frame (getmenuinput waits a frame); *show counts the frames left.
 #define PREVIEW_FRAMES 120
-static int display_sub_changed;
 static void display_preview(int *show)
 {
 	int d = darkness & 0x7F;
 	if (*show > 0)
 	{
 		(*show)--;
-		d = 0;			//show the current game frame while the pause lasts
+		d -= 2;
+		if (d < 0) d = 0;
 	}
 	else
 	{
 		d += 2;
-		if (d > 16) d = 16;	//then fade back to black
+		if (d > 16) d = 16;
 	}
 	setdarkness(d);
 }
@@ -523,29 +413,16 @@ void subui(int menunr)
 				show=PREVIEW_FRAMES;
 		}
 		if(key&(A_BTN)) {
-			int old_palettebank = palettebank;
-			int old_gammavalue = gammavalue;
-			int old_colorcorrect = colorcorrect;
-			int old_stretchmode = stretchmode;
-			int old_fs_rate = fs_rate;
-			int old_fs_linepal = fs_linepal_off;
-			int old_sgbpal = sgb_palette_number;
 			oldsel=selected;
-			display_sub_changed = 0;
 			fnlistX[menunr][selected]();
 			selected=oldsel;
-			if(menunr!=3 || display_sub_changed || old_palettebank!=palettebank || old_gammavalue!=gammavalue
-			|| old_colorcorrect!=colorcorrect || old_stretchmode!=stretchmode
-			|| old_fs_rate!=fs_rate || old_fs_linepal!=fs_linepal_off
-			|| old_sgbpal!=sgb_palette_number)
-				show=PREVIEW_FRAMES;
+			show=PREVIEW_FRAMES;
 		}
 		if(menunr==3) display_preview(&show);
 		if(key&(A_BTN+UP+DOWN+LEFT+RIGHT+L_BTN+R_BTN)) {
 			drawuiX[menunr]();
 		}
 	} while(!(key&(B_BTN+R_BTN+L_BTN)));
-	setdarkness(16);
 	drawui1();
 	scrollr(0);
 	while(key&(B_BTN+L_BTN+R_BTN)) {
@@ -702,55 +579,43 @@ EWRAM_BSS u8 colorcorrect;	//GBC colours as the GBC's LCD shows them: 0 off, 1 o
 char *const hacknames[]={"jr nz","jr z", "jr nc", "jr c"};
 #endif
 
-//The text columns of the names of the 4 tiles from tile first on: each centred under its
-//picture (60 pixels apart, 7.5 characters), then moved apart so that a space stays between two
-//and the last ends in column 28 (drawtext shows 29).
-static void tile_cols(int first, int *col)
+void drawui1()
 {
-	int k, len[4], end;
-	for (k = 0; k < 4; k++)
-	{
-		len[k] = first + k < grid_n ? strlen(L->tile[grid[first + k].id]) : 0;
-		col[k] = (60 * k + 30 - 4 * len[k]) / 8;
-		if (k && col[k] < col[k - 1] + len[k - 1] + 1)
-		{
-			col[k] = col[k - 1] + len[k - 1] + 1;
-		}
-	}
-	for (k = 3, end = 29; k >= 0; k--)
-	{
-		if (col[k] + len[k] > end)
-		{
-			col[k] = end - len[k];
-		}
-		end = col[k] - 1;
-	}
-	for (k = 0, end = 0; k < 4; k++)	//(names too long for that: without the spaces)
-	{
-		if (col[k] < end)
-		{
-			col[k] = end;
-		}
-		end = col[k] + len[k];
-	}
-}
-
-void drawui1()	//text menu: a list of the main menu's entries
-{
-	int i;
 	cls(1);
-	if (main_ui_selection == -1)
-	{
+	if (main_ui_selection < 0)
 		return;
-	}
 	strcpy(str, EMUNAME " " VERSION);
 	strcat(str, L->on);
 	strcat(str, hostname[(u32)gbaversion]);
-	drawtext(0, str, -1);
-	for (i = 0; i < grid_n; i++)
 	{
-		const char *name = L->tile[grid[i].id];
-		drawtext(2 + i, name, main_ui_selection == i ? 1 : 0);
+		char line[32];
+		int len = strlen(str);
+		int pad = len < 29 ? (29 - len) / 2 : 0;
+		for (int i = 0; i < pad; ++i)
+			line[i] = ' ';
+		strcpy(line + pad, str);
+		drawtext(19, line, -1);
+	}
+	const char *names[] = {
+		L->save, L->load, L->display, L->palette, L->buttons, L->other,
+		L->speed, L->langname, L->sram, L->sleep, L->restart, L->exit,
+		L->credits, L->link, L->multiboot
+	};
+	//First-level entries that open another menu end with an arrow.
+	static const unsigned char submenu[T_MBOOT + 1] = {
+		[T_SAVE] = 1, [T_LOAD] = 1, [T_DISPLAY] = 1,
+		[T_BUTTONS] = 1, [T_OPTIONS] = 1, [T_SPEED] = 1, [T_SRAM] = 1
+	};
+	for (int i = 0; i < grid_n; ++i)
+	{
+		const char *name = names[grid[i].id];
+		if (submenu[grid[i].id])
+		{
+			strcpy(str, name);
+			strcat(str, "->");
+			name = str;
+		}
+		drawtext(i + 3, name, i == main_ui_selection);
 	}
 }
 
@@ -785,8 +650,12 @@ void drawui3()
 	cls(2);
 	title2(" # ",L->display);
 	{
-		char name[24];
-		print_2(L->palette,palette_name(palettebank,name));
+		char name[24], line[40];
+		strcpy(line, L->palette);
+		strcat(line, palette_name(palettebank,name));
+		strcat(line, "->");
+		drawtext(35+row+2, line, selected==row);
+		row++;
 	}
 	print_2(L->gamma,brightxt[gammavalue]);
 	print_2(L->gbccolors,L->colorv[colorcorrect!=0]);
@@ -1296,7 +1165,6 @@ static void edit_custom_palette(int n, int from)
 					paletteinit();
 					PaletteTxAll();
 					transfer_palette();
-					display_sub_changed = 1;
 				}
 			}
 		}
@@ -1379,16 +1247,27 @@ void colorset()
 	color_correct_refresh();
 	transfer_palette();				//make new palette visible
 }
-void fullscreen_toggle(int keys)	//L/R alone: full screen on/off (timeout.s)
+// Set the display only on release: a shoulder that ever overlapped another
+// key belongs to a chord, even if the other key was released first.
+void shoulder_hotkey(unsigned held, unsigned previous)
 {
-	if (keys == 0x200 && stretchmode == 0)
-		stretchmode = 1;
-	else if (keys == 0x100 && stretchmode != 0)
-	{
-		stretchmode = 0;
-		full_leave();
+	static unsigned char solo;
+	const unsigned shoulders = L_BTN | R_BTN;
+	if (held & shoulders) {
+		if (!(previous & shoulders))
+			solo = (held == L_BTN || held == R_BTN) && !previous;
+		else if (held != previous)
+			solo = 0;
+		return;
 	}
+	if (solo && !held) {
+		stretchmode = previous == L_BTN;
+		if (!stretchmode)
+			full_leave();
+	}
+	solo = 0;
 }
+
 void display_hotkey()	//L+Left in a game (timeout.s): the next screen mode, at once. Between full
 {				//screen modes only the scaling changes (full_vblank sets it every frame)
 	stretchmode = (stretchmode + 1) % 4;
