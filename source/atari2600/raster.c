@@ -609,6 +609,7 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 	int pending_unified_count=unified_count;
 	BYTE pad=0;
 	BYTE mask;
+	BYTE last_mask=0xFF;
 	unsigned int mask4,old4,pad4,diff4,c32;
 	u16 c16,bg16,pl0c16,pl1c16,pf0c16;
 	int k,whole;
@@ -699,7 +700,10 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 			}
 		}
 	mask=colvect[i];
-	if (mask && coltable[mask]) set_collisions(mask);
+	if (mask != last_mask) {
+		last_mask=mask;
+		if (mask && coltable[mask]) set_collisions(mask);
+	}
 	if(ctrlpf & 0x04) {
 		if(mask & (BL_MASK | PF_MASK)) {
 			if (ctrlpf & 0x02) {

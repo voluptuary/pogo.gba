@@ -138,3 +138,30 @@ Every case kept its frozen capture FNV64 and start/stop `bscreen`/VRAM hashes wi
 | Function-level `optimize("Os")` on ARM `do_screen()` | Plugin stalled at TV1 with no precise gate; rejected |
 
 The useful gain came from reducing ARM-mode code size and branch count in the state machine, not from moving data out of IWRAM or changing emulator semantics.
+
+## Follow-up: cached last collision mask (2026-11-29)
+
+`source/atari2600/raster.c` now keeps a per-call `last_mask` local in `draw_vector1()` and invokes `set_collisions(mask)` only when the current collision mask differs from the previous pixel's mask. Playfield and sprite masks are replicated over four/eight color clocks, so repeated nonzero masks were still calling `set_collisions()` on every pixel. OR-ing the same collision bits again is idempotent, and the complete line is composed before the 6507 can read those registers; all event boundaries, priority rules, cached colors, `bscreen` updates and VRAM writes are unchanged. Plugin SHA-256 `4065d7adc8537bd5fcde823dbd3ae6df8a689aaf6777f226c0a09e6b9f400a64`. This is an unpublished code-only candidate on top of release `0.1.15`.
+
+At the TV10→41 Accurate/Off/Scaling On gate with `GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, and `GATE_STOP_PC_PATTERN=0xF9F4`, `88,290,316 → 87,660,956` cycles (**0.71%** fewer, 3/3). Start `PC=0xF9F9`/`clk=182308` and stop `PC=0xF9F4` match the `0.1.15` build; stop `clk=799668` differs by 3 clocks, but start/stop game RAM, TIA read/write, RIOT, CPU registers, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4` all match exactly. `load_failures=0` on every run.
+
+Full 12-case matrix (3 identical replays/case, frozen per-case plugin settings; baseline was the `0.1.15` `work/perf/scaling-opt/full-matrix-final/results.csv`):
+
+| Renderer | Audio | Scaling | 0.1.15 cycles | Cached-last-mask cycles | Gain | Capture FNV64 |
+|---|---|---|---:|---:|---:|---|
+| Accurate | Off | Off | 81,361,982 | 80,636,661 | 0.89% | `1516966A2BFFC365` |
+| Accurate | Off | On | 88,290,651 | 87,661,252 | 0.71% | `367C55793E5697C4` |
+| Accurate | PCM | Off | 81,610,138 | 80,883,163 | 0.89% | `1516966A2BFFC365` |
+| Accurate | PCM | On | 88,551,408 | 87,921,152 | 0.71% | `367C55793E5697C4` |
+| Fast | Off | Off | 73,184,904 | 72,691,071 | 0.67% | `916678FAC052ED65` |
+| Fast | Off | On | 77,946,367 | 77,516,806 | 0.55% | `367C55793E5697C4` |
+| Fast | PCM | Off | 73,418,289 | 72,922,939 | 0.67% | `916678FAC052ED65` |
+| Fast | PCM | On | 78,187,882 | 77,757,604 | 0.55% | `367C55793E5697C4` |
+| Turbo | Off | Off | 60,714,194 | 60,479,916 | 0.39% | `76FCA674C3C55CC5` |
+| Turbo | Off | On | 62,992,411 | 62,788,483 | 0.32% | `703B1FFA76CFA285` |
+| Turbo | PCM | Off | 60,923,500 | 60,689,553 | 0.38% | `76FCA674C3C55CC5` |
+| Turbo | PCM | On | 63,206,271 | 63,001,858 | 0.32% | `703B1FFA76CFA285` |
+
+Every case kept its frozen capture FNV64 and start/stop `bscreen`/VRAM hashes with `load_failures=0`. Game RAM, TIA-read and RIOT hashes matched in all cases; a few Fast/Turbo CPU/TIA-scratch samples differ only by the TV41 frame-boundary phase (3 clocks), while the forced-phase single gate above matches every state hash. PCM WAV validation still shows DMA/FIFO active and audio Off silent. `do_screen()` is unchanged; `draw_vector1()` grew from `0x638` to `0x684` bytes, moving static IWRAM end from `0x03007D38` to `0x03007D80`, and sampled `min_iwram_sp=0x03007DD8` leaves 88 B. `build-plugin.sh`, `test-baseline.sh`, and `verify-harness.sh` passed; `verify-harness.sh` read `4065d7ad…` from the SD image. B/W color logic was not touched. Physical GBA timing/input/audio remain `UNVERIFIED`, and the six-profile exFAT gate was not repeated for this code-only change.
+
+Three other event/raster variants in this pass were reverted before measurement: batching same-x `unified` color changes grew `draw_vector1()` to `0x6FC` bytes, pushed static IWRAM end to `0x03007DF8` above the sampled stack minimum, and stalled the plugin with `display_calls=0`; per-type selective color refresh grew it to `0x808`; dropping only the redundant per-event `CTRLPF` reload grew it to `0x790`. The compiler's existing register allocation is already better than those rewrites. The accepted change is the narrow repeated-mask collision guard.
