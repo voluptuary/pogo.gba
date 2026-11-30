@@ -99,7 +99,7 @@ Two other bounded forms were rejected: precomputing the repeated-background word
 
 ## Follow-up: slim ARM `do_screen()` (2026-11-29)
 
-`source/atari2600/vmachine.c` now compiles `do_screen()` as ARM code in IWRAM and rewrites the nested state switches as two early returns plus one `ebeamx += clks * 3` update and one `in_draw` flag. The `vbeam_state`/`hbeam_state` transitions, playfield left→right copy, `tv_raster()` call timing, `tv_height + tv_overscan` check, and all global writes are unchanged. Plugin SHA-256 `c29ea18dfd6cd7c90aa699689aeeb34f0cb71ee22999a9e1e2ccadde09191664`. This is an unpublished code-only candidate on top of release `0.1.14`.
+`source/atari2600/vmachine.c` now compiles `do_screen()` as ARM code in IWRAM and rewrites the nested state switches as two early returns plus one `ebeamx += clks * 3` update and one `in_draw` flag. The `vbeam_state`/`hbeam_state` transitions, playfield left→right copy, `tv_raster()` call timing, `tv_height + tv_overscan` check, and all global writes are unchanged. Plugin SHA-256 `c29ea18dfd6cd7c90aa699689aeeb34f0cb71ee22999a9e1e2ccadde09191664`. Published as GitHub release `0.1.15` with the same asset SHA and a tag on commit `00f6683`, on top of release `0.1.14`.
 
 At the TV10→41 Accurate/Off/Scaling On gate with `GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, and `GATE_STOP_PC_PATTERN=0xF9F4`, `89,826,708 → 88,290,316` cycles (**1.71%** fewer, 3/3; 11.29% vs the published `fc67aa01…` baseline). Start `PC=0xF9F9`/`clk=182308` and stop `PC=0xF9F4` match the baseline; stop `clk` is `799671` vs `799668`, but start/stop game RAM, TIA, RIOT, CPU registers, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4` all match `d81ff3fe…` exactly. `load_failures=0` on every run.
 
