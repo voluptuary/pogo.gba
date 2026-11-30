@@ -579,12 +579,32 @@ void tv_raster1( int line )
 }
 }
 
-/* Reset the collision vector */
-void __attribute__((section(".iwram"))) reset_vector(void)
+/* Reset the first 160 bytes of the collision vector. Five ARM stmia bursts
+   plus five word stores replace the Thumb->ARM memset veneer call. */
+void __attribute__((target("arm"),section(".iwram"))) reset_vector(void)
 {
-	unsigned int *p=(unsigned int *)colvect;
-	unsigned int i;
-	for (i=0; i<40; ++i) p[i]=0;
+	asm volatile(
+		"push\t{r4-r7}\n"
+		"mov\tr0, #0\n"
+		"mov\tr1, #0\n"
+		"mov\tr2, #0\n"
+		"mov\tr4, #0\n"
+		"mov\tr5, #0\n"
+		"mov\tr6, #0\n"
+		"mov\tr7, #0\n"
+		"ldr\tr3, =colvect\n"
+		"stmia\tr3!, {r0,r1,r2,r4,r5,r6,r7}\n"
+		"stmia\tr3!, {r0,r1,r2,r4,r5,r6,r7}\n"
+		"stmia\tr3!, {r0,r1,r2,r4,r5,r6,r7}\n"
+		"stmia\tr3!, {r0,r1,r2,r4,r5,r6,r7}\n"
+		"stmia\tr3!, {r0,r1,r2,r4,r5,r6,r7}\n"
+		"str\tr0, [r3, #0]\n"
+		"str\tr0, [r3, #4]\n"
+		"str\tr0, [r3, #8]\n"
+		"str\tr0, [r3, #12]\n"
+		"str\tr0, [r3, #16]\n"
+		"pop\t{r4-r7}\n"
+		: : : "r0", "r1", "r2", "r3", "memory");
 }
 
 /* draw the collision vector */

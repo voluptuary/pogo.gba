@@ -165,3 +165,30 @@ Full 12-case matrix (3 identical replays/case, frozen per-case plugin settings; 
 Every case kept its frozen capture FNV64 and start/stop `bscreen`/VRAM hashes with `load_failures=0`. Game RAM, TIA-read and RIOT hashes matched in all cases; a few Fast/Turbo CPU/TIA-scratch samples differ only by the TV41 frame-boundary phase (3 clocks), while the forced-phase single gate above matches every state hash. PCM WAV validation still shows DMA/FIFO active and audio Off silent. `do_screen()` is unchanged; `draw_vector1()` grew from `0x638` to `0x684` bytes, moving static IWRAM end from `0x03007D38` to `0x03007D80`, and sampled `min_iwram_sp=0x03007DD8` leaves 88 B. `build-plugin.sh`, `test-baseline.sh`, and `verify-harness.sh` passed; `verify-harness.sh` read `4065d7ad…` from the SD image. B/W color logic was not touched. Physical GBA timing/input/audio remain `UNVERIFIED`, and the six-profile exFAT gate was not repeated for this code-only change.
 
 Three other event/raster variants in this pass were reverted before measurement: batching same-x `unified` color changes grew `draw_vector1()` to `0x6FC` bytes, pushed static IWRAM end to `0x03007DF8` above the sampled stack minimum, and stalled the plugin with `display_calls=0`; per-type selective color refresh grew it to `0x808`; dropping only the redundant per-event `CTRLPF` reload grew it to `0x790`. The compiler's existing register allocation is already better than those rewrites. The accepted change is the narrow repeated-mask collision guard.
+
+## Follow-up: inline ARM collision-vector clear (2026-11-29)
+
+`source/atari2600/raster.c` now clears the 160 active `colvect` bytes with five inline ARM `stmia` bursts of seven low registers plus five trailing word stores. The old loop compiled to one Thumb→ARM `memset()` veneer call on every drawn line; the explicit sequence keeps the same byte range and values but removes the call. Plugin SHA-256 `a28ad7efbfd5d755556bc299ddba362506f6692462c2ae31a9ca8dc9906729e4`; this is an unpublished code-only candidate on top of the skipped-line build in `docs/provenance/scaling-lookup-table.md`.
+
+At the TV10→41 Accurate/Off/Scaling On gate (`GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, `GATE_STOP_PC_PATTERN=0xF9F4`), `78,989,621 → 77,250,227` cycles (**2.20%** fewer, 3/3; **22.32%** total vs `fc67aa01…`, **12.50%** below `0.1.15`). Start `PC=0xF9F9`/`clk=182308` and stop `PC=0xF9F4`/`clk=799668`/`clkcount=3` are unchanged. Start/stop game RAM, TIA read/write, RIOT, CPU registers, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4` all match exactly; `load_failures=0` on every run.
+
+Full 12-case matrix (3 identical replays/case, same bundled kernel and frozen settings; baseline was the skipped-line `work/perf/scaling-opt/full-matrix-final/results.csv`):
+
+| Renderer | Audio | Scaling | Skipped-line cycles | Inline clear cycles | Gain | Capture FNV64 |
+|---|---|---|---:|---:|---:|---|
+| Accurate | Off | Off | 80,448,370 | 78,614,665 | 2.28% | `1516966A2BFFC365` |
+| Accurate | Off | On | 78,989,917 | 77,250,523 | 2.20% | `367C55793E5697C4` |
+| Accurate | PCM | Off | 80,694,416 | 78,857,742 | 2.28% | `1516966A2BFFC365` |
+| Accurate | PCM | On | 79,233,606 | 77,490,796 | 2.20% | `367C55793E5697C4` |
+| Fast | Off | Off | 72,639,320 | 71,397,216 | 1.71% | `916678FAC052ED65` |
+| Fast | Off | On | 71,739,523 | 70,561,450 | 1.64% | `367C55793E5697C4` |
+| Fast | PCM | Off | 72,870,927 | 71,626,757 | 1.71% | `916678FAC052ED65` |
+| Fast | PCM | On | 71,970,021 | 70,789,384 | 1.64% | `367C55793E5697C4` |
+| Turbo | Off | Off | 60,578,866 | 59,987,313 | 0.98% | `76FCA674C3C55CC5` |
+| Turbo | Off | On | 60,166,014 | 59,604,852 | 0.93% | `703B1FFA76CFA285` |
+| Turbo | PCM | Off | 60,788,545 | 60,196,080 | 0.97% | `76FCA674C3C55CC5` |
+| Turbo | PCM | On | 60,375,082 | 59,813,019 | 0.93% | `703B1FFA76CFA285` |
+
+Every case kept its frozen capture FNV64 and start/stop `bscreen`/VRAM hashes with `load_failures=0`. Game RAM, TIA-read and RIOT hashes matched in all cases; a few CPU/TIA-scratch samples differ only by the TV41 frame-boundary phase, while the forced-phase single gate matches every state hash. PCM WAV validation still shows DMA/FIFO active and audio Off silent. `draw_vector1()` and `do_screen()` are unchanged; the clear is `0x54` bytes in IWRAM, moving static IWRAM end to `0x03007DB0`, and sampled `min_iwram_sp=0x03007DE8` leaves 56 B. `build-plugin.sh`, `test-baseline.sh`, and `verify-harness.sh` passed; `verify-harness.sh` read `a28ad7ef…` from the SD image. B/W color logic was not touched. Physical GBA timing/input/audio remain `UNVERIFIED`, and the six-profile exFAT gate was not repeated for this code-only change.
+
+Rejected alternatives in this pass: extending the aligned word path to four equal nonzero masks failed to link because it grew `draw_vector1()` into IWRAM data; an inline Thumb sequence of 40 word stores measured `77,634,498` cycles and changed stop `tia_write`; explicitly marking the seven-register clear `noinline` preserved state but cost `77,533,540` cycles by turning the inline path into a veneer call. Eight-register `stmia` variants were unstable without `noinline` because GCC inlined the ARM asm string into a Thumb caller and stalled the plugin (`display_calls=0`); with `noinline` they measured `77,514,297` cycles but changed stop `tia_write`. The accepted form is the narrow seven-register inline clear.
