@@ -16,7 +16,7 @@ out_dir = root / "work"
 out_dir.mkdir(parents=True, exist_ok=True)
 run_rom = out_dir / "fixture-run.gba"
 run_rom.write_bytes(rom.read_bytes())
-env = dict(os.environ, SDL_AUDIODRIVER="dummy", XDG_CONFIG_HOME="/tmp/a26-mgba-config")
+env = dict(os.environ, SDL_AUDIODRIVER="dummy", XDG_CONFIG_HOME="/tmp/mgba-config")
 proc = subprocess.Popen(["/usr/games/mgba", "-1", str(run_rom)], cwd=out_dir, env=env)
 try:
     time.sleep(4)

@@ -7,7 +7,7 @@ export SDL_AUDIODRIVER=dummy
 xvfb-run -a -s "-screen 0 1024x768x24" bash -c '
 set -euo pipefail
 cd "$1"
-"/usr/games/mgba" -1 fixture.gba >/tmp/a26-menu.log 2>&1 &
+"/usr/games/mgba" -1 fixture.gba >/tmp/menu.log 2>&1 &
 pid=$!
 trap "kill $pid 2>/dev/null || true" EXIT
 sleep 4

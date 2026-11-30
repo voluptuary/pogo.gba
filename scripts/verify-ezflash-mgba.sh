@@ -61,7 +61,8 @@ while IFS='|' read -r tag lane kernel_rel kernel_env; do
   build/harness-cmake/ezflash-mgba-runner "$kernel" 300 "$image" "$capture"
 
   kernel_hash="$(sha256sum "$kernel" | awk '{print $1}')"
-  plugin_hash="$(mtype -i "$image" ::SYSTEM/PLUG/a26.gba | sha256sum | awk '{print $1}')"
+  plugin_name="${PLUGIN_NAME:-a26}"
+  plugin_hash="$(mtype -i "$image" "::SYSTEM/PLUG/${plugin_name}.gba" | sha256sum | awk '{print $1}')"
   rom_hash="$(mtype -i "$image" ::ROMS/flappy.a26 | sha256sum | awk '{print $1}')"
   if mdir -i "$image" ::SYSTEM/KERNELS >/dev/null 2>&1; then
     echo "unexpected SYSTEM/KERNELS content in standard harness image" >&2

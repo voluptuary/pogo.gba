@@ -3,6 +3,9 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+export PLUGIN_NAME="${PLUGIN_NAME:-a26}"
+export PLUGIN_SOURCE_DIR="${PLUGIN_SOURCE_DIR:-source/atari2600}"
+
 export DEVKITPRO="${DEVKITPRO:-/opt/devkitpro}"
 export DEVKITARM="${DEVKITARM:-$DEVKITPRO/devkitARM}"
 export PATH="$DEVKITARM/bin:$DEVKITPRO/tools/bin:$PATH"
@@ -12,5 +15,5 @@ if ! command -v arm-none-eabi-gcc >/dev/null || ! command -v gbafix >/dev/null; 
   exit 1
 fi
 
-cd source/atari2600
+cd "$PLUGIN_SOURCE_DIR"
 bash build.sh

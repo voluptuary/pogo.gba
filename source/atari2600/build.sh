@@ -30,5 +30,5 @@ esac
 "${DEVKITPRO:-/opt/devkitpro}/tools/bin/gbafix" $output.gba
 if [[ "$output" == "prototype" ]]; then
   mkdir -p ../../candidate
-  cp prototype.gba ../../candidate/a26.gba
+  cp prototype.gba "../../candidate/${PLUGIN_NAME:-a26}.gba"
 fi

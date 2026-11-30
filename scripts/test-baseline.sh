@@ -3,6 +3,9 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+export PLUGIN_NAME="${PLUGIN_NAME:-a26}"
+export PLUGIN_SOURCE_DIR="${PLUGIN_SOURCE_DIR:-source/atari2600}"
+
 bash scripts/build-plugin.sh
 python3 scripts/test-pogo-abi.py
 bash scripts/verify-harness.sh
@@ -12,14 +15,14 @@ cc -std=c11 -Wall -Wextra -Werror -pedantic -Iharnesses/include \
   -o build/harness/supercard-model-test
 build/harness/supercard-model-test
 
-plugin="source/atari2600/prototype.gba"
+plugin="$PLUGIN_SOURCE_DIR/prototype.gba"
 plugin_hash=$(sha256sum "$plugin" | awk '{print $1}')
 
 bash scripts/build-fixture.sh
 cmake -S harnesses -B build/harness-cmake -G Ninja
 cmake --build build/harness-cmake --target mgba-core-smoke -j2
 build/harness-cmake/mgba-core-smoke
-bash scripts/run-mgba.sh source/atari2600/fixture.gba 3
+bash scripts/run-mgba.sh "$PLUGIN_SOURCE_DIR/fixture.gba" 3
 bash scripts/run-card-fixture.sh 3
 
 echo "Plugin SHA-256: $plugin_hash"

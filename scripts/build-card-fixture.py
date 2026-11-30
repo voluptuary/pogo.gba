@@ -16,7 +16,7 @@ args = parser.parse_args()
 out = args.out.resolve()
 out.mkdir(parents=True, exist_ok=True)
 
-plugin_path = Path(os.environ.get("PLUGIN_GBA", ROOT / "source/atari2600/prototype.gba"))
+plugin_path = Path(os.environ.get("PLUGIN_GBA", ROOT / os.environ.get("PLUGIN_SOURCE_DIR", "source/atari2600") / "prototype.gba"))
 plugin = bytearray(plugin_path.read_bytes())
 rom = (ROOT / "test-roms/flappy.a26").read_bytes()
 if len(rom) not in (2048, 4096, 8192, 16384):
@@ -66,7 +66,8 @@ plugin.extend(seed_bin + bytes(512 - len(seed_bin)))
 plugin.extend(rom + bytes(max(0, 4096 - len(rom))))
 struct.pack_into("<I", plugin, 0, 0xEA000000 | ((seed_offset // 4) - 2))
 
-fixture = out / "a26-card-fixture.gba"
+plugin_name = os.environ.get("PLUGIN_NAME", "a26")
+fixture = out / f"{plugin_name}-card-fixture.gba"
 fixture.write_bytes(plugin)
 (out / "fixture.json").write_text(json.dumps({
     "purpose": "PogoShell ABI cold boot for stock mGBA",
