@@ -211,6 +211,24 @@
     "theme_style_payload_on_image": false,
     "method": "Copy the byte-identical pristine image to the run path before each matching profile; fsck.exfat -n before and after each run; all six kernels/firmware come from vendor/offline/kernels/ via EZ_*_KERNEL_GBA and SUPERFW_*_FW overrides and are supplied directly to their matching runners (never placed on the SD image). The run log prints each kernel_sha256 and both image hashes.",
     "result": "Verified 2026-11-29 with scripts/verify-six-profile-image.sh (4 GiB exFAT / 32 KiB clusters) using the bundled prebuilt EZ v8.4.2/v8.4.2-omega/v8.4.2-blue and SuperFW v8.4.2-superfw binaries listed in kernel_sha256. All six profiles restored pristine image SHA-256 5c91d113be32bcdf7a2b30b4258ba2a91b78b42b2f6f3765a1d992858cf2a47a before each run, completed 3,200 GBA frames, and reported zero failures (EZ failures=0, SuperCard load_failures=0); fsck.exfat -n passed before/after each run. SuperCard SD/Lite/Chis reached cartridge-mapped code (~frames 2297/2293/2293) and read 986 blocks; their captures are work/six-profile-results/*.ppm (Lite/Chis identical SHA-256 1368734a4d0b6a54047324597615e40f5f68df96d4a17a6d374e6109ea8689d7, SD bfb65cf93914eb953b9066a318f212f1561aaa9bd80a2dcca5824038fb48586b). All three EZ captures are identical (SHA-256 2e3ec637ff8a87dc0300e6b142808249b48694ec21b9c4bf87734654a399ba92), consistent with the earlier save/error-dialog state; that shared scenario alone does not establish EZ handoff. A separate direct Atari+flappy launch check for the five non-Chis lanes did reach plugin/ROM handoff in the same software models: docs/provenance/atari-firmware-lane-verification.md. Run summary: work/six-profile-prebuilt-requal.log. Synthetic mGBA/storage-model evidence only — not physical card/GBA timing evidence.",
+    "latest_rerun": {
+      "date": "2026-11-29",
+      "plugin_sha256": "06a14474fba49cd1060c9a8a8e289b537d4766469b13f2b8985710c02a4c003a",
+      "pristine_sha256": "d8e9873edcaeb138495bb26a25f1f8582572466f66332f01531160e77529d336",
+      "kernels": "The six kernel_sha256 values above were reused verbatim via the same EZ_*_KERNEL_GBA and SUPERFW_*_FW overrides.",
+      "result": "PASS: the same 4 GiB exFAT image hash was restored before all six runs; each completed 3,200 frames with EZ failures=0 and SuperCard load_failures=0, and fsck.exfat -n passed before/after each run.",
+      "capture_sha256": {
+        "ezfomegade": "2e3ec637ff8a87dc0300e6b142808249b48694ec21b9c4bf87734654a399ba92",
+        "ezfomega": "2e3ec637ff8a87dc0300e6b142808249b48694ec21b9c4bf87734654a399ba92",
+        "ezfblue": "2e3ec637ff8a87dc0300e6b142808249b48694ec21b9c4bf87734654a399ba92",
+        "supercard-sd": "b3194c61010b10659f74a9fbecd072df8b27dcb0e4ee1f6a45f33d59b475f187",
+        "supercard-lite": "a20303256f14e3827b89b7b2b8181ce620984044438f407aa10c2d74ec371267",
+        "supercard-chis": "bd92c9dab6706145bddefc9d4728909a90f9879f6eed58b6f72b454dd6a8de5e"
+      },
+      "log": "work/six-profile-current-06a.log",
+      "results_dir": "work/six-profile-current-06a",
+      "scope": "Synthetic mGBA/storage-model evidence only; fixed-frame captures are not phase-synchronized across plugin builds. Physical cards, timing, input, and audio remain UNVERIFIED."
+    },
     "physical_status": "UNVERIFIED: no physical card or GBA timing evidence"
   }
 }
