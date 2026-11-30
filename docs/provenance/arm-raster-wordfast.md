@@ -230,3 +230,38 @@ Re-profiling `c3d815fc…` left the top guest-PC samples in the per-pixel mask l
 - Caching the resolved color across identical consecutive masks by reusing `last_mask` reached `72,707,030` cycles (5.77% faster) but changed RIOT writes and capture FNV64 to `A9C40491FD7C5C44`; invalidating at events caused extra `set_collisions()` calls at different phases. Separating color and collision guards preserved that intent but grew static IWRAM end to `0x03007E28`; `optimize("Os")` fit but measured `81,436,728` cycles (5.55% slower) and changed VRAM. One-bit invalidation variants either overran (`0x03007DF0` with sampled `min_iwram_sp=0x03007DE0`) or grew further (`0x03007E70`) and missed the gate. Using the unified-event index as a cache epoch avoided explicit event resets but still grew `draw_vector1()` to `0x72C` and static IWRAM end to `0x03007E58`, so it also missed the gate.
 
 All rejected builds were restored to `c3d815fc…`; `git diff --check`, `build-plugin.sh`, and a fresh `sha256sum` confirmed the tree and artifact match the published build. Physical GBA behavior and PocketNES parity remain `UNVERIFIED`.
+
+## Follow-up: batched collisions and resolved-color cache (2026-11-29, unpublished)
+
+`draw_vector1()` now accumulates the collision bits for one raster line into two 32-bit locals (`coll_lo`, `coll_hi`) using two 64-entry ROM tables, and writes the eight contiguous `tiaRead` collision bytes with two word ORs just before returning. The 6507 cannot read collision registers while the line is being composed, so per-transition `set_collisions()` calls are equivalent to one end-of-line publish. The old ARM helper became unreferenced and `--gc-sections` drops its `0x270` bytes from IWRAM. Exhaustive table checking against the old helper and `coltable` guard found 0 mismatches for all 256 mask values.
+
+The resolved-color cache was retried after that IWRAM saving became available. A separate `last_color_mask` guard keeps `pad`/`c16` across consecutive pixels with the same mask; it is invalidated on every unified color event and at pixel 80 so score-mode color changes are respected. Collision accumulation stays on the existing `last_mask` guard. A first form changed capture FNV64 to `F9491491C578BAFC`: the four-zero-mask word path overwrote the cached `c16` when writing a repeated background word. Using a separate `c32` word local in that path, and writing `colubk` directly instead of assigning it to `pad`, restored exact parity. Disabling the cache or disabling it only in score mode confirmed the structural changes were behavior-neutral while the cache was the source of the difference.
+
+At the TV10→41 Accurate/Off/Scaling On gate (`GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, `GATE_STOP_PC_PATTERN=0xF9F4`):
+
+| Build | Plugin SHA-256 | Cycles | Capture FNV64 |
+|---|---|---:|---|
+| Published `0.1.16` | `c3d815fc…` | 77,157,834 | `367C55793E5697C4` |
+| Batched collisions | `a44d55ee…` | 76,940,873 | `367C55793E5697C4` |
+| Batched + resolved-color cache | `d8974d60…` | 74,481,125 | `367C55793E5697C4` |
+
+The batched-collision step is **0.28%** fewer cycles than `0.1.16`; the added color cache is **3.20%** fewer than batching alone and **3.47%** fewer overall (3/3 each). Start/stop CPU registers, game RAM, TIA read/write, RIOT, `bscreen`, VRAM and capture hashes match `0.1.16` exactly at the forced gate; `load_failures=0`.
+
+Full 12-case matrix (3 identical replays/case, same bundled kernel and frozen settings; baseline was the `0.1.16` `work/perf/scaling-opt/full-matrix-final/results.csv`):
+
+| Renderer | Audio | Scaling | 0.1.16 cycles | Batched + cache cycles | Gain | Capture FNV64 |
+|---|---|---|---:|---:|---:|---|
+| Accurate | Off | Off | 78,533,945 | 75,550,255 | 3.80% | `1516966A2BFFC365` |
+| Accurate | Off | On | 77,158,130 | 74,481,523 | 3.47% | `367C55793E5697C4` |
+| Accurate | PCM | Off | 78,777,083 | 75,786,818 | 3.80% | `1516966A2BFFC365` |
+| Accurate | PCM | On | 77,398,553 | 74,716,235 | 3.47% | `367C55793E5697C4` |
+| Fast | Off | Off | 71,344,065 | 69,181,699 | 3.03% | `916678FAC052ED65` |
+| Fast | Off | On | 70,499,623 | 68,579,549 | 2.72% | `367C55793E5697C4` |
+| Fast | PCM | Off | 71,573,656 | 69,406,783 | 3.03% | `916678FAC052ED65` |
+| Fast | PCM | On | 70,727,235 | 68,803,557 | 2.72% | `367C55793E5697C4` |
+| Turbo | Off | Off | 59,962,570 | 59,006,686 | 1.59% | `76FCA674C3C55CC5` |
+| Turbo | Off | On | 59,576,000 | 58,743,379 | 1.40% | `703B1FFA76CFA285` |
+| Turbo | PCM | Off | 60,170,971 | 59,213,207 | 1.59% | `76FCA674C3C55CC5` |
+| Turbo | PCM | On | 59,784,028 | 58,949,494 | 1.40% | `703B1FFA76CFA285` |
+
+Every case kept its frozen capture FNV64, `bscreen`/VRAM hashes and `load_failures=0`. Game RAM, TIA-read, RIOT and CPU hashes matched; eight sampled cells differed only in `tia_write` at the TV41 frame-boundary phase, which the forced gate matches exactly. PCM WAV validation still shows DMA/FIFO active and audio Off silent. `draw_vector1()` is `0x7EC` bytes in ARM code; dropping `set_collisions()` moved static IWRAM end from `0x03007D90` to `0x03007CB0`, while the sampled low-water mark fell from `0x03007DE8` to `0x03007DD0`, leaving 288 bytes. `build-plugin.sh`, `test-baseline.sh`, and `verify-harness.sh` passed; the runner read `d8974d60…` from the SD image. These changes are internal and unpublished; physical GBA behavior and PocketNES parity remain `UNVERIFIED`.
