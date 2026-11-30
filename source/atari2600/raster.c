@@ -809,11 +809,17 @@ void tv_raster( int line ){
 		u16 scaled_ptr;
 		if (line < 0 || line >= 195) return;
 		scaled_ptr=a26_line_ptr[line];
-		/* Skipped lines still compose collision masks; only VRAM output is
-		   suppressed. Row 157 (source line 193) is encoded as skipped. */
-		reset_vector();
-		tv_raster1(line);
-		if (scaled_ptr != 0xFFFFu) draw_vector1(scaled_ptr);
+		/* A skipped row has no VRAM output and no collision pass. Consume its
+		   shape and color events so persistent register state stays correct,
+		   but do not compose pixels. Row 157 (source line 193) is encoded as
+		   skipped. */
+		if (scaled_ptr == 0xFFFFu) {
+			update_registers();
+		} else {
+			reset_vector();
+			tv_raster1(line);
+			draw_vector1(scaled_ptr);
+		}
 	} else if (line>=16 && line<176) {
 		reset_vector();
 		tv_raster1(line);
