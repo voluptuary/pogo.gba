@@ -13,7 +13,7 @@ Use this before calling a new plugin build good or measuring a change. Setup det
 2. **Build once, record identity.** Keep production options fixed (`A26_OPT_LEVEL=3`, `A26_RENDER_MODE=mode3`, no LTO) unless the change under test is the option itself.
    ```sh
    bash scripts/build-plugin.sh
-   sha256sum candidate/a26.gba source/atari2600/prototype.gba
+   sha256sum candidate/a26.gba a26/prototype.gba
    ```
 3. **Run the fast gates before any measurement.**
    ```sh
@@ -28,7 +28,7 @@ Use this before calling a new plugin build good or measuring a change. Setup det
    ```
 5. **Make a fresh SD image from the exact plugin under test.** Kernels are runner inputs (SuperFW `.fw` as argument 1; EZ via `EZ_*_KERNEL_GBA`), never SD contents. Stage the qualification binaries from `vendor/offline/kernels/` (see `WORKSPACE.md`); for EZ use `scripts/verify-ezflash-mgba.sh` with the three overrides. Optionally copy `vendor/offline/kernels/dssmm-folder-art-v8.4.2.zip` to `work/folder-art.zip` (or set `FOLDER_ART_ZIP`) so `SYSTEM/IMGS*`/`NAME.TXT` are staged automatically — no download needed.
    ```sh
-   PLUGIN_GBA=source/atari2600/prototype.gba bash scripts/make-sd-image.sh work/a26-sd.img 64
+   PLUGIN_GBA=a26/prototype.gba bash scripts/make-sd-image.sh work/a26-sd.img 64
    fsck.fat -n work/a26-sd.img >/dev/null
    ```
 6. **Pick the right run type.** A fixed-frame run (`supercard-mgba-runner <kernel> 3200 <img> <ppm> <events>`) is a smoke/capture only: fixed-total-frame images are not synchronized game-state comparisons. Performance claims need a precise window:
@@ -48,7 +48,7 @@ Use this before calling a new plugin build good or measuring a change. Setup det
    The bundled prebuilt firmware above is the qualification baseline; `harnesses/third_party/dssmm/superfw/build/chis/superfw.fw` remains available for source-era comparisons and must be identified as such. Input taps must happen **before** the start gate. Accept the run only with `atari_start precise=1`, `atari_stop precise=1`, cartridge-range PC, plausible `clk`, and `load_failures=0`. The reported `gba_cycles` is the interval from start to stop; `atari_probe` globals without a precise gate are not a timing result.
 7. **Re-read observer offsets after every relink; this is the biggest time sink.** `arm-none-eabi-nm` addresses are full IWRAM addresses, but the runner's `A26_ATARI_*_OFFSET` environment variables accept only 15-bit offsets (`<= 0x7FFC`). Mask the symbol address, e.g. `0x03006154` → `0x6154`; passing the full address silently falls back to stale defaults and yields zero/garbage globals with no `atari_start`/`atari_stop` lines.
    ```sh
-   syms=$(arm-none-eabi-nm source/atari2600/prototype.elf)
+   syms=$(arm-none-eabi-nm a26/prototype.elf)
    off() {
      addr=$(printf '%s' "$syms" | awk -v n="$1" '$3==n {print $1; exit}')
      printf '0x%X' $(( (16#$addr) & 0x7FFF ))

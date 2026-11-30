@@ -10,4 +10,4 @@
 work/
 build/
 fixture-*.png
-source/atari2600/fixture.sav
+a26/fixture.sav

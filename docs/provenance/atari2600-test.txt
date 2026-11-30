@@ -18,5 +18,5 @@ If return is unavailable, the plugin displays a power-off message.
 
 Based on MikeDX/2600_gba and Virtual VCS/X2600 by Alex Hornby, Daniel Boris
 and contributors listed in CREDITS. DSSMM startup, loader and menu additions.
-Corresponding prepared source and notices are in source/atari2600.
+Corresponding prepared source and notices are in a26.
 No upstream prebuilt emulator objects are used.

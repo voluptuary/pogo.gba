@@ -4,7 +4,7 @@ Chis has repeated Atari plugin evidence, but the earlier shared six-profile exFA
 
 ## Method
 
-- Plugin `source/atari2600/prototype.gba` SHA-256 `8a50136003f0f8b48ccc3791b584aa0eb3cdc8eafa97c62bce88bf9fdfe30404`; ROM `test-roms/flappy.a26` SHA-256 `ad7bc56f0e4ae5938cc06f7cbd9be8a2cc8de715ca4a3eadfb057fd9d260afcb`. Both were extracted back from each fresh 64 MiB FAT32 image with `mtype` and hash-checked before launching.
+- Plugin `a26/prototype.gba` SHA-256 `8a50136003f0f8b48ccc3791b584aa0eb3cdc8eafa97c62bce88bf9fdfe30404`; ROM `test-roms/flappy.a26` SHA-256 `ad7bc56f0e4ae5938cc06f7cbd9be8a2cc8de715ca4a3eadfb057fd9d260afcb`. Both were extracted back from each fresh 64 MiB FAT32 image with `mtype` and hash-checked before launching.
 - Kernels were the bundled prebuilt release assets passed as runner inputs (never copied onto the SD image): EZ DE/OMEGA/BLUE v8.4.2/v8.4.2-omega/v8.4.2-blue and SuperFW v8.4.2-superfw SD/Lite (`vendor/offline/kernels/`).
 - Existing runners only: `build/harness-cmake/ezflash-mgba-runner` and `build/harness-cmake/supercard-mgba-runner`; 2,600 frames per lane. EZ events `350-360:0x80,380-390:0x1,450-470:0x1,550-580:0x1`; SuperFW events `600:0x1,1200:0x1,1800:0x80,1900:0x1,2200-2210:0x1` (the sequences already used in the harness/PocketNES control work).
 - EZ PC tracing (`A26_EZ_TRACE_PC=1`) recorded a transition from kernel EWRAM `pc=0x000001F8` before the A taps to plugin-range `0x0800xxxx`/Atari IWRAM `0x03005xxx` samples afterward. SuperCard observer offsets were re-read from the ELF (`pc=0x6154`, `clk=0x6148`, `clkcount=0x5FBC`, `tv_counter=0x5FCC`, `ebeamy=0x6960`, `hbeam=0x662C`, `vbeam=0x6638`) and yielded plausible Atari 6502 PC/clock/TIA samples.

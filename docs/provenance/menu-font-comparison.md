@@ -7,7 +7,7 @@
 
 `work/PocketNES/src/font2.lz77` at pinned PocketNES commit
 `9c07f3d1d2a26b957769c5cde942060cc9ea6e64` is byte-identical to the plugin's
-`source/atari2600/font/goomba-font.lz77`:
+`a26/font/goomba-font.lz77`:
 
     SHA-256 b510f543304002598c8d7b29f6588b9f599fb36a32ba91f0eb8547ddbf794a12
 
@@ -26,7 +26,7 @@ uses the highlight bank for the selected row.
 
 Both captures are 240x160 RGB PNGs produced by stock mGBA 0.10.2 under Xvfb.
 
-- Atari plugin fixture menu: `source/atari2600/fixture-0.png` (ignored), built
+- Atari plugin fixture menu: `a26/fixture-0.png` (ignored), built
   with `bash scripts/build-fixture.sh`, opened with mGBA keyboard L+R (`a`+`s`).
 - PocketNES menu: `work/PocketNES/pocketnes-test-1.png` (ignored), built at the
   pinned PocketNES commit, with a locally generated 24,592-byte mapper-0 NES ROM

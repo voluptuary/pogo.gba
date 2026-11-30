@@ -4,8 +4,8 @@
 
 ## What changed
 
-- `source/atari2600/display.c`: `atari_pace_render()` returns true only when `tv_counter % 5 == 4` for `app_data.renderer == 3`.
-- `source/atari2600/ui.c`: menu label `Renderer: Plaid`; renderer index wraps modulo 4.
+- `a26/display.c`: `atari_pace_render()` returns true only when `tv_counter % 5 == 4` for `app_data.renderer == 3`.
+- `a26/ui.c`: menu label `Renderer: Plaid`; renderer index wraps modulo 4.
 - No change to TIA timing, emulated CPU, input taps, scaling geometry, palette, pixel cache, or audio code. Skipped frames still run `update_registers()` from the existing frame-skip path. `tv_display()` still calls `tia_audio_refill()`, advances the pace timer, and increments `tv_counter`, so emulated time and audio continue while VRAM output is suppressed.
 
 Fast/Turbo already used the same mechanism with different cadences (`%3 != 0` and `%3 == 2`). Plaid is a fixed cadence, not a new timing model.
