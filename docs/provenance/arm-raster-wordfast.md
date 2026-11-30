@@ -363,3 +363,33 @@ Full 12-case matrix for `559407e243fc592a0970ed7507aca2929160170b81694849e521900
 | Turbo | PCM | On | 59,784,028 | 57,118,708 | 4.46% | `703B1FFA76CFA285` |
 
 Every case preserved its frozen capture FNV64 and `bscreen`/VRAM hash with `load_failures=0`. Game RAM, TIA-read and RIOT hashes matched; ten sampled cells differed only in `tia_write` at the TV41 frame-boundary phase, which the forced gate matches exactly. PCM WAV validation showed `soundcnt_x=0x0080`, `dma1_control=0xB640`, capture peak `24576` / RMS² `19411219`; Off was silent with peak 0. A temporary forced B/W build (`riotRead[SWCHB]=0x03`) captured 0/38,400 non-grayscale pixels before the source was restored and rebuilt to the SHA above. `draw_vector1()` is `0x690` bytes; static IWRAM end fell to `0x03007B58` and sampled `min_iwram_sp=0x03007DE8` leaves 656 B. `build-plugin.sh`, `test-baseline.sh`, and `verify-harness.sh` passed; the runner read `559407e2…` from the SD image. Physical GBA behavior and PocketNES parity remain `UNVERIFIED`.
+
+## Follow-up: multiply-based repeat check (2026-11-29, unpublished)
+
+The aligned-word check remained a top guest-PC cluster after the four-identical-mask path landed: `m<<8 | m<<16 | m<<24` cost several ALU instructions per aligned colvect word. Writing it as `m * 0x01010101` compiles to `and` plus two `add`s on ARM and leaves the comparison result unchanged.
+
+| Build | Plugin SHA-256 | Cycles | Step gain |
+|---|---|---:|---:|
+| Four identical masks per word | `559407e2…` | 69,353,151 | — |
+| Multiply-based repeat check | `07be4e56…` | 68,933,639 | 0.60% |
+
+The forced gate had 3/3 identical replays with exact start/stop CPU/RAM/TIA/RIOT, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4`; `load_failures=0`.
+
+Full 12-case matrix for `07be4e56ff8783ea0a084d53249ba7caf903ba7acff38a63ff4b180ddbb38381` against `work/perf/scaling-opt/full-matrix-final/results.csv` (3 identical replays/case):
+
+| Renderer | Audio | Scaling | 0.1.16 cycles | Current cycles | Gain | Capture FNV64 |
+|---|---|---|---:|---:|---:|---|
+| Accurate | Off | Off | 78,533,945 | 69,921,155 | 10.97% | `1516966A2BFFC365` |
+| Accurate | Off | On | 77,158,130 | 68,933,935 | 10.66% | `367C55793E5697C4` |
+| Accurate | PCM | Off | 78,777,083 | 70,147,710 | 10.95% | `1516966A2BFFC365` |
+| Accurate | PCM | On | 77,398,553 | 69,159,056 | 10.65% | `367C55793E5697C4` |
+| Fast | Off | Off | 71,344,065 | 65,744,721 | 7.85% | `916678FAC052ED65` |
+| Fast | Off | On | 70,499,623 | 65,119,540 | 7.63% | `367C55793E5697C4` |
+| Fast | PCM | Off | 71,573,656 | 65,963,849 | 7.84% | `916678FAC052ED65` |
+| Fast | PCM | On | 70,727,235 | 65,337,018 | 7.62% | `367C55793E5697C4` |
+| Turbo | Off | Off | 59,962,570 | 57,056,160 | 4.85% | `76FCA674C3C55CC5` |
+| Turbo | Off | On | 59,576,000 | 56,778,309 | 4.70% | `703B1FFA76CFA285` |
+| Turbo | PCM | Off | 60,170,971 | 57,259,189 | 4.84% | `76FCA674C3C55CC5` |
+| Turbo | PCM | On | 59,784,028 | 56,980,687 | 4.69% | `703B1FFA76CFA285` |
+
+Every case preserved its frozen capture FNV64 and `bscreen`/VRAM hash with `load_failures=0`. Game RAM, TIA-read and RIOT hashes matched; nine sampled cells differed only in `tia_write` at the TV41 frame-boundary phase, which the forced gate matches exactly. PCM WAV validation showed `soundcnt_x=0x0080`, `dma1_control=0xB640`, capture peak `24576` / RMS² `19369586`; Off was silent with peak 0. A temporary forced B/W build (`riotRead[SWCHB]=0x03`) captured 0/38,400 non-grayscale pixels before the source was restored and rebuilt to the SHA above. `draw_vector1()` is `0x660` bytes; static IWRAM end fell to `0x03007B28` and sampled `min_iwram_sp=0x03007DE8` leaves 704 B. `build-plugin.sh`, `test-baseline.sh`, and `verify-harness.sh` passed; the runner read `07be4e56…` from the SD image. Physical GBA behavior and PocketNES parity remain `UNVERIFIED`.

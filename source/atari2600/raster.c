@@ -746,8 +746,7 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 				continue;
 			} else {
 				BYTE m=(BYTE)mask4;
-				rep4=(unsigned int)m|((unsigned int)m<<8)|
-				     ((unsigned int)m<<16)|((unsigned int)m<<24);
+				rep4=(unsigned int)m*0x01010101u;
 				if (mask4==rep4) { mask=m; run4=1; }
 			}
 		}
