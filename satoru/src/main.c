@@ -748,6 +748,7 @@ void rommenu(void)
 #endif
 	extern u8 stretchmode;
 	stretchmode = 0;
+	full_leave();
 	setdarkness(0);
 	make_ui_invisible();
 	

@@ -2358,7 +2358,7 @@ full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt
 	stmfd sp!,{r3-r11,lr}
 	ldr r10,=GLOBAL_PTR_BASE
 	bl fs_hooked
-	bne 9f
+	bne not_hooked
 	ldr r1,=default_scanlinehook
 	str_ r1,scanlinehook
 	bl fs_solid
@@ -2372,6 +2372,7 @@ full_leave:	@void full_leave(void), ui.c (menu): back to the tile cache, rebuilt
 	ldr r1,=hblankfptr
 	str r0,[r1]
 	bl fs_iotbl_off			@the I/O write handlers as normal (bgp_reset below: FF69)
+not_hooked:
 	adr_ addy,bigbuffer		@the per-line BG registers of the tile display, which
 	ldmia addy,{r1-r4}		@tobuffer (lcd.s) does not write in this mode: every line
 	mov r5,r4			@as the registers are now, in both buffers, for the frames
