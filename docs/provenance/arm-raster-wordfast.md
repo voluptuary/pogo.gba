@@ -441,3 +441,16 @@ A fresh `A26_PROFILE_GUEST_PC=1` sample still ranked the aligned-word check (`0x
 | Cache `pad4`/`c32` in the mask-change guard | 69,207,836 | 0.45% slower; multiply form was identical |
 
 The instruction-count reductions did not survive ARM register allocation: replacing `i+4 <= next_x` with any precomputed limit added a live value and caused spills, while eight-pixel paths added code and extra compares without enough long runs to pay for them. The current `i+4 <= next_x` check and per-run `pad4`/`c32` rebuild remain the fastest measured forms. `build-plugin.sh`, `test-baseline.sh`, `verify-harness.sh`, `git diff --check`, and a rebuild to SHA `06a14474…` passed after the sweep. The six-profile exFAT gate was then re-run for that exact SHA with the bundled prebuilt DSSMM kernels (`work/six-profile-current-06a.log`), passing all six lanes with zero failures and clean pre/post fsck; its fixed-frame captures are not phase-synchronized with earlier-plugin captures. Physical GBA behavior and PocketNES parity remain `UNVERIFIED`.
+
+### Stopped post-qualification probe (2026-11-29)
+
+Work was stopped after the six-profile re-qualification. The tree and both plugin artifacts were restored to `06a14474…`; `git status` was clean. The following probes were measured or attempted from that exact source, but none was accepted as a change:
+
+| Probe | Result | Disposition |
+|---|---|---|
+| `A26_LTO=1` build | Plugin SHA `cafe8d6f6e9a364b3e81755f8d5ca6104af2cf02db8d1bade6348738ec701fe4`; `arm-none-eabi-nm` has no `status_register` symbol, so the runner's observer offsets are unavailable. One trial stopped at PC `0xF9F9` instead of the `0xF9F4` gate. | Rejected: no precise matched-phase evidence. |
+| `mainloop()` compiled ARM via `target("arm")` | Link failed: `.data` at `0x30094e0` outside IWRAM (`work/perf/lto/mainloop-arm-build.log`). | Rejected: no buildable artifact. |
+| Cache `app_data.left == PADDLE` outside the dispatch loop, refresh after menu poll | Plugin SHA `d1b1da324c1b42c62ae93c0424cac1763e4c584b964e06f4fab1d7b3b5bbf6ea`; forced gate `69,236,861` cycles (0.50% slower, 3/3), exact state/video/capture parity, but `min_iwram_sp=0x03007DE0` (8 B less margin). | Rejected: slower and slightly less stack margin. |
+| `draw_vector1()` with `optimize("no-schedule-insns2")` | Plugin SHA `427b9754c22d85b37ab838dc670488a0651755bddb7c1c518cb4c14f55b549ef`; forced gate `68,875,875` cycles, 18,573 fewer than `06a14474…` (-0.027%), 3/3 identical with exact start/stop CPU/RAM/TIA/RIOT, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4`, `load_failures=0`, `min_iwram_sp=0x03007DE8`, and unchanged `draw_vector1()`/`do_screen()` sizes. | **Unqualified observation only:** work stopped before the 12-case matrix, audio/B-W checks, and full harness gates. Source saved as `work/perf/raster-attrs/nosched2-raster.c`; source/binary restored to `06a14474…`. Do not describe this as an accepted gain. |
+
+The guest-PC profile still puts the per-instruction tail in `mainloop()` (`0x030000B8`–`0x030000C6`: `clk += clkcount`, `app_data.left` test, optional paddle accumulation) alongside the aligned-word raster check. The failed/pending variants above are the only new probes from this stopped pass.
