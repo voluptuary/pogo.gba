@@ -740,18 +740,23 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 			pad=colubk; c16=bg16;
 		}
 	} else {
-		/* Normal Priority */
-		if(mask & (PL0_MASK | ML0_MASK)) {
-			pad=pl0col; c16=pl0c16;
-		} else if(mask & (PL1_MASK | ML1_MASK)) {
-			pad=pl1col; c16=pl1c16;
-		} else if(mask & (BL_MASK | PF_MASK)) {
-			if (ctrlpf & 0x02) {
+		/* Normal Priority: test playfield/ball first because it dominates
+		 * most rows; players still win on overlap. */
+		if(mask & (BL_MASK | PF_MASK)) {
+			if(mask & (PL0_MASK | ML0_MASK)) {
+				pad=pl0col; c16=pl0c16;
+			} else if(mask & (PL1_MASK | ML1_MASK)) {
+				pad=pl1col; c16=pl1c16;
+			} else if (ctrlpf & 0x02) {
 				pad=pl0col; c16=pl0c16;
 				if (i > 79) { pad=pl1col; c16=pl1c16; }
 			} else {
 				pad=pf0col; c16=pf0c16;
 			}
+		} else if(mask & (PL0_MASK | ML0_MASK)) {
+			pad=pl0col; c16=pl0c16;
+		} else if(mask & (PL1_MASK | ML1_MASK)) {
+			pad=pl1col; c16=pl1c16;
 		} else {
 			pad=colubk; c16=bg16;
 		}

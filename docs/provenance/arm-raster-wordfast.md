@@ -192,3 +192,30 @@ Full 12-case matrix (3 identical replays/case, same bundled kernel and frozen se
 Every case kept its frozen capture FNV64 and start/stop `bscreen`/VRAM hashes with `load_failures=0`. Game RAM, TIA-read and RIOT hashes matched in all cases; a few CPU/TIA-scratch samples differ only by the TV41 frame-boundary phase, while the forced-phase single gate matches every state hash. PCM WAV validation still shows DMA/FIFO active and audio Off silent. `draw_vector1()` and `do_screen()` are unchanged; the clear is `0x54` bytes in IWRAM, moving static IWRAM end to `0x03007DB0`, and sampled `min_iwram_sp=0x03007DE8` leaves 56 B. `build-plugin.sh`, `test-baseline.sh`, and `verify-harness.sh` passed; `verify-harness.sh` read `a28ad7ef…` from the SD image. B/W color logic was not touched. Physical GBA timing/input/audio remain `UNVERIFIED`, and the six-profile exFAT gate was not repeated for this code-only change.
 
 Rejected alternatives in this pass: extending the aligned word path to four equal nonzero masks failed to link because it grew `draw_vector1()` into IWRAM data; an inline Thumb sequence of 40 word stores measured `77,634,498` cycles and changed stop `tia_write`; explicitly marking the seven-register clear `noinline` preserved state but cost `77,533,540` cycles by turning the inline path into a veneer call. Eight-register `stmia` variants were unstable without `noinline` because GCC inlined the ARM asm string into a Thumb caller and stalled the plugin (`display_calls=0`); with `noinline` they measured `77,514,297` cycles but changed stop `tia_write`. The accepted form is the narrow seven-register inline clear.
+
+## Follow-up: normal-priority playfield-first ordering (2026-11-29)
+
+`source/atari2600/raster.c` now tests `BL_MASK | PF_MASK` before the two player/missile groups in `draw_vector1()`'s normal-priority branch. Player and missile bits still win when they overlap playfield/ball bits, so the resolved color is unchanged; reversed priority is untouched. Playfield pixels are common on the measured rows, so they now avoid two player-bit tests. Plugin SHA-256 `c3d815fcb180f82875b5f5be1cfd8f12d1aa827da64c07daee7689521b748bed`; this is an unpublished code-only candidate on top of the inline clear above.
+
+At the TV10→41 Accurate/Off/Scaling On gate (`GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, `GATE_STOP_PC_PATTERN=0xF9F4`), `77,250,227 → 77,157,834` cycles (**0.12%** fewer, 3/3; **22.41%** total vs `fc67aa01…`, **12.61%** below `0.1.15`). Start/stop CPU, game RAM, TIA read/write, RIOT, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4` all match the inline-clear build exactly; `load_failures=0` on every run.
+
+Full 12-case matrix (3 identical replays/case, same bundled kernel and frozen settings; baseline was the inline-clear `work/perf/word-check/baseline-full-matrix.csv`):
+
+| Renderer | Audio | Scaling | Inline clear cycles | Priority-order cycles | Gain | Capture FNV64 |
+|---|---|---|---:|---:|---:|---|
+| Accurate | Off | Off | 78,614,665 | 78,533,945 | 0.10% | `1516966A2BFFC365` |
+| Accurate | Off | On | 77,250,523 | 77,158,130 | 0.12% | `367C55793E5697C4` |
+| Accurate | PCM | Off | 78,857,742 | 78,777,083 | 0.10% | `1516966A2BFFC365` |
+| Accurate | PCM | On | 77,490,796 | 77,398,553 | 0.12% | `367C55793E5697C4` |
+| Fast | Off | Off | 71,397,216 | 71,344,065 | 0.07% | `916678FAC052ED65` |
+| Fast | Off | On | 70,561,450 | 70,499,623 | 0.09% | `367C55793E5697C4` |
+| Fast | PCM | Off | 71,626,757 | 71,573,656 | 0.07% | `916678FAC052ED65` |
+| Fast | PCM | On | 70,789,384 | 70,727,235 | 0.09% | `367C55793E5697C4` |
+| Turbo | Off | Off | 59,987,313 | 59,962,570 | 0.04% | `76FCA674C3C55CC5` |
+| Turbo | Off | On | 59,604,852 | 59,576,000 | 0.05% | `703B1FFA76CFA285` |
+| Turbo | PCM | Off | 60,196,080 | 60,170,971 | 0.04% | `76FCA674C3C55CC5` |
+| Turbo | PCM | On | 59,813,019 | 59,784,028 | 0.05% | `703B1FFA76CFA285` |
+
+Every case kept its frozen capture FNV64 and start/stop `bscreen`/VRAM hashes with `load_failures=0`. Game RAM and RIOT hashes matched in all cases; a few CPU/TIA-write samples differ only by the TV41 frame-boundary phase, while the forced-phase single gate matches every state hash. PCM WAV validation still shows DMA/FIFO active and audio Off silent. `draw_vector1()` shrank from `0x684` to `0x664` bytes, moving static IWRAM end to `0x03007D90`; sampled `min_iwram_sp=0x03007DE8` leaves 88 B. `build-plugin.sh`, `test-baseline.sh`, and `verify-harness.sh` passed; `verify-harness.sh` read `c3d815fc…` from the SD image. B/W color logic was not touched. Physical GBA timing/input/audio remain `UNVERIFIED`, and the six-profile exFAT gate was not repeated for this code-only change.
+
+Rejected alternatives in this pass: tracking the next aligned word with a cursor instead of testing alignment each pixel measured `77,674,141` cycles (0.55% slower) despite shrinking `draw_vector1()` to `0x648`; forcing only `pad` into `r10` measured `77,250,319` cycles (~92 cycles slower); forcing `pad` and `c16` into `r10`/`r11` on top of the reorder pushed static IWRAM end to `0x03007E00`, above the sampled stack minimum, and stalled the plugin. The accepted form is the narrow branch reorder.
