@@ -656,9 +656,8 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 	BYTE pad=0;
 	BYTE mask;
 	BYTE last_mask=0xFF;
-	BYTE last_color_mask=0xFF;
 	int split80=0;
-	unsigned int mask4,old4,pad4,diff4,c32;
+	unsigned int mask4,old4,pad4,diff4,c32,bg_word,bg_pair;
 	unsigned int coll_lo=0,coll_hi=0;
 	BYTE cidx;
 	u16 c16,bg16,pl0c16,pl1c16,pf0c16;
@@ -685,6 +684,8 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 	ctrlpf=tiaWrite[CTRLPF];
 	pl0col=pl[0].col; pl1col=pl[1].col; pf0col=pf[0].col; colubk=tiaWrite[COLUBK];
 	bg16=out_color[colubk]; pl0c16=out_color[pl0col]; pl1c16=out_color[pl1col]; pf0c16=out_color[pf0col];
+	bg_word=(unsigned int)colubk|((unsigned int)colubk<<8)|((unsigned int)colubk<<16)|((unsigned int)colubk<<24);
+	bg_pair=(unsigned int)bg16|((unsigned int)bg16<<16);
 
 	i=0;
 	while (i < tv_width) {
@@ -694,8 +695,10 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 		ctrlpf=tiaWrite[CTRLPF];
 		pl0col=pl[0].col; pl1col=pl[1].col; pf0col=pf[0].col; colubk=tiaWrite[COLUBK];
 		bg16=out_color[colubk]; pl0c16=out_color[pl0col]; pl1c16=out_color[pl1col]; pf0c16=out_color[pf0col];
+		bg_word=(unsigned int)colubk|((unsigned int)colubk<<8)|((unsigned int)colubk<<16)|((unsigned int)colubk<<24);
+		bg_pair=(unsigned int)bg16|((unsigned int)bg16<<16);
 		/* Colors/score mode changed: the cached resolved pixel is stale. */
-		last_color_mask=0xFF;
+		last_mask=0xFF;
 	}
 	{
 		int next_x = tv_width;
@@ -707,7 +710,7 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 		if (next_x <= i) next_x = i + 1;
 		/* Score mode changes the playfield color at pixel 80 even when the
 		 * collision mask does not. End the segment there and invalidate. */
-		if (i < 80 && next_x > 80) {
+		if ((ctrlpf & 0x02) && i < 80 && next_x > 80) {
 			next_x=80;
 			split80=1;
 		}
@@ -718,7 +721,7 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 		if ((((unsigned)i) & 3)==0 && i+4 <= next_x) {
 			mask4=*(unsigned int *)(colvect+i);
 			if (mask4==0) {
-				pad4=(unsigned int)colubk|((unsigned int)colubk<<8)|((unsigned int)colubk<<16)|((unsigned int)colubk<<24);
+				pad4=bg_word;
 				old4=*(unsigned int *)(bscreen+tv_ptr);
 				if (old4 != pad4) {
 					diff4=old4 ^ pad4;
@@ -726,7 +729,7 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 					if (whole) {
 						*(unsigned int *)(bscreen+tv_ptr)=pad4;
 #ifndef A26_MODE4_RENDER
-						c32=(unsigned int)bg16 | ((unsigned int)bg16<<16);
+						c32=bg_pair;
 						*(unsigned int *)(dst+tv_ptr)=c32;
 						*(unsigned int *)(dst+tv_ptr+2)=c32;
 #endif
@@ -755,6 +758,9 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 			}
 		}
 	mask=colvect[i];
+	/* One guard drives both collision accumulation and color resolution.
+	 * Color events set last_mask to an impossible value so the first pixel
+	 * after them re-resolves; repeating a collision OR is harmless. */
 	if (mask != last_mask) {
 		last_mask=mask;
 		if (mask) {
@@ -762,11 +768,6 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 			coll_lo |= a26_coll_lo[cidx];
 			coll_hi |= a26_coll_hi[cidx];
 		}
-	}
-	/* Reuse the resolved pixel while the mask, colors, and score half are
-	 * unchanged; collision accumulation above stays on its own guard. */
-	if (mask != last_color_mask) {
-		last_color_mask=mask;
 	if(ctrlpf & 0x04) {
 		if(mask & (BL_MASK | PF_MASK)) {
 			if (ctrlpf & 0x02) {
@@ -822,7 +823,7 @@ void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int 
 	i++;
 		}
 	if (split80) {
-		last_color_mask=0xFF;
+		last_mask=0xFF;
 		split80=0;
 	}
 	}
