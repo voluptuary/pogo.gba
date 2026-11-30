@@ -8,7 +8,7 @@ from pathlib import Path
 from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
-rom = root / "source/atari2600/fixture.gba"
+rom = root / "a26/fixture.gba"
 if not rom.exists():
     raise SystemExit("fixture missing; run scripts/build-fixture.sh")
 

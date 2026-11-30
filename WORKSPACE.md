@@ -1,6 +1,6 @@
 # Offline workspace: setup, build, checks
 
-Repository-owned toolchain and pinned sources for the **current** PogoShell plugin (currently the Atari 2600 plugin, `a26`) plus the six DSSMM SuperCard/EZ-FLASH profiles (`harnesses/cards.json`). The setup below is plugin-agnostic: build/test scripts honor `PLUGIN_NAME` (default `a26`) and `PLUGIN_SOURCE_DIR` (default `source/atari2600`) so another plugin can be selected without editing the scripts. `vendor/offline/README.md` owns revisions/licenses/hashes. No network, pip, external git clone, or container pull for offline qualification. Host: x86_64 Ubuntu 24.04 (apt/dpkg/sudo/kernel supplied by the OS; this repo supplies the workspace software, not an OS). Generated binaries/images/build dirs stay ignored; physical cards unavailable in Codespaces.
+Repository-owned toolchain and pinned sources for the **current** PogoShell plugin (currently the Atari 2600 plugin, `a26`) plus the six DSSMM SuperCard/EZ-FLASH profiles (`harnesses/cards.json`). The setup below is plugin-agnostic: build/test scripts honor `PLUGIN_NAME` (default `a26`) and `PLUGIN_SOURCE_DIR` (default `a26`) so another plugin can be selected without editing the scripts. `vendor/offline/README.md` owns revisions/licenses/hashes. No network, pip, external git clone, or container pull for offline qualification. Host: x86_64 Ubuntu 24.04 (apt/dpkg/sudo/kernel supplied by the OS; this repo supplies the workspace software, not an OS). Generated binaries/images/build dirs stay ignored; physical cards unavailable in Codespaces.
 
 ## Bootstrap (run once)
 
@@ -121,7 +121,7 @@ See `docs/provenance/pocketnes-control.md`; physical card behavior remains `UNVE
 
 ## Recovery
 
-- Regenerate ignored `source/atari2600/prototype.gba`: `bash scripts/build-plugin.sh`; `work/a26-sd.img`: `bash scripts/verify-harness.sh`.
+- Regenerate ignored `a26/prototype.gba`: `bash scripts/build-plugin.sh`; `work/a26-sd.img`: `bash scripts/verify-harness.sh`.
 - Missing mGBA source after checkout: `python3 scripts/setup-offline-workspace.py`.
 - Build scripts call host devkitARM directly; no Docker. No `.devcontainer`/Docker-in-Docker.
 - New-build test sequence (including the observer-offset trap): `harnesses/README.md` → **New-build test playbook (first-try checklist)**.

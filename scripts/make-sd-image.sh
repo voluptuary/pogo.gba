@@ -47,7 +47,7 @@ image_mkdir SYSTEM/PLUG
 image_mkdir SYSTEM/SAVER
 image_mkdir ROMS
 PLUGIN_NAME="${PLUGIN_NAME:-a26}"
-plugin="${PLUGIN_GBA:-${PLUGIN_SOURCE_DIR:-source/atari2600}/prototype.gba}"
+plugin="${PLUGIN_GBA:-${PLUGIN_SOURCE_DIR:-a26}/prototype.gba}"
 image_copy "$plugin" "SYSTEM/PLUG/${PLUGIN_NAME}.gba"
 image_copy test-roms/flappy.a26 ROMS/flappy.a26
 if [[ -n "${EZ_THEME_STYLE_BIN:-}" ]]; then

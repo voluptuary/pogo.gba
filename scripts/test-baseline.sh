@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 export PLUGIN_NAME="${PLUGIN_NAME:-a26}"
-export PLUGIN_SOURCE_DIR="${PLUGIN_SOURCE_DIR:-source/atari2600}"
+export PLUGIN_SOURCE_DIR="${PLUGIN_SOURCE_DIR:-a26}"
 
 bash scripts/build-plugin.sh
 python3 scripts/test-pogo-abi.py

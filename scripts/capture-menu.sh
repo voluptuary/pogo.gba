@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 bash scripts/build-fixture.sh
-fixture=source/atari2600/fixture.gba
+fixture=a26/fixture.gba
 export SDL_AUDIODRIVER=dummy
 xvfb-run -a -s "-screen 0 1024x768x24" bash -c '
 set -euo pipefail
