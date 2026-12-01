@@ -14,7 +14,7 @@ void atari_timer_reset(void) {
     timer_count = timer_clks = 0;
 }
 
-void set_timer(int shift, int count, int clkadj) {
+void __attribute__((section(".iwram"))) set_timer(int shift, int count, int clkadj) {
     timer_res = shift;
     timer_count = (count & 255) << shift;
     timer_clks = (uint32_t)clk + (uint32_t)clkadj;
@@ -22,7 +22,7 @@ void set_timer(int shift, int count, int clkadj) {
     overflowed = irq = 0;
 }
 
-static BYTE timer_value(int clkadj) {
+static BYTE __attribute__((section(".iwram"))) timer_value(int clkadj) {
     uint32_t elapsed, divider, seed;
     if (!active) return 0;
     divider = 1u << timer_res;
@@ -39,7 +39,7 @@ static BYTE timer_value(int clkadj) {
     return 255u - (elapsed - (unsigned)timer_count - 1u);
 }
 
-BYTE do_timer(int clkadj) {
+BYTE __attribute__((section(".iwram"))) do_timer(int clkadj) {
     BYTE result = timer_value(clkadj);
     /* A read coinciding with underflow leaves the newly raised flag set. */
     if ((uint32_t)clk + (uint32_t)clkadj - (uint32_t)timer_clks !=
@@ -48,7 +48,7 @@ BYTE do_timer(int clkadj) {
     return result;
 }
 
-BYTE do_timer_irq(int clkadj) {
+BYTE __attribute__((section(".iwram"))) do_timer_irq(int clkadj) {
     timer_value(clkadj);
     return irq;
 }

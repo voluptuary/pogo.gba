@@ -77,7 +77,7 @@ int tv_width, tv_height, tv_vsync, tv_vblank,
 
 /* Between edges, advancing the beam needs only an addition. INT_MIN forces
  * the slow path while either beam is stopped. */
-void update_beam_edge(void)
+void __attribute__((section(".iwram"))) update_beam_edge(void)
 {
 	if (vbeam_state == OVERSTATE || hbeam_state == OVERSTATE)
 		beam_edge = INT_MIN;
@@ -241,7 +241,7 @@ void do_raster_change(int i, int type, int val, struct RasterChange *rc)
 }
 
 /* Do a raster change on the unified list */
-void do_unified_change(int type, int val)
+void __attribute__((section(".iwram"))) do_unified_change(int type, int val)
 {
 	if ((unsigned)unified_count >= 80) return;
 	unified[unified_count].x=ebeamx+beamadj;
@@ -265,7 +265,7 @@ void do_plraster_change(int i, int type, int val)
 }
 
 /* Do a playfield raster change */
-void do_pfraster_change(int i, int type, int val)
+void __attribute__((section(".iwram"))) do_pfraster_change(int i, int type, int val)
 {
 	int pfc;
 	if (i != 0) return;
