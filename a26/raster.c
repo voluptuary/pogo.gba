@@ -648,7 +648,7 @@ static const unsigned int a26_coll_hi[64] = {
 	0x0080C000, 0x0080C000, 0x0080C000, 0x8080C000, 0x4080C0C0, 0x4080C0C0, 0x4080C0C0, 0xC080C0C0,
 };
 
-void __attribute__((target("arm"),section(".iwram"))) draw_vector1(unsigned int start_ptr)
+void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2"))) draw_vector1(unsigned int start_ptr)
 {
 	int i;
 	int uct=0;

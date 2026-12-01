@@ -89,7 +89,6 @@ void __attribute__((section(".iwram"))) mainloop()
 	  }
 	//  if (app_data.debug) x_loop();
 	  b=LOADEXEC(PC);
-	  beamadj=0;
 
 switch (b) {
 case 0:
@@ -1271,6 +1270,7 @@ case 72:
 
     beamadj=BEAMNINE;
     PUSH(src);
+    beamadj=0;
     /* First push item onto stack and then decrement SP. */
     clkcount = 3;
 }
@@ -2543,6 +2543,7 @@ case 132:
 
     beamadj=BEAMNINE;    
     STORE_ZERO(p1, (src));
+    beamadj=0;
 }
 
 break;
@@ -2558,6 +2559,7 @@ break;
 
     beamadj=BEAMNINE;    
     STORE_ZERO(p1, (src));
+    beamadj=0;
 }
 
 break;
@@ -2573,6 +2575,7 @@ case 134:
 
     beamadj=BEAMNINE;    
 	STORE_ZERO(p1, (src));
+    beamadj=0;
 }
 
 break;
@@ -2645,6 +2648,7 @@ case 140:
 
     beamadj=BEAMTWELVE;
     STORE(p2, (src));;    clkcount = 4;
+    beamadj=0;
 }
 
 break;
@@ -2658,6 +2662,7 @@ case 141:
 
     beamadj=BEAMTWELVE;
     STORE(p2, (src));;    clkcount = 4;
+    beamadj=0;
 }
 
 break;
@@ -2671,6 +2676,7 @@ case 142:
 
     beamadj=BEAMTWELVE;
     STORE(p2, (src));;    clkcount = 4;
+    beamadj=0;
 }
 
 break;
@@ -2684,6 +2690,7 @@ case 143:
 
     beamadj=BEAMTWELVE;
     STORE(p2, (src));;    clkcount = 4;
+    beamadj=0;
 }
 
 break;
@@ -2766,6 +2773,7 @@ case 149:
 
     beamadj=BEAMTWELVE;
     STORE_ZERO(p1 + XR, (src));
+    beamadj=0;
 }
 
 break;
