@@ -1,31 +1,46 @@
-Daniel Boris
-------------
-Ported Virtual VCS from X2600
+# Credits
 
+This repository includes original work and third-party/open-source components.
+See `LICENSE` and `THIRD_PARTY_NOTICES.md` for licenses, retained notices, and
+source locations.
 
-Alex Hornby
------------
-Original author and maintainer.
+## Atari 2600 / Virtual VCS / x2600 lineage
 
+- **Daniel Boris** — Ported Virtual VCS from X2600.
+- **Alex Hornby** — Original author and maintainer.
+- **Jarkko Sonninen, Teemu Rantanen, Jouko Valta, Ettore Perazzoli** — x64 team;
+  Alex based the CPU emulation on their 6510 emulation.
+- **Lee Hamel** (hamell@cs.pdx.edu) — Keyboard interrupt handler.
+- **Bo Krogsgaard (therion23), Dave W. (Conjurer), Keita Iida (Keita/Fygar/Pooka)** —
+  Beta testers from IRC (#emulate and #rgvc).
+- **MikeDX / 2600_gba** — upstream basis referenced by the a26 plugin lineage;
+  see `a26/NOTICE.txt` and `a26/CREDITS`.
 
-Jarkko Sonninen, 
-Teemu Rantanen,
-Jouko Valta 
-and Ettore Perazzoli.
----------------------
-The x64 team. Alex based the CPU emulation on their 6510 emulation.
+## Satoru (included in `satoru/`)
 
+- **Excalica** — Satoru author; Copyright (C) 2026 Excalica, GPL-2.0-or-later.
+- **FluBBa** — Goomba.
+- **Dwedit** — Goomba Color.
+- **EvilJagaGenius (Jaga)** — Jagoomba Color.
+- **Minucce, Sterophonick, EZ-Flash, Nuvie, Radimerry, Therealteamplayer** —
+  Jagoomba Color contributions.
+- **Michele Primavera (michyprima)** — MiGoomba, Maelle.
+- **Endrift** — mGBA.
+- **Lior Halphon (LIJI32)** — SameBoy.
+- **Sindre Aamås / libretro** — Gambatte.
+- **Nintendo Power 62-83** — Super Game Boy palettes.
+- **gbdev** — Pan Docs.
 
-Lee Hamel
-hamell@cs.pdx.edu
----------------------------
-Keyboard interrupt handler
+## Bundled libraries / harness dependencies
 
+- **Markus F.X.J. Oberhumer** — miniLZO (`satoru/src/minilzo.107/`, GPL-2.0+).
+- **DSSMM / SuperFW / EZ-Flash related projects** — harness components under
+  `harnesses/third_party/dssmm/`; see included LICENSE/COPYING files.
+- **mGBA project** — test harness dependency under `harnesses/third_party/mgba/`
+  (MPL-2.0).
 
-Bo Krogsgaard (therion23)
-Dave W. (Conjurer)
-Keita Iida (Keita/Fygar/Pooka)
-----------------------------
-The Beta testers from IRC (#emulate and #rgvc)
+## Repository maintainers/contributors
 
+- **merkin-bot and contributors** — repository integration, Atari 2600 GBA plugin
+  development, harness work, and documentation in this repository.
 
