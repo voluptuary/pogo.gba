@@ -386,7 +386,12 @@ BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 				return res;
 			}
 		}
-		a=a & 0xfff;
+		/* Fast path: bank-switch triggers are rare (>= 0xFE0/0xFF6/0xFF8). */
+		if (app_data.bank == 0) return res;
+		if (app_data.bank == 1 && a < 0xFF6) return res;
+		if (app_data.bank == 2 && a < 0xFF8) return res;
+		if (app_data.bank == 3 && a < 0xFF8) return res;
+		if (app_data.bank == 4 && a < 0xFE0) return res;
 		switch (app_data.bank) {
 			case 1:
 				if (a == 0xff6) memcpy(&theRom[0],&cart[0],4096);
@@ -428,7 +433,10 @@ BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 	}
 
 	if (!(a & 0x80)) {
-		switch(a & 0x0f){
+		int tia_reg = a & 0x0f;
+		if (tia_reg < 8) { res = tiaRead[tia_reg]; return res; }
+		if (tia_reg == 0x0f) { res = 0x0f; return res; }
+		switch(tia_reg){
 		/* TIA */
 		case CXM0P:
 			res=tiaRead[CXM0P];

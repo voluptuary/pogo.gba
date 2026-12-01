@@ -80,7 +80,7 @@ void __attribute__((section(".iwram"))) mainloop()
 	SP = 0xFF;
 	while (1) {
 	  int next_beam_x;
-  if ((menu_poll++ & 15) == 0 && ((~(*KEYS)) & 0x300) == 0x300 && atari_menu()) return;
+  if ((menu_poll++ & 63) == 0 && ((~(*KEYS)) & 0x300) == 0x300 && atari_menu()) return;
 //	  keyboard();
 	  next_beam_x = ebeamx + (int)clkcount * 3;
 	  if (next_beam_x < beam_edge) {
@@ -2542,8 +2542,11 @@ case 132:
     clkcount = 3;
     PC += 2;
 
-    beamadj=BEAMNINE;    
-    STORE_ZERO(p1, (src));
+    beamadj=BEAMNINE;
+    if (p1 >= 0x80)
+        theRam[p1 & 0x7f] = (BYTE)src;
+    else
+        STORE_ZERO(p1, (src));
     beamadj=0;
 }
 
@@ -2558,8 +2561,11 @@ break;
     clkcount = 3;
     PC += 2;
 
-    beamadj=BEAMNINE;    
-    STORE_ZERO(p1, (src));
+    beamadj=BEAMNINE;
+    if (p1 >= 0x80)
+        theRam[p1 & 0x7f] = (BYTE)src;
+    else
+        STORE_ZERO(p1, (src));
     beamadj=0;
 }
 
@@ -2575,7 +2581,10 @@ case 134:
     PC += 2;
 
     beamadj=BEAMNINE;    
-	STORE_ZERO(p1, (src));
+	if (p1 >= 0x80)
+		theRam[p1 & 0x7f] = (BYTE)src;
+	else
+		STORE_ZERO(p1, (src));
     beamadj=0;
 }
 
@@ -2972,7 +2981,10 @@ case 165:
 {
 	register p1 = LOADEXEC(PC+1);
 
-	AC=LOAD_ZERO(p1);
+	if (p1 >= 0x80)
+		AC = theRam[p1 & 0x7f];
+	else
+		AC = decRead(p1);
 	PC += 2;
 
 	SET_SIGN(AC);
