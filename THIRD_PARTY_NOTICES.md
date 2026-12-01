@@ -87,6 +87,16 @@ source, comply with all applicable licenses.
   be verified before redistribution outside the established project workflow;
   if license is not stated, treat as GPL-2.0 for repository handling until
   verified and recorded here.
+- **Path:** `test-roms/gameboy/`
+- **Game Boy display/PPU tests:** CGB Acid Hell, CGB Acid2, DMG Acid2, and a
+  selected Mealybug Tearoom PPU subset, authored by Matt Currie
+  (`mattcurrie`). The Acid Hell and Mealybug files were sourced from
+  [`c-sp/gameboy-test-roms` v7.0](https://github.com/c-sp/gameboy-test-roms/releases/tag/v7.0);
+  Acid2 binaries were sourced from the upstream `mattcurrie/cgb-acid2` v1.1
+  and `mattcurrie/dmg-acid2` v1.0 releases. Each test project is MIT-licensed;
+  its license text is retained under `test-roms/gameboy/licenses/`. ROM
+  provenance, expected-image notes, and SHA-256 checksums are in
+  `test-roms/gameboy/README.md`.
 
 ## Vendor offline binaries
 
@@ -100,5 +110,4 @@ source, comply with all applicable licenses.
 ## Repository source availability
 
 Source code for repository-maintained components is in Git at this repository
-root, including `a26/`, `satoru/`, `scripts/`, `tests/`, `harnesses/`, and
-`docs/`. See `src/README.md` for a root source index.
+root. See `src/README.md` for the root source index.
