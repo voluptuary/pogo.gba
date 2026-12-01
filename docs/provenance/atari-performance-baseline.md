@@ -232,7 +232,7 @@ than repeating the mode check. The 16-case Accurate/Fast/Turbo/Plaid × PCM
 Off/On × scaling Off/On matrix was repeated three times per case against the
 pre-change matrix. All cases were deterministic, retained their matching
 capture FNV64 hashes, and had zero `load_failures`; the candidate used
-0.0005–0.0072% fewer mGBA-model cycles in every cell. The precise
+0.0005–0.0070% fewer mGBA-model cycles in every cell. The precise
 Accurate/Off/scaling-On case repeated at `56,776,134` cycles in three runs.
 This is a very small measured reduction and does not justify a new release by
 itself. Raw results are under ignored
@@ -243,3 +243,34 @@ matrix was 0.0042–0.0064% slower in all 16 cells, with matching captures. The
 original polling code was restored. Results are under ignored
 `work/perf/035-menu-poll-countdown/`. These are mGBA-model measurements;
 physical GBA performance/audio remain `UNVERIFIED`.
+
+## Fresh published/current baseline and raster probes (2026-12-01)
+
+The published `0.2.4` asset was rebuilt from tag `0.2.4`; the source-built
+plugin hash exactly matched the ZIP's `a26.gba` hash
+`19655636121ab26aef720b61b7fa83d27109227915b307f8b371c293b8357224`.
+Three synchronized Accurate/Off/scaling-On replays each measured `56,778,961`
+cycles, with identical start/stop PC and clocks, CPU/RAM/TIA state hashes,
+`bscreen`, VRAM, capture FNV64 `367C55793D96F36C`, and zero `load_failures`.
+The start was TV10 at `PC=0xF9F4`, `clk=182306`; stop was TV41 at
+`PC=0xF9F6`, `clk=799673`. Exact logs and captures are under ignored
+`work/perf/037-release-024-baseline/`.
+
+The pushed source was rebuilt to SHA-256
+`c5f1aecd8e0e3cda7f0922a8c0d0f15b4c18524e4b16a3899b45aee2b9623572`;
+`test-baseline.sh` and `verify-harness.sh` passed. Its 16-case matrix repeated
+three times per cell with identical cycles/captures per replay, matching
+per-cell capture hashes against the 0.2.4 matrix, and zero load failures.
+Each cell was 0.0005–0.0070% faster than 0.2.4. The Accurate/Off/scaling-On
+cell repeated at `56,776,134` cycles. Raw data is under ignored
+`work/perf/038-current-rebaseline/`.
+
+Two additional probes were rejected. Comparing the previous `bscreen` color
+word before storing a repeated four-pixel raster run preserved the capture
+but raised the synchronized Accurate/Off/scaling-On count from `56,776,134`
+to `56,804,258` cycles (+0.050%); see
+`work/perf/039-run-cache-test/`. An inline zero-page RAM read fast path that
+falls back to `decRead()` for non-RAM addresses did not link: `.data` landed
+at `0x030089A0`, outside the IWRAM region. Both changes were reverted. No
+new optimization or release was accepted from this pass; all timing is
+mGBA-model evidence, and physical GBA speed remains `UNVERIFIED`.
