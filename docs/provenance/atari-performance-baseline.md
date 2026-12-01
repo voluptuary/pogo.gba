@@ -115,3 +115,27 @@ Valgrind Callgrind on the 3,200-frame replay: 99.94% host time in `_GBACoreRunFr
 ## Interpretation
 
 Probe shows emulated clock/frame-counter progression, not physical cadence or input latency. `pace_frame=1` at a sample means that display call was not skipped, not a 30/60 fps result. Capture hashes establish repeatability for one cold-boot scenario only — not game correctness, audio, PAL, broad ROM compatibility, or a synchronized Stella match. Profile the ARM code and measure a before/after change on the exact gate before accepting any new optimization.
+
+## Post-0.2.3 probes (2026-12-01)
+
+The published `0.2.3` baseline measured `58,723,985` cycles on the precise
+TV10→41 Chis mGBA gate (start `PC=0xF9F9`, `clk=182308`; stop
+`PC=0xF9F4`, `clk=819583`). Three identical replays matched CPU/RAM/TIA,
+`bscreen`, VRAM, and PPM capture `b60ec3bf…`, with `load_failures=0`.
+
+| Probe | Exact-gate result | Disposition |
+|---|---:|---|
+| Replace the repeated-mask multiply check with `mask4 == ROR8(mask4)` | `58,746,544` cycles (+0.038%, 3/3) | Reverted: slower than baseline; no matrix run. |
+| Add a direct `theRam` read path to zero-page LDX | `58,763,064` cycles (+0.067%, 3/3) | Reverted: slower than baseline; no matrix run. |
+| Compile `mainloop()` with `no-schedule-insns2` | Link failed: `.data` at `0x03008300`, outside IWRAM. | Rejected: no buildable artifact. |
+
+Both buildable candidates preserved the baseline PPM hash, start/stop CPU and
+memory/video hashes, and zero-load-failure gate. The PPM and raw logs are in
+ignored `work/perf/024-ror8/` and `work/perf/025-ldx-zero-page/`; the
+published source and binary were restored to `0.2.3`.
+
+Observer caveat: `pace_frame` is not present as a symbol in the published
+`0.2.3` ELF. The runner's default pace offset can therefore report zero for
+`pace_frame`/`rendered_calls`; this does not prove that `tv_raster()` or
+`draw_vector1()` was skipped. Use cycle/state/capture evidence for these
+probes; do not make a raster-path claim from that field.
