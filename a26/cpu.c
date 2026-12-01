@@ -1,3 +1,4 @@
+/* Modified in this repository; see Git history for details. */
 #include "ui.h"
 /*
  * Originally from x64
@@ -4618,6 +4619,8 @@ case 255:
 
 break;
 
+default:
+  __builtin_unreachable();
 
 
 } /* switch */

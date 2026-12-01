@@ -1,3 +1,4 @@
+/* Modified in this repository; see Git history for details. */
 #include "timer.h"
 #include "tia_audio.h"
 /*****************************************************************************
@@ -371,7 +372,8 @@ BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 
 	if (a & 0x1000) {
 		a=a & 0xfff;
-		res=theRom[a & 0xfff];
+		res=theRom[a];
+		if (app_data.bank == 0 && !app_data.sc) return res;
 		if (app_data.sc) {
 			if (a > 0x7f && a < 0x100) {
 				res=cartram[a & 0x7f];
@@ -384,7 +386,6 @@ BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 				return res;
 			}
 		}
-		if (app_data.bank == 0) return res;
 		a=a & 0xfff;
 		switch (app_data.bank) {
 			case 1:
