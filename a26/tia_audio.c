@@ -12,6 +12,7 @@ static void tia_audio_psg_apply(unsigned channel);
  * TIA sound timing/register model adapted from StellaDS TIASound.
  * StellaDS Copyright (c) 2020-2026 Dave Bernazzani and Stella Team.
  * Licensed GPL-2.0; see StellaDS LICENSE/Copyright.txt.
+ * Modified in this repository; see Git history.
  */
 
 
@@ -62,11 +63,21 @@ static unsigned poly9_bit(unsigned channel) {
     return (poly9[channel] & 1u) != 0;
 }
 
-static unsigned char direct_sample(unsigned value) {
-    return (unsigned char)(128u + value * 4u);
+static unsigned char direct_sample(int value) {
+    return (unsigned char)(int8_t)(value * 4);
 }
 
 static unsigned channel_mix(TiaTone *t);
+
+static int channel_mix_signed(TiaTone *t) {
+    unsigned level = channel_mix(t);
+    return (int)(level * 2u) - (int)t->volume;
+}
+
+static unsigned psg_volume(unsigned volume) {
+    volume *= 2u;
+    return volume > 15u ? 15u : volume;
+}
 
 static void tia_audio_dma_setup(void) {
 #ifdef A26_GBA_BUILD
@@ -145,10 +156,13 @@ static void tia_audio_psg_apply(unsigned channel) {
         gba_freq = 1u;
     if (gba_freq > 2047u)
         gba_freq = 2047u;
+    volume = psg_volume(volume);
     *freq_reg = (uint16_t)(gba_freq | 0xC000u);
     *ctrl_reg = (uint16_t)(0x0080u | ((volume & 0x0Fu) << 12));
     if (volume == 0u)
         *ctrl_reg = 0x0080u;
+#else
+    (void)channel;
 #endif
 }
 
@@ -158,7 +172,7 @@ void tia_audio_refill(void) {
     unsigned words;
     unsigned i;
     unsigned byte;
-    unsigned sample;
+    int sample;
     uint32_t packed;
     if (app_data.audio != A26_AUDIO_PCM)
         return;
@@ -183,7 +197,8 @@ void tia_audio_refill(void) {
     for (i = 0; i < words; ++i) {
         packed = 0;
         for (byte = 0; byte < 4u; ++byte) {
-            sample = channel_mix(&tone[0]) + channel_mix(&tone[1]);
+            sample = channel_mix_signed(&tone[0]) +
+                     channel_mix_signed(&tone[1]);
             packed |= (uint32_t)direct_sample(sample) << (byte * 8u);
         }
         tia_fifo_ring[audio_buffer_index][i] = packed;
