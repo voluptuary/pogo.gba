@@ -87,11 +87,12 @@ static void tv_pfpixel1(void)
 /* Draw playfield register PF0 */
 void draw_pf0(struct PlayField *pf, int dir) {
 	int pfm; /* playfield mask */
+	BYTE value=pf->pf0;
 			 /* 1=forward */
 
 	if(dir) {
 		for(pfm=0x10;pfm<0x100;pfm<<=1){
-			if (pf->pf0 & pfm) {
+			if (value & pfm) {
 				*(unsigned int *)pf_pos |= 0x20202020u;
 				pf_pos+=4;
 			}
@@ -103,7 +104,7 @@ void draw_pf0(struct PlayField *pf, int dir) {
 	else
 	{
 		for(pfm=0x80;pfm >0x08; pfm>>=1){
-			if(pf->pf0 & pfm) {
+			if(value & pfm) {
 				*(unsigned int *)pf_pos |= 0x20202020u;
 				pf_pos+=4;
 			}
@@ -117,12 +118,13 @@ void draw_pf0(struct PlayField *pf, int dir) {
 /* Draw playfield register PF1 */
 void draw_pf1(struct PlayField *pf, int dir) {
 	int pfm; /* playfield mask */
+	BYTE value=pf->pf1;
 			 /* 1=forward */
 
 	if(dir) {
 		/* do PF1 */
 		for(pfm=0x80; pfm>0; pfm>>=1){
-			if(pf->pf1 & pfm) {
+			if(value & pfm) {
 				*(unsigned int *)pf_pos |= 0x20202020u;
 				pf_pos+=4;
 			}
@@ -133,7 +135,7 @@ void draw_pf1(struct PlayField *pf, int dir) {
 		} else {
 		/* do PF1 */
 		for(pfm=0x01;pfm < 0x100;pfm<<=1){
-			if(pf->pf1 & pfm) {
+			if(value & pfm) {
 				*(unsigned int *)pf_pos |= 0x20202020u;
 				pf_pos+=4;
 			}
@@ -147,12 +149,13 @@ void draw_pf1(struct PlayField *pf, int dir) {
 /* Draw playfield register PF2 */
 void draw_pf2(struct PlayField *pf, int dir) {
 	int pfm; /* playfield mask */
+	BYTE value=pf->pf2;
 			 /* 1=forward */
 
 	if(dir) {
 		/* do PF2 */
 		for(pfm=0x01;pfm<0x100; pfm<<=1){
-			if (pf->pf2 & pfm) {
+			if (value & pfm) {
 				*(unsigned int *)pf_pos |= 0x20202020u;
 				pf_pos+=4;
 			}
@@ -163,7 +166,7 @@ void draw_pf2(struct PlayField *pf, int dir) {
 	}
 	else {
 		for(pfm=0x80;pfm>0; pfm>>=1){
-			if (pf->pf2 & pfm) {
+			if (value & pfm) {
 				*(unsigned int *)pf_pos |= 0x20202020u;
 				pf_pos+=4;
 			}

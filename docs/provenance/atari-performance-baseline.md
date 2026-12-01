@@ -311,3 +311,32 @@ established. All four variants were reverted. Raw diagnostics are under
 `work/perf/042-zero-collision-lookup/`, `work/perf/043-score-split-flag/`,
 `work/perf/044-remove-event-clamp/`, and
 `work/perf/045-event-next-x/`.
+
+## Playfield register caching (2026-12-01)
+
+The `draw_pf0()`, `draw_pf1()`, and `draw_pf2()` loops expand the current
+playfield register bits into `colvect`. Generated code had reloaded the same
+register byte for each bit because compiler alias analysis conservatively
+treated the `colvect` writes as potentially aliasing the playfield structure.
+Each function now snapshots its own register byte before its bit loop;
+raster-change events are still applied between calls, so subsequent
+expansions use updated values.
+
+On the TV10→41 Chis mGBA gate, Accurate/Off/scaling-On fell from `56,753,210`
+to `56,128,267` cycles (1.1012%, three identical replays), preserving the
+capture FNV64 `367C55793D96F36C`, start/stop `bscreen` and VRAM hashes, game
+RAM, TIA state, and the sampled CPU state except for the invalid observer
+`riotRead` hash. Against the freshly measured released `0.2.4` gate at
+`56,778,961`, the resulting build uses 1.1455% fewer cycles in this case.
+The 16-cell renderer/audio/scaling matrix repeated three times per cell,
+improved every cell by 0.3091–1.1354% over the saved prior-source matrix,
+preserved every per-cell capture and start/stop video hash, and had zero
+`load_failures`. PCM remained active and Off remained silent in the audio
+validation. Sampled `min_iwram_sp=0x03007DF8` was unchanged. The source-built
+plugin SHA-256 is
+`2b388a87b67f2f6ae335ba304ceb890ad690a3d15b9150ca79b929d558492bcb`;
+logs are under ignored `work/perf/046-pf0-local/`,
+`work/perf/047-playfield-register-locals/`, and
+`work/perf/048-playfield-register-matrix/`. `scripts/test-baseline.sh` and
+`scripts/verify-harness.sh` passed. This is mGBA-model evidence only; physical
+GBA performance remains `UNVERIFIED`.
