@@ -297,3 +297,17 @@ remained active and Off remained silent. Plugin SHA-256:
 Raw runs are ignored under `work/perf/040-mask-index/` and
 `work/perf/041-mask-index-matrix/`. This improvement is too small to justify
 a release alone; physical GBA performance remains `UNVERIFIED`.
+
+Follow-up probes were not retained. Removing the score-split flag measured
+`56,768,743` cycles versus `56,753,210` (+0.0274%, three identical runs);
+removing the stale-event clamp alone measured `56,753,309` (+99 cycles).
+Both preserved the capture but were slower. Skipping collision-table reads
+for zero masks produced an apparent single-run `54,996,225` cycles, but its
+start was `clk=179643` with `bscreen=B4F75BF45202A97E`, versus the baseline
+`clk=182308` and `bscreen=751FA1629FD78FC2`; the precise-gate script rejected
+the start window and the result is not comparable. A fused event-bound
+rewrite never reached the Atari gate (`display_calls=0`); its cause was not
+established. All four variants were reverted. Raw diagnostics are under
+`work/perf/042-zero-collision-lookup/`, `work/perf/043-score-split-flag/`,
+`work/perf/044-remove-event-clamp/`, and
+`work/perf/045-event-next-x/`.
