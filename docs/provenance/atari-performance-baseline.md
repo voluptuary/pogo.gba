@@ -274,3 +274,26 @@ falls back to `decRead()` for non-RAM addresses did not link: `.data` landed
 at `0x030089A0`, outside the IWRAM region. Both changes were reverted. No
 new optimization or release was accepted from this pass; all timing is
 mGBA-model evidence, and physical GBA speed remains `UNVERIFIED`.
+
+## Collision-table index fast path (2026-12-01)
+
+`draw_vector1()` now indexes the 64-entry collision tables directly with
+`mask`, removing the redundant `mask & 63`. The range is guaranteed by the
+renderer: `reset_vector()` clears the active vector, and playfield, player,
+missile, and ball rasterization only OR the six object bits in `collisio.h`
+(`0x01` through `0x20`). The generated ARM code no longer emits the index
+`and`.
+
+The precise Accurate/Off/scaling-On TV10→41 gate improved from `56,776,134`
+to `56,753,210` GBA cycles (0.0404%, three identical replays). All observed start fields except the invalid `riotRead` hash matched, as did
+capture FNV64 `367C55793D96F36C` and start/stop `bscreen`/VRAM hashes; the stop
+sample shifted by five Atari clocks. `riotRead` is outside the observer's
+IWRAM window and is not a valid parity field. The 16-case
+renderer/audio/scaling matrix was deterministic across three replays per
+cell, improved every cell by 0.0107–0.0446%, preserved each baseline capture
+and start/stop video hash, and had zero load failures. PCM audio validation
+remained active and Off remained silent. Plugin SHA-256:
+`0b53417c3a3c9d1d2f0d214baa18d68f1f6645373e6cde0d62497384bc6034aa`.
+Raw runs are ignored under `work/perf/040-mask-index/` and
+`work/perf/041-mask-index-matrix/`. This improvement is too small to justify
+a release alone; physical GBA performance remains `UNVERIFIED`.

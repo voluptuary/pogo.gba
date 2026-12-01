@@ -659,7 +659,6 @@ void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2
 	int split80=0;
 	unsigned int mask4,pad4,rep4,c32,bg_word,bg_pair;
 	unsigned int coll_lo=0,coll_hi=0;
-	BYTE cidx;
 	u16 c16,bg16,pl0c16,pl1c16,pf0c16;
 	int k,whole;
 	BYTE ctrlpf;
@@ -758,9 +757,9 @@ void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2
 	 * after them re-resolves; repeating a collision OR is harmless. */
 	if (mask != last_mask) {
 		last_mask=mask;
-		cidx=mask&63;
-		coll_lo |= a26_coll_lo[cidx];
-		coll_hi |= a26_coll_hi[cidx];
+		/* colvect contains only the six object bits defined in collisio.h. */
+		coll_lo |= a26_coll_lo[mask];
+		coll_hi |= a26_coll_hi[mask];
 	if(ctrlpf & 0x04) {
 		if(mask & (BL_MASK | PF_MASK)) {
 			if (ctrlpf & 0x02) {
