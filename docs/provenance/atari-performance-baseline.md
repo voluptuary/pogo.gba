@@ -340,3 +340,34 @@ logs are under ignored `work/perf/046-pf0-local/`,
 `work/perf/048-playfield-register-matrix/`. `scripts/test-baseline.sh` and
 `scripts/verify-harness.sh` passed. This is mGBA-model evidence only; physical
 GBA performance remains `UNVERIFIED`.
+
+## Playfield local-pointer induction (2026-12-01)
+
+The PF0/PF1/PF2 expansion helpers now copy the global `pf_pos` cursor into a
+local pointer, advance that pointer through each register's pixels, and write
+it back once at the end of the helper. Raster changes still call the helpers
+in the same order, and the next helper observes the updated global cursor.
+This keeps repeated cursor increments out of the global while preserving the
+existing pixel writes.
+
+On the synchronized Accurate/Off/scaling-On TV10→41 Chis mGBA gate, cycles
+fell from `56,128,267` to `54,989,588` (2.0287%, three identical replays).
+Start/stop PC and clock, CPU registers, game RAM, TIA read/write state,
+`bscreen`, VRAM, and capture FNV64 `367C55793E5697C4` matched. The
+observer's EWRAM-backed `riotRead` hash differed and is not valid parity
+evidence. The sampled IWRAM stack low-water remained `0x03007DF8` in the
+precise gate.
+
+The full 16-case renderer/audio/scaling matrix improved every cell by
+0.5654–2.0561% over the saved playfield-register matrix. All 48 replays were
+deterministic per cell, preserved each cell's capture and start/stop video
+hashes, and had zero load failures. PCM remained active and Off remained
+silent in the audio validation; the lowest sampled IWRAM stack pointer across
+the matrix was `0x03007DC0`, matching the previous matrix's minimum. The
+source-built plugin SHA-256 is
+`3045a95a2a559573b8074ca54e9fcfa463107fe6f03a6ce5cf4a56c04e7636b7`.
+Raw evidence is under ignored `work/perf/049-pf0-local-pointer/`,
+`work/perf/050-playfield-local-pointers/`, and
+`work/perf/051-playfield-local-pointer-matrix/`. `scripts/build-plugin.sh`,
+`scripts/test-baseline.sh`, and `scripts/verify-harness.sh` passed. These are
+mGBA-model results; physical GBA performance remains `UNVERIFIED`.

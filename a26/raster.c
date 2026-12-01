@@ -88,16 +88,17 @@ static void tv_pfpixel1(void)
 void draw_pf0(struct PlayField *pf, int dir) {
 	int pfm; /* playfield mask */
 	BYTE value=pf->pf0;
+	BYTE *pos=pf_pos;
 			 /* 1=forward */
 
 	if(dir) {
 		for(pfm=0x10;pfm<0x100;pfm<<=1){
 			if (value & pfm) {
-				*(unsigned int *)pf_pos |= 0x20202020u;
-				pf_pos+=4;
+				*(unsigned int *)pos |= 0x20202020u;
+				pos+=4;
 			}
 			else {
-				pf_pos+=4;
+				pos+=4;
 			}
 		}
 	}
@@ -105,76 +106,81 @@ void draw_pf0(struct PlayField *pf, int dir) {
 	{
 		for(pfm=0x80;pfm >0x08; pfm>>=1){
 			if(value & pfm) {
-				*(unsigned int *)pf_pos |= 0x20202020u;
-				pf_pos+=4;
+				*(unsigned int *)pos |= 0x20202020u;
+				pos+=4;
 			}
 			else {
-				pf_pos+=4;
+				pos+=4;
 			}
 		}
 	}
+	pf_pos=pos;
 }
 
 /* Draw playfield register PF1 */
 void draw_pf1(struct PlayField *pf, int dir) {
 	int pfm; /* playfield mask */
 	BYTE value=pf->pf1;
+	BYTE *pos=pf_pos;
 			 /* 1=forward */
 
 	if(dir) {
 		/* do PF1 */
 		for(pfm=0x80; pfm>0; pfm>>=1){
 			if(value & pfm) {
-				*(unsigned int *)pf_pos |= 0x20202020u;
-				pf_pos+=4;
+				*(unsigned int *)pos |= 0x20202020u;
+				pos+=4;
 			}
 			else {
-				pf_pos+=4;
+				pos+=4;
 			}
 		}
 		} else {
 		/* do PF1 */
 		for(pfm=0x01;pfm < 0x100;pfm<<=1){
 			if(value & pfm) {
-				*(unsigned int *)pf_pos |= 0x20202020u;
-				pf_pos+=4;
+				*(unsigned int *)pos |= 0x20202020u;
+				pos+=4;
 			}
 			else {
-				pf_pos+=4;
+				pos+=4;
 			}
 		}
 	}
+	pf_pos=pos;
 }
 
 /* Draw playfield register PF2 */
 void draw_pf2(struct PlayField *pf, int dir) {
 	int pfm; /* playfield mask */
 	BYTE value=pf->pf2;
+	BYTE *pos=pf_pos;
 			 /* 1=forward */
 
 	if(dir) {
 		/* do PF2 */
 		for(pfm=0x01;pfm<0x100; pfm<<=1){
 			if (value & pfm) {
-				*(unsigned int *)pf_pos |= 0x20202020u;
-				pf_pos+=4;
+				*(unsigned int *)pos |= 0x20202020u;
+				pos+=4;
 			}
 			else {
-				pf_pos+=4;
+				pos+=4;
 			}
 		}
 	}
 	else {
 		for(pfm=0x80;pfm>0; pfm>>=1){
 			if (value & pfm) {
-				*(unsigned int *)pf_pos |= 0x20202020u;
-				pf_pos+=4;
+				*(unsigned int *)pos |= 0x20202020u;
+				pos+=4;
 			}
 			else {
-				pf_pos+=4;
+				pos+=4;
 			}
 		}
 	}
+	pf_pos=pos;
 }
 
 /* Update from the playfield display list */
