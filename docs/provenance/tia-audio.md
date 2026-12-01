@@ -31,6 +31,12 @@ The GBA Direct Sound FIFO consumes signed 8-bit samples. The PCM encoder previou
 
 The PSG path had two register mistakes: the second tone's volume/control writes targeted unused `0x0400006A` rather than Sound 2 control at `0x04000068`, and setup left the PSG master at its 25% default. The path now writes the correct Sound 2 register, routes Sound 1/2 to both sides at full left/right volume, and selects 50% PSG master volume (`SOUNDCNT_H=0x0001`). A matched mGBA capture with the same game inputs showed exactly 2× RMS amplitude during the gameplay window (from `129.05` to `258.09`); full-run RMS is diluted by startup/menu audio recorded before PSG is enabled. These are software-model diagnostics only; physical GBA audio and speaker loudness remain `UNVERIFIED`.
 
+## Owner report after 0.2.4
+
+The owner reports persistent ticking in PCM mode despite the signed-sample correction, and prefers the improved PSG volume. The correction addressed the PCM DC bias seen in mGBA captures, not the reported ticking; its cause remains unresolved. The unpublished source now cycles `Audio: Off → PSG → PCM`, keeping Off as the initial setting and making PSG the first enabled choice.
+
+The PCM producer runs from `tv_display()` and fills samples for elapsed Atari CPU clocks, while the GBA timer consumes at a fixed 16,384 samples/second. On the measured mGBA TV10→41 gate, 31 display callbacks took about 3.49 modeled seconds and spanned 637,275 Atari CPU clocks: approximately 8,751 samples supplied versus 57,237 timer samples consumed (15.3% supply/demand). A private gameplay WAV also has long silent blocks between active bursts. This supports FIFO starvation as a plausible explanation for ticking when emulation cannot keep up, but is not physical-GBA proof or confirmation of the audible waveform's cause. A larger finite buffer would only postpone sustained starvation; changing the timer rate would time-stretch audio. No speculative PCM scheduling change is accepted yet.
+
 The ROM and all captures used for troubleshooting remain private under ignored `work/`; none is included in `test-roms/` or public artifacts.
 
 ## Limits and next work

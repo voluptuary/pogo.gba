@@ -173,8 +173,6 @@ void tia_audio_refill(void) {
     unsigned byte;
     int sample;
     uint32_t packed;
-    if (app_data.audio != A26_AUDIO_PCM)
-        return;
     delta = clk - last_audio_clk;
     if (delta == 0UL)
         samples = 272u;
@@ -238,6 +236,14 @@ void tia_audio_set_mode(unsigned mode) {
         tia_audio_psg_setup();
     } else
         tia_audio_silence();
+}
+
+unsigned tia_audio_next_mode(unsigned mode) {
+    if (mode == A26_AUDIO_OFF)
+        return A26_AUDIO_PSG;
+    if (mode == A26_AUDIO_PSG)
+        return A26_AUDIO_PCM;
+    return A26_AUDIO_OFF;
 }
 
 void tia_audio_init(void) {

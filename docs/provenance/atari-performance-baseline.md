@@ -173,8 +173,41 @@ and `load_failures=0`. Some CPU/TIA samples at the broader TV10→41 matrix
 edges differ because a faster raster reaches the sampled frame edge at a
 slightly different guest phase; the exact-PC/clock gate above is the state
 comparison. Audio Off remained silent and PCM remained DMA/FIFO-active
-(peak 24576). This is an unpublished small gain, not a release; physical GBA
-performance remains `UNVERIFIED`.
+(peak 24576). This was a pre-audio candidate result; it was subsequently remeasured on the
+final released build as described below. Physical GBA performance remains
+`UNVERIFIED`.
+
+## 0.2.4 release performance revalidation (2026-12-01)
+
+The exact released `0.2.4` plugin SHA-256
+`19655636121ab26aef720b61b7fa83d27109227915b307f8b371c293b8357224` was
+measured against published `0.2.3`
+(`497c8092818f140c08eeddaa328f763edfab7fddeb1be88933330f9248a22b68`) using
+the same bundled Chis kernel, inputs, and TV10→41 state gate. Three
+`0.2.4` replays each measured `58,614,186` cycles, versus `58,723,985` for
+`0.2.3` (0.187% fewer). Start/stop PC and clock, CPU registers, game RAM, TIA
+read/write state, `bscreen`, VRAM, and capture FNV64
+`4370A2B23D96F36C` matched. The `riotRead` hash is excluded from parity:
+`riotRead` resides in EWRAM (`0x0200fbcc`) beyond the runner's IWRAM
+observation window. `load_failures=0`; sampled `min_iwram_sp=0x03007DF8`
+was unchanged. Three exact-gate logs and captures are under ignored
+`work/perf/0.2.4-exact-gate/`.
+
+The full Accurate/Fast/Turbo/Plaid × PCM Off/On × scaling Off/On matrix ran
+three times per cell on each release. All 16 `0.2.4` cells used fewer
+model cycles than their `0.2.3` counterparts, by 0.051–0.207%; cycle counts
+were repeatable, per-cell capture FNV64s matched across releases, and all
+runs had zero load failures. At the broader matrix edges, some sampled
+CPU/TIA state hashes differ because the guest reaches the sampling frame edge
+at a slightly different phase; the exact-PC/clock gate above is the state
+parity comparison. Audio Off remained silent; PCM remained DMA/FIFO-active
+(peak 24576). Raw data: ignored
+`work/perf/026-baseline-matrix/results.csv`,
+`work/perf/031-xor-byte-check-matrix/results.csv`, and their run logs.
+
+The measured release-to-release change includes all source changes in
+`0.2.4`; the timing difference is not attributed solely to the raster
+optimization. These are mGBA-model results, not physical GBA timing.
 
 Rejected alongside it: computed-goto opcode dispatch measured 57,709,069
 cycles versus 56,885,255 in the matching accurate/scaled matrix case (1.45%
@@ -189,3 +222,24 @@ framebuffer mismatch was not accepted. Raw benchmark files are under ignored
 `work/perf/026-baseline-matrix/`, `work/perf/028-threaded-dispatch/`,
 `work/perf/030-xor-byte-check/`, `work/perf/031-xor-byte-check-matrix/`,
 `work/perf/032-ldy-zero-page/`, and `work/perf/scaling-opt/`.
+
+## Post-0.2.4 audio/menu follow-on (2026-12-01)
+
+The unpublished source changes the audio menu cycle to Off → PSG → PCM
+(default remains Off). `tv_display()` now invokes the PCM refill only when PCM
+is selected, and `tia_audio_refill()` documents that call precondition rather
+than repeating the mode check. The 16-case Accurate/Fast/Turbo/Plaid × PCM
+Off/On × scaling Off/On matrix was repeated three times per case against the
+pre-change matrix. All cases were deterministic, retained their matching
+capture FNV64 hashes, and had zero `load_failures`; the candidate used
+0.0005–0.0072% fewer mGBA-model cycles in every cell. The precise
+Accurate/Off/scaling-On case repeated at `56,776,134` cycles in three runs.
+This is a very small measured reduction and does not justify a new release by
+itself. Raw results are under ignored
+`work/perf/034-pcm-refill-entry/` and `work/perf/036-final-audio-order-refill/`.
+
+A countdown rewrite of the 64-instruction menu poll was rejected: the same
+matrix was 0.0042–0.0064% slower in all 16 cells, with matching captures. The
+original polling code was restored. Results are under ignored
+`work/perf/035-menu-poll-countdown/`. These are mGBA-model measurements;
+physical GBA performance/audio remain `UNVERIFIED`.

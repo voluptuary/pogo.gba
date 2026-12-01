@@ -6,6 +6,11 @@ struct resource app_data;
 CLOCK clk;
 
 int main(void) {
+    assert(tia_audio_next_mode(A26_AUDIO_OFF) == A26_AUDIO_PSG);
+    assert(tia_audio_next_mode(A26_AUDIO_PSG) == A26_AUDIO_PCM);
+    assert(tia_audio_next_mode(A26_AUDIO_PCM) == A26_AUDIO_OFF);
+    assert(tia_audio_next_mode(99) == A26_AUDIO_OFF);
+
     tia_audio_set_mode(A26_AUDIO_PCM);
     assert(tia_audio_mix() == 0);
 
