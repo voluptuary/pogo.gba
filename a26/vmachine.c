@@ -112,9 +112,9 @@ struct Player {
 
 /* The element used in display lists */
 struct RasterChange {
-    int x;     /* Position at which change happened */
-    int type;  /* Type of change */
-	int val;   /* Value of change */
+    short x;     /* Position at which change happened */
+    unsigned char type;  /* Type of change */
+	unsigned char val;   /* Value of change */
 };
 
 /* The various display lists */

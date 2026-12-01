@@ -63,9 +63,9 @@ extern struct Player {
 } pl[2];
 
 struct RasterChange {
-  int x;     /* Position at which change happened */
-  int type;  /* Type of change */
-  int val;   /* Value of change */
+  short x;     /* Position at which change happened */
+  unsigned char type;  /* Type of change */
+  unsigned char val;   /* Value of change */
 } ;
 
 extern struct RasterChange pl_change[2][80], pf_change[1][80], unified[80];

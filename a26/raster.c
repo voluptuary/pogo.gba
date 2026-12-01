@@ -539,7 +539,7 @@ static void draw_missile(int line, int num){
 
 
 /* Draw one tv raster line */
-void tv_raster1( int line )
+void __attribute__((section(".iwram"))) tv_raster1( int line )
 {
 	if (!app_data.scaling && line>=16 && line<176) {
 		/* Native 1:1 pixels, centered horizontally, with a 16-line crop. */
@@ -886,7 +886,7 @@ static void update_registers(void)
 
 
 /* Main raster function, will have switches for different magsteps */
-void tv_raster( int line ){
+void __attribute__((section(".iwram"))) tv_raster( int line ){
 	if(!atari_render_frame) {
 		update_registers();
 		return;
