@@ -74,9 +74,8 @@ static int channel_mix_signed(TiaTone *t) {
     return (int)(level * 2u) - (int)t->volume;
 }
 
-static unsigned psg_volume(unsigned volume) {
-    volume *= 2u;
-    return volume > 15u ? 15u : volume;
+static uintptr_t psg_volume_control_address(unsigned channel) {
+    return channel == 0u ? 0x04000062u : 0x04000068u;
 }
 
 static void tia_audio_dma_setup(void) {
@@ -111,22 +110,23 @@ static void tia_audio_silence(void) {
 static void tia_audio_psg_setup(void) {
 #ifdef A26_GBA_BUILD
     *(volatile uint16_t *)0x04000084 = 0x0080;
-    *(volatile uint16_t *)0x04000080 = 0x770F;
+    /* Full PSG volume on both sides; route TIA channels 0 and 1 to L/R. */
+    *(volatile uint16_t *)0x04000080 = 0x3377;
+    /* 50% master volume doubles the previous 25% PSG setting. */
+    *(volatile uint16_t *)0x04000082 = 0x0001;
     *(volatile uint16_t *)0x04000060 = 0x0000;
-    *(volatile uint16_t *)0x04000062 = 0x0080;
+    *(volatile uint16_t *)psg_volume_control_address(0) = 0x0080;
     *(volatile uint16_t *)0x04000064 = 0x0000;
-    *(volatile uint16_t *)0x04000068 = 0x0080;
-    *(volatile uint16_t *)0x0400006A = 0x0080;
+    *(volatile uint16_t *)psg_volume_control_address(1) = 0x0080;
     *(volatile uint16_t *)0x0400006C = 0x0000;
 #endif
 }
 
 static void tia_audio_psg_silence(void) {
 #ifdef A26_GBA_BUILD
-    *(volatile uint16_t *)0x04000062 = 0x0080;
-    *(volatile uint16_t *)0x0400006A = 0x0080;
+    *(volatile uint16_t *)psg_volume_control_address(0) = 0x0080;
+    *(volatile uint16_t *)psg_volume_control_address(1) = 0x0080;
     *(volatile uint16_t *)0x04000060 = 0x0000;
-    *(volatile uint16_t *)0x04000068 = 0x0000;
 #endif
 }
 
@@ -140,8 +140,8 @@ static void tia_audio_psg_apply(unsigned channel) {
     unsigned gba_freq;
     volatile uint16_t *freq_reg = (channel == 0) ?
         (volatile uint16_t *)0x04000064 : (volatile uint16_t *)0x0400006C;
-    volatile uint16_t *ctrl_reg = (channel == 0) ?
-        (volatile uint16_t *)0x04000062 : (volatile uint16_t *)0x0400006A;
+    volatile uint16_t *ctrl_reg =
+        (volatile uint16_t *)psg_volume_control_address(channel);
     if ((control & 12u) == 12u)
         divisor *= 3u;
     if (divisor == 0u)
@@ -156,7 +156,6 @@ static void tia_audio_psg_apply(unsigned channel) {
         gba_freq = 1u;
     if (gba_freq > 2047u)
         gba_freq = 2047u;
-    volume = psg_volume(volume);
     *freq_reg = (uint16_t)(gba_freq | 0xC000u);
     *ctrl_reg = (uint16_t)(0x0080u | ((volume & 0x0Fu) << 12));
     if (volume == 0u)

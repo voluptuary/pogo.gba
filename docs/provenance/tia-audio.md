@@ -1,6 +1,6 @@
 # TIA audio and GBA Direct Sound evidence
 
-**Updated:** 2026-11-25 UTC  
+**Updated:** 2026-12-01 UTC
 **Status:** Non-silent mGBA output observed; TIA fidelity, gap-free playback, game-clock synchronization, and physical audibility are `UNVERIFIED`.
 
 ## Register setup correction
@@ -24,6 +24,14 @@ Observed WAV properties:
 - Atari stop-boundary trace: TV counter 41, `clk=799816`, about 0.67 seconds of Atari color-clock time. mGBA's WAV timeline covered about 50 seconds.
 
 The large timeline mismatch and long silent prefix show that this run does not have synchronized or continuous sound. The plugin's display/audio refill callbacks advance only when Atari emulation reaches display boundaries; while the emulator runs far below real time, GBA timer/DMA continue on the GBA timeline between those callbacks. The current ping-pong buffers therefore do not solve underrun or clock drift. Correctness needs a redesigned producer/consumer schedule tied to emulated Atari time, with repeatable before/after video and audio measurements.
+
+## PCM and PSG corrections
+
+The GBA Direct Sound FIFO consumes signed 8-bit samples. The PCM encoder previously added 128 to an unsigned amplitude, so its nominal silence byte was interpreted as `-128`. The encoder now recenters each TIA channel around its volume midpoint before signed conversion. In matched 5,000-frame private-gameplay captures, per-channel mean moved from `-3041` to `+468`, RMS² fell from `101,612,233` to `15,371,949`, and peak remained `24,576`. This removes the DC-biased silence observed in the old encoding; it does not resolve callback/FIFO timing or prove faithful TIA audio.
+
+The PSG path had two register mistakes: the second tone's volume/control writes targeted unused `0x0400006A` rather than Sound 2 control at `0x04000068`, and setup left the PSG master at its 25% default. The path now writes the correct Sound 2 register, routes Sound 1/2 to both sides at full left/right volume, and selects 50% PSG master volume (`SOUNDCNT_H=0x0001`). A matched mGBA capture with the same game inputs showed exactly 2× RMS amplitude during the gameplay window (from `129.05` to `258.09`); full-run RMS is diluted by startup/menu audio recorded before PSG is enabled. These are software-model diagnostics only; physical GBA audio and speaker loudness remain `UNVERIFIED`.
+
+The ROM and all captures used for troubleshooting remain private under ignored `work/`; none is included in `test-roms/` or public artifacts.
 
 ## Limits and next work
 

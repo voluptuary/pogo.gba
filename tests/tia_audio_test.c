@@ -42,10 +42,8 @@ int main(void) {
     assert(direct_sample(0) == 0);
     assert(direct_sample(15) == 60);
     assert(direct_sample(-15) == 0xC4);
-    assert(psg_volume(0) == 0);
-    assert(psg_volume(7) == 14);
-    assert(psg_volume(8) == 15);
-    assert(psg_volume(15) == 15);
+    assert(psg_volume_control_address(0) == 0x04000062u);
+    assert(psg_volume_control_address(1) == 0x04000068u);
 
     tia_audio_set_mode(A26_AUDIO_PCM);
     tia_audio_refill();
