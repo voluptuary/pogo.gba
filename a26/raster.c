@@ -747,8 +747,9 @@ void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2
 			} else {
 				BYTE m=(BYTE)mask4;
 				mask=m;
-				rep4=(unsigned int)m*0x01010101u;
-				run=(mask4==rep4) ? 4 : 1;
+				/* The low 24 bits are adjacent-byte differences. */
+				rep4=mask4^(mask4>>8);
+				run=((rep4<<8)==0) ? 4 : 1;
 			}
 		}
 	if (!run) { mask=colvect[i]; run=1; }

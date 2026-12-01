@@ -139,3 +139,53 @@ Observer caveat: `pace_frame` is not present as a symbol in the published
 `pace_frame`/`rendered_calls`; this does not prove that `tv_raster()` or
 `draw_vector1()` was skipped. Use cycle/state/capture evidence for these
 probes; do not make a raster-path claim from that field.
+
+## 0.2.3 revalidation and XOR mask check (2026-12-01)
+
+The published build was rebuilt to SHA-256
+`497c8092818f140c08eeddaa328f763edfab7fddeb1be88933330f9248a22b68`.
+`build-plugin.sh`, `test-baseline.sh`, and `verify-harness.sh` passed. Three
+baseline exact-gate replays each measured `58,723,985` cycles at start
+`PC=0xF9F9`, `clk=182308`, stop `PC=0xF9F4`, `clk=819583`; capture FNV64 was
+`4370A2B23D96F36C`.
+
+The published build's full 16-case renderer/audio/scaling matrix was also
+rerun: three deterministic replays per case, stable per-case capture/video
+hashes, and zero `load_failures`. Audio Off remained silent; PCM remained
+active (peak 24576).
+
+The hot aligned-word mask check in `draw_vector1()` now computes
+`mask4 ^ (mask4 >> 8)` and shifts the result left by eight. The low 24 bits
+encode differences between neighboring bytes, so this is zero exactly when
+all four bytes match. Candidate SHA-256:
+`1ca2af56890a0a6459899e99a83b27c5bae60a0aa734ffb1b69e9885bece6ee3`.
+The exact gate measured `58,614,212` cycles, a 0.187% reduction, in three
+identical replays. Start/stop CPU registers, game RAM, TIA read/write state,
+`bscreen`, VRAM and capture FNV64 matched the baseline; `load_failures=0`,
+and sampled `min_iwram_sp=0x03007DF8` was unchanged. `riotRead` is at
+`0x0200fbcc` in EWRAM, beyond the observer's IWRAM window, so its reported
+hash is not a valid parity check.
+
+The full 16-case Accurate/Fast/Turbo/Plaid × PCM Off/On × scaling Off/On
+matrix (three replays per case) improved by 0.051–0.208% in all cases. Per-case
+captures and `bscreen`/VRAM hashes matched, all replays were deterministic,
+and `load_failures=0`. Some CPU/TIA samples at the broader TV10→41 matrix
+edges differ because a faster raster reaches the sampled frame edge at a
+slightly different guest phase; the exact-PC/clock gate above is the state
+comparison. Audio Off remained silent and PCM remained DMA/FIFO-active
+(peak 24576). This is an unpublished small gain, not a release; physical GBA
+performance remains `UNVERIFIED`.
+
+Rejected alongside it: computed-goto opcode dispatch measured 57,709,069
+cycles versus 56,885,255 in the matching accurate/scaled matrix case (1.45%
+slower) with the same capture. Replacing the multiply-based repeated-byte
+check with `mask4 == ROR8(mask4)` measured 58,746,544 cycles (0.038% slower)
+and was discarded. A direct-RAM read for zero-page LDY reduced the exact-gate
+cycles to 58,529,454, but changed the final capture hash from
+`4370A2B23D96F36C` to `7A6CF3B5BA01D42C`; the PPM differed at 24 pixels in
+output row 156, although the stop `bscreen` and VRAM hashes matched. The
+candidate also reached the stop gate one mGBA frame earlier, so this
+framebuffer mismatch was not accepted. Raw benchmark files are under ignored
+`work/perf/026-baseline-matrix/`, `work/perf/028-threaded-dispatch/`,
+`work/perf/030-xor-byte-check/`, `work/perf/031-xor-byte-check-matrix/`,
+`work/perf/032-ldy-zero-page/`, and `work/perf/scaling-opt/`.
