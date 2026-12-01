@@ -370,4 +370,9 @@ Raw evidence is under ignored `work/perf/049-pf0-local-pointer/`,
 `work/perf/050-playfield-local-pointers/`, and
 `work/perf/051-playfield-local-pointer-matrix/`. `scripts/build-plugin.sh`,
 `scripts/test-baseline.sh`, and `scripts/verify-harness.sh` passed. These are
-mGBA-model results; physical GBA performance remains `UNVERIFIED`.
+mGBA-model results; physical GBA performance remains `UNVERIFIED`. The change
+was published in release `0.2.6` at commit `011c803`. Re-downloaded
+`a26-0.2.6.zip` has SHA-256
+`c216249cada5e7a78d873f183631967997810125a6290a4ee9a17c2712130f3c`; its
+plugin binary matched the source build and the archive contains the seven
+license/notice files without ROMs or captures.
