@@ -183,6 +183,64 @@ void draw_pf2(struct PlayField *pf, int dir) {
 	pf_pos=pos;
 }
 
+/* Normal priority draws into reset_vector()'s cleared colvect; reversed priority must OR. */
+static void draw_pf0_clear(struct PlayField *pf, int dir) {
+	int pfm;
+	BYTE value=pf->pf0;
+	BYTE *pos=pf_pos;
+
+	if(dir) {
+		for(pfm=0x10;pfm<0x100;pfm<<=1){
+			if(value & pfm) *(unsigned int *)pos = 0x20202020u;
+			pos+=4;
+		}
+	} else {
+		for(pfm=0x80;pfm>0x08;pfm>>=1){
+			if(value & pfm) *(unsigned int *)pos = 0x20202020u;
+			pos+=4;
+		}
+	}
+	pf_pos=pos;
+}
+
+static void draw_pf1_clear(struct PlayField *pf, int dir) {
+	int pfm;
+	BYTE value=pf->pf1;
+	BYTE *pos=pf_pos;
+
+	if(dir) {
+		for(pfm=0x80;pfm>0;pfm>>=1){
+			if(value & pfm) *(unsigned int *)pos = 0x20202020u;
+			pos+=4;
+		}
+	} else {
+		for(pfm=0x01;pfm<0x100;pfm<<=1){
+			if(value & pfm) *(unsigned int *)pos = 0x20202020u;
+			pos+=4;
+		}
+	}
+	pf_pos=pos;
+}
+
+static void draw_pf2_clear(struct PlayField *pf, int dir) {
+	int pfm;
+	BYTE value=pf->pf2;
+	BYTE *pos=pf_pos;
+
+	if(dir) {
+		for(pfm=0x01;pfm<0x100;pfm<<=1){
+			if(value & pfm) *(unsigned int *)pos = 0x20202020u;
+			pos+=4;
+		}
+	} else {
+		for(pfm=0x80;pfm>0;pfm>>=1){
+			if(value & pfm) *(unsigned int *)pos = 0x20202020u;
+			pos+=4;
+		}
+	}
+	pf_pos=pos;
+}
+
 /* Update from the playfield display list */
 void pf_update( int num, int nextx, int *pfc, int pf_max)
 {
@@ -192,7 +250,7 @@ void pf_update( int num, int nextx, int *pfc, int pf_max)
 }
 
 /* Draw the playfield */
-void draw_playfield(void)
+void draw_playfield(int clear)
 {
 	const int num=0; /* Stick to one playfield */
 	int pfc=0;
@@ -203,26 +261,35 @@ void draw_playfield(void)
 	/* First half of playfield */
 
 	pf_update(num, 0, &pfc , pf_max);
-	draw_pf0( &pf[0], 1);
+	if(clear) draw_pf0_clear(&pf[0], 1);
+	else draw_pf0(&pf[0], 1);
 	pf_update(num, 16, &pfc , pf_max);
-	draw_pf1( &pf[0], 1);
+	if(clear) draw_pf1_clear(&pf[0], 1);
+	else draw_pf1(&pf[0], 1);
 	pf_update(num, 48, &pfc , pf_max);
-	draw_pf2( &pf[0], 1);
+	if(clear) draw_pf2_clear(&pf[0], 1);
+	else draw_pf2(&pf[0], 1);
 
 	pf_update(num, 80, &pfc , pf_max);
 	/* Second half of playfield */
 	if(pf[0].ref) {
-	draw_pf2( &pf[0], 0);
+	if(clear) draw_pf2_clear(&pf[0], 0);
+	else draw_pf2(&pf[0], 0);
 	pf_update(num, 112, &pfc , pf_max);
-	draw_pf1( &pf[0], 0);
+	if(clear) draw_pf1_clear(&pf[0], 0);
+	else draw_pf1(&pf[0], 0);
 	pf_update(num, 144, &pfc , pf_max);
-	draw_pf0( &pf[0], 0);
+	if(clear) draw_pf0_clear(&pf[0], 0);
+	else draw_pf0(&pf[0], 0);
 	} else {
-	draw_pf0( &pf[0], 1);
+	if(clear) draw_pf0_clear(&pf[0], 1);
+	else draw_pf0(&pf[0], 1);
 	pf_update(num, 96, &pfc , pf_max);
-	draw_pf1( &pf[0], 1);
+	if(clear) draw_pf1_clear(&pf[0], 1);
+	else draw_pf1(&pf[0], 1);
 	pf_update(num, 128, &pfc , pf_max);
-	draw_pf2( &pf[0], 1);
+	if(clear) draw_pf2_clear(&pf[0], 1);
+	else draw_pf2(&pf[0], 1);
 	}
 	/* Use last changes */
 	for( ; pfc < pf_max; pfc++)
@@ -570,10 +637,10 @@ void __attribute__((section(".iwram"))) tv_raster1( int line )
 	draw_ball(line);
 
 	/* Do the playfield */
-	draw_playfield();
+	draw_playfield(0);
 	} else {
 	/* Normal Priority */
-	draw_playfield();
+	draw_playfield(1);
 
 	/* Do the ball */
 	 draw_ball(line);

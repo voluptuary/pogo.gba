@@ -376,3 +376,41 @@ was published in release `0.2.6` at commit `011c803`. Re-downloaded
 `c216249cada5e7a78d873f183631967997810125a6290a4ee9a17c2712130f3c`; its
 plugin binary matched the source build and the archive contains the seven
 license/notice files without ROMs or captures.
+
+## Normal-priority playfield direct stores (2026-12-01, unpublished)
+
+In normal priority, `reset_vector()` clears `colvect` before
+`draw_playfield()` runs ahead of the ball, missiles, and players. The
+PF0/PF1/PF2 expansion therefore writes the playfield mask directly for each
+set pixel instead of reading the cleared word and ORing the same mask into
+it. Reversed priority still uses the original OR path because objects have
+already drawn into the vector. The direct-store path is gated to normal
+priority only.
+
+The phase-matched Accurate/Off/scaling-On Chis mGBA gate started at
+TV20/PC `0xF883`/clk `398595` and stopped at TV42/PC `0xF9F6`/clk `819588`.
+The 0.2.6 source baseline used `37,537,270` cycles; the direct-store candidate
+used `37,484,808` (0.1398% fewer), exactly repeated in all three pairs.
+CPU registers, game RAM, TIA read/write state, `bscreen`, VRAM, and capture
+FNV64 `4370A2B23D96F36C` matched at both gates. The observer's
+EWRAM-backed `riotRead` hash differed and is not valid parity evidence.
+Every run had zero `load_failures`.
+
+The 16-case renderer/audio/scaling matrix improved all cells by
+0.0435–0.1587% over the saved 0.2.6 matrix. All 48 replays were deterministic
+per cell and preserved capture FNV64 plus start/stop video hashes; PCM
+remained active, Off remained silent, and sampled IWRAM stack low-water was
+unchanged (`0x03007DC0` matrix minimum; `0x03007DF8` precise gate). The
+candidate plugin SHA-256 is
+`e7f4684696736a82fd97621b543522fa2e45bccb413d713b40acab61c613038b`.
+`scripts/build-plugin.sh`, `scripts/test-baseline.sh`, and
+`scripts/verify-harness.sh` passed. This small gain is retained for further
+optimization but does not justify a release by itself; physical GBA timing
+remains `UNVERIFIED`.
+
+Nearby probes were rejected: unconditional pointer advancement compiled to
+the same plugin and gate result; carrying a cursor through the whole
+playfield expansion produced slower generated code and was reverted. Raw
+matrix and matched-phase evidence are under ignored
+`work/perf/057-playfield-clear-store-matrix/` and
+`work/perf/058-matched-phase/`.
