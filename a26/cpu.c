@@ -78,11 +78,12 @@ void __attribute__((section(".iwram"))) mainloop()
 	SET_SR(0x20);
 	SP = 0xFF;
 	while (1) {
+	  int next_beam_x;
   if ((menu_poll++ & 15) == 0 && ((~(*KEYS)) & 0x300) == 0x300 && atari_menu()) return;
 //	  keyboard();
-	  if (vbeam_state == DRAWSTATE && hbeam_state == DRAWSTATE &&
-	      ebeamx + (int)clkcount * 3 < tv_width) {
-	    ebeamx += clkcount * 3;
+	  next_beam_x = ebeamx + (int)clkcount * 3;
+	  if (next_beam_x < beam_edge) {
+	    ebeamx = next_beam_x;
 	  } else {
 	    do_screen(clkcount);
 	  }
@@ -4631,4 +4632,3 @@ void    u_stoshr(unsigned int val, ADDRESS address, BYTE index)
 	STORE((address + index), val);
 }
 #endif   /* UNDOC */
-

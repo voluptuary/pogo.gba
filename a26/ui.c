@@ -272,6 +272,7 @@ int atari_menu(void) {
                         scaling_changed=1;
                     } else if(sub==1) {
                         app_data.renderer = (app_data.renderer + 1) % 4;
+                        atari_update_render();
                         tv_clear_pixel_cache();
                         blank();
                         scaling_changed=1;

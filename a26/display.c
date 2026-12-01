@@ -59,7 +59,9 @@ int tv_counter=0;
 int redraw_flag=1;
 static unsigned pace_frame=1;
 static unsigned pace_budget=0;
-int atari_pace_render(void) {
+int atari_render_frame;
+
+static int should_render_frame(void) {
 	if (app_data.renderer == 1)
 		return (tv_counter % 3) != 0;
 	if (app_data.renderer == 2)
@@ -67,6 +69,10 @@ int atari_pace_render(void) {
 	if (app_data.renderer == 3)
 		return (tv_counter % 5) == 4;
 	return 1;
+}
+
+void atari_update_render(void) {
+	atari_render_frame = should_render_frame();
 }
 
 void set_palette(int index,BYTE red,BYTE green,BYTE blue)
@@ -154,6 +160,7 @@ void tv_off(void)
 /* The main initialiser for the X stuff */
 int tv_on()
 {
+	atari_update_render();
 	/* long i;
 
    // Get the basic colors 
@@ -226,6 +233,7 @@ void tv_display(void)
 		put_image();
 	}
 	tv_counter++;
+	atari_update_render();
 }
 
 
@@ -239,7 +247,6 @@ void tv_putpixel(int x, int y,BYTE value)
 	//*(p)=512;
 	//*(p+1)=value;
 }
-
 
 
 

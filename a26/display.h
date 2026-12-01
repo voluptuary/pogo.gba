@@ -23,9 +23,9 @@ extern BYTE *vscreen;
 extern int magstep;
 extern int vwidth,vheight;
 extern int tv_counter;
-extern int atari_pace_render(void);
+extern int atari_render_frame;
+void atari_update_render(void);
 extern void tv_clear_pixel_cache(void);
 extern unsigned int linetab[256];
 extern char coltable[256];
 #endif
-

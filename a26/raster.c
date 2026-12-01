@@ -887,7 +887,7 @@ static void update_registers(void)
 
 /* Main raster function, will have switches for different magsteps */
 void tv_raster( int line ){
-	if(!atari_pace_render()) {
+	if(!atari_render_frame) {
 		update_registers();
 		return;
 	}
@@ -914,7 +914,6 @@ void tv_raster( int line ){
 		draw_vector1(line_ptr);
 	}
 }
-
 
 
 

@@ -21,6 +21,7 @@
 */
 
 #include <stdio.h>
+#include <limits.h>
 #include "types.h"
 #include "address.h"
 #include "resource.h"
@@ -68,10 +69,21 @@ int ebeamx, ebeamy, sbeamx;
 #define OVERSTATE 16
 int vbeam_state; /* 1 2 8 or 16 */
 int hbeam_state; /* 4 8 or 16 */
+int beam_edge;
 
 /* The tv size, varies with PAL/NTSC */
 int tv_width, tv_height, tv_vsync, tv_vblank,
     tv_overscan, tv_frame, tv_hertz, tv_hsync;
+
+/* Between edges, advancing the beam needs only an addition. INT_MIN forces
+ * the slow path while either beam is stopped. */
+void update_beam_edge(void)
+{
+	if (vbeam_state == OVERSTATE || hbeam_state == OVERSTATE)
+		beam_edge = INT_MIN;
+	else
+		beam_edge = hbeam_state == HSYNCSTATE ? 0 : tv_width;
+}
 
 /* The PlayField structure */
 struct PlayField {
@@ -139,6 +151,7 @@ void init_screen(void)
 	tv_width=160; tv_height=192;
 	tv_vblank=40; tv_overscan=30;
 	tv_frame=262; tv_hertz=60;
+	update_beam_edge();
 
 }
 
@@ -346,6 +359,7 @@ void __attribute__((target("arm"),section(".iwram"))) do_screen(int clks)
 	if (hbeam_state == HSYNCSTATE) {
 		if (ebeamx >= 0) {
 			hbeam_state = DRAWSTATE;
+			beam_edge = tv_width;
 			if (in_draw) {
 				/* Copy across left playfield mask to right playfield */
 				pf[1].pf0=pf[0].pf0;
@@ -369,9 +383,9 @@ void __attribute__((target("arm"),section(".iwram"))) do_screen(int clks)
 			}
 		}
 		hbeam_state=HSYNCSTATE;
+		update_beam_edge();
 	}
 }
-
 
 
 

@@ -31,6 +31,8 @@ extern BYTE keypad[8];
 /* #define OVERSTATE 16 removed as is only a special case of HSYNC/DRAW*/
 
 extern int vbeam_state, hbeam_state;
+extern int beam_edge;
+void update_beam_edge(void);
 
 extern int tv_width, tv_height, tv_vsync, tv_vblank,
     tv_overscan, tv_frame, tv_hertz, tv_hsync;
@@ -99,7 +101,6 @@ extern BYTE do_timer(int clkadj);
 extern void do_screen(int clks);
 
 #endif
-
 
 
 

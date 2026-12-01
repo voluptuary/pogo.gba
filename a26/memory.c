@@ -108,6 +108,7 @@ void decWrite ( ADDRESS a, BYTE b) {
 	if(b & 0x02) {
 		/* Start vertical sync */
 		vbeam_state=VSYNCSTATE;
+		update_beam_edge();
 	}
 	break;
 	case VBLANK:
@@ -115,6 +116,7 @@ void decWrite ( ADDRESS a, BYTE b) {
 		if (!(tiaWrite[VBLANK] & 0x02)) {
 			/* Start vertical blank */
 			vbeam_state=VBLANKSTATE;
+			update_beam_edge();
 			/* Also means we can update screen */
 			/* Insert vysnc stuff here */
 			tv_display();
@@ -124,6 +126,7 @@ void decWrite ( ADDRESS a, BYTE b) {
 			/* End vblank, and start first hsync drawing */
 			vbeam_state=DRAWSTATE;
 			hbeam_state=HSYNCSTATE;
+			update_beam_edge();
 			/* Set up the screen */
 			for( i=0; i<unified_count; i++) use_unified_change(&unified[i]);
 				/* Hope for a WSYNC, but just in case */
@@ -151,8 +154,14 @@ void decWrite ( ADDRESS a, BYTE b) {
 		/* Clock advance is shared below for every beam state. */
 		ebeamy++;
 	}
-		if (ebeamx < tv_width) clk += (tv_width-ebeamx)/3;
+		if (ebeamx < tv_width) {
+			unsigned clocks = tv_width - ebeamx;
+			/* A normal line has at most 228 color clocks remaining.
+			 * For n < 512, floor(n * 171 / 512) equals floor(n / 3). */
+			clk += clocks < 512 ? (clocks * 171) >> 9 : clocks / 3;
+		}
 		hbeam_state=HSYNCSTATE;
+		update_beam_edge();
 		ebeamx=-tv_hsync;
 		sbeamx=0;
 		break;
@@ -651,8 +660,6 @@ BYTE dbgRead (ADDRESS a){
 	}
 	return res;
 }
-
-
 
 
 
