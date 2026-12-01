@@ -414,7 +414,7 @@ void pl_draw1(int line,int num)
 
 
 /* Draw the ball */
-static void draw_ball(int line){
+static void __attribute__((section(".iwram"))) draw_ball(int line){
 	int i;
 	BYTE *blptr;
 	BYTE e;
@@ -451,7 +451,7 @@ static void draw_ball(int line){
 	}
 }
 
-void do_missile(int num, BYTE *misptr)
+void __attribute__((section(".iwram"))) do_missile(int num, BYTE *misptr)
 {
 	int i;
 
@@ -479,7 +479,7 @@ void do_missile(int num, BYTE *misptr)
 }
 
 /* Draw the missile */
-static void draw_missile(int line, int num){
+static void __attribute__((section(".iwram"))) draw_missile(int line, int num){
 	int i;
 	BYTE *misptr;
 

@@ -41,8 +41,8 @@ BYTE tiaRead[0x0e];
 BYTE tiaWrite[0x2d];
 
 /* These don't strictly need so much space */
-BYTE riotRead[0x298];
-BYTE riotWrite[0x298];
+BYTE riotRead[0x298] __attribute__((section(".sbss")));
+BYTE riotWrite[0x298] __attribute__((section(".sbss")));
 
 /* 
 Hardware addresses not programmer accessible 
