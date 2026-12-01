@@ -1,0 +1,104 @@
+# Third-Party Notices and Attributions
+
+This repository contains original work and third-party/open-source components.
+Each component remains under its own license. When distributing binaries or
+source, comply with all applicable licenses.
+
+## Repository licensing summary
+
+- **Default repository license:** GNU General Public License, version 2
+  (`LICENSE`), unless a file or directory states otherwise.
+- **Component licenses:** see sections below and license files kept with each
+  component.
+- **If outside software brought into this repository does not state a license,**
+  treat it as GPL-2.0 for repository handling until the actual license is
+  verified, and record the verification in this file.
+
+## Satoru
+
+- **Path:** `satoru/`
+- **Upstream project:** Satoru (Game Boy / Game Boy Color emulator for GBA)
+- **Upstream author:** Excalica
+- **Upstream source:** https://github.com/Excalica/Satoru
+- **License:** GPL-2.0-or-later (see `satoru/LICENSE`)
+- **Original copyright notice retained (from upstream Satoru README, as
+  imported into this repository):**
+
+  > Copyright (C) 2026 Excalica
+  >
+  > Satoru is free software: you can redistribute it and/or modify it under the
+  > terms of the GNU General Public License as published by the Free Software
+  > Foundation, either version 2 of the License, or (at your option) any later
+  > version (GPL-2.0-or-later). It is distributed WITHOUT ANY WARRANTY; see
+  > [LICENSE](LICENSE) for details.
+
+- **Upstream credits retained by Satoru:** FluBBa (Goomba), Dwedit (Goomba
+  Color), EvilJagaGenius/Jaga (Jagoomba Color), Minucce, Sterophonick,
+  EZ-Flash, Nuvie, Radimerry, Therealteamplayer (Jagoomba Color), Michele
+  Primavera/michyprima (MiGoomba, Maelle), Endrift (mGBA), Lior Halphon/LIJI32
+  (SameBoy), Sindre Aamås/libretro (Gambatte), Nintendo Power 62-83 (Super Game
+  Boy palettes), gbdev (Pan Docs), and others listed in Satoru source/history.
+- **Local modifications:** this repository contains modified Satoru source files;
+  modified files carry a top-of-file notice stating they were modified in this
+  repository. Full change history is in Git.
+
+## miniLZO (bundled in Satoru)
+
+- **Path:** `satoru/src/minilzo.107/`
+- **Author:** Markus Franz Xaver Johannes Oberhumer
+- **License:** GNU General Public License v2+ (see `satoru/src/minilzo.107/COPYING`)
+- **Copyright:** Copyright (C) 1996-2000 Markus Franz Xaver Johannes Oberhumer
+
+## a26 / Atari 2600 GBA plugin
+
+- **Path:** `a26/`
+- **License:** GPL-3.0-or-later for repository adaptations as stated in source
+  headers; upstream Virtual VCS/x2600-derived sources retain their original GPL
+  notices. See `a26/COPYING` and `a26/NOTICE.txt`.
+- **Upstream provenance (from `a26/NOTICE.txt`):** Experimental DSSMM Atari2600
+  plugin based on MikeDX/2600_gba (upstream commit
+  `2eb18dd8a5b832c939efe510b4e493ad4cf25437`). Virtual VCS/X2600: Alex Hornby,
+  Daniel Boris and the x64 contributors. See `a26/CREDITS` and notices retained
+  in each source file.
+- **Local modifications:** files modified in this repository carry a
+  top-of-file notice where applicable; Git history records details.
+
+## DSSMM / DSSMM-related harness code
+
+- **Path:** `harnesses/third_party/dssmm/`
+- **DSSMM license:** Apache License 2.0 (`harnesses/third_party/dssmm/LICENSE`)
+- **SuperFW (bundled under DSSMM):** GPL-3.0
+  (`harnesses/third_party/dssmm/superfw/COPYING`), with additional license
+  files under `harnesses/third_party/dssmm/superfw/docs/licenses/`.
+- **Local modifications:** no repository-local modifications to tracked DSSMM
+  third-party source files at the time of this notice unless explicitly marked.
+
+## mGBA (test harness dependency)
+
+- **Path:** `harnesses/third_party/mgba/`
+- **License:** Mozilla Public License 2.0 (`harnesses/third_party/mgba/LICENSE`)
+- **Local modifications:** no repository-local modifications to tracked mGBA
+  third-party source files at the time of this notice unless explicitly marked.
+
+## Test ROMs / assets
+
+- **Path:** `test-roms/`
+- **flappy.a26:** test ROM used for harness validation. Provenance/license must
+  be verified before redistribution outside the established project workflow;
+  if license is not stated, treat as GPL-2.0 for repository handling until
+  verified and recorded here.
+
+## Vendor offline binaries
+
+- **Path:** `vendor/offline/`
+- **Contents:** pinned offline build inputs/kernels/firmware used by harnesses.
+- **License/provenance:** recorded in `docs/provenance/` and component source
+  locations where available. Do not add proprietary firmware or copyrighted
+  ROMs. If a component has no stated license, treat as GPL-2.0 for repository
+  handling until verified and recorded.
+
+## Repository source availability
+
+Source code for repository-maintained components is in Git at this repository
+root, including `a26/`, `satoru/`, `scripts/`, `tests/`, `harnesses/`, and
+`docs/`. See `src/README.md` for a root source index.

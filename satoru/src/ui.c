@@ -1,3 +1,4 @@
+/* Modified in this repository; see Git history for details. */
 #include "includes.h"
 
 EWRAM_BSS u8 autoA,autoB;				//0=off, 1=on, 2=R

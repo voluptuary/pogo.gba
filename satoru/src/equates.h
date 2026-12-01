@@ -1,3 +1,4 @@
+/* Modified in this repository; see Git history for details. */
 #pragma once
 #include "config.h"
 

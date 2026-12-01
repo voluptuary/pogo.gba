@@ -1,3 +1,4 @@
+/* Modified in this repository; see Git history for details. */
 #include "includes.h"
 
 //#define UI_TILEMAP_NUMBER 30

@@ -1,3 +1,4 @@
+@ Modified in this repository; see Git history for details.
 @----------------------------------------------------------------------------
 @Screen: Full. The GB screen fills the GBA's 240x160: each GB line is drawn in software
 @(BG, window, sprites) into a 160x144 8-bit bitmap (GBA mode 4, page 0 at 0x06000000, 240 bytes a
