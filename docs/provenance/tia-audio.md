@@ -1,7 +1,7 @@
 # TIA audio and GBA Direct Sound evidence
 
-**Updated:** 2026-12-01 UTC
-**Status:** Non-silent mGBA output observed; TIA fidelity, gap-free playback, game-clock synchronization, and physical audibility are `UNVERIFIED`.
+**Updated:** 2026-12-02 UTC
+**Status:** Writing the PSG envelope before the channel trigger restores synthetic output and substantially increases private-game WAV energy in mGBA. Game-audio fidelity, synchronization, continuous playback, and physical audibility remain `UNVERIFIED`.
 
 ## Register setup correction
 
@@ -33,7 +33,13 @@ The PSG path had two register mistakes: the second tone's volume/control writes 
 
 ## Owner report after 0.2.4
 
-The owner reports persistent ticking in PCM mode despite the signed-sample correction, and prefers the improved PSG volume. The correction addressed the PCM DC bias seen in mGBA captures, not the reported ticking; its cause remains unresolved. The unpublished source now cycles `Audio: Off → PSG → PCM`, keeping Off as the initial setting and making PSG the first enabled choice.
+The owner reports persistent ticking in PCM mode despite the signed-sample correction, and prefers the improved PSG volume. The correction addressed the PCM DC bias seen in mGBA captures, not the reported ticking; its cause remains unresolved. Release `0.2.7` cycles `Audio: Off → PSG → PCM`, keeping Off as the initial setting and making PSG the first enabled choice.
+
+## PSG trigger-order correction (2026-12-02)
+
+`tia_audio_psg_apply()` previously triggered Sound 1/2 before writing the current envelope volume. When a channel was silent, mGBA's GBA-audio model evaluated the trigger with the old zero-volume envelope and left the channel disabled; the subsequent volume write did not retrigger it. An isolated test-only build wrote one synthetic TIA tone (`AUDC0=4`, `AUDF0=10`, `AUDV0=15`) and ignored later TIA sound writes to isolate the start sequence. With the published write order, the captured WAV was silent (`peak=0`, `rms_squared=0`) and the PSG channel-status bit stayed off. Writing the envelope first and the frequency/trigger second produced a nonzero WAV (`peak=5760`, `rms_squared=12567145`). This supports reordering the two GBA register writes in `a26/tia_audio.c`; it is a synthetic mGBA diagnostic, not proof of game-audio fidelity or hardware output.
+
+Three repeated private-game A/B replays with the same inputs and frame count produced identical final video output. Across the full capture, WAV mean-square energy increased from `51,364` with the published write order to `1,841,553` with envelope-before-trigger (about 36×); in the 39–49 second gameplay interval it increased from `275,117` to `9,863,800` (also about 36×). These are private-ROM mGBA diagnostics, not evidence of physical hardware output or complete TIA audio fidelity. A targeted Accurate/PSG performance comparison was rejected because start clock and TIA write-state hashes differed, so no performance gain is claimed. PCM ticking remains unresolved, and physical GBA audio remains `UNVERIFIED`.
 
 The PCM producer runs from `tv_display()` and fills samples for elapsed Atari CPU clocks, while the GBA timer consumes at a fixed 16,384 samples/second. On the measured mGBA TV10→41 gate, 31 display callbacks took about 3.49 modeled seconds and spanned 637,275 Atari CPU clocks: approximately 8,751 samples supplied versus 57,237 timer samples consumed (15.3% supply/demand). A private gameplay WAV also has long silent blocks between active bursts. This supports FIFO starvation as a plausible explanation for ticking when emulation cannot keep up, but is not physical-GBA proof or confirmation of the audible waveform's cause. A larger finite buffer would only postpone sustained starvation; changing the timer rate would time-stretch audio. No speculative PCM scheduling change is accepted yet.
 
@@ -44,7 +50,7 @@ The ROM and all captures used for troubleshooting remain private under ignored `
 - The capture is from mGBA's software GBA model and does not prove physical GBA output, card behavior, audible speaker/headphone output, or hardware timing.
 - The current TIA generator samples tone state at buffer-fill time; it does not timestamp individual TIA register writes against the Atari color clock. Sound mode/LFSR fidelity and anti-aliasing are not established.
 - The PCM's long silence and later nonzero section make the overall capture a failed continuity check despite its nonzero peak.
-- Next, measure callback cadence and FIFO consumption against Atari color clocks, then redesign the audio buffer/refill path to preserve sample timing when rendered frames are skipped or delayed. Validate deterministic waveforms and synchronized game-state captures before claiming audio acceptance.
+- Next, investigate PCM ticking and PSG timing/fidelity, including callback cadence and FIFO consumption against Atari color clocks. Preserve sample timing when rendered frames are skipped or delayed; physical GBA audio remains `UNVERIFIED`.
 
 ## Reproduction
 

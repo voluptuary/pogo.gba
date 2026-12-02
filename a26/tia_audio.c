@@ -156,10 +156,11 @@ static void tia_audio_psg_apply(unsigned channel) {
         gba_freq = 1u;
     if (gba_freq > 2047u)
         gba_freq = 2047u;
-    *freq_reg = (uint16_t)(gba_freq | 0xC000u);
+    /* Load the envelope before triggering; a zero-volume trigger stays off. */
     *ctrl_reg = (uint16_t)(0x0080u | ((volume & 0x0Fu) << 12));
     if (volume == 0u)
         *ctrl_reg = 0x0080u;
+    *freq_reg = (uint16_t)(gba_freq | 0xC000u);
 #else
     (void)channel;
 #endif
