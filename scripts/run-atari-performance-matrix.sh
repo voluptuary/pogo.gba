@@ -1,0 +1,390 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$repo_root"
+
+plugin_name="${PLUGIN_NAME:-a26}"
+source_dir="${PLUGIN_SOURCE_DIR:-a26}"
+if [[ "$source_dir" != /* ]]; then
+  source_dir="$repo_root/$source_dir"
+fi
+
+test -f "$source_dir/build.sh" || {
+  echo "missing plugin build script: $source_dir/build.sh" >&2
+  exit 2
+}
+
+toolchain="$repo_root/work/offline/devkitpro/devkitarm.sh"
+test -f "$toolchain" || {
+  echo "missing offline devkitARM environment: $toolchain" >&2
+  exit 2
+}
+source "$toolchain"
+
+runner="$repo_root/build/harness-cmake/supercard-mgba-runner"
+kernel="$repo_root/vendor/offline/kernels/superfw-chis-v8.4.2-superfw.fw"
+test -x "$runner" || {
+  echo "missing $runner; build the supercard-mgba-runner target first" >&2
+  exit 2
+}
+test -f "$kernel" || {
+  echo "missing qualification kernel: $kernel" >&2
+  exit 2
+}
+
+timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+base="${BASE_DIR:-$repo_root/work/perf/atari-matrix-$timestamp}"
+if [[ "$base" != /* ]]; then
+  base="$repo_root/$base"
+fi
+if [[ -e "$base" ]]; then
+  echo "matrix output already exists: $base (choose a new BASE_DIR)" >&2
+  exit 2
+fi
+
+plugin_source="$base/plugin-source"
+mkdir -p "$base/logs" "$base/captures" "$base/audio" "$plugin_source"
+cp -a "$source_dir/." "$plugin_source/"
+
+taps='600:0x1,1200:0x1,1800:0x80,1900:0x1'
+matrix_start_tv="${A26_MATRIX_START_TV:-10}"
+matrix_stop_tv="${A26_MATRIX_STOP_TV:-41}"
+[[ "$matrix_start_tv" =~ ^[0-9]+$ && "$matrix_stop_tv" =~ ^[0-9]+$ ]] || {
+  echo "A26_MATRIX_START_TV and A26_MATRIX_STOP_TV must be integers" >&2
+  exit 2
+}
+(( 10#$matrix_start_tv > 0 && 10#$matrix_stop_tv > 10#$matrix_start_tv )) || {
+  echo "A26_MATRIX_START_TV must be positive and STOP_TV must be greater" >&2
+  exit 2
+}
+audio_modes=()
+IFS=, read -r -a audio_modes <<< "${A26_MATRIX_AUDIO_MODES:-OFF,PSG,PCM}"
+for audio in "${audio_modes[@]}"; do
+  case "$audio" in
+    OFF|PSG|PCM) ;;
+    *) echo "unsupported audio mode in A26_MATRIX_AUDIO_MODES: $audio" >&2; exit 2 ;;
+  esac
+done
+
+apply_settings() {
+  python3 - "$plugin_source/main.c" "$1" "$2" "$3" <<'PY'
+from pathlib import Path
+import re
+import sys
+
+path = Path(sys.argv[1])
+mode, audio, scaling = sys.argv[2:5]
+text = path.read_text()
+text, n_audio = re.subn(
+    r"^\tapp_data\.audio=A26_AUDIO_(?:OFF|PCM|PSG);",
+    f"\tapp_data.audio=A26_AUDIO_{audio};", text, count=1, flags=re.M)
+text, n_render = re.subn(
+    r"^\tapp_data\.renderer=\d+;",
+    f"\tapp_data.renderer={mode};", text, count=1, flags=re.M)
+text, n_scale = re.subn(
+    r"^\tapp_data\.scaling=\d+;",
+    f"\tapp_data.scaling={scaling};", text, count=1, flags=re.M)
+assert (n_audio, n_render, n_scale) == (1, 1, 1), (
+    n_audio, n_render, n_scale)
+path.write_text(text)
+PY
+}
+
+build_plugin() {
+  PLUGIN_NAME="$plugin_name" PLUGIN_SOURCE_DIR="$plugin_source" \
+    bash "$repo_root/scripts/build-plugin.sh"
+}
+
+fresh_image() {
+  PLUGIN_NAME="$plugin_name" \
+  PLUGIN_SOURCE_DIR="$plugin_source" \
+  PLUGIN_GBA="$plugin_source/prototype.gba" \
+  FOLDER_ART_ZIP="$base/no-art.zip" \
+    bash "$repo_root/scripts/make-sd-image.sh" "$base/a26-sd.img" 64 fat32 \
+      >/dev/null
+}
+
+run_gate() {
+  local log="$1" capture="$2" wav="${3:-}"
+  local syms pc clk clkcount tv ebeamy hbeam vbeam
+  syms="$(arm-none-eabi-nm "$plugin_source/prototype.elf")"
+  offset() {
+    local addr
+    addr="$(printf '%s\n' "$syms" | awk -v n="$1" '$3==n {print $1; exit}')"
+    test -n "$addr" || { echo "missing symbol $1" >&2; return 1; }
+    printf '0x%X' $(( 16#$addr & 0x7FFF ))
+  }
+  pc="$(offset program_counter)"
+  clk="$(offset clk)"
+  clkcount="$(offset clkcount)"
+  tv="$(offset tv_counter)"
+  ebeamy="$(offset ebeamy)"
+  hbeam="$(offset hbeam_state)"
+  vbeam="$(offset vbeam_state)"
+
+  local -a env=(
+    env
+    A26_SUPERCARD_BOARD=chis
+    A26_TRACE_ATARI_GLOBALS=1
+    A26_TRACE_ATARI_STATE=1
+    A26_START_ATARI_TV_COUNTER="$matrix_start_tv"
+    A26_STOP_ATARI_TV_COUNTER="$matrix_stop_tv"
+    A26_ATARI_PC_OFFSET="$pc"
+    A26_ATARI_CLK_OFFSET="$clk"
+    A26_ATARI_CLKCOUNT_OFFSET="$clkcount"
+    A26_ATARI_TV_COUNTER_OFFSET="$tv"
+    A26_ATARI_EBEAMY_OFFSET="$ebeamy"
+    A26_ATARI_HBEAM_OFFSET="$hbeam"
+    A26_ATARI_VBEAM_OFFSET="$vbeam"
+    A26_ATARI_RAM_OFFSET="$(offset theRam)"
+    A26_ATARI_TIA_READ_OFFSET="$(offset tiaRead)"
+    A26_ATARI_TIA_WRITE_OFFSET="$(offset tiaWrite)"
+    A26_ATARI_RIOT_READ_OFFSET="$(offset riotRead)"
+    A26_ATARI_RIOT_WRITE_OFFSET="$(offset riotWrite)"
+    A26_ATARI_A_OFFSET="$(offset accumulator)"
+    A26_ATARI_X_OFFSET="$(offset x_register)"
+    A26_ATARI_Y_OFFSET="$(offset y_register)"
+    A26_ATARI_SP_OFFSET="$(offset stack_pointer)"
+    A26_ATARI_SR_OFFSET="$(offset status_register)"
+  )
+  [[ -z "${A26_MATRIX_START_PC:-}" ]] ||
+    env+=(A26_START_ATARI_CPU_PC="$A26_MATRIX_START_PC")
+  [[ -z "${A26_MATRIX_START_CLK:-}" ]] ||
+    env+=(A26_START_ATARI_CLK="$A26_MATRIX_START_CLK")
+  [[ -z "${A26_MATRIX_STOP_PC:-}" ]] ||
+    env+=(A26_STOP_ATARI_CPU_PC="$A26_MATRIX_STOP_PC")
+  [[ -z "${A26_MATRIX_STOP_CLK:-}" ]] ||
+    env+=(A26_STOP_ATARI_CLK="$A26_MATRIX_STOP_CLK")
+  test -z "$wav" || env+=(A26_CAPTURE_AUDIO="$wav")
+
+  fresh_image
+  "${env[@]}" "$runner" "$kernel" 3200 "$base/a26-sd.img" "$capture" "$taps" \
+    > "$log" 2>&1
+}
+
+field() {
+  sed -n "s/.*$1=\\([^ ]*\\).*/\\1/p" <<< "$2" | tail -1
+}
+
+csv="$base/results.csv"
+printf 'case,mode,audio,scaling,replay,plugin_sha,kernel_sha,start_pc,start_clk,stop_pc,stop_clk,clkcount,cycles,display_calls,fnv64,state_start,state_stop,video_start,video_stop,load_failures\n' > "$csv"
+kernel_sha="$(sha256sum "$kernel" | cut -d' ' -f1)"
+
+run_case() {
+  local label="$1" mode="$2" audio="$3" scaling="$4"
+  if [[ -n "${ONLY:-}" && "$label" != *"$ONLY"* ]]; then
+    return 0
+  fi
+
+  apply_settings "$mode" "$audio" "$scaling"
+  build_plugin > "$base/logs/${label}.build.log" 2>&1
+  local plugin_sha
+  plugin_sha="$(sha256sum "$plugin_source/prototype.gba" | cut -d' ' -f1)"
+
+  local -a cycles_seen=() fnv_seen=() state_seen=()
+  local replay start stop probe total_cycles fnv load display
+  for replay in 1 2 3; do
+    local log="$base/logs/${label}-r${replay}.run.log"
+    local cap="$base/captures/${label}-r${replay}.ppm"
+    run_gate "$log" "$cap"
+
+    start="$(grep 'atari_start precise=1' "$log" | tail -1)"
+    stop="$(grep 'atari_stop precise=1' "$log" | tail -1)"
+    probe="$(grep 'atari_probe_total ' "$log" | tail -1)"
+    test -n "$start" -a -n "$stop" -a -n "$probe" || {
+      echo "$label r$replay: missing precise gate or probe" >&2
+      return 1
+    }
+
+    local start_pc start_clk stop_pc stop_clk clkcount
+    start_pc="$(field cpu_pc "$start")"
+    start_clk="$(field clk "$start")"
+    stop_pc="$(field cpu_pc "$stop")"
+    stop_clk="$(field clk "$stop")"
+    clkcount="$(field clkcount "$stop")"
+    total_cycles="$(field gba_cycles "$stop")"
+    fnv="$(grep -o 'fnv64=[0-9A-F]*' "$log" | tail -1 | cut -d= -f2)"
+    load="$(grep -o 'load_failures=[0-9]*' "$log" | tail -1 | cut -d= -f2)"
+    display="$(field display_calls "$probe")"
+    local state_start state_stop video_start video_stop
+    state_start="$(grep 'atari_state edge=start' "$log" | tail -1 | cut -d' ' -f2-)"
+    state_stop="$(grep 'atari_state edge=stop' "$log" | tail -1 | cut -d' ' -f2-)"
+    video_start="$(grep 'atari_video_state edge=start' "$log" | tail -1 | cut -d' ' -f2-)"
+    video_stop="$(grep 'atari_video_state edge=stop' "$log" | tail -1 | cut -d' ' -f2-)"
+
+    test "$load" = 0 || {
+      echo "$label r$replay: load_failures=$load" >&2
+      return 1
+    }
+    test "$(field tv_counter "$start")" = "$matrix_start_tv" || {
+      echo "$label r$replay: wrong start TV" >&2
+      return 1
+    }
+    test "$(field tv_counter "$stop")" = "$matrix_stop_tv" || {
+      echo "$label r$replay: wrong stop TV" >&2
+      return 1
+    }
+    [[ "$start_pc" == 0xF9F* ]] || {
+      echo "$label r$replay: unexpected start PC $start_pc" >&2
+      return 1
+    }
+    test "$start_clk" -ge 150000 -a "$start_clk" -le 210000 || {
+      echo "$label r$replay: unexpected start clk $start_clk" >&2
+      return 1
+    }
+    [[ "$stop_pc" == 0xF9F* ]] || {
+      echo "$label r$replay: unexpected stop PC $stop_pc" >&2
+      return 1
+    }
+    test "$stop_clk" -ge 700000 -a "$stop_clk" -le 900000 || {
+      echo "$label r$replay: unexpected stop clk $stop_clk" >&2
+      return 1
+    }
+
+    printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,"%s","%s","%s","%s",%s\n' \
+      "$label" "$mode" "$audio" "$scaling" "$replay" "$plugin_sha" "$kernel_sha" \
+      "$start_pc" "$start_clk" "$stop_pc" "$stop_clk" "$clkcount" "$total_cycles" \
+      "$display" "$fnv" "$state_start" "$state_stop" "$video_start" "$video_stop" \
+      "$load" >> "$csv"
+
+    cycles_seen+=("$total_cycles")
+    fnv_seen+=("$fnv")
+    state_seen+=("$start_pc|$start_clk|$stop_pc|$stop_clk|$clkcount|$state_start|$state_stop|$video_start|$video_stop")
+    printf '%-32s r%s cycles=%s display=%s fnv=%s\n' \
+      "$label" "$replay" "$total_cycles" "$display" "$fnv"
+  done
+
+  local unique_cycles unique_fnv unique_state
+  unique_cycles="$(printf '%s\n' "${cycles_seen[@]}" | sort -u | wc -l)"
+  unique_fnv="$(printf '%s\n' "${fnv_seen[@]}" | sort -u | wc -l)"
+  unique_state="$(printf '%s\n' "${state_seen[@]}" | sort -u | wc -l)"
+  if [[ "$unique_cycles" -ne 1 || "$unique_fnv" -ne 1 || "$unique_state" -ne 1 ]]; then
+    echo "$label replay mismatch cycles=$unique_cycles fnv=$unique_fnv state=$unique_state" >&2
+    return 1
+  fi
+}
+
+for mode in 0 1 2 3; do
+  case "$mode" in
+    0) mode_name=accurate ;;
+    1) mode_name=fast ;;
+    2) mode_name=turbo ;;
+    3) mode_name=plaid ;;
+  esac
+  for audio in "${audio_modes[@]}"; do
+    audio_name="$(tr '[:upper:]' '[:lower:]' <<< "$audio")"
+    for scaling in 0 1; do
+      scaling_name="$([[ "$scaling" == 1 ]] && echo on || echo off)"
+      run_case "${mode_name}-${audio_name}-scaling-${scaling_name}" \
+        "$mode" "$audio" "$scaling"
+    done
+  done
+done
+
+case_count="$(awk 'END {print NR - 1}' "$csv")"
+if [[ "$case_count" -eq 0 ]]; then
+  echo "no matrix cases selected; check ONLY and A26_MATRIX_AUDIO_MODES" >&2
+  exit 2
+fi
+
+if [[ -z "${ONLY:-}" ]]; then
+  for audio in "${audio_modes[@]}"; do
+    apply_settings 0 "$audio" 1
+    build_plugin > "$base/logs/audio-${audio}.build.log" 2>&1
+    log="$base/logs/audio-${audio}.run.log"
+    run_gate "$log" "$base/audio/${audio}.ppm" "$base/audio/${audio}.wav"
+    if ! grep -E '^audio_state |^audio_capture=' "$log" \
+      > "$base/audio/${audio}.summary"; then
+      echo "audio validation $audio: missing runner audio diagnostics" >&2
+      exit 1
+    fi
+    printf 'audio validation %s: %s\n' "$audio" \
+      "$(tr '\n' ' ' < "$base/audio/${audio}.summary")"
+  done
+fi
+
+printf 'matrix source copy: %s\nresults: %s\n' "$plugin_source" "$csv"
+
+if [[ -n "${BASELINE_CSV:-}" ]]; then
+  test -f "$BASELINE_CSV" || {
+    echo "baseline matrix CSV not found: $BASELINE_CSV" >&2
+    exit 2
+  }
+  python3 - "$BASELINE_CSV" "$csv" <<'PY'
+import csv
+import sys
+from pathlib import Path
+
+baseline_path, candidate_path = map(Path, sys.argv[1:3])
+with baseline_path.open(newline="") as stream:
+    baseline = {}
+    for row in csv.DictReader(stream):
+        baseline.setdefault(row["case"], []).append(row)
+with candidate_path.open(newline="") as stream:
+    candidate = {}
+    for row in csv.DictReader(stream):
+        candidate.setdefault(row["case"], []).append(row)
+
+fields = (
+    "kernel_sha", "start_pc", "start_clk", "stop_pc", "stop_clk",
+    "clkcount", "display_calls",
+    "fnv64", "video_start", "video_stop",
+)
+comparisons = []
+
+def state_without_unobserved_ewram_riot_hash(value):
+    return {
+        item.split("=", 1)[0]: item.split("=", 1)[1]
+        for item in value.split()
+        if not item.startswith("riot_read=")
+    }
+
+def comparable_state(value, ignore_audio_writes):
+    state = state_without_unobserved_ewram_riot_hash(value)
+    if "tia_video_write" in state:
+        state.pop("tia_write", None)
+        if ignore_audio_writes:
+            state.pop("tia_audio_write", None)
+    return state
+
+failures = []
+for case, candidate_rows in candidate.items():
+    baseline_rows = baseline.get(case)
+    if baseline_rows is None or len(baseline_rows) != len(candidate_rows):
+        failures.append(f"{case}: missing or mismatched replay count in baseline")
+        continue
+    for index, (old, new) in enumerate(zip(baseline_rows, candidate_rows), 1):
+        for field in fields:
+            if old[field] != new[field]:
+                failures.append(
+                    f"{case} r{index}: {field} differs "
+                    f"({old[field]} != {new[field]})")
+        for field in ("state_start", "state_stop"):
+            old_has_tia_split = "tia_video_write=" in old[field]
+            new_has_tia_split = "tia_video_write=" in new[field]
+            if old_has_tia_split != new_has_tia_split:
+                failures.append(
+                    f"{case} r{index}: state snapshot schema differs; "
+                    "regenerate the baseline with the current runner")
+            elif comparable_state(old[field], old["audio"] == "OFF") != \
+                    comparable_state(new[field], new["audio"] == "OFF"):
+                failures.append(f"{case} r{index}: {field} differs")
+        if old["load_failures"] != "0" or new["load_failures"] != "0":
+            failures.append(f"{case} r{index}: load failure in baseline/candidate")
+
+    if len(baseline_rows) == len(candidate_rows) and candidate_rows:
+        old_cycles = sum(int(row["cycles"]) for row in baseline_rows) / len(baseline_rows)
+        new_cycles = sum(int(row["cycles"]) for row in candidate_rows) / len(candidate_rows)
+        improvement = (old_cycles - new_cycles) * 100.0 / old_cycles
+        comparisons.append((case, improvement))
+
+if failures:
+    for failure in failures:
+        print(f"comparison rejected: {failure}", file=sys.stderr)
+    raise SystemExit(1)
+for case, improvement in comparisons:
+    print(f"comparison {case}: {improvement:.4f}% fewer cycles")
+print("baseline comparison passed: phase, observed state, video, captures, and loads match")
+PY
+fi

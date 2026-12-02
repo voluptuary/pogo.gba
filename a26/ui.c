@@ -159,7 +159,7 @@ static void wait_frame(void) {
 }
 static void release_keys(void) {while((KEYS&0x30f)!=0x30f)wait_frame();}
 static void footer(void) {
-    text("2600 GBA - DSSMM by Merkin",16,128,0);
+    text("2600 GBA - Merkin's Mix",28,120,0);
 }
 static void title(const char *s) {
     unsigned len=0;while(s[len])++len;
@@ -209,9 +209,9 @@ static void draw_menu(unsigned page,unsigned selected,unsigned sub) {
         text("L+R: Menu",8,40,0);text("A: Select  B: Back",8,48,0);
         text("ROMs: 2K 4K F8 F6",8,64,0);
         text("Audio: 2600 TIA sound",8,80,0);
-        text("Alex Hornby / Daniel Boris",8,96,0);
-        text("Based on original work by",20,140,0);
-        text("MikeDX & Virtual VCS",40,152,0);
+        text("Based on original work by",20,128,0);
+        text("MikeDX & Virtual VCS",40,136,0);
+        text("Alex Hornby & Daniel Boris",8,144,0);
     }
 }
 /* Restart: reload the game (ROM banking, RAM, TIA, CPU) keeping the

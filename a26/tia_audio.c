@@ -210,25 +210,36 @@ void tia_audio_refill(void) {
 #endif
 }
 
-static void tia_audio_reset_state(void) {
-    tone[0].control = tone[0].frequency = tone[0].volume = 0;
-    tone[1].control = tone[1].frequency = tone[1].volume = 0;
-    tone[0].divider = tone[1].divider = 0;
-    tone[0].divider_max = tone[1].divider_max = 0;
-    tone[0].phase = tone[1].phase = 0;
+static void tia_audio_reset_phase(void) {
+    unsigned channel;
+    for (channel = 0; channel < 2; ++channel) {
+        TiaTone *t = &tone[channel];
+        unsigned divisor = (unsigned)t->frequency + 1u;
+        if ((t->control & 12u) == 12u)
+            divisor *= 3u;
+        t->divider = t->control ? divisor : 0u;
+        t->divider_max = t->control ? divisor : 0u;
+        t->phase = 0;
+    }
     audio_buffer_index = 0;
-    last_audio_clk = 0;
+    last_audio_clk = clk;
     poly4[0] = poly4[1] = 0;
     poly5[0] = poly5[1] = 0;
     poly9[0] = 137;
     poly9[1] = 271;
 }
 
+static void tia_audio_reset_state(void) {
+    tone[0].control = tone[0].frequency = tone[0].volume = 0;
+    tone[1].control = tone[1].frequency = tone[1].volume = 0;
+    tia_audio_reset_phase();
+}
+
 void tia_audio_set_mode(unsigned mode) {
     if (mode > A26_AUDIO_PSG)
         mode = A26_AUDIO_OFF;
     app_data.audio = (char)mode;
-    tia_audio_reset_state();
+    tia_audio_reset_phase();
     if (mode == A26_AUDIO_PCM)
         tia_audio_dma_setup();
     else if (mode == A26_AUDIO_PSG) {
@@ -247,6 +258,7 @@ unsigned tia_audio_next_mode(unsigned mode) {
 }
 
 void tia_audio_init(void) {
+    tia_audio_reset_state();
     tia_audio_set_mode((unsigned)app_data.audio);
 }
 
@@ -269,14 +281,14 @@ void tia_audio_resume(void) {
     else if (app_data.audio == A26_AUDIO_PSG) {
         tia_audio_silence();
         tia_audio_psg_setup();
+        tia_audio_psg_apply(0);
+        tia_audio_psg_apply(1);
     } else
         tia_audio_silence();
 }
 
 void tia_audio_write(unsigned address, BYTE value) {
     unsigned channel;
-    if (app_data.audio == A26_AUDIO_OFF)
-        return;
     if (address == AUDC0) channel = 0, tone[channel].control = value & 15;
     else if (address == AUDC1) channel = 1, tone[channel].control = value & 15;
     else if (address == AUDF0) channel = 0, tone[channel].frequency = value & 31;
@@ -284,6 +296,10 @@ void tia_audio_write(unsigned address, BYTE value) {
     else if (address == AUDV0) channel = 0, tone[channel].volume = value & 15;
     else if (address == AUDV1) channel = 1, tone[channel].volume = value & 15;
     else return;
+
+    /* Preserve register state while muted so enabling audio restores live tones. */
+    if (app_data.audio == A26_AUDIO_OFF)
+        return;
 
     if (tone[channel].control == 0)
         tone[channel].divider = tone[channel].divider_max = 0;

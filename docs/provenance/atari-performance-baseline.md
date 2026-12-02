@@ -414,3 +414,92 @@ playfield expansion produced slower generated code and was reverted. Raw
 matrix and matched-phase evidence are under ignored
 `work/perf/057-playfield-clear-store-matrix/` and
 `work/perf/058-matched-phase/`.
+
+## Split playfield dispatch and synchronized matrix cells (2026-12-01)
+
+The current working candidate moves the clear/non-clear playfield choice out
+of each playfield segment and into separate dispatch paths. To measure it,
+the matrix runner now accepts `A26_MATRIX_START_TV`/`A26_MATRIX_STOP_TV`
+(defaults 10/41). The runner reports the legacy 45-byte `tia_write` hash,
+the non-audio TIA-write hash, and a separate hash for AUDC/AUDF/AUDV bytes;
+`A26_TRACE_ATARI_TIA_REGISTERS=1` also prints the raw register bytes at each
+precise edge. The comparator checks non-audio TIA state, checks the audio
+register hash for PCM/PSG, and ignores it only in Off mode, where the candidate
+intentionally retains sound registers while muted. Old CSVs without the split
+snapshot must be regenerated with the current runner before cross-build
+comparison. `riotRead` remains excluded because its EWRAM address cannot be
+observed with the legacy 15-bit IWRAM-offset interface.
+
+The rebuilt baseline source from `git archive HEAD` produced the same plugin
+SHA and cycle count as the saved direct-store baseline. Against it, these
+candidate cells passed three deterministic replays each with matching phase,
+guest state, video state, capture, kernel, display count, and zero load
+failures:
+
+| Renderer | Audio | Scaling | TV window | Baseline cycles | Candidate cycles | Fewer cycles |
+|---|---|---|---:|---:|---:|---:|
+| Accurate | PCM | On | 10→40 | 53,332,877 | 53,079,053 | 0.4759% |
+| Fast | Off | On | 10→41 | 48,362,562 | 48,196,253 | 0.3439% |
+| Fast | PCM | On | 10→41 | 48,551,918 | 48,377,337 | 0.3596% |
+| Turbo | Off | On | 10→41 | 41,286,091 | 41,213,394 | 0.1761% |
+| Plaid | Off | Off | 10→41 | 38,793,456 | 38,754,130 | 0.1014% |
+
+These are focused mGBA-model measurements relative to the committed
+direct-store source, not a complete matrix or a release-to-release claim.
+Accurate/PCM at TV10→41 was rejected: the stop-edge VBLANK register was
+`0x02` in the baseline and `0x00` in the candidate despite equal PC/clock and
+matching capture. Moving the stop edge to TV40 produced full state/output
+parity. Accurate/Off at TV10→40 still differed in sampled PC/clock and state;
+its cycle delta is not accepted. The fixed matrix ROM is the open-source
+`test-roms/flappy.a26`; private Pac-Man assets and captures were not used.
+Physical GBA timing remains `UNVERIFIED`. Raw results are ignored under
+`work/perf/068-*` and `work/perf/074-*` through `work/perf/085-*`.
+
+## Hotspot follow-ups (2026-12-01)
+
+A sampled guest-PC profile over the Accurate/Off TV10→41 interval attributed
+the largest sample groups to `draw_vector1()` (for example
+`0x03005BFC`–`0x03005C14`) and `mainloop()` (`0x03000074` onward). The runner
+samples one guest PC per 32 steps, and profiling adds observer overhead, so
+this is attribution only, not a timing result. The profile reported
+23,311,584 guest steps in the window; physical GBA timing is
+`UNVERIFIED`.
+
+Follow-up probes did not produce an accepted gain:
+
+- Inlining `pf_update()` repeated the Accurate/PCM result at 53,079,053
+  cycles with matching sampled state/output, but did not change the measured
+  cycle count; no gain was established.
+- Local playfield-pointer and zero-register-guard variants were slower in
+  their samples and/or failed phase/state parity. The zero-guard result was
+  53,410,072 cycles, but its sampled start/stop TIA state did not match the
+  baseline, so the delta is not accepted.
+- A persistent `colvect` cursor yielded 48,693,964 cycles in its initial
+  Fast/Off run, but its TV10 start clock, TIA state, video state, and final
+  capture did not match the baseline. A retry with the baseline start-clock
+  threshold (`182303`) sampled PC `0xF3BF` at TV10/clk `182304`, rather than
+  the expected `0xF9F4`; the matrix rejected it before a cycle comparison.
+  Treat this as unresolved state/phase divergence, not evidence of either a
+  performance gain or a confirmed rendering defect.
+- Changing `draw_vector1()`'s pixel index from signed to unsigned also failed
+  the start gate: it sampled PC `0xF7F0` and different RAM/TIA/video state.
+  Adding an explicit signed cast for the event-coordinate clamp did not
+  restore parity. No cycle comparison is accepted; the cause remains
+  unresolved.
+- Interleaving the 64 low/high collision lookup pairs preserved all 64 table
+  values but produced different VRAM hashes and capture FNV64 in Fast/Off,
+  despite matching sampled CPU/RAM/TIA state and `bscreen` hashes. Its
+  deterministic 48,457,537-cycle result is therefore rejected; investigate
+  the video divergence before revisiting this layout.
+- Caching `tv_width` at `draw_vector1()` entry did not reach a precise Atari
+  gate in 3,200 runner frames (`display_calls=0`, `load_failures=0`), so it
+  has no usable timing result and is rejected.
+- Compiling `mainloop()` in ARM mode failed at link time because the IWRAM
+  image exceeded its region. No build or timing result was produced.
+
+These are isolated experiments under ignored `work/perf/086-*` through
+`work/perf/102-*`; none was copied into the shared plugin source. Continue
+only from a gate with matching guest phase, state, and output. The dedicated
+current-source Fast/Off baseline at the `182303` start-clock threshold
+repeated at 48,196,253 cycles, but it does not validate the rejected cursor
+unsigned-index, or paired-table variants.

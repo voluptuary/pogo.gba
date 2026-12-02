@@ -250,7 +250,7 @@ void pf_update( int num, int nextx, int *pfc, int pf_max)
 }
 
 /* Draw the playfield */
-void draw_playfield(int clear)
+void draw_playfield(void)
 {
 	const int num=0; /* Stick to one playfield */
 	int pfc=0;
@@ -261,39 +261,66 @@ void draw_playfield(int clear)
 	/* First half of playfield */
 
 	pf_update(num, 0, &pfc , pf_max);
-	if(clear) draw_pf0_clear(&pf[0], 1);
-	else draw_pf0(&pf[0], 1);
+	draw_pf0(&pf[0], 1);
 	pf_update(num, 16, &pfc , pf_max);
-	if(clear) draw_pf1_clear(&pf[0], 1);
-	else draw_pf1(&pf[0], 1);
+	draw_pf1(&pf[0], 1);
 	pf_update(num, 48, &pfc , pf_max);
-	if(clear) draw_pf2_clear(&pf[0], 1);
-	else draw_pf2(&pf[0], 1);
+	draw_pf2(&pf[0], 1);
 
 	pf_update(num, 80, &pfc , pf_max);
 	/* Second half of playfield */
 	if(pf[0].ref) {
-	if(clear) draw_pf2_clear(&pf[0], 0);
-	else draw_pf2(&pf[0], 0);
+	draw_pf2(&pf[0], 0);
 	pf_update(num, 112, &pfc , pf_max);
-	if(clear) draw_pf1_clear(&pf[0], 0);
-	else draw_pf1(&pf[0], 0);
+	draw_pf1(&pf[0], 0);
 	pf_update(num, 144, &pfc , pf_max);
-	if(clear) draw_pf0_clear(&pf[0], 0);
-	else draw_pf0(&pf[0], 0);
+	draw_pf0(&pf[0], 0);
 	} else {
-	if(clear) draw_pf0_clear(&pf[0], 1);
-	else draw_pf0(&pf[0], 1);
+	draw_pf0(&pf[0], 1);
 	pf_update(num, 96, &pfc , pf_max);
-	if(clear) draw_pf1_clear(&pf[0], 1);
-	else draw_pf1(&pf[0], 1);
+	draw_pf1(&pf[0], 1);
 	pf_update(num, 128, &pfc , pf_max);
-	if(clear) draw_pf2_clear(&pf[0], 1);
-	else draw_pf2(&pf[0], 1);
+	draw_pf2(&pf[0], 1);
 	}
 	/* Use last changes */
 	for( ; pfc < pf_max; pfc++)
 	use_pfraster_change( &pf[num], &pf_change[num][pfc]);
+
+	pf_change_count[num]=0;
+}
+
+static void __attribute__((noinline)) draw_playfield_clear(void)
+{
+	const int num=0;
+	int pfc=0;
+	int pf_max;
+
+	pf_max=pf_change_count[num];
+	pf_pos=colvect;
+	pf_update(num, 0, &pfc , pf_max);
+	draw_pf0_clear(&pf[0], 1);
+	pf_update(num, 16, &pfc , pf_max);
+	draw_pf1_clear(&pf[0], 1);
+	pf_update(num, 48, &pfc , pf_max);
+	draw_pf2_clear(&pf[0], 1);
+
+	pf_update(num, 80, &pfc , pf_max);
+	if(pf[0].ref) {
+		draw_pf2_clear(&pf[0], 0);
+		pf_update(num, 112, &pfc , pf_max);
+		draw_pf1_clear(&pf[0], 0);
+		pf_update(num, 144, &pfc , pf_max);
+		draw_pf0_clear(&pf[0], 0);
+	} else {
+		draw_pf0_clear(&pf[0], 1);
+		pf_update(num, 96, &pfc , pf_max);
+		draw_pf1_clear(&pf[0], 1);
+		pf_update(num, 128, &pfc , pf_max);
+		draw_pf2_clear(&pf[0], 1);
+	}
+
+	for( ; pfc < pf_max; pfc++)
+		use_pfraster_change( &pf[num], &pf_change[num][pfc]);
 
 	pf_change_count[num]=0;
 }
@@ -637,10 +664,10 @@ void __attribute__((section(".iwram"))) tv_raster1( int line )
 	draw_ball(line);
 
 	/* Do the playfield */
-	draw_playfield(0);
+	draw_playfield();
 	} else {
 	/* Normal Priority */
-	draw_playfield(1);
+	draw_playfield_clear();
 
 	/* Do the ball */
 	 draw_ball(line);
