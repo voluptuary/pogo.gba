@@ -6,9 +6,21 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 
 ## 1. Current task
 
+**Optimization round and rejected probes (2026-12-03):** continued from the Chis SuperFW Build 1096 `0.2.11` baseline (`52,022,582` exact-gate mGBA cycles, capture FNV64 `367C55793E5697C4`, Normal/Off/scaling-On TV10→41) without changing the source away from that verified state. The working tree is clean and no new release was published; `0.2.11` remains the current baseline.
+
+This round tried four hot-path candidates and all were rejected:
+
+- `do_screen()` ARM→Thumb attribute removal: gate rose to `52,019,662` cycles at the precise gate (vs `52,022,582`), i.e. **+0.07% slower**, capture/state unchanged. Rejected.
+- `draw_vector1()` scheduling re-enable: `52,037,368` cycles (+0.28%) with **changed capture FNV64** (`E2073607B007A458`) — rejected on regression.
+- `mainloop()` beam early-out for OVERSTATE: gate rose to `53,159,804` cycles (**+2.19%**) vs `52,022,582`; capture FNV64 stayed `367C55793E5697C4`. Rejected (codegen/perf regression).
+- `decWrite()` → IWRAM section placement: **blocked at link** (`prototype.elf` `.data` at `0x030082D8` outside region `iwram`); IWRAM budget is exhausted.
+
+Also re-tested and reverted: whole-program LTO (`-flto` link failure), `mainloop` ARM codegen (link failed on IWRAM region overflow), static-inline memory access move via `memory.h` (link failed on IWRAM region overflow), and `mainloop`→`do_screen` interworking/call restructuring. No publishable gain was found in this round; the source tree is back to the verified `0.2.11` state.
+
 **Renderer naming:** matrix mode 0 is `normal`, matching the plugin menu. The legacy `accurate` selector and compatible baseline rows are still accepted. Both selectors produced identical new `normal-off-scaling-on` CSVs and matched the existing Build 1096 baseline at `52,022,582` cycles across three replays each. Historical artifact filenames are retained where referenced.
 
 **DSSMM 8.4.3 and reusable plugin harness (2026-12-03):** the six-profile and EZ release checks default to DSSMM 8.4.3, and the Atari matrix defaults to Chis SuperFW Build 1096. All 24 Atari cells passed three synchronized replays with zero SD load failures. The new exact `0.2.11` Normal/Off/scaling-On baseline is `52,022,582` mGBA cycles; the 8.4.2 result remains historical and kernel hashes must match for A/B. All six 4 GiB exFAT model lanes passed with a single pristine image restored before each run. Logs: `work/dssmm-843/matrix/`, `work/dssmm-843/six/qualification.log`. The shared staging scripts can select a non-Atari ROM and plugin; PocketNES as the sole DUT reproduced the known splash capture on Chis with zero SD load failures. Generic SuperCard checkpoints reproduced matching hashes/captures and a nonzero interval across three Atari control replays, and reject invalid or missed gates. See `harnesses/README.md` for NES/PC Engine setup and `harnesses/cards.json` for kernel identities. PC Engine and physical hardware remain `UNVERIFIED`.
+
 
 **Relative beam timing (2026-12-03):** test the sign of the horizontal offset in the 6507 loop. Outlined ROM bank-copy and shared keypad helpers keep the static IWRAM end at `0x03007BA8`, 280 bytes below `0.2.10`; the initial layout failed the fixture boot and was discarded. Exact production binaries measured `52,640,266 → 52,022,249` mGBA cycles (1.1740%), or 4.8166% fewer than `0.2.8`. Five focused cells improved 1.1725–1.6405%, with three matched replays each including both actual EWRAM RIOT hashes. Host beam, cartridge/ROM, and keypad comparisons, fast checks and all six v8.4.2 exFAT model lanes passed. Physical GBA results remain `UNVERIFIED`. Details: `docs/provenance/atari-performance-baseline.md`.
 
