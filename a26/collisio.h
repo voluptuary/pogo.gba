@@ -14,7 +14,6 @@ extern BYTE colvect[256];
 
 extern void reset_collisions(void);
 
-extern void set_collisions(BYTE b);
 
 #endif
 
