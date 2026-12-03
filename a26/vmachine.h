@@ -20,7 +20,9 @@ extern BYTE tiaRead[0x0e];
 
 extern int reset_flag;
 
-extern int ebeamx, ebeamy, sbeamx;
+extern int beam_origin, beam_offset, ebeamy, sbeamx;
+#define ebeamx (beam_origin + beam_offset)
+static inline void set_beam_x(int x) { beam_offset = x - beam_origin; }
 
 extern BYTE keypad[8];
 
@@ -32,7 +34,6 @@ extern BYTE keypad[8];
 /* #define OVERSTATE 16 removed as is only a special case of HSYNC/DRAW*/
 
 extern int vbeam_state, hbeam_state;
-extern int beam_edge;
 void update_beam_edge(void);
 
 extern int tv_width, tv_height, tv_vsync, tv_vblank,
@@ -100,6 +101,5 @@ extern BYTE do_timer(int clkadj);
 extern void do_screen(int clks);
 
 #endif
-
 
 

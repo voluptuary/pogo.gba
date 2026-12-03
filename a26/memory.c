@@ -131,7 +131,7 @@ void decWrite ( ADDRESS a, BYTE b) {
 			/* Set up the screen */
 			for( i=0; i<unified_count; i++) use_unified_change(&unified[i]);
 				/* Hope for a WSYNC, but just in case */
-				ebeamx=-tv_hsync;
+				set_beam_x(-tv_hsync);
 				ebeamy=0;
 		}
 		/* Logic for dumped input ports */
@@ -167,7 +167,7 @@ void decWrite ( ADDRESS a, BYTE b) {
 		}
 		hbeam_state=HSYNCSTATE;
 		update_beam_edge();
-		ebeamx=-tv_hsync;
+		set_beam_x(-tv_hsync);
 		sbeamx=0;
 		break;
 	case RSYNC:
@@ -367,11 +367,61 @@ void decWrite ( ADDRESS a, BYTE b) {
 }
 
 
+/* Keep uncommon ROM bank-copy operations out of IWRAM. */
+static void __attribute__((noinline)) read_bank_hotspot(ADDRESS a)
+{
+	ADDRESS a1;
+	switch (app_data.bank) {
+		case 1:
+			if (a == 0xff6) memcpy(&theRom[0],&cart[0],4096);
+			if (a == 0xff7) memcpy(&theRom[0],&cart[4096],4096);
+			if (a == 0xff8) memcpy(&theRom[0],&cart[8192],4096);
+			if (a == 0xff9) memcpy(&theRom[0],&cart[12288],4096);
+			break;
+		case 2:
+			if (a == 0xff8) memcpy(&theRom[0],&cart[0],4096);
+			if (a == 0xff9) memcpy(&theRom[0],&cart[4096],4096);
+			break;
+		case 3:
+			if (a == 0xff8) memcpy(&theRom[0],&cart[0],4096);
+			if (a == 0xff9) memcpy(&theRom[0],&cart[4096],4096);
+			if (a == 0xffa) memcpy(&theRom[0],&cart[8192],4096);
+			break;
+		case 4:
+			if (a > 0xfdf && a < 0xfe8) {
+				a1=(a&0x07)<<10;
+				memcpy(&theRom[0],&cart[a1],0x400);
+			}
+			if (a > 0xfe7 && a < 0xff0) {
+				a1=(a&0x07)<<10;
+				memcpy(&theRom[0x400],&cart[a1],0x400);
+			}
+			if (a > 0xfef && a < 0xff8) {
+				a1=(a&0x07)<<10;
+				memcpy(&theRom[0x800],&cart[a1],0x400);
+			}
+			break;
+	}
+}
+
+/* When multiple rows are selected, the highest selected row wins. */
+static void __attribute__((noinline)) read_keypad(int reg, int offset, int column)
+{
+	int row;
+	keyboard_keypad();
+	for (row = offset + 3; row >= offset; --row) {
+		if (!(riotWrite[SWCHA] & (1u << row))) {
+			tiaRead[reg] = ((keypad[row] >> column) & 1u) << 7;
+			return;
+		}
+	}
+	tiaRead[reg] = 0x80;
+}
+
 /* Decoded Read */
 BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 {
 	BYTE res;
-	ADDRESS a1;
 	int x;
 
 	if (a & 0x1000) {
@@ -396,38 +446,7 @@ BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 		if (app_data.bank == 2 && a < 0xFF8) return res;
 		if (app_data.bank == 3 && a < 0xFF8) return res;
 		if (app_data.bank == 4 && a < 0xFE0) return res;
-		switch (app_data.bank) {
-			case 1:
-				if (a == 0xff6) memcpy(&theRom[0],&cart[0],4096);
-				if (a == 0xff7) memcpy(&theRom[0],&cart[4096],4096);
-				if (a == 0xff8) memcpy(&theRom[0],&cart[8192],4096);
-				if (a == 0xff9) memcpy(&theRom[0],&cart[12288],4096);
-				break;
-			case 2:
-				if (a == 0xff8) memcpy(&theRom[0],&cart[0],4096);
-				if (a == 0xff9) memcpy(&theRom[0],&cart[4096],4096);
-				break;
-			case 3:
-				if (a == 0xff8) memcpy(&theRom[0],&cart[0],4096);
-				if (a == 0xff9) memcpy(&theRom[0],&cart[4096],4096);
-				if (a == 0xffa) memcpy(&theRom[0],&cart[8192],4096);
-				break;
-
-			case 4:
-				if (a > 0xfdf && a < 0xfe8) {
-					a1=(a&0x07)<<10;
-					memcpy(&theRom[0],&cart[a1],0x400);
-				}
-				if (a > 0xfe7 && a < 0xff0) {
-					a1=(a&0x07)<<10;
-					memcpy(&theRom[0x400],&cart[a1],0x400);
-				}
-				if (a > 0xfef && a < 0xff8) {
-					a1=(a&0x07)<<10;
-					memcpy(&theRom[0x800],&cart[a1],0x400);
-				}
-				break;
-		}
+		read_bank_hotspot(a);
 		return res;
 	}
 
@@ -477,59 +496,33 @@ BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 				}
 			}
 			if (app_data.left == KEYPAD) {
-				keyboard_keypad();
-				tiaRead[INPT0]=0x80;
-				if (!(riotWrite[SWCHA] & 0x10)) tiaRead[INPT0]=(keypad[4] & 0x01) << 7;
-				if (!(riotWrite[SWCHA] & 0x20)) tiaRead[INPT0]=(keypad[5] & 0x01) << 7;
-				if (!(riotWrite[SWCHA] & 0x40)) tiaRead[INPT0]=(keypad[6] & 0x01) << 7;
-				if (!(riotWrite[SWCHA] & 0x80)) tiaRead[INPT0]=(keypad[7] & 0x01) << 7;
+				read_keypad(INPT0, 4, 0);
 			}
 			res=tiaRead[INPT0];
 			break;
 		case INPT1:
 			if (app_data.left == KEYPAD) {
-				keyboard_keypad();
-				tiaRead[INPT1]=0x80;
-				if (!(riotWrite[SWCHA] & 0x10)) tiaRead[INPT1]=(keypad[4] & 0x02) << 6;
-				if (!(riotWrite[SWCHA] & 0x20)) tiaRead[INPT1]=(keypad[5] & 0x02) << 6;
-				if (!(riotWrite[SWCHA] & 0x40)) tiaRead[INPT1]=(keypad[6] & 0x02) << 6;
-				if (!(riotWrite[SWCHA] & 0x80)) tiaRead[INPT1]=(keypad[7] & 0x02) << 6;
+				read_keypad(INPT1, 4, 1);
 			}
 			res=tiaRead[INPT1];
 			break;
 		case INPT2:
 			if (app_data.right == KEYPAD) {
-				keyboard_keypad();
-				tiaRead[INPT2]=0x80;
-				if (!(riotWrite[SWCHA] & 0x01)) tiaRead[INPT2]=((keypad[0] & 0x01) << 7);
-				if (!(riotWrite[SWCHA] & 0x02)) tiaRead[INPT2]=((keypad[1] & 0x01) << 7);
-				if (!(riotWrite[SWCHA] & 0x04)) tiaRead[INPT2]=((keypad[2] & 0x01) << 7);
-				if (!(riotWrite[SWCHA] & 0x08)) tiaRead[INPT2]=((keypad[3] & 0x01) << 7);
+				read_keypad(INPT2, 0, 0);
 			}
 
 			res=tiaRead[INPT2];
 			break;
 		case INPT3:
 			if (app_data.right == KEYPAD) {
-				keyboard_keypad();
-				tiaRead[INPT3]=0x80;
-				if (!(riotWrite[SWCHA] & 0x01)) tiaRead[INPT3]=((keypad[0] & 0x02) << 6);
-				if (!(riotWrite[SWCHA] & 0x02)) tiaRead[INPT3]=((keypad[1] & 0x02) << 6);
-				if (!(riotWrite[SWCHA] & 0x04)) tiaRead[INPT3]=((keypad[2] & 0x02) << 6);
-				if (!(riotWrite[SWCHA] & 0x08)) tiaRead[INPT3]=((keypad[3] & 0x02) << 6);
-
+				read_keypad(INPT3, 0, 1);
 			}
 
 			res=tiaRead[INPT3];
 			break;
 		case INPT4:
 			if (app_data.left == KEYPAD) {
-				keyboard_keypad();
-				tiaRead[INPT4]=0x80;
-				if (!(riotWrite[SWCHA] & 0x10)) tiaRead[INPT4]=(keypad[4] & 0x04) << 5;
-				if (!(riotWrite[SWCHA] & 0x20)) tiaRead[INPT4]=(keypad[5] & 0x04) << 5;
-				if (!(riotWrite[SWCHA] & 0x40)) tiaRead[INPT4]=(keypad[6] & 0x04) << 5;
-				if (!(riotWrite[SWCHA] & 0x80)) tiaRead[INPT4]=(keypad[7] & 0x04) << 5;
+				read_keypad(INPT4, 4, 2);
 			}
 			else
 			{
@@ -539,13 +532,7 @@ BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 			break;
 		case INPT5:
 			if (app_data.right == KEYPAD) {
-				keyboard_keypad();
-				tiaRead[INPT5]=0x80;
-				if (!(riotWrite[SWCHA] & 0x01)) tiaRead[INPT5]=((keypad[0] & 0x04) << 5);
-				if (!(riotWrite[SWCHA] & 0x02)) tiaRead[INPT5]=((keypad[1] & 0x04) << 5);
-				if (!(riotWrite[SWCHA] & 0x04)) tiaRead[INPT5]=((keypad[2] & 0x04) << 5);
-				if (!(riotWrite[SWCHA] & 0x08)) tiaRead[INPT5]=((keypad[3] & 0x04) << 5);
-
+				read_keypad(INPT5, 0, 2);
 			}
 			else
 			{
@@ -673,5 +660,4 @@ BYTE dbgRead (ADDRESS a){
 	}
 	return res;
 }
-
 

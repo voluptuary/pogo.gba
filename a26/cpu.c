@@ -81,12 +81,12 @@ void __attribute__((section(".iwram"))) mainloop()
 	SET_SR(0x20);
 	SP = 0xFF;
 	while (1) {
-	  int next_beam_x;
+	  int next_beam_offset;
   if ((menu_poll++ & 63) == 0 && ((~(*KEYS)) & 0x300) == 0x300 && atari_menu()) return;
 //	  keyboard();
-	  next_beam_x = ebeamx + (int)clkcount * 3;
-	  if (next_beam_x < beam_edge) {
-	    ebeamx = next_beam_x;
+	  next_beam_offset = beam_offset + (int)clkcount * 3;
+	  if (next_beam_offset < 0) {
+	    beam_offset = next_beam_offset;
 	  } else {
 	    do_screen(clkcount);
 	  }

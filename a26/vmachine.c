@@ -22,7 +22,6 @@
 */
 
 #include <stdio.h>
-#include <limits.h>
 #include "types.h"
 #include "address.h"
 #include "resource.h"
@@ -60,7 +59,8 @@ extern CLOCK clk;
 extern int beamadj;
 
 /* Electron beam position */
-int ebeamx, ebeamy, sbeamx;
+int beam_origin, beam_offset, ebeamy, sbeamx;
+#define ebeamx (beam_origin + beam_offset)
 
 /* The state of the electron beam */
 #define VSYNCSTATE 1
@@ -70,20 +70,22 @@ int ebeamx, ebeamy, sbeamx;
 #define OVERSTATE 16
 int vbeam_state; /* 1 2 8 or 16 */
 int hbeam_state; /* 4 8 or 16 */
-int beam_edge;
 
 /* The tv size, varies with PAL/NTSC */
 int tv_width, tv_height, tv_vsync, tv_vblank,
     tv_overscan, tv_frame, tv_hertz, tv_hsync;
 
-/* Between edges, advancing the beam needs only an addition. INT_MIN forces
- * the slow path while either beam is stopped. */
+/* A running beam uses the next edge as its origin. A stopped beam uses
+ * an origin before horizontal blanking (-68), keeping its offset positive. */
 void __attribute__((section(".iwram"))) update_beam_edge(void)
 {
+	int origin;
 	if (vbeam_state == OVERSTATE || hbeam_state == OVERSTATE)
-		beam_edge = INT_MIN;
+		origin = -512;
 	else
-		beam_edge = hbeam_state == HSYNCSTATE ? 0 : tv_width;
+		origin = hbeam_state == HSYNCSTATE ? 0 : tv_width;
+	beam_offset += beam_origin - origin;
+	beam_origin = origin;
 }
 
 /* The PlayField structure */
@@ -139,7 +141,7 @@ struct Missile {
 void init_screen(void)
 {
 	/* Set the electron beam to the top left */
-	ebeamx=-tv_hsync; ebeamy=0;
+	beam_offset=-tv_hsync-beam_origin; ebeamy=0;
 	vbeam_state=VSYNCSTATE;
 	hbeam_state=OVERSTATE;
 
@@ -353,11 +355,12 @@ void __attribute__((target("arm"),section(".iwram"))) do_screen(int clks)
 {
 	int in_draw = (vbeam_state == DRAWSTATE);
 	if (vbeam_state == OVERSTATE || hbeam_state == OVERSTATE) return;
-	ebeamx += clks * 3;
+	beam_offset += clks * 3;
 	if (hbeam_state == HSYNCSTATE) {
-		if (ebeamx >= 0) {
+		if (beam_offset >= 0) {
 			hbeam_state = DRAWSTATE;
-			beam_edge = tv_width;
+			beam_origin = tv_width;
+			beam_offset -= tv_width;
 			if (in_draw) {
 				/* Copy across left playfield mask to right playfield */
 				pf[1].pf0=pf[0].pf0;
@@ -368,10 +371,10 @@ void __attribute__((target("arm"),section(".iwram"))) do_screen(int clks)
 		}
 		return;
 	}
-	if (ebeamx >= tv_width) {
+	if (beam_offset >= 0) {
 		/* Insert hsync stuff here */
 		sbeamx=ebeamx;
-		ebeamx-=(tv_hsync+tv_width);
+		beam_offset-=(tv_hsync+tv_width);
 		tv_raster(ebeamy);
 		if (in_draw) {
 			ebeamy++;
@@ -384,5 +387,4 @@ void __attribute__((target("arm"),section(".iwram"))) do_screen(int clks)
 		update_beam_edge();
 	}
 }
-
 

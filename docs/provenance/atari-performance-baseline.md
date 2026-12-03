@@ -638,3 +638,36 @@ exact `0.2.8`, `0.2.9` and `0.2.10` production binaries reproduced `54,654,752`,
 with both RIOT hashes and the other observed state, video, and capture
 matching on all three replays per version. Logs: `work/perf/112-riot-028/`,
 `work/perf/113-riot-029/` and `work/perf/114-riot-030/`.
+
+## Beam offsets relative to the next edge (2026-12-03)
+
+The 6507 loop now tests the sign of the horizontal beam offset instead of
+loading and comparing the next edge every instruction. TIA writes still get
+the same absolute horizontal coordinate. The first build grew static IWRAM
+to `0x03007ED0` and failed the standalone fixture boot. Moving cartridge
+bank-copy code and shared keypad scanning out of IWRAM reduced static end to
+`0x03007BA8` (`0x118` bytes below `0.2.10`), with a lowest sampled IWRAM
+SP of `0x03007DF8` across the five qualified replay cells. That is a sampled
+margin, not a proof of the worst case.
+
+The exact production build improved `52,640,266` → `52,022,249` cycles
+(1.1740%) over `0.2.10` on Accurate/Off/scaling-On TV10→41, or 4.8166% fewer
+cycles than `0.2.8`. Five focused cells across all renderer modes and all
+audio choices improved 1.1725–1.6405%, matching observed guest state
+(including both RIOT shadows), video, capture and load status in three
+identical replays each. Logs: `work/perf/116-beam-keypad/` and
+`work/perf/117-beam-base-*/` through `work/perf/119-beam-production.log`.
+
+Host differentials matched 379,512 horizontal beam transitions, 40,960
+cartridge reads and ROM bank side effects, and 24,576 keypad input
+combinations, including more than one selected row. Build, baseline, FAT
+and all six prebuilt v8.4.2 model lanes passed. The exFAT image was restored
+before each run (`work/six-profile-031/qualification.log`). Physical GBA
+timing/audio/input remain `UNVERIFIED`.
+
+Follow-up probes: skipping whole empty playfields while preserving raster
+events saved 0.1088% in one earlier Accurate/PCM/scaling-On cell
+(`work/perf/103-empty-playfield/`); no release claim. Folding the WSYNC
+position reset into the relative-beam origin calculation saved 0.0242%
+with full observed parity in one Accurate/Off/scaling-On cell
+(`work/perf/120-beam-wsync/`); neither change was adopted.
