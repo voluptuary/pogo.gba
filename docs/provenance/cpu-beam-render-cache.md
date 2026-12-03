@@ -32,7 +32,7 @@ speed, input latency and audio remain `UNVERIFIED`.
 
 ## Forced-phase gate
 
-Chis mGBA, TV10 → TV41, renderer Accurate, audio Off, scaling On, taps
+Chis mGBA, TV10 → TV41, renderer Normal, audio Off, scaling On, taps
 `600:0x1,1200:0x1,1800:0x80,1900:0x1`, 3 identical replays.
 
 | Build | Cycles (3/3) |
@@ -61,10 +61,10 @@ start/stop `bscreen`/VRAM hash matches the `0.1.17` baseline, with
 
 | Case | Baseline | Candidate | Saved |
 |---|---:|---:|---:|
-| accurate-off-scaling-off | 69,886,199 | 63,111,723 | 9.69% |
-| accurate-off-scaling-on | 68,894,835 | 62,120,411 | 9.83% |
-| accurate-pcm-scaling-off | 70,112,983 | 63,325,594 | 9.68% |
-| accurate-pcm-scaling-on | 69,119,333 | 62,332,815 | 9.82% |
+| normal-off-scaling-off | 69,886,199 | 63,111,723 | 9.69% |
+| normal-off-scaling-on | 68,894,835 | 62,120,411 | 9.83% |
+| normal-pcm-scaling-off | 70,112,983 | 63,325,594 | 9.68% |
+| normal-pcm-scaling-on | 69,119,333 | 62,332,815 | 9.82% |
 | fast-off-scaling-off | 65,720,593 | 55,019,543 | 16.28% |
 | fast-off-scaling-on | 65,092,884 | 54,392,442 | 16.44% |
 | fast-pcm-scaling-off | 65,939,831 | 55,218,796 | 16.26% |

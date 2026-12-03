@@ -189,10 +189,14 @@ field() {
 csv="$base/results.csv"
 printf 'case,mode,audio,scaling,replay,plugin_sha,kernel_sha,start_pc,start_clk,stop_pc,stop_clk,clkcount,cycles,display_calls,fnv64,state_start,state_stop,video_start,video_stop,load_failures,start_tv,stop_tv\n' > "$csv"
 kernel_sha="$(sha256sum "$kernel" | cut -d' ' -f1)"
+only="${ONLY:-}"
+case "$only" in
+  accurate|accurate-*) only="normal${only#accurate}" ;;
+esac
 
 run_case() {
   local label="$1" mode="$2" audio="$3" scaling="$4"
-  if [[ -n "${ONLY:-}" && "$label" != *"$ONLY"* ]]; then
+  if [[ -n "$only" && "$label" != *"$only"* ]]; then
     return 0
   fi
 
@@ -297,7 +301,7 @@ run_case() {
 
 for mode in 0 1 2 3; do
   case "$mode" in
-    0) mode_name=accurate ;;
+    0) mode_name=normal ;;
     1) mode_name=fast ;;
     2) mode_name=turbo ;;
     3) mode_name=plaid ;;
@@ -318,7 +322,7 @@ if [[ "$case_count" -eq 0 ]]; then
   exit 2
 fi
 
-if [[ -z "${ONLY:-}" ]]; then
+if [[ -z "$only" ]]; then
   for audio in "${audio_modes[@]}"; do
     apply_settings 0 "$audio" 1
     build_plugin > "$base/logs/audio-${audio}.build.log" 2>&1
@@ -350,7 +354,10 @@ baseline_path, candidate_path = map(Path, sys.argv[1:3])
 with baseline_path.open(newline="") as stream:
     baseline = {}
     for row in csv.DictReader(stream):
-        baseline.setdefault(row["case"], []).append(row)
+        case = row["case"]
+        if row["mode"] == "0" and case.startswith("accurate-"):
+            case = "normal-" + case[len("accurate-"):]
+        baseline.setdefault(case, []).append(row)
 with candidate_path.open(newline="") as stream:
     candidate = {}
     for row in csv.DictReader(stream):

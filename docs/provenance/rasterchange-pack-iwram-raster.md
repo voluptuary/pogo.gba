@@ -54,10 +54,10 @@ to accept the same shifted Atari endpoint.
 
 | Case | Baseline 0.1.18 | 0.1.19 | Candidate | Saved vs 0.1.18 | Saved vs 0.1.19 |
 |---|---:|---:|---:|---:|---:|
-| accurate-off-scaling-off | 63,111,723 | 62,331,338 | 61,376,673 | 2.75% | 1.53% |
-| accurate-off-scaling-on | 62,120,411 | 61,339,642 | 60,407,321 | 2.76% | 1.52% |
-| accurate-pcm-scaling-off | 63,325,594 | 62,543,939 | 61,587,520 | 2.74% | 1.53% |
-| accurate-pcm-scaling-on | 62,332,815 | 61,549,874 | 60,616,704 | 2.75% | 1.52% |
+| normal-off-scaling-off | 63,111,723 | 62,331,338 | 61,376,673 | 2.75% | 1.53% |
+| normal-off-scaling-on | 62,120,411 | 61,339,642 | 60,407,321 | 2.76% | 1.52% |
+| normal-pcm-scaling-off | 63,325,594 | 62,543,939 | 61,587,520 | 2.74% | 1.53% |
+| normal-pcm-scaling-on | 62,332,815 | 61,549,874 | 60,616,704 | 2.75% | 1.52% |
 | fast-off-scaling-off | 55,019,543 | 54,245,593 | 53,538,877 | 2.69% | 1.30% |
 | fast-off-scaling-on | 54,392,442 | 53,618,030 | 52,926,790 | 2.69% | 1.29% |
 | fast-pcm-scaling-off | 55,218,796 | 54,443,580 | 53,735,431 | 2.69% | 1.30% |

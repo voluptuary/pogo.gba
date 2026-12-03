@@ -24,7 +24,7 @@ No TIA timing, ROM, input, menu, renderer cadence, audio, or output geometry cha
 
 ## Measured result
 
-Default build (Accurate / audio Off / scaling On), plugin SHA-256 `6987dbf9d7e6987db5d6d23722dc72913feb6975f40e2248b7492d06d71c1b62`:
+Default build (Normal / audio Off / scaling On), plugin SHA-256 `6987dbf9d7e6987db5d6d23722dc72913feb6975f40e2248b7492d06d71c1b62`:
 
 | Build | TV10→41 cycles | Capture FNV64 |
 |---|---:|---|
@@ -41,10 +41,10 @@ Intermediate gain: **8.40%** fewer model cycles than the published baseline and 
 
 | Renderer | Audio | Scaling | Baseline cycles | ARM raster cycles | Gain | Capture FNV64 |
 |---|---|---|---:|---:|---:|---|
-| Accurate | Off | Off | 92,987,670 | 84,276,120 | 9.37% | `1516966A2BFFC365` |
-| Accurate | Off | On | 99,447,566 | 91,089,352 | 8.40% | `367C55793E5697C4` |
-| Accurate | PCM | Off | 93,255,576 | 84,528,195 | 9.36% | `1516966A2BFFC365` |
-| Accurate | PCM | On | 99,727,997 | 91,355,046 | 8.40% | `367C55793E5697C4` |
+| Normal | Off | Off | 92,987,670 | 84,276,120 | 9.37% | `1516966A2BFFC365` |
+| Normal | Off | On | 99,447,566 | 91,089,352 | 8.40% | `367C55793E5697C4` |
+| Normal | PCM | Off | 93,255,576 | 84,528,195 | 9.36% | `1516966A2BFFC365` |
+| Normal | PCM | On | 99,727,997 | 91,355,046 | 8.40% | `367C55793E5697C4` |
 | Fast | Off | Off | 81,331,940 | 75,380,629 | 7.32% | `916678FAC052ED65` |
 | Fast | Off | On | 85,818,359 | 80,118,189 | 6.64% | `367C55793E5697C4` |
 | Fast | PCM | Off | 81,578,799 | 75,616,948 | 7.31% | `916678FAC052ED65` |
@@ -79,7 +79,7 @@ The resolved-pad table added a large IWRAM/SRAM data footprint and per-event reb
 
 `set_collisions()` was also compiled as ARM code in IWRAM. Its ~`0xE8`-byte growth was offset by moving the cold 256-byte bankswitch RAM (`cartram`) to late `.sbss`; moving `cartram` alone was measured as cycle-neutral. Plugin SHA-256 `57c09ad72cbcebfd303ea883c43388b3c91cc7bd64eed36cb7977576f4edeb91`.
 
-At the same TV10→41 Accurate/Off/Scaling On gate, `91,089,352 → 90,678,390` cycles (**0.45%** fewer, 3/3). This build happened to land on the same sampled CPU phase as the original `fc67aa01…` baseline (`start PC=0xF9F4`, `clk=182303`; `stop PC=0xF9F4`, `clk=799668`, `clkcount=3`), so start/stop CPU registers, game RAM, TIA, RIOT, `bscreen`, VRAM and capture hashes all match exactly while cycles fell 8.89% from the published baseline. The 12-case matrix gained 0.20–0.59% over the preceding ARM raster build with all frozen capture/video hashes preserved and `load_failures=0`. Sampled `min_iwram_sp=0x03007DD8`, now 272 B above the reduced static IWRAM end (`0x03007CC8`). `test-baseline.sh`, `verify-harness.sh`, and a forced B/W capture (0/38,400 non-grayscale pixels) passed.
+At the same TV10→41 Normal/Off/Scaling On gate, `91,089,352 → 90,678,390` cycles (**0.45%** fewer, 3/3). This build happened to land on the same sampled CPU phase as the original `fc67aa01…` baseline (`start PC=0xF9F4`, `clk=182303`; `stop PC=0xF9F4`, `clk=799668`, `clkcount=3`), so start/stop CPU registers, game RAM, TIA, RIOT, `bscreen`, VRAM and capture hashes all match exactly while cycles fell 8.89% from the published baseline. The 12-case matrix gained 0.20–0.59% over the preceding ARM raster build with all frozen capture/video hashes preserved and `load_failures=0`. Sampled `min_iwram_sp=0x03007DD8`, now 272 B above the reduced static IWRAM end (`0x03007CC8`). `test-baseline.sh`, `verify-harness.sh`, and a forced B/W capture (0/38,400 non-grayscale pixels) passed.
 
 A further aligned **two-zero-mask** pair path was tried before this change: it required growing `draw_vector1()` by `0x170` bytes, so `cartram` had to move out of IWRAM to avoid a stack/data collision. With `cartram` held constant, the pair path measured `92,581,514` vs `91,089,352` cycles (~1.6% slower) and was rejected; the four-zero-mask word path remains the only packed form.
 
@@ -87,13 +87,13 @@ A further aligned **two-zero-mask** pair path was tried before this change: it r
 
 `draw_vector1()` now caches the already-computed `out_color[]` values for the four current TIA color registers (`COLUBK`, player 0, player 1, playfield 0) and assigns the matching halfword alongside `pad` in every priority branch, so the per-pixel store no longer indexes `out_color[]`. The four-zero-mask word path also reuses the cached background halfword. Color values are refreshed after every `use_unified_change()` in the same places as the existing `pad` locals; B/W conversion still happens once in `tv_clear_pixel_cache()`. Plugin SHA-256 `8ffd38253069dc698bd1166085771f43a89cda3a588aed30220ee77992807989`.
 
-At the TV10→41 Accurate/Off/Scaling On gate, `90,678,390 → 90,065,447` cycles (**0.68%** fewer, 3/3), with capture FNV64 `367C55793E5697C4` and start/stop CPU, game-RAM, TIA, RIOT, `bscreen` and VRAM hashes matching the preceding collision build (stop clock differs by 3 Atari clocks). The 12-case matrix gained 0.22–0.76% over ARM collisions (4.59–10.59% total vs the published baseline) with all frozen capture/video hashes preserved and `load_failures=0`. A background-only cache variant was simpler but measured `91,268,017` cycles (~0.65% slower than the collision build) and was rejected. `draw_vector1()` grew from `0x604` to `0x644` bytes, moving the static IWRAM end to `0x03007D08`; sampled `min_iwram_sp=0x03007DD8` is still 208 B above it. `build-plugin.sh`, `test-baseline.sh`, `verify-harness.sh`, and a forced B/W capture (0/38,400 non-grayscale pixels) passed.
+At the TV10→41 Normal/Off/Scaling On gate, `90,678,390 → 90,065,447` cycles (**0.68%** fewer, 3/3), with capture FNV64 `367C55793E5697C4` and start/stop CPU, game-RAM, TIA, RIOT, `bscreen` and VRAM hashes matching the preceding collision build (stop clock differs by 3 Atari clocks). The 12-case matrix gained 0.22–0.76% over ARM collisions (4.59–10.59% total vs the published baseline) with all frozen capture/video hashes preserved and `load_failures=0`. A background-only cache variant was simpler but measured `91,268,017` cycles (~0.65% slower than the collision build) and was rejected. `draw_vector1()` grew from `0x604` to `0x644` bytes, moving the static IWRAM end to `0x03007D08`; sampled `min_iwram_sp=0x03007DD8` is still 208 B above it. `build-plugin.sh`, `test-baseline.sh`, `verify-harness.sh`, and a forced B/W capture (0/38,400 non-grayscale pixels) passed.
 
 ## Follow-up: shift-or background padding (2026-11-29)
 
 The repeated-background word used by the four-zero-mask path is now built as `colubk | (colubk<<8) | (colubk<<16) | (colubk<<24)` instead of `colubk * 0x01010101`; the value is still computed at the point of use, so no extra hot local is needed. Plugin SHA-256 `d81ff3fe67193bb28302432d95d89f7b3def02168e4e1093115a3e3a20cd4f9c`.
 
-At the same TV10→41 Accurate/Off/Scaling On gate, `90,065,447 → 89,826,708` cycles (**0.27%** fewer, 3/3), with capture FNV64 `367C55793E5697C4`, `bscreen`, VRAM, game RAM, RIOT and stop CPU/clock (`0xF9F4`, `799668`, `clkcount=3`) matching the resolved-color build and published baseline. The start sample shifted by 5 Atari clocks (`0xF9F9`, `182308`), so start CPU/TIA scratch hashes reflect that phase while game RAM and RIOT still match. The 12-case matrix gained 0.12–0.30% over resolved colors (4.70–10.85% total vs the published baseline) with all frozen capture/video hashes and `load_failures=0`. `draw_vector1()` shrank to `0x638` bytes, moving the static IWRAM end down to `0x03007D00`; sampled `min_iwram_sp=0x03007DD8` is 216 B above it. `build-plugin.sh`, `test-baseline.sh`, `verify-harness.sh`, and a forced B/W capture (0/38,400 non-grayscale pixels) passed.
+At the same TV10→41 Normal/Off/Scaling On gate, `90,065,447 → 89,826,708` cycles (**0.27%** fewer, 3/3), with capture FNV64 `367C55793E5697C4`, `bscreen`, VRAM, game RAM, RIOT and stop CPU/clock (`0xF9F4`, `799668`, `clkcount=3`) matching the resolved-color build and published baseline. The start sample shifted by 5 Atari clocks (`0xF9F9`, `182308`), so start CPU/TIA scratch hashes reflect that phase while game RAM and RIOT still match. The 12-case matrix gained 0.12–0.30% over resolved colors (4.70–10.85% total vs the published baseline) with all frozen capture/video hashes and `load_failures=0`. `draw_vector1()` shrank to `0x638` bytes, moving the static IWRAM end down to `0x03007D00`; sampled `min_iwram_sp=0x03007DD8` is 216 B above it. `build-plugin.sh`, `test-baseline.sh`, `verify-harness.sh`, and a forced B/W capture (0/38,400 non-grayscale pixels) passed.
 
 Two other bounded forms were rejected: precomputing the repeated-background word as a hot local cost 24 more code bytes and measured `90,040,521` cycles (only ~0.03% faster than resolved colors), and combining the two contiguous collision-register words into 32-bit OR stores grew `set_collisions()` by `0x2C` bytes and measured `90,191,696` cycles (~0.14% slower). After this pass, ARM-targeting the small IWRAM `reset_vector()` measured `89,827,030` cycles (322 cycles slower, rejected) and ARM-targeting the large ROM `draw_playfield()` measured `99,863,122` cycles (~11% slower, rejected); both were restored without a committed change.
 
@@ -101,16 +101,16 @@ Two other bounded forms were rejected: precomputing the repeated-background word
 
 `a26/vmachine.c` now compiles `do_screen()` as ARM code in IWRAM and rewrites the nested state switches as two early returns plus one `ebeamx += clks * 3` update and one `in_draw` flag. The `vbeam_state`/`hbeam_state` transitions, playfield left→right copy, `tv_raster()` call timing, `tv_height + tv_overscan` check, and all global writes are unchanged. Plugin SHA-256 `c29ea18dfd6cd7c90aa699689aeeb34f0cb71ee22999a9e1e2ccadde09191664`. Published as GitHub release `0.1.15` with the same asset SHA and a tag on commit `00f6683`, on top of release `0.1.14`.
 
-At the TV10→41 Accurate/Off/Scaling On gate with `GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, and `GATE_STOP_PC_PATTERN=0xF9F4`, `89,826,708 → 88,290,316` cycles (**1.71%** fewer, 3/3; 11.29% vs the published `fc67aa01…` baseline). Start `PC=0xF9F9`/`clk=182308` and stop `PC=0xF9F4` match the baseline; stop `clk` is `799671` vs `799668`, but start/stop game RAM, TIA, RIOT, CPU registers, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4` all match `d81ff3fe…` exactly. `load_failures=0` on every run.
+At the TV10→41 Normal/Off/Scaling On gate with `GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, and `GATE_STOP_PC_PATTERN=0xF9F4`, `89,826,708 → 88,290,316` cycles (**1.71%** fewer, 3/3; 11.29% vs the published `fc67aa01…` baseline). Start `PC=0xF9F9`/`clk=182308` and stop `PC=0xF9F4` match the baseline; stop `clk` is `799671` vs `799668`, but start/stop game RAM, TIA, RIOT, CPU registers, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4` all match `d81ff3fe…` exactly. `load_failures=0` on every run.
 
 Full 12-case matrix (3 identical replays/case, frozen per-case plugin settings; baseline was `work/perf/bg32/full-matrix-shifts.csv`):
 
 | Renderer | Audio | Scaling | Baseline cycles | Slim ARM `do_screen` cycles | Gain | Capture FNV64 |
 |---|---|---|---:|---:|---:|---|
-| Accurate | Off | Off | 82,898,622 | 81,361,982 | 1.85% | `1516966A2BFFC365` |
-| Accurate | Off | On | 89,826,708 | 88,290,651 | 1.71% | `367C55793E5697C4` |
-| Accurate | PCM | Off | 83,149,116 | 81,610,138 | 1.85% | `1516966A2BFFC365` |
-| Accurate | PCM | On | 90,090,997 | 88,551,408 | 1.71% | `367C55793E5697C4` |
+| Normal | Off | Off | 82,898,622 | 81,361,982 | 1.85% | `1516966A2BFFC365` |
+| Normal | Off | On | 89,826,708 | 88,290,651 | 1.71% | `367C55793E5697C4` |
+| Normal | PCM | Off | 83,149,116 | 81,610,138 | 1.85% | `1516966A2BFFC365` |
+| Normal | PCM | On | 90,090,997 | 88,551,408 | 1.71% | `367C55793E5697C4` |
 | Fast | Off | Off | 74,721,889 | 73,184,904 | 2.06% | `916678FAC052ED65` |
 | Fast | Off | On | 79,482,700 | 77,946,367 | 1.93% | `367C55793E5697C4` |
 | Fast | PCM | Off | 74,957,037 | 73,418,289 | 2.05% | `916678FAC052ED65` |
@@ -143,16 +143,16 @@ The useful gain came from reducing ARM-mode code size and branch count in the st
 
 `a26/raster.c` now keeps a per-call `last_mask` local in `draw_vector1()` and invokes `set_collisions(mask)` only when the current collision mask differs from the previous pixel's mask. Playfield and sprite masks are replicated over four/eight color clocks, so repeated nonzero masks were still calling `set_collisions()` on every pixel. OR-ing the same collision bits again is idempotent, and the complete line is composed before the 6507 can read those registers; all event boundaries, priority rules, cached colors, `bscreen` updates and VRAM writes are unchanged. Plugin SHA-256 `4065d7adc8537bd5fcde823dbd3ae6df8a689aaf6777f226c0a09e6b9f400a64`. This intermediate candidate was later shipped in release `0.1.16`, on top of release `0.1.15`.
 
-At the TV10→41 Accurate/Off/Scaling On gate with `GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, and `GATE_STOP_PC_PATTERN=0xF9F4`, `88,290,316 → 87,660,956` cycles (**0.71%** fewer, 3/3). Start `PC=0xF9F9`/`clk=182308` and stop `PC=0xF9F4` match the `0.1.15` build; stop `clk=799668` differs by 3 clocks, but start/stop game RAM, TIA read/write, RIOT, CPU registers, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4` all match exactly. `load_failures=0` on every run.
+At the TV10→41 Normal/Off/Scaling On gate with `GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, and `GATE_STOP_PC_PATTERN=0xF9F4`, `88,290,316 → 87,660,956` cycles (**0.71%** fewer, 3/3). Start `PC=0xF9F9`/`clk=182308` and stop `PC=0xF9F4` match the `0.1.15` build; stop `clk=799668` differs by 3 clocks, but start/stop game RAM, TIA read/write, RIOT, CPU registers, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4` all match exactly. `load_failures=0` on every run.
 
 Full 12-case matrix (3 identical replays/case, frozen per-case plugin settings; baseline was the `0.1.15` `work/perf/scaling-opt/full-matrix-final/results.csv`):
 
 | Renderer | Audio | Scaling | 0.1.15 cycles | Cached-last-mask cycles | Gain | Capture FNV64 |
 |---|---|---|---:|---:|---:|---|
-| Accurate | Off | Off | 81,361,982 | 80,636,661 | 0.89% | `1516966A2BFFC365` |
-| Accurate | Off | On | 88,290,651 | 87,661,252 | 0.71% | `367C55793E5697C4` |
-| Accurate | PCM | Off | 81,610,138 | 80,883,163 | 0.89% | `1516966A2BFFC365` |
-| Accurate | PCM | On | 88,551,408 | 87,921,152 | 0.71% | `367C55793E5697C4` |
+| Normal | Off | Off | 81,361,982 | 80,636,661 | 0.89% | `1516966A2BFFC365` |
+| Normal | Off | On | 88,290,651 | 87,661,252 | 0.71% | `367C55793E5697C4` |
+| Normal | PCM | Off | 81,610,138 | 80,883,163 | 0.89% | `1516966A2BFFC365` |
+| Normal | PCM | On | 88,551,408 | 87,921,152 | 0.71% | `367C55793E5697C4` |
 | Fast | Off | Off | 73,184,904 | 72,691,071 | 0.67% | `916678FAC052ED65` |
 | Fast | Off | On | 77,946,367 | 77,516,806 | 0.55% | `367C55793E5697C4` |
 | Fast | PCM | Off | 73,418,289 | 72,922,939 | 0.67% | `916678FAC052ED65` |
@@ -170,16 +170,16 @@ Three other event/raster variants in this pass were reverted before measurement:
 
 `a26/raster.c` now clears the 160 active `colvect` bytes with five inline ARM `stmia` bursts of seven low registers plus five trailing word stores. The old loop compiled to one Thumb→ARM `memset()` veneer call on every drawn line; the explicit sequence keeps the same byte range and values but removes the call. Plugin SHA-256 `a28ad7efbfd5d755556bc299ddba362506f6692462c2ae31a9ca8dc9906729e4`; this intermediate candidate was later shipped in release `0.1.16`, on top of the skipped-line build in `docs/provenance/scaling-lookup-table.md`.
 
-At the TV10→41 Accurate/Off/Scaling On gate (`GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, `GATE_STOP_PC_PATTERN=0xF9F4`), `78,989,621 → 77,250,227` cycles (**2.20%** fewer, 3/3; **22.32%** total vs `fc67aa01…`, **12.50%** below `0.1.15`). Start `PC=0xF9F9`/`clk=182308` and stop `PC=0xF9F4`/`clk=799668`/`clkcount=3` are unchanged. Start/stop game RAM, TIA read/write, RIOT, CPU registers, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4` all match exactly; `load_failures=0` on every run.
+At the TV10→41 Normal/Off/Scaling On gate (`GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, `GATE_STOP_PC_PATTERN=0xF9F4`), `78,989,621 → 77,250,227` cycles (**2.20%** fewer, 3/3; **22.32%** total vs `fc67aa01…`, **12.50%** below `0.1.15`). Start `PC=0xF9F9`/`clk=182308` and stop `PC=0xF9F4`/`clk=799668`/`clkcount=3` are unchanged. Start/stop game RAM, TIA read/write, RIOT, CPU registers, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4` all match exactly; `load_failures=0` on every run.
 
 Full 12-case matrix (3 identical replays/case, same bundled kernel and frozen settings; baseline was the skipped-line `work/perf/scaling-opt/full-matrix-final/results.csv`):
 
 | Renderer | Audio | Scaling | Skipped-line cycles | Inline clear cycles | Gain | Capture FNV64 |
 |---|---|---|---:|---:|---:|---|
-| Accurate | Off | Off | 80,448,370 | 78,614,665 | 2.28% | `1516966A2BFFC365` |
-| Accurate | Off | On | 78,989,917 | 77,250,523 | 2.20% | `367C55793E5697C4` |
-| Accurate | PCM | Off | 80,694,416 | 78,857,742 | 2.28% | `1516966A2BFFC365` |
-| Accurate | PCM | On | 79,233,606 | 77,490,796 | 2.20% | `367C55793E5697C4` |
+| Normal | Off | Off | 80,448,370 | 78,614,665 | 2.28% | `1516966A2BFFC365` |
+| Normal | Off | On | 78,989,917 | 77,250,523 | 2.20% | `367C55793E5697C4` |
+| Normal | PCM | Off | 80,694,416 | 78,857,742 | 2.28% | `1516966A2BFFC365` |
+| Normal | PCM | On | 79,233,606 | 77,490,796 | 2.20% | `367C55793E5697C4` |
 | Fast | Off | Off | 72,639,320 | 71,397,216 | 1.71% | `916678FAC052ED65` |
 | Fast | Off | On | 71,739,523 | 70,561,450 | 1.64% | `367C55793E5697C4` |
 | Fast | PCM | Off | 72,870,927 | 71,626,757 | 1.71% | `916678FAC052ED65` |
@@ -197,16 +197,16 @@ Rejected alternatives in this pass: extending the aligned word path to four equa
 
 `a26/raster.c` now tests `BL_MASK | PF_MASK` before the two player/missile groups in `draw_vector1()`'s normal-priority branch. Player and missile bits still win when they overlap playfield/ball bits, so the resolved color is unchanged; reversed priority is untouched. Playfield pixels are common on the measured rows, so they now avoid two player-bit tests. Plugin SHA-256 `c3d815fcb180f82875b5f5be1cfd8f12d1aa827da64c07daee7689521b748bed`; this is the published `0.1.16` build on top of the inline clear above, and the re-downloaded release asset matched this SHA.
 
-At the TV10→41 Accurate/Off/Scaling On gate (`GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, `GATE_STOP_PC_PATTERN=0xF9F4`), `77,250,227 → 77,157,834` cycles (**0.12%** fewer, 3/3; **22.41%** total vs `fc67aa01…`, **12.61%** below `0.1.15`). Start/stop CPU, game RAM, TIA read/write, RIOT, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4` all match the inline-clear build exactly; `load_failures=0` on every run.
+At the TV10→41 Normal/Off/Scaling On gate (`GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, `GATE_STOP_PC_PATTERN=0xF9F4`), `77,250,227 → 77,157,834` cycles (**0.12%** fewer, 3/3; **22.41%** total vs `fc67aa01…`, **12.61%** below `0.1.15`). Start/stop CPU, game RAM, TIA read/write, RIOT, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4` all match the inline-clear build exactly; `load_failures=0` on every run.
 
 Full 12-case matrix (3 identical replays/case, same bundled kernel and frozen settings; baseline was the inline-clear `work/perf/word-check/baseline-full-matrix.csv`):
 
 | Renderer | Audio | Scaling | Inline clear cycles | Priority-order cycles | Gain | Capture FNV64 |
 |---|---|---|---:|---:|---:|---|
-| Accurate | Off | Off | 78,614,665 | 78,533,945 | 0.10% | `1516966A2BFFC365` |
-| Accurate | Off | On | 77,250,523 | 77,158,130 | 0.12% | `367C55793E5697C4` |
-| Accurate | PCM | Off | 78,857,742 | 78,777,083 | 0.10% | `1516966A2BFFC365` |
-| Accurate | PCM | On | 77,490,796 | 77,398,553 | 0.12% | `367C55793E5697C4` |
+| Normal | Off | Off | 78,614,665 | 78,533,945 | 0.10% | `1516966A2BFFC365` |
+| Normal | Off | On | 77,250,523 | 77,158,130 | 0.12% | `367C55793E5697C4` |
+| Normal | PCM | Off | 78,857,742 | 78,777,083 | 0.10% | `1516966A2BFFC365` |
+| Normal | PCM | On | 77,490,796 | 77,398,553 | 0.12% | `367C55793E5697C4` |
 | Fast | Off | Off | 71,397,216 | 71,344,065 | 0.07% | `916678FAC052ED65` |
 | Fast | Off | On | 70,561,450 | 70,499,623 | 0.09% | `367C55793E5697C4` |
 | Fast | PCM | Off | 71,626,757 | 71,573,656 | 0.07% | `916678FAC052ED65` |
@@ -237,7 +237,7 @@ All rejected builds were restored to `c3d815fc…`; `git diff --check`, `build-p
 
 The resolved-color cache was retried after that IWRAM saving became available. A separate `last_color_mask` guard keeps `pad`/`c16` across consecutive pixels with the same mask; it is invalidated on every unified color event and at pixel 80 so score-mode color changes are respected. Collision accumulation stays on the existing `last_mask` guard. A first form changed capture FNV64 to `F9491491C578BAFC`: the four-zero-mask word path overwrote the cached `c16` when writing a repeated background word. Using a separate `c32` word local in that path, and writing `colubk` directly instead of assigning it to `pad`, restored exact parity. Disabling the cache or disabling it only in score mode confirmed the structural changes were behavior-neutral while the cache was the source of the difference.
 
-At the TV10→41 Accurate/Off/Scaling On gate (`GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, `GATE_STOP_PC_PATTERN=0xF9F4`):
+At the TV10→41 Normal/Off/Scaling On gate (`GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, `GATE_STOP_PC_PATTERN=0xF9F4`):
 
 | Build | Plugin SHA-256 | Cycles | Capture FNV64 |
 |---|---|---:|---|
@@ -251,10 +251,10 @@ Full 12-case matrix (3 identical replays/case, same bundled kernel and frozen se
 
 | Renderer | Audio | Scaling | 0.1.16 cycles | Batched + cache cycles | Gain | Capture FNV64 |
 |---|---|---|---:|---:|---:|---|
-| Accurate | Off | Off | 78,533,945 | 75,550,255 | 3.80% | `1516966A2BFFC365` |
-| Accurate | Off | On | 77,158,130 | 74,481,523 | 3.47% | `367C55793E5697C4` |
-| Accurate | PCM | Off | 78,777,083 | 75,786,818 | 3.80% | `1516966A2BFFC365` |
-| Accurate | PCM | On | 77,398,553 | 74,716,235 | 3.47% | `367C55793E5697C4` |
+| Normal | Off | Off | 78,533,945 | 75,550,255 | 3.80% | `1516966A2BFFC365` |
+| Normal | Off | On | 77,158,130 | 74,481,523 | 3.47% | `367C55793E5697C4` |
+| Normal | PCM | Off | 78,777,083 | 75,786,818 | 3.80% | `1516966A2BFFC365` |
+| Normal | PCM | On | 77,398,553 | 74,716,235 | 3.47% | `367C55793E5697C4` |
 | Fast | Off | Off | 71,344,065 | 69,181,699 | 3.03% | `916678FAC052ED65` |
 | Fast | Off | On | 70,499,623 | 68,579,549 | 2.72% | `367C55793E5697C4` |
 | Fast | PCM | Off | 71,573,656 | 69,406,783 | 3.03% | `916678FAC052ED65` |
@@ -283,10 +283,10 @@ Full 12-case matrix for `4d8fa4a71bc005ab394ab1cd761b623c6c44145693fc6cf62ecb11b
 
 | Renderer | Audio | Scaling | 0.1.16 cycles | Current cycles | Gain | Capture FNV64 |
 |---|---|---|---:|---:|---:|---|
-| Accurate | Off | Off | 78,533,945 | 74,052,954 | 5.71% | `1516966A2BFFC365` |
-| Accurate | Off | On | 77,158,130 | 72,985,983 | 5.41% | `367C55793E5697C4` |
-| Accurate | PCM | Off | 78,777,083 | 74,286,744 | 5.70% | `1516966A2BFFC365` |
-| Accurate | PCM | On | 77,398,553 | 73,217,724 | 5.40% | `367C55793E5697C4` |
+| Normal | Off | Off | 78,533,945 | 74,052,954 | 5.71% | `1516966A2BFFC365` |
+| Normal | Off | On | 77,158,130 | 72,985,983 | 5.41% | `367C55793E5697C4` |
+| Normal | PCM | Off | 78,777,083 | 74,286,744 | 5.70% | `1516966A2BFFC365` |
+| Normal | PCM | On | 77,398,553 | 73,217,724 | 5.40% | `367C55793E5697C4` |
 | Fast | Off | Off | 71,344,065 | 68,096,300 | 4.55% | `916678FAC052ED65` |
 | Fast | Off | On | 70,499,623 | 67,513,615 | 4.24% | `367C55793E5697C4` |
 | Fast | PCM | Off | 71,573,656 | 68,319,043 | 4.55% | `916678FAC052ED65` |
@@ -317,10 +317,10 @@ Full 12-case matrix for `2d5c5717039533cc325dfadd83abe961ea09194f578b324fe8124df
 
 | Renderer | Audio | Scaling | 0.1.16 cycles | Current cycles | Gain | Capture FNV64 |
 |---|---|---|---:|---:|---:|---|
-| Accurate | Off | Off | 78,533,945 | 72,219,996 | 8.04% | `1516966A2BFFC365` |
-| Accurate | Off | On | 77,158,130 | 71,314,934 | 7.57% | `367C55793E5697C4` |
-| Accurate | PCM | Off | 78,777,083 | 72,450,749 | 8.03% | `1516966A2BFFC365` |
-| Accurate | PCM | On | 77,398,553 | 71,543,589 | 7.56% | `367C55793E5697C4` |
+| Normal | Off | Off | 78,533,945 | 72,219,996 | 8.04% | `1516966A2BFFC365` |
+| Normal | Off | On | 77,158,130 | 71,314,934 | 7.57% | `367C55793E5697C4` |
+| Normal | PCM | Off | 78,777,083 | 72,450,749 | 8.03% | `1516966A2BFFC365` |
+| Normal | PCM | On | 77,398,553 | 71,543,589 | 7.56% | `367C55793E5697C4` |
 | Fast | Off | Off | 71,344,065 | 67,308,080 | 5.66% | `916678FAC052ED65` |
 | Fast | Off | On | 70,499,623 | 66,735,325 | 5.34% | `367C55793E5697C4` |
 | Fast | PCM | Off | 71,573,656 | 67,530,857 | 5.65% | `916678FAC052ED65` |
@@ -349,10 +349,10 @@ Full 12-case matrix for `559407e243fc592a0970ed7507aca2929160170b81694849e521900
 
 | Renderer | Audio | Scaling | 0.1.16 cycles | Current cycles | Gain | Capture FNV64 |
 |---|---|---|---:|---:|---:|---|
-| Accurate | Off | Off | 78,533,945 | 70,344,039 | 10.43% | `1516966A2BFFC365` |
-| Accurate | Off | On | 77,158,130 | 69,353,486 | 10.12% | `367C55793E5697C4` |
-| Accurate | PCM | Off | 78,777,083 | 70,571,110 | 10.42% | `1516966A2BFFC365` |
-| Accurate | PCM | On | 77,398,553 | 69,580,244 | 10.10% | `367C55793E5697C4` |
+| Normal | Off | Off | 78,533,945 | 70,344,039 | 10.43% | `1516966A2BFFC365` |
+| Normal | Off | On | 77,158,130 | 69,353,486 | 10.12% | `367C55793E5697C4` |
+| Normal | PCM | Off | 78,777,083 | 70,571,110 | 10.42% | `1516966A2BFFC365` |
+| Normal | PCM | On | 77,398,553 | 69,580,244 | 10.10% | `367C55793E5697C4` |
 | Fast | Off | Off | 71,344,065 | 66,031,801 | 7.45% | `916678FAC052ED65` |
 | Fast | Off | On | 70,499,623 | 65,404,116 | 7.23% | `367C55793E5697C4` |
 | Fast | PCM | Off | 71,573,656 | 66,251,391 | 7.44% | `916678FAC052ED65` |
@@ -379,10 +379,10 @@ Full 12-case matrix for `07be4e56ff8783ea0a084d53249ba7caf903ba7acff38a63ff4b180
 
 | Renderer | Audio | Scaling | 0.1.16 cycles | Current cycles | Gain | Capture FNV64 |
 |---|---|---|---:|---:|---:|---|
-| Accurate | Off | Off | 78,533,945 | 69,921,155 | 10.97% | `1516966A2BFFC365` |
-| Accurate | Off | On | 77,158,130 | 68,933,935 | 10.66% | `367C55793E5697C4` |
-| Accurate | PCM | Off | 78,777,083 | 70,147,710 | 10.95% | `1516966A2BFFC365` |
-| Accurate | PCM | On | 77,398,553 | 69,159,056 | 10.65% | `367C55793E5697C4` |
+| Normal | Off | Off | 78,533,945 | 69,921,155 | 10.97% | `1516966A2BFFC365` |
+| Normal | Off | On | 77,158,130 | 68,933,935 | 10.66% | `367C55793E5697C4` |
+| Normal | PCM | Off | 78,777,083 | 70,147,710 | 10.95% | `1516966A2BFFC365` |
+| Normal | PCM | On | 77,398,553 | 69,159,056 | 10.65% | `367C55793E5697C4` |
 | Fast | Off | Off | 71,344,065 | 65,744,721 | 7.85% | `916678FAC052ED65` |
 | Fast | Off | On | 70,499,623 | 65,119,540 | 7.63% | `367C55793E5697C4` |
 | Fast | PCM | Off | 71,573,656 | 65,963,849 | 7.84% | `916678FAC052ED65` |
@@ -409,10 +409,10 @@ Full 12-case matrix for `06a14474fba49cd1060c9a8a8e289b537d4766469b13f2b8985710c
 
 | Renderer | Audio | Scaling | 0.1.16 cycles | Current cycles | Gain | Capture FNV64 |
 |---|---|---|---:|---:|---:|---|
-| Accurate | Off | Off | 78,533,945 | 69,886,199 | 11.01% | `1516966A2BFFC365` |
-| Accurate | Off | On | 77,158,130 | 68,894,835 | 10.71% | `367C55793E5697C4` |
-| Accurate | PCM | Off | 78,777,083 | 70,112,983 | 11.00% | `1516966A2BFFC365` |
-| Accurate | PCM | On | 77,398,553 | 69,119,333 | 10.70% | `367C55793E5697C4` |
+| Normal | Off | Off | 78,533,945 | 69,886,199 | 11.01% | `1516966A2BFFC365` |
+| Normal | Off | On | 77,158,130 | 68,894,835 | 10.71% | `367C55793E5697C4` |
+| Normal | PCM | Off | 78,777,083 | 70,112,983 | 11.00% | `1516966A2BFFC365` |
+| Normal | PCM | On | 77,398,553 | 69,119,333 | 10.70% | `367C55793E5697C4` |
 | Fast | Off | Off | 71,344,065 | 65,720,593 | 7.88% | `916678FAC052ED65` |
 | Fast | Off | On | 70,499,623 | 65,092,884 | 7.67% | `367C55793E5697C4` |
 | Fast | PCM | Off | 71,573,656 | 65,939,831 | 7.87% | `916678FAC052ED65` |

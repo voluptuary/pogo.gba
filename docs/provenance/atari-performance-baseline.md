@@ -31,22 +31,22 @@ Static IWRAM end / sampled SP after these builds: `0x03007D5C` / `0x03007D88` (4
 
 Question: after adding the common no-boundary `do_screen()` shortcut, did Fast/Turbo stop helping, and did the shortcut still combine with frame skipping? Method: same Chis mGBA TV10→41 gate, identical input taps, offsets re-read from each relinked ELF, default `app_data.renderer` temporarily set to 0/1/2. `work/perf/measure-matrix.sh` ran the full 6-build matrix twice with identical results. "Prefast" is `d46b083^` `cpu.c` with current `display.c`; "current" is HEAD `cpu.c` (the shortcut). All runs `load_failures=0`.
 
-| Renderer | Prefast cycles | Current cycles | Shortcut gain | Current vs current Accurate |
+| Renderer | Prefast cycles | Current cycles | Shortcut gain | Current vs current Normal |
 |---|---:|---:|---:|---:|
-| Accurate (render all) | 116,457,264 | 114,793,472 | 1.43% | — |
+| Normal (render all) | 116,457,264 | 114,793,472 | 1.43% | — |
 | Fast (render 2/skip 1) | 97,911,103 | 96,245,395 | 1.70% | 16.16% fewer cycles |
 | Turbo (render 1/skip 2) | 74,370,815 | 72,705,399 | 2.24% | 36.66% fewer cycles |
 
-Capture FNV64 is stable per renderer across prefast/current (`367C55793E5697C4` for Accurate and Fast, `703B1FFA76CFA285` for Turbo; Turbo differs from Accurate because it ends on a skipped raster cadence, not from state divergence). Conclusion: in the mGBA model the shortcut did **not** regress any renderer; it saves about 1.665M cycles in every mode, so its gains and frame skipping are additive. Physical GBA speed/input latency remains `UNVERIFIED`.
+Capture FNV64 is stable per renderer across prefast/current (`367C55793E5697C4` for Normal and Fast, `703B1FFA76CFA285` for Turbo; Turbo differs from Normal because it ends on a skipped raster cadence, not from state divergence). Conclusion: in the mGBA model the shortcut did **not** regress any renderer; it saves about 1.665M cycles in every mode, so its gains and frame skipping are additive. Physical GBA speed/input latency remains `UNVERIFIED`.
 
 ## New-kernel baseline matrix (2026-11-29)
 
-Freeze the current build for future A/B work: renderer Accurate/Fast/Turbo (`app_data.renderer` 0/1/2) × PCM `OFF`/`PCM` (`app_data.audio`) × scaling `Off`/`On` (`app_data.scaling`). Method: same Chis mGBA TV10→41 gate and input taps as above, fresh 64 MiB FAT32 image per replay, observer offsets re-read from each relinked ELF, three replays per case. The kernel was the bundled prebuilt `vendor/offline/kernels/superfw-chis-v8.4.2-superfw.fw` (SHA-256 `f9ecf71d8a185295af580f93afa883288ec34efaaa1e8c3e04514c35e85a620e`). One build per case patched only the three defaults; afterward the source was restored and rebuilt to plugin SHA-256 `8a50136003f0f8b48ccc3791b584aa0eb3cdc8eafa97c62bce88bf9fdfe30404`. All 36 replays were identical within each case, had `load_failures=0`, and reached TV10→41. Start/stop game-RAM hashes were identical across all cases (`82ED60596D157A21` / `B41B384D77D63371`), as were RIOT read/write hashes; sampled PC (`0xF9F4`/`0xF9F6`), `clkcount` (2/3), and TIA/register hashes vary slightly with the frame-boundary sample phase, so they are not used as state-parity evidence here.
+Freeze the current build for future A/B work: renderer Normal/Fast/Turbo (`app_data.renderer` 0/1/2) × PCM `OFF`/`PCM` (`app_data.audio`) × scaling `Off`/`On` (`app_data.scaling`). Method: same Chis mGBA TV10→41 gate and input taps as above, fresh 64 MiB FAT32 image per replay, observer offsets re-read from each relinked ELF, three replays per case. The kernel was the bundled prebuilt `vendor/offline/kernels/superfw-chis-v8.4.2-superfw.fw` (SHA-256 `f9ecf71d8a185295af580f93afa883288ec34efaaa1e8c3e04514c35e85a620e`). One build per case patched only the three defaults; afterward the source was restored and rebuilt to plugin SHA-256 `8a50136003f0f8b48ccc3791b584aa0eb3cdc8eafa97c62bce88bf9fdfe30404`. All 36 replays were identical within each case, had `load_failures=0`, and reached TV10→41. Start/stop game-RAM hashes were identical across all cases (`82ED60596D157A21` / `B41B384D77D63371`), as were RIOT read/write hashes; sampled PC (`0xF9F4`/`0xF9F6`), `clkcount` (2/3), and TIA/register hashes vary slightly with the frame-boundary sample phase, so they are not used as state-parity evidence here.
 
 | Renderer | Scaling | Audio OFF cycles | PCM cycles | PCM cost | Capture FNV64 |
 |---|---|---:|---:|---:|---|
-| Accurate | On | 114,793,357 | 115,100,607 | +0.27% | `367C55793E5697C4` |
-| Accurate | Off | 92,931,414 | 93,199,038 | +0.29% | `1516966A2BFFC365` |
+| Normal | On | 114,793,357 | 115,100,607 | +0.27% | `367C55793E5697C4` |
+| Normal | Off | 92,931,414 | 93,199,038 | +0.29% | `1516966A2BFFC365` |
 | Fast | On | 96,245,336 | 96,519,497 | +0.28% | `367C55793E5697C4` |
 | Fast | Off | 81,324,592 | 81,572,245 | +0.30% | `916678FAC052ED65` |
 | Turbo | On | 72,706,053 | 72,936,870 | +0.32% | `703B1FFA76CFA285` |
@@ -54,26 +54,26 @@ Freeze the current build for future A/B work: renderer Accurate/Fast/Turbo (`app
 
 Build SHA-256 by row (audio OFF / PCM):
 
-- Accurate, scaling On: `8a50136003f0f8b48ccc3791b584aa0eb3cdc8eafa97c62bce88bf9fdfe30404` / `7264338104ac1d4792769c0b9643f0e4c992590dfdbaa442937bb36e98e32f99`
-- Accurate, scaling Off: `dacd18a0def0e002564c0273aec4b55365a302935ce28b12c07edbba41cc115f` / `005c975eb8f2492f0c05818ee726055123894bf95e4a027829ad3e4e37405c60`
+- Normal, scaling On: `8a50136003f0f8b48ccc3791b584aa0eb3cdc8eafa97c62bce88bf9fdfe30404` / `7264338104ac1d4792769c0b9643f0e4c992590dfdbaa442937bb36e98e32f99`
+- Normal, scaling Off: `dacd18a0def0e002564c0273aec4b55365a302935ce28b12c07edbba41cc115f` / `005c975eb8f2492f0c05818ee726055123894bf95e4a027829ad3e4e37405c60`
 - Fast, scaling On: `79cc5537b11db8a076b72f8ac0c0db34c7de17484e834389abad557b435b9ece` / `3cdb40726d1bea833f93ed03a0250c636948b8356ee14cf70438dbb797ea41ee`
 - Fast, scaling Off: `8c1c4b5f418606270e2213794505302bd4896881e4975c94cb4490900ce8c54f` / `7344753cab499393f0bc6daaf0c555e1ef7c47dc67f58d85442526d6cf1fb838`
 - Turbo, scaling On: `aaebc78e901d745c0a0da22a172f8983afff851e02fd15951eed49bcd2904a88` / `8b269f47b0812b1ab0691cbc11d4e19e50bec2667f789e4375e3420bd886977e`
 - Turbo, scaling Off: `32528c801f49876b93f0c1cb559ce7bc422ee54a9ca903f891b4c3818ef111c3` / `ac14ce2854a707402218694b6a62681211bc9f7de1eb3a85fb3c0cc40b192a32`
 
-With audio Off, scaling Off uses 19.04%/15.50%/9.80% fewer model cycles than scaling On for Accurate/Fast/Turbo; with scaling On, Fast/Turbo use 16.16%/36.66% fewer cycles than Accurate (same relative gap as the earlier source-kernel matrix). The default audio-off/scaling-on cells differ from the earlier source-built-Chis values by only −115/−59/+654 cycles (−0.0001%/−0.0001%/+0.0009% for Accurate/Fast/Turbo), so the bundled prebuilt kernel did not change the measured guest-cycle baseline.
+With audio Off, scaling Off uses 19.04%/15.50%/9.80% fewer model cycles than scaling On for Normal/Fast/Turbo; with scaling On, Fast/Turbo use 16.16%/36.66% fewer cycles than Normal (same relative gap as the earlier source-kernel matrix). The default audio-off/scaling-on cells differ from the earlier source-built-Chis values by only −115/−59/+654 cycles (−0.0001%/−0.0001%/+0.0009% for Normal/Fast/Turbo), so the bundled prebuilt kernel did not change the measured guest-cycle baseline.
 
 Separate WAV-capture validation (not included in the cycle table) confirmed the audio defaults: OFF has `enabled=0`, `soundcnt_x=0x0000`, `dma1_control=0x0000`, capture peak 0; PCM has `enabled=1`, `soundcnt_h=0x030C`, `soundcnt_x=0x0080`, `dma1_control=0xB640`, capture peak 24576 / RMS² 13913777. Raw per-replay logs, PPM captures, WAVs and `results.csv` are under ignored `work/perf/new-kernel-baseline/`. This is mGBA model evidence only; physical GBA speed, input latency and audio remain `UNVERIFIED`.
 
 ## Accepted scaling lookup table (2026-11-29)
 
-The current scaler precomputes the existing k=5→4 row pointer in a 195-entry ROM table and passes it into `draw_vector1()`; no output geometry, cache, palette, or emulator timing changed. A phase-matched TV14 (`PC=0xF7F3`, `clk=264849`) → TV40 (`PC=0xF7F3`, `clk=783018`) gate with three identical replays reduced 96,345,217 → 83,426,303 cycles (13.41%) while matching every start/stop CPU/RAM/TIA/RIOT, `bscreen`, VRAM, and capture hash. The 12-case TV10→41 matrix reduced scaling-On cycles by 13.41%/10.83%/6.83% (Accurate/Fast, audio Off) with all frozen capture hashes preserved; scaling Off was unchanged. Plugin SHA `8d490b6bda647a612ed68ec6e3353132d89d23492d9dce00028148b57781ebe3`. Full method, rejected variants, and raw locations: `docs/provenance/scaling-lookup-table.md`.
+The current scaler precomputes the existing k=5→4 row pointer in a 195-entry ROM table and passes it into `draw_vector1()`; no output geometry, cache, palette, or emulator timing changed. A phase-matched TV14 (`PC=0xF7F3`, `clk=264849`) → TV40 (`PC=0xF7F3`, `clk=783018`) gate with three identical replays reduced 96,345,217 → 83,426,303 cycles (13.41%) while matching every start/stop CPU/RAM/TIA/RIOT, `bscreen`, VRAM, and capture hash. The 12-case TV10→41 matrix reduced scaling-On cycles by 13.41%/10.83%/6.83% (Normal/Fast, audio Off) with all frozen capture hashes preserved; scaling Off was unchanged. Plugin SHA `8d490b6bda647a612ed68ec6e3353132d89d23492d9dce00028148b57781ebe3`. Full method, rejected variants, and raw locations: `docs/provenance/scaling-lookup-table.md`.
 
 A fourth renderer, `Renderer: Plaid`, was added after this matrix: fixed skip-four-draw-one (`tv_counter % 5 == 4`) through the existing frame-skip path. It measured 60,244,808 cycles at the same TV10→41 scaling-On/audio-Off gate (11.07% below Turbo) with stable captures and active PCM DMA/FIFO. See `docs/provenance/plaid-display-mode.md`.
 
 ## ARM raster + zero-mask word fast path (2026-11-29)
 
-The current source builds `draw_vector1()` and `set_collisions()` as ARM code in IWRAM, resolves aligned four-zero-mask groups with 32-bit `bscreen`/VRAM stores using a shift-or repeated-background word, and caches the four current `out_color[]` halfwords alongside the resolved `pad` locals; the cold palette and bankswitch RAM moved to late `.sbss` to preserve the hash layout. At the same TV10→41 Accurate/Off/Scaling On gate, `99,447,566 → 91,089,352` cycles after the raster pass (8.40%, 3/3), `→ 90,678,390` after ARM collisions (0.45% more), `→ 90,065,447` after resolved colors (0.68% more), and `→ 89,826,708` after shift-or padding (0.27% more, 9.67% total). Capture FNV64 `367C55793E5697C4` and the `bscreen`, VRAM, game-RAM and RIOT hashes stayed unchanged throughout. The 12-case matrix gained 3.97–9.37% with all frozen capture/video hashes and `load_failures=0`; ARM collisions added 0.20–0.59%, resolved colors 0.22–0.76%, and shift-or padding 0.12–0.30% on top (4.70–10.85% total). The intermediate raster build changed guest advance per sampled GBA frame, so sampled CPU/TIA phase could differ and no common sampled phase was available for an exact CPU-state gate; the collision and resolved-color builds resampled the published phase exactly, and the shift-or build kept the same stop phase with a 5-clock start shift. Sampled `min_iwram_sp=0x03007DD8` is 216 B above the current static IWRAM end, and forced B/W output remains fully grayscale. Plugin SHA `d81ff3fe67193bb28302432d95d89f7b3def02168e4e1093115a3e3a20cd4f9c`. This source advance is published as GitHub release `0.1.14` with asset SHA `d81ff3fe67193bb28302432d95d89f7b3def02168e4e1093115a3e3a20cd4f9c` and a tag on commit `6547d3e`; release `0.1.13` remains the earlier published build with asset SHA `fc67aa01b34b469b5ca7c891bb6e7aa711fb4fa73937408be7531885d3e5c159`. Full method/rejected variants: `docs/provenance/arm-raster-wordfast.md`.
+The current source builds `draw_vector1()` and `set_collisions()` as ARM code in IWRAM, resolves aligned four-zero-mask groups with 32-bit `bscreen`/VRAM stores using a shift-or repeated-background word, and caches the four current `out_color[]` halfwords alongside the resolved `pad` locals; the cold palette and bankswitch RAM moved to late `.sbss` to preserve the hash layout. At the same TV10→41 Normal/Off/Scaling On gate, `99,447,566 → 91,089,352` cycles after the raster pass (8.40%, 3/3), `→ 90,678,390` after ARM collisions (0.45% more), `→ 90,065,447` after resolved colors (0.68% more), and `→ 89,826,708` after shift-or padding (0.27% more, 9.67% total). Capture FNV64 `367C55793E5697C4` and the `bscreen`, VRAM, game-RAM and RIOT hashes stayed unchanged throughout. The 12-case matrix gained 3.97–9.37% with all frozen capture/video hashes and `load_failures=0`; ARM collisions added 0.20–0.59%, resolved colors 0.22–0.76%, and shift-or padding 0.12–0.30% on top (4.70–10.85% total). The intermediate raster build changed guest advance per sampled GBA frame, so sampled CPU/TIA phase could differ and no common sampled phase was available for an exact CPU-state gate; the collision and resolved-color builds resampled the published phase exactly, and the shift-or build kept the same stop phase with a 5-clock start shift. Sampled `min_iwram_sp=0x03007DD8` is 216 B above the current static IWRAM end, and forced B/W output remains fully grayscale. Plugin SHA `d81ff3fe67193bb28302432d95d89f7b3def02168e4e1093115a3e3a20cd4f9c`. This source advance is published as GitHub release `0.1.14` with asset SHA `d81ff3fe67193bb28302432d95d89f7b3def02168e4e1093115a3e3a20cd4f9c` and a tag on commit `6547d3e`; release `0.1.13` remains the earlier published build with asset SHA `fc67aa01b34b469b5ca7c891bb6e7aa711fb4fa73937408be7531885d3e5c159`. Full method/rejected variants: `docs/provenance/arm-raster-wordfast.md`.
 
 A subsequent intermediate candidate (later shipped in `0.1.16`) `4065d7adc8537bd5fcde823dbd3ae6df8a689aaf6777f226c0a09e6b9f400a64` keeps a per-call `last_mask` local in `draw_vector1()` and skips `set_collisions()` when consecutive collision masks are identical; repeated ORs are idempotent. The forced-phase TV10→41 gate went from `88,290,316` to `87,660,956` cycles (another 0.71%, 3/3) with exact start/stop CPU/RAM/TIA/RIOT, `bscreen`, VRAM and capture hashes; stop clock differs by 3 Atari clocks. All 12 matrix cases gained 0.32–0.89% with frozen capture/video hashes and `load_failures=0`; `build-plugin.sh`, `test-baseline.sh`, `verify-harness.sh`, and an 88-byte sampled IWRAM margin passed. Same-x event batching, selective per-type color refresh and dropping the per-event `CTRLPF` reload all grew `draw_vector1()` enough to exceed the stack margin or lose speed and were rejected. Physical GBA remains `UNVERIFIED`; full method and rejected variants: `docs/provenance/arm-raster-wordfast.md`.
 
@@ -166,7 +166,7 @@ and sampled `min_iwram_sp=0x03007DF8` was unchanged. `riotRead` is at
 `0x0200fbcc` in EWRAM, beyond the observer's IWRAM window, so its reported
 hash is not a valid parity check.
 
-The full 16-case Accurate/Fast/Turbo/Plaid × PCM Off/On × scaling Off/On
+The full 16-case Normal/Fast/Turbo/Plaid × PCM Off/On × scaling Off/On
 matrix (three replays per case) improved by 0.051–0.208% in all cases. Per-case
 captures and `bscreen`/VRAM hashes matched, all replays were deterministic,
 and `load_failures=0`. Some CPU/TIA samples at the broader TV10→41 matrix
@@ -193,7 +193,7 @@ observation window. `load_failures=0`; sampled `min_iwram_sp=0x03007DF8`
 was unchanged. Three exact-gate logs and captures are under ignored
 `work/perf/0.2.4-exact-gate/`.
 
-The full Accurate/Fast/Turbo/Plaid × PCM Off/On × scaling Off/On matrix ran
+The full Normal/Fast/Turbo/Plaid × PCM Off/On × scaling Off/On matrix ran
 three times per cell on each release. All 16 `0.2.4` cells used fewer
 model cycles than their `0.2.3` counterparts, by 0.051–0.207%; cycle counts
 were repeatable, per-cell capture FNV64s matched across releases, and all
@@ -210,7 +210,7 @@ The measured release-to-release change includes all source changes in
 optimization. These are mGBA-model results, not physical GBA timing.
 
 Rejected alongside it: computed-goto opcode dispatch measured 57,709,069
-cycles versus 56,885,255 in the matching accurate/scaled matrix case (1.45%
+cycles versus 56,885,255 in the matching Normal/scaled matrix case (1.45%
 slower) with the same capture. Replacing the multiply-based repeated-byte
 check with `mask4 == ROR8(mask4)` measured 58,746,544 cycles (0.038% slower)
 and was discarded. A direct-RAM read for zero-page LDY reduced the exact-gate
@@ -228,12 +228,12 @@ framebuffer mismatch was not accepted. Raw benchmark files are under ignored
 The unpublished source changes the audio menu cycle to Off → PSG → PCM
 (default remains Off). `tv_display()` now invokes the PCM refill only when PCM
 is selected, and `tia_audio_refill()` documents that call precondition rather
-than repeating the mode check. The 16-case Accurate/Fast/Turbo/Plaid × PCM
+than repeating the mode check. The 16-case Normal/Fast/Turbo/Plaid × PCM
 Off/On × scaling Off/On matrix was repeated three times per case against the
 pre-change matrix. All cases were deterministic, retained their matching
 capture FNV64 hashes, and had zero `load_failures`; the candidate used
 0.0005–0.0070% fewer mGBA-model cycles in every cell. The precise
-Accurate/Off/scaling-On case repeated at `56,776,134` cycles in three runs.
+Normal/Off/scaling-On case repeated at `56,776,134` cycles in three runs.
 This is a very small measured reduction and does not justify a new release by
 itself. Raw results are under ignored
 `work/perf/034-pcm-refill-entry/` and `work/perf/036-final-audio-order-refill/`.
@@ -249,7 +249,7 @@ physical GBA performance/audio remain `UNVERIFIED`.
 The published `0.2.4` asset was rebuilt from tag `0.2.4`; the source-built
 plugin hash exactly matched the ZIP's `a26.gba` hash
 `19655636121ab26aef720b61b7fa83d27109227915b307f8b371c293b8357224`.
-Three synchronized Accurate/Off/scaling-On replays each measured `56,778,961`
+Three synchronized Normal/Off/scaling-On replays each measured `56,778,961`
 cycles, with identical start/stop PC and clocks, CPU/RAM/TIA state hashes,
 `bscreen`, VRAM, capture FNV64 `367C55793D96F36C`, and zero `load_failures`.
 The start was TV10 at `PC=0xF9F4`, `clk=182306`; stop was TV41 at
@@ -261,13 +261,13 @@ The pushed source was rebuilt to SHA-256
 `test-baseline.sh` and `verify-harness.sh` passed. Its 16-case matrix repeated
 three times per cell with identical cycles/captures per replay, matching
 per-cell capture hashes against the 0.2.4 matrix, and zero load failures.
-Each cell was 0.0005–0.0070% faster than 0.2.4. The Accurate/Off/scaling-On
+Each cell was 0.0005–0.0070% faster than 0.2.4. The Normal/Off/scaling-On
 cell repeated at `56,776,134` cycles. Raw data is under ignored
 `work/perf/038-current-rebaseline/`.
 
 Two additional probes were rejected. Comparing the previous `bscreen` color
 word before storing a repeated four-pixel raster run preserved the capture
-but raised the synchronized Accurate/Off/scaling-On count from `56,776,134`
+but raised the synchronized Normal/Off/scaling-On count from `56,776,134`
 to `56,804,258` cycles (+0.050%); see
 `work/perf/039-run-cache-test/`. An inline zero-page RAM read fast path that
 falls back to `decRead()` for non-RAM addresses did not link: `.data` landed
@@ -284,7 +284,7 @@ missile, and ball rasterization only OR the six object bits in `collisio.h`
 (`0x01` through `0x20`). The generated ARM code no longer emits the index
 `and`.
 
-The precise Accurate/Off/scaling-On TV10→41 gate improved from `56,776,134`
+The precise Normal/Off/scaling-On TV10→41 gate improved from `56,776,134`
 to `56,753,210` GBA cycles (0.0404%, three identical replays). All observed start fields except the invalid `riotRead` hash matched, as did
 capture FNV64 `367C55793D96F36C` and start/stop `bscreen`/VRAM hashes; the stop
 sample shifted by five Atari clocks. `riotRead` is outside the observer's
@@ -322,7 +322,7 @@ Each function now snapshots its own register byte before its bit loop;
 raster-change events are still applied between calls, so subsequent
 expansions use updated values.
 
-On the TV10→41 Chis mGBA gate, Accurate/Off/scaling-On fell from `56,753,210`
+On the TV10→41 Chis mGBA gate, Normal/Off/scaling-On fell from `56,753,210`
 to `56,128,267` cycles (1.1012%, three identical replays), preserving the
 capture FNV64 `367C55793D96F36C`, start/stop `bscreen` and VRAM hashes, game
 RAM, TIA state, and the sampled CPU state except for the invalid observer
@@ -350,7 +350,7 @@ in the same order, and the next helper observes the updated global cursor.
 This keeps repeated cursor increments out of the global while preserving the
 existing pixel writes.
 
-On the synchronized Accurate/Off/scaling-On TV10→41 Chis mGBA gate, cycles
+On the synchronized Normal/Off/scaling-On TV10→41 Chis mGBA gate, cycles
 fell from `56,128,267` to `54,989,588` (2.0287%, three identical replays).
 Start/stop PC and clock, CPU registers, game RAM, TIA read/write state,
 `bscreen`, VRAM, and capture FNV64 `367C55793E5697C4` matched. The
@@ -387,7 +387,7 @@ it. Reversed priority still uses the original OR path because objects have
 already drawn into the vector. The direct-store path is gated to normal
 priority only.
 
-The phase-matched Accurate/Off/scaling-On Chis mGBA gate started at
+The phase-matched Normal/Off/scaling-On Chis mGBA gate started at
 TV20/PC `0xF883`/clk `398595` and stopped at TV42/PC `0xF9F6`/clk `819588`.
 The 0.2.6 source baseline used `37,537,270` cycles; the direct-store candidate
 used `37,484,808` (0.1398% fewer), exactly repeated in all three pairs.
@@ -438,7 +438,7 @@ failures:
 
 | Renderer | Audio | Scaling | TV window | Baseline cycles | Candidate cycles | Fewer cycles |
 |---|---|---|---:|---:|---:|---:|
-| Accurate | PCM | On | 10→40 | 53,332,877 | 53,079,053 | 0.4759% |
+| Normal | PCM | On | 10→40 | 53,332,877 | 53,079,053 | 0.4759% |
 | Fast | Off | On | 10→41 | 48,362,562 | 48,196,253 | 0.3439% |
 | Fast | PCM | On | 10→41 | 48,551,918 | 48,377,337 | 0.3596% |
 | Turbo | Off | On | 10→41 | 41,286,091 | 41,213,394 | 0.1761% |
@@ -446,10 +446,10 @@ failures:
 
 These are focused mGBA-model measurements relative to the committed
 direct-store source, not a complete matrix or a release-to-release claim.
-Accurate/PCM at TV10→41 was rejected: the stop-edge VBLANK register was
+Normal/PCM at TV10→41 was rejected: the stop-edge VBLANK register was
 `0x02` in the baseline and `0x00` in the candidate despite equal PC/clock and
 matching capture. Moving the stop edge to TV40 produced full state/output
-parity. Accurate/Off at TV10→40 still differed in sampled PC/clock and state;
+parity. Normal/Off at TV10→40 still differed in sampled PC/clock and state;
 its cycle delta is not accepted. The fixed matrix ROM is the open-source
 `test-roms/flappy.a26`; private Pac-Man assets and captures were not used.
 Physical GBA timing remains `UNVERIFIED`. Raw results are ignored under
@@ -457,7 +457,7 @@ Physical GBA timing remains `UNVERIFIED`. Raw results are ignored under
 
 ## Hotspot follow-ups (2026-12-01)
 
-A sampled guest-PC profile over the Accurate/Off TV10→41 interval attributed
+A sampled guest-PC profile over the Normal/Off TV10→41 interval attributed
 the largest sample groups to `draw_vector1()` (for example
 `0x03005BFC`–`0x03005C14`) and `mainloop()` (`0x03000074` onward). The runner
 samples one guest PC per 32 steps, and profiling adds observer overhead, so
@@ -467,7 +467,7 @@ this is attribution only, not a timing result. The profile reported
 
 Follow-up probes did not produce an accepted gain:
 
-- Inlining `pf_update()` repeated the Accurate/PCM result at 53,079,053
+- Inlining `pf_update()` repeated the Normal/PCM result at 53,079,053
   cycles with matching sampled state/output, but did not change the measured
   cycle count; no gain was established.
 - Local playfield-pointer and zero-register-guard variants were slower in
@@ -506,7 +506,7 @@ unsigned-index, or paired-table variants.
 
 ## Cost attribution and rejected probes (2026-12-03, mGBA only)
 
-All runs used the accurate/PCM/scaling-On cell, three identical replays, matching
+All runs used the Normal/PCM/scaling-On cell, three identical replays, matching
 start/stop phase within a window, `load_failures=0`, and the qualification kernel.
 A wider gate was used for attribution only: TV 10→141 (131 Atari frames) measured
 `231,595,058` cycles with capture FNV64 `1AAE0F7FB70E67D4`; it is **not** a
@@ -580,20 +580,20 @@ With `A26_MATRIX_START_PC=0xF9F9`, `A26_MATRIX_START_CLK=182308`,
 
 | Workload | 0.2.8 cycles | Candidate cycles | Fewer cycles |
 |---|---:|---:|---:|
-| Accurate/Off/scaling-On (exact production binaries) | 54,654,752 | 53,823,187 | 1.5215% |
-| Accurate/PCM/scaling-On | 54,847,495 | 54,014,936 | 1.5180% |
+| Normal/Off/scaling-On (exact production binaries) | 54,654,752 | 53,823,187 | 1.5215% |
+| Normal/PCM/scaling-On | 54,847,495 | 54,014,936 | 1.5180% |
 
 Both matched observed CPU/RAM/TIA/RIOT-write state, pixel cache, VRAM and
 framebuffer (`367C55793E5697C4`), had three identical replays and zero load
 failures. Logs: `work/perf/096-release028-gate/` and
 `work/perf/097-paddle-corrected-gate/`.
 
-The TV10→141 Accurate/PCM/scaling-On replay fell from `231,594,903` to
+The TV10→141 Normal/PCM/scaling-On replay fell from `231,594,903` to
 `228,075,924` cycles (1.5195%, three identical replays; matching observed state,
 video and capture). Its exact TV edges matched, although the after-frame probe
 counted 140 vs. 139 from its separate, PC-filtered boot-to-stop samples. The
 matrix now records and compares the exact TV edges. The updated path was
-rerun on Accurate/PSG/scaling-On: `54,747,159` to `53,915,821` (1.5185%; three
+rerun on Normal/PSG/scaling-On: `54,747,159` to `53,915,821` (1.5185%; three
 identical replays with matching state/video/capture), despite the same
 one-count difference in the separate diagnostic. Logs:
 `work/perf/099-release028-wide/`, `work/perf/100-paddle-corrected-wide/`,
@@ -602,7 +602,7 @@ one-count difference in the separate diagnostic. Logs:
 
 The follow-up RIOT timer probe shifted the remaining clocks directly, using
 `(timer_count - elapsed) >> timer_res` in place of subtracting the rounded-up
-elapsed divider ticks. Accurate/PCM/scaling-On matched state and video but
+elapsed divider ticks. Normal/PCM/scaling-On matched state and video but
 rose from `54,014,936` to `54,053,179` cycles (+0.0708%, three identical
 replays). The probe was discarded; logs: `work/perf/098-timer-remaining/`.
 
@@ -617,7 +617,7 @@ bytes, position, sprite width, reflection, delay and player mask.
 On the same TV10→41 constrained replay, the exact `0.2.9` and `0.2.10`
 production binaries measured `53,823,187` and `52,640,266` cycles (2.1978%
 fewer). The other six focused cells improved 0.6393–2.3021%, covering
-Accurate, Fast, Turbo and Plaid, both scaling settings and Off/PSG/PCM. Each
+Normal, Fast, Turbo and Plaid, both scaling settings and Off/PSG/PCM. Each
 comparison matched observed phase, state and output with three identical
 replays and zero load failures. Logs: `work/perf/101-empty-player/` and
 `work/perf/102-player-*/`, plus `work/perf/109-player-psg/`.
@@ -634,7 +634,7 @@ addresses to IWRAM offsets, so historical RIOT hashes do not establish RIOT
 parity. The matrix now passes both complete EWRAM addresses from the current
 ELF and requires both hashes in the baseline and candidate. Replaying the
 exact `0.2.8`, `0.2.9` and `0.2.10` production binaries reproduced `54,654,752`,
-`53,823,187` and `52,640,266` cycles on the Accurate/Off/scaling-On gate,
+`53,823,187` and `52,640,266` cycles on the Normal/Off/scaling-On gate,
 with both RIOT hashes and the other observed state, video, and capture
 matching on all three replays per version. Logs: `work/perf/112-riot-028/`,
 `work/perf/113-riot-029/` and `work/perf/114-riot-030/`.
@@ -651,7 +651,7 @@ SP of `0x03007DF8` across the five qualified replay cells. That is a sampled
 margin, not a proof of the worst case.
 
 The exact production build improved `52,640,266` → `52,022,249` cycles
-(1.1740%) over `0.2.10` on Accurate/Off/scaling-On TV10→41, or 4.8166% fewer
+(1.1740%) over `0.2.10` on Normal/Off/scaling-On TV10→41, or 4.8166% fewer
 cycles than `0.2.8`. Five focused cells across all renderer modes and all
 audio choices improved 1.1725–1.6405%, matching observed guest state
 (including both RIOT shadows), video, capture and load status in three
@@ -666,14 +666,14 @@ before each run (`work/six-profile-031/qualification.log`). Physical GBA
 timing/audio/input remain `UNVERIFIED`.
 
 Follow-up probes: skipping whole empty playfields while preserving raster
-events saved 0.1088% in one earlier Accurate/PCM/scaling-On cell
+events saved 0.1088% in one earlier Normal/PCM/scaling-On cell
 (`work/perf/103-empty-playfield/`); no release claim. Folding the WSYNC
 position reset into the relative-beam origin calculation saved 0.0242%
-with full observed parity in one Accurate/Off/scaling-On cell
+with full observed parity in one Normal/Off/scaling-On cell
 (`work/perf/120-beam-wsync/`); neither change was adopted.
 
 After `0.2.11`, packing RIOT timer flags into one word was slower:
-`52,022,249` → `52,155,269` cycles (+0.2557%, three matched Accurate/Off
+`52,022,249` → `52,155,269` cycles (+0.2557%, three matched Normal/Off
 replays with observed state and output parity). The probe was discarded;
 logs: `work/perf/121-timer-status/`.
 
@@ -689,12 +689,12 @@ load failures.
 
 | Renderer | Cycle range across audio/scaling settings |
 |---|---:|
-| Accurate | 52,022,582–52,807,052 |
+| Normal | 52,022,582–52,807,052 |
 | Fast | 45,945,612–46,482,224 |
 | Turbo | 39,382,478–39,700,176 |
 | Plaid | 36,958,188–37,222,912 |
 
-The exact production plugin (Accurate/Off/scaling-On) measured `52,022,582`
+The exact production plugin (Normal/Off/scaling-On) measured `52,022,582`
 cycles and capture FNV64 `367C55793E5697C4`; the default scheduler gate also
 passed for that cell (`52,022,727` cycles). Use like-for-like gate settings
 and kernel hashes for future comparisons. `A26_MATRIX_KERNEL` can select

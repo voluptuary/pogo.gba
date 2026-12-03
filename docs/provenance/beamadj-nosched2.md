@@ -31,7 +31,7 @@ it does not affect rendering or measurement.
 
 ## Forced-phase gate
 
-Chis mGBA, TV10 → TV41, renderer Accurate/Normal, audio Off, scaling On, taps
+Chis mGBA, TV10 → TV41, renderer Normal, audio Off, scaling On, taps
 `600:0x1,1200:0x1,1800:0x80,1900:0x1`, 3 identical replays.
 
 | Build | Cycles (3/3) |
@@ -53,10 +53,10 @@ start/stop bscreen/VRAM hash matches the `0.1.18` baseline, with
 
 | Case | Baseline 0.1.18 | Candidate | Saved |
 |---|---:|---:|---:|
-| accurate-off-scaling-off | 63,111,723 | 62,331,338 | 1.24% |
-| accurate-off-scaling-on | 62,120,411 | 61,339,642 | 1.26% |
-| accurate-pcm-scaling-off | 63,325,594 | 62,543,939 | 1.23% |
-| accurate-pcm-scaling-on | 62,332,815 | 61,549,874 | 1.26% |
+| normal-off-scaling-off | 63,111,723 | 62,331,338 | 1.24% |
+| normal-off-scaling-on | 62,120,411 | 61,339,642 | 1.26% |
+| normal-pcm-scaling-off | 63,325,594 | 62,543,939 | 1.23% |
+| normal-pcm-scaling-on | 62,332,815 | 61,549,874 | 1.26% |
 | fast-off-scaling-off | 55,019,543 | 54,245,593 | 1.41% |
 | fast-off-scaling-on | 54,392,442 | 53,618,030 | 1.42% |
 | fast-pcm-scaling-off | 55,218,796 | 54,443,580 | 1.40% |

@@ -40,8 +40,8 @@ The gain is **13.41%** fewer model cycles. All three replays matched exactly; th
 
 | Renderer | Audio | Scaling | Baseline cycles | Lookup cycles | Gain | Capture FNV64 |
 |---|---|---|---:|---:|---:|---|
-| Accurate | Off | On | 114,793,357 | 99,400,553 | 13.41% | `367C55793E5697C4` |
-| Accurate | PCM | On | 115,100,607 | 99,679,665 | 13.40% | `367C55793E5697C4` |
+| Normal | Off | On | 114,793,357 | 99,400,553 | 13.41% | `367C55793E5697C4` |
+| Normal | PCM | On | 115,100,607 | 99,679,665 | 13.40% | `367C55793E5697C4` |
 | Fast | Off | On | 96,245,336 | 85,818,072 | 10.83% | `367C55793E5697C4` |
 | Fast | PCM | On | 96,519,497 | 86,073,516 | 10.82% | `367C55793E5697C4` |
 | Turbo | Off | On | 72,706,053 | 67,741,222 | 6.83% | `703B1FFA76CFA285` |
@@ -51,7 +51,7 @@ Scaling Off is behaviorally unchanged: all six Off cells keep their frozen captu
 
 ## Measured alternatives rejected
 
-| Variant | TV10→41 Accurate/scaling-On cycles | Result |
+| Variant | TV10→41 Normal/scaling-On cycles | Result |
 |---|---:|---|
 | Baseline | 114,793,357 | reference, output `367C55793E5697C4` |
 | 32-bit aligned VRAM pair stores | 119,684,374 | byte-identical capture/video but 4.27% slower |
@@ -75,16 +75,16 @@ For each `a26_line_ptr[line] == 0xFFFF` entry (every fifth source line plus sour
 
 A first variant applied only shape changes and deferred unified color events to the next drawn line. It was **rejected** despite a slightly larger cycle win: the forced gate showed a different `tia_write` hash because a `COLUBK` event was activated on a later line. The accepted variant consumes the events on the skipped line.
 
-At the TV10→41 Accurate/Off/Scaling On gate with `GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, and `GATE_STOP_PC_PATTERN=0xF9F4`, `87,660,956 → 78,989,621` cycles (**9.89%** fewer, 3/3; **10.53%** below published `0.1.15`). Start `PC=0xF9F9`/`clk=182308` and stop `PC=0xF9F4`/`clk=799668` match the cached-last-mask build. Start/stop game RAM, TIA read/write, RIOT, CPU registers, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4` all match exactly; `load_failures=0` on every run.
+At the TV10→41 Normal/Off/Scaling On gate with `GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, and `GATE_STOP_PC_PATTERN=0xF9F4`, `87,660,956 → 78,989,621` cycles (**9.89%** fewer, 3/3; **10.53%** below published `0.1.15`). Start `PC=0xF9F9`/`clk=182308` and stop `PC=0xF9F4`/`clk=799668` match the cached-last-mask build. Start/stop game RAM, TIA read/write, RIOT, CPU registers, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4` all match exactly; `load_failures=0` on every run.
 
 Full 12-case matrix (3 identical replays/case, same bundled kernel and frozen settings; baseline was the cached-last-mask `work/perf/skip-lines/baseline-full-matrix.csv`):
 
 | Renderer | Audio | Scaling | Cached-last-mask cycles | Skip-composition cycles | Gain | Capture FNV64 |
 |---|---|---|---:|---:|---:|---|
-| Accurate | Off | Off | 80,636,661 | 80,448,370 | 0.23% | `1516966A2BFFC365` |
-| Accurate | Off | On | 87,661,252 | 78,989,917 | 9.89% | `367C55793E5697C4` |
-| Accurate | PCM | Off | 80,883,163 | 80,694,416 | 0.23% | `1516966A2BFFC365` |
-| Accurate | PCM | On | 87,921,152 | 79,233,606 | 9.88% | `367C55793E5697C4` |
+| Normal | Off | Off | 80,636,661 | 80,448,370 | 0.23% | `1516966A2BFFC365` |
+| Normal | Off | On | 87,661,252 | 78,989,917 | 9.89% | `367C55793E5697C4` |
+| Normal | PCM | Off | 80,883,163 | 80,694,416 | 0.23% | `1516966A2BFFC365` |
+| Normal | PCM | On | 87,921,152 | 79,233,606 | 9.88% | `367C55793E5697C4` |
 | Fast | Off | Off | 72,691,071 | 72,639,320 | 0.07% | `916678FAC052ED65` |
 | Fast | Off | On | 77,516,806 | 71,739,523 | 7.45% | `367C55793E5697C4` |
 | Fast | PCM | Off | 72,922,939 | 72,870,927 | 0.07% | `916678FAC052ED65` |

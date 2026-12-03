@@ -46,10 +46,10 @@ start/stop bscreen/VRAM hash matches the frozen baseline, with
 
 | Case | 0.2.1 | Candidate | Saved vs 0.2.1 | Saved vs 0.1.18 |
 |---|---:|---:|---:|---:|
-| accurate-off-scaling-off | 60,236,204 | 58,601,781 | 2.71% | 7.15% |
-| accurate-off-scaling-on | 59,484,661 | 57,850,304 | 2.75% | 6.87% |
-| accurate-pcm-scaling-off | 60,444,790 | 58,807,143 | 2.71% | 7.13% |
-| accurate-pcm-scaling-on | 59,692,033 | 58,055,311 | 2.74% | 6.86% |
+| normal-off-scaling-off | 60,236,204 | 58,601,781 | 2.71% | 7.15% |
+| normal-off-scaling-on | 59,484,661 | 57,850,304 | 2.75% | 6.87% |
+| normal-pcm-scaling-off | 60,444,790 | 58,807,143 | 2.71% | 7.13% |
+| normal-pcm-scaling-on | 59,692,033 | 58,055,311 | 2.74% | 6.86% |
 | fast-off-scaling-off | 52,766,579 | 51,131,883 | 3.10% | 7.07% |
 | fast-off-scaling-on | 52,302,628 | 50,667,535 | 3.13% | 6.85% |
 | fast-pcm-scaling-off | 52,960,928 | 51,323,873 | 3.09% | 7.05% |

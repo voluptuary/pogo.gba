@@ -1,6 +1,6 @@
 # Plaid display mode (2026-11-29)
 
-`Renderer: Plaid` is a fourth display/renderer mode, selected after Turbo in the Display menu. It uses the existing frame-skip path: four TV frames are skipped and one is drawn (`tv_counter % 5 == 4`). The menu cycles Accurate → Fast → Turbo → Plaid → Accurate. All numbers below are from the SuperFW Build769 Chis **mGBA software model** with the bundled prebuilt kernel; physical GBA speed, input latency, and audio remain `UNVERIFIED`.
+`Renderer: Plaid` is a fourth display/renderer mode, selected after Turbo in the Display menu. It uses the existing frame-skip path: four TV frames are skipped and one is drawn (`tv_counter % 5 == 4`). The menu cycles Normal → Fast → Turbo → Plaid → Normal. All numbers below are from the SuperFW Build769 Chis **mGBA software model** with the bundled prebuilt kernel; physical GBA speed, input latency, and audio remain `UNVERIFIED`.
 
 ## What changed
 
@@ -16,7 +16,7 @@ Kernel: `vendor/offline/kernels/superfw-chis-v8.4.2-superfw.fw`, SHA-256 `f9ecf7
 
 | Renderer (scaling On, audio Off) | Plugin SHA-256 (first 12) | Cycles | Capture FNV64 |
 |---|---|---:|---|
-| Accurate | `8d490b6bda64` | 99,400,553 | `367C55793E5697C4` |
+| Normal | `8d490b6bda64` | 99,400,553 | `367C55793E5697C4` |
 | Fast | `e1a1a2a223a7` | 85,818,072 | `367C55793E5697C4` |
 | Turbo | `3754ade3e5c6` | 67,741,222 | `703B1FFA76CFA285` |
 | Plaid | `9f4e9f48d5ca` | 60,244,808 | `4370A2B23D96F36C` |
@@ -27,4 +27,4 @@ Audio was checked separately with renderer 3, PCM, scaling On: plugin SHA-256 `c
 
 ## Checks and limits
 
-The committed default remains renderer 0 (Accurate), audio Off, scaling On. Temporary `main.c` defaults were restored and rebuilt to plugin SHA-256 `fc67aa01b34b469b5ca7c891bb6e7aa711fb4fa73937408be7531885d3e5c159`; `scripts/build-plugin.sh`, `scripts/test-baseline.sh`, and `scripts/verify-harness.sh` pass with that asset, and the runner read the same SHA from the SD image. It is published as GitHub release `0.1.13` with asset `a26.gba`. Raw logs, PPMs, WAV, and CSV rows are under ignored `work/perf/new-kernel-baseline/`. The six-profile exFAT qualification was not repeated for this display-mode addition.
+The committed default remains renderer 0 (Normal), audio Off, scaling On. Temporary `main.c` defaults were restored and rebuilt to plugin SHA-256 `fc67aa01b34b469b5ca7c891bb6e7aa711fb4fa73937408be7531885d3e5c159`; `scripts/build-plugin.sh`, `scripts/test-baseline.sh`, and `scripts/verify-harness.sh` pass with that asset, and the runner read the same SHA from the SD image. It is published as GitHub release `0.1.13` with asset `a26.gba`. Raw logs, PPMs, WAV, and CSV rows are under ignored `work/perf/new-kernel-baseline/`. The six-profile exFAT qualification was not repeated for this display-mode addition.
