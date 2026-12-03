@@ -50,6 +50,13 @@ cp -a "$source_dir/." "$plugin_source/"
 taps='600:0x1,1200:0x1,1800:0x80,1900:0x1'
 matrix_start_tv="${A26_MATRIX_START_TV:-10}"
 matrix_stop_tv="${A26_MATRIX_STOP_TV:-41}"
+# Plausibility bounds for the 6502 clock at each gate edge. The defaults match
+# the TV10->41 window; wider windows must scale them or the stop clock bound
+# rejects an otherwise valid run.
+matrix_start_clk_min="${A26_MATRIX_START_CLK_MIN:-150000}"
+matrix_start_clk_max="${A26_MATRIX_START_CLK_MAX:-210000}"
+matrix_stop_clk_min="${A26_MATRIX_STOP_CLK_MIN:-700000}"
+matrix_stop_clk_max="${A26_MATRIX_STOP_CLK_MAX:-900000}"
 [[ "$matrix_start_tv" =~ ^[0-9]+$ && "$matrix_stop_tv" =~ ^[0-9]+$ ]] || {
   echo "A26_MATRIX_START_TV and A26_MATRIX_STOP_TV must be integers" >&2
   exit 2
@@ -229,7 +236,7 @@ run_case() {
       echo "$label r$replay: unexpected start PC $start_pc" >&2
       return 1
     }
-    test "$start_clk" -ge 150000 -a "$start_clk" -le 210000 || {
+    test "$start_clk" -ge "$matrix_start_clk_min" -a "$start_clk" -le "$matrix_start_clk_max" || {
       echo "$label r$replay: unexpected start clk $start_clk" >&2
       return 1
     }
@@ -237,7 +244,7 @@ run_case() {
       echo "$label r$replay: unexpected stop PC $stop_pc" >&2
       return 1
     }
-    test "$stop_clk" -ge 700000 -a "$stop_clk" -le 900000 || {
+    test "$stop_clk" -ge "$matrix_stop_clk_min" -a "$stop_clk" -le "$matrix_stop_clk_max" || {
       echo "$label r$replay: unexpected stop clk $stop_clk" >&2
       return 1
     }

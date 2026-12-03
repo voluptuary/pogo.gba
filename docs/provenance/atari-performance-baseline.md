@@ -503,3 +503,58 @@ only from a gate with matching guest phase, state, and output. The dedicated
 current-source Fast/Off baseline at the `182303` start-clock threshold
 repeated at 48,196,253 cycles, but it does not validate the rejected cursor
 unsigned-index, or paired-table variants.
+
+## Cost attribution and rejected probes (2026-12-03, mGBA only)
+
+All runs used the accurate/PCM/scaling-On cell, three identical replays, matching
+start/stop phase within a window, `load_failures=0`, and the qualification kernel.
+A wider gate was used for attribution only: TV 10→141 (131 Atari frames) measured
+`231,595,058` cycles with capture FNV64 `1AAE0F7FB70E67D4`; it is **not** a
+replacement for the TV10→41 release gate and its capture hash differs from the
+narrow-window `367C55793E5697C4`.
+
+Component split on that window (diagnostic builds, state intentionally broken so
+cycle counts are attribution only, not acceptance evidence):
+
+| Build | Cycles | Share |
+|---|---:|---:|
+| Full (compose + `draw_vector1`) | 231,595,058 | 100% |
+| No raster at all (`tv_raster` → `update_registers`) | 141,575,169 | 61.1% interpreter/`do_screen` |
+| Compose only (`reset_vector` + `tv_raster1`, no `draw_vector1`) | 188,540,546 | +20.3% composition |
+| `draw_vector1` | — | 18.6% |
+
+So the 6507 interpreter plus beam/line machinery dominates; per-line playfield
+expansion and pixel composition are secondary. `A26_PROFILE_GUEST_PAGES=1` (new)
+aggregates the existing sampler by 256-byte page and confirms the spread:
+`mainloop()` pages ≈45%, `draw_vector1()` pages ≈22%, `decWrite()` ≈4%,
+`pl_draw1()` ≈2.5%, and the compose helpers ≈4%.
+
+Rejected probes (none copied into the shared source):
+
+- **ARM mode for SDRAM-resident helpers.** Compiling `pl_draw1()`,
+  `draw_playfield()`, `draw_playfield_clear()`, `decWrite()` and
+  `use_unified_change()` as ARM raised the wide gate to `263,259,411` cycles
+  (+13.7%). 32-bit fetches from the SDRAM cartridge window are much worse than
+  Thumb there; ARM help seen in IWRAM does not transfer to SDRAM.
+- **IWRAM RAM-store fast path.** A small `a26_store()` helper that handled the
+  page-0/1 RAM case in IWRAM and called `decWrite()` otherwise measured
+  `235,827,200` cycles (+1.8%). Stores in this workload are dominated by TIA
+  register writes, so the extra test and second call cost more than the avoided
+  SDRAM call.
+- **Playfield row cache.** Caching the expanded playfield-only `colvect` row and
+  copying/ORing it when PF0/PF1/PF2/reflection were unchanged measured
+  `232,213,298` cycles (+0.27%) with hits; forcing every line through the slow
+  path was `245,732,585` (+6.1%). The expansion loops are cheaper than a
+  160-byte EWRAM copy plus two calls, and the cache needs 160 bytes that the
+  IWRAM stack margin cannot spare.
+- `use_unified_change()` in IWRAM measured `231,589,398` cycles with matching
+  capture, a 0.0024% difference indistinguishable from sampling phase; not kept.
+- Removing the write-only `coltable[256]` (no readers anywhere in the tree) is
+  behaviour-neutral (identical capture and state) and moves static IWRAM end to
+  `0x03007CBC`, restoring ~260 bytes of sampled stack headroom over the published
+  `0x03007DBC`. It is a robustness change, not a speed claim.
+
+Harness additions for this work: `A26_MATRIX_START_CLK_MIN/_MAX` and
+`A26_MATRIX_STOP_CLK_MIN/_MAX` let the matrix validate wider TV windows, and
+`A26_PROFILE_GUEST_PAGES=1` buckets the guest-PC sampler by page. Both are
+diagnostic only and do not change the default qualification gate.

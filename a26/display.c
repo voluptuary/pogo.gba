@@ -52,7 +52,6 @@ extern uint16_t color[256];
 /* The width and height of the buffer */
 int vwidth,vheight;
 
-char coltable[256];
 
 /* The refresh skipping counter */
 int tv_counter=0;
@@ -137,10 +136,7 @@ static void create_window()
 		init_keyboard();
 		create_cmap();
 	}
-*/	for(i=0; i<256; i++) coltable[i]=1;
-	coltable[0]=coltable[1]=coltable[2]=coltable[4]=0;
-	coltable[8]=coltable[16]=coltable[32]=coltable[64]=0;
-	coltable[128]=0; 
+*/
 	vwidth=240;
 	vheight=160;
 }

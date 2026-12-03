@@ -27,5 +27,4 @@ extern int atari_render_frame;
 void atari_update_render(void);
 extern void tv_clear_pixel_cache(void);
 extern unsigned int linetab[256];
-extern char coltable[256];
 #endif
