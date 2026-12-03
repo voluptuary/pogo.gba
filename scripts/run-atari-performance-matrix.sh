@@ -23,7 +23,7 @@ test -f "$toolchain" || {
 source "$toolchain"
 
 runner="$repo_root/build/harness-cmake/supercard-mgba-runner"
-kernel="$repo_root/vendor/offline/kernels/superfw-chis-v8.4.2-superfw.fw"
+kernel="${A26_MATRIX_KERNEL:-$repo_root/vendor/offline/kernels/superfw-chis-v8.4.3-superfw.fw}"
 test -x "$runner" || {
   echo "missing $runner; build the supercard-mgba-runner target first" >&2
   exit 2

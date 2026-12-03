@@ -21,7 +21,7 @@ build/harness-cmake/ezflash-mgba-sd-smoke
 if [[ "${OFFLINE_SKIP_EXTENDED:-0}" != 1 ]]; then
   PATH="/usr/bin:$PATH" ASAN_OPTIONS=detect_stack_use_after_return=0 CC=gcc \
     bash harnesses/third_party/dssmm/superfw/scripts/verify.sh
-  bash scripts/verify-ezflash-mgba.sh
+  EZFLASH_SOURCE_BUILD=1 bash scripts/verify-ezflash-mgba.sh
 else
   echo "Extended SuperFW/EZ suites skipped by OFFLINE_SKIP_EXTENDED=1."
 fi

@@ -1,5 +1,5 @@
-10f61de1701a9dbe780adf3cace87bf64501c092bdc3e49ce95e7b92c2f9526e  ./README.md
-342e259b0bed98b44914c7f73caaab5cc5bb8797bd12d58396c52e7a0c3f3e32  ./kernels/README.md
+540dc079e0c809534d2f5eb54bfb581eafb5f3e401f6e9f6e479e9277adcadf9  ./README.md
+ae61649f6ab8fab7776f60395a79c64aac174e7a762d9d7b140b695c7fc04d9f  ./kernels/README.md
 8c6dffce82da8e4915f37a0d0b71d53cb88844ab23ab584d36b4f348a172079b  ./kernels/dssmm-folder-art-v8.4.2.zip
 5cbe549c5ccfd9f09fc231cebed82d45d23a5048c6d075901552f8b0f7271597  ./kernels/ezbluekernel-v8.4.2-blue.bin
 0eeec52bd000bc638aad9197371f4fb7c8a5653a6a3559e7a00c8dde5b6b1d35  ./kernels/ezkernel-v8.4.2-omega.bin
@@ -7,6 +7,14 @@
 f9ecf71d8a185295af580f93afa883288ec34efaaa1e8c3e04514c35e85a620e  ./kernels/superfw-chis-v8.4.2-superfw.fw
 2b9676b27dbedd3ac63029b9169e80e345c70a66337ab3b73789b04433d17157  ./kernels/superfw-lite-v8.4.2-superfw.fw
 6682d01b7b6dff5e53b31a5af8f3c86a3af583f32d10e17cd6648df2bb9233bc  ./kernels/superfw-sd-v8.4.2-superfw.fw
+8c6dffce82da8e4915f37a0d0b71d53cb88844ab23ab584d36b4f348a172079b  ./kernels/dssmm-folder-art-v8.4.3.zip
+c96c33cde461a47721f608e4bb8b59cd9f803b8179370f56a5c940fc632b9bd1  ./kernels/dssmm-license-update-v8.4.3.zip
+1bee48686b6126d649b7a80c1376df45ccdaaa6615e01099495c082b5f8e116a  ./kernels/ezbluekernel-v8.4.3-blue.bin
+640542542675207717aa82d96b30fa3fed47edd110083d481314962a257efdfd  ./kernels/ezkernel-v8.4.3-omega.bin
+fff1d30282d19deb59ff70a749723db8d881ca0f54386a1bc81bbb10115f8fff  ./kernels/ezkernelnew-v8.4.3.bin
+324e4d96f2a0e46380bd100be07d4135049cabcb5f8c106be8870aa89051f319  ./kernels/superfw-chis-v8.4.3-superfw.fw
+020b533a11fecc1fef8c085c427c663c4a5503a4ee05a2575cbef068f6a0fcf0  ./kernels/superfw-lite-v8.4.3-superfw.fw
+924860c07c4d61a370689667be7390c1c85351eab4a6fe1402c4d93730d6cecb  ./kernels/superfw-sd-v8.4.3-superfw.fw
 9611b00700ac39521ee60a9b3694d058dd3ea55db2b982e7ffbeb01bd68cad8d  ./packages/Packages
 592b2c183f3875f44bdb6e4193a9dfdc5c0c181e04665cead69910947b42c25d  ./packages/Packages.gz
 542aff2395eb912a56833e11a78076342779689d8fede7adcf08d1d6b0d0cd8b  ./packages/adduser_3.137ubuntu1_all.deb

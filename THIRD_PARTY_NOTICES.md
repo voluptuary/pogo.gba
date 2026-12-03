@@ -70,6 +70,10 @@ source, comply with all applicable licenses.
 - **SuperFW (bundled under DSSMM):** GPL-3.0
   (`harnesses/third_party/dssmm/superfw/COPYING`), with additional license
   files under `harnesses/third_party/dssmm/superfw/docs/licenses/`.
+- **Prebuilt 8.4.3 test kernels:** unmodified upstream release assets from
+  `dcc53bc25fdbff3501ef78b7f6daf35c93f43f3f`; see
+  `vendor/offline/kernels/README.md` for corresponding source, per-board tags,
+  and the release license archive.
 - **Local modifications:** no repository-local modifications to tracked DSSMM
   third-party source files at the time of this notice unless explicitly marked.
 

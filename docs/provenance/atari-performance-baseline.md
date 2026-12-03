@@ -676,3 +676,28 @@ After `0.2.11`, packing RIOT timer flags into one word was slower:
 `52,022,249` → `52,155,269` cycles (+0.2557%, three matched Accurate/Off
 replays with observed state and output parity). The probe was discarded;
 logs: `work/perf/121-timer-status/`.
+
+## Chis Build 1096 baseline (2026-12-03)
+
+The matrix now defaults to `vendor/offline/kernels/superfw-chis-v8.4.3-superfw.fw`
+(SHA-256 `324e4d96f2a0e46380bd100be07d4135049cabcb5f8c106be8870aa89051f319`).
+The unchanged `0.2.11` source was rebuilt for all four renderer modes, all
+three audio modes and both scaling settings. All 24 cells passed three
+deterministic TV10→41 replays with `A26_STEP_ATARI_GATE=1`, Atari PC `0xF9F9`
+at both edges, and clocks `182308` and `799673`. All runs reported zero SD
+load failures.
+
+| Renderer | Cycle range across audio/scaling settings |
+|---|---:|
+| Accurate | 52,022,582–52,807,052 |
+| Fast | 45,945,612–46,482,224 |
+| Turbo | 39,382,478–39,700,176 |
+| Plaid | 36,958,188–37,222,912 |
+
+The exact production plugin (Accurate/Off/scaling-On) measured `52,022,582`
+cycles and capture FNV64 `367C55793E5697C4`; the default scheduler gate also
+passed for that cell (`52,022,727` cycles). Use like-for-like gate settings
+and kernel hashes for future comparisons. `A26_MATRIX_KERNEL` can select
+the retained 8.4.2 binary when reproducing older measurements. These are
+mGBA baselines, not a plugin speed change. CSVs and captures:
+`work/dssmm-843/matrix/`.

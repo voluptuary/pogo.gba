@@ -1,6 +1,28 @@
 {
   "kernel_repository": "https://github.com/voluptuary/dssmm",
-  "kernel_repository_commit": "prefer prebuilt release assets from GitHub Releases (tags listed per profile); tags v8.4.2/v8.4.2-omega/v8.4.2-blue/v8.4.2-superfw published 2026-11-29",
+  "kernel_repository_commit": "dcc53bc25fdbff3501ef78b7f6daf35c93f43f3f",
+  "default_kernel_set": {
+    "version": "8.4.3",
+    "superfw_build": 1096,
+    "assets_directory": "vendor/offline/kernels",
+    "kernels": {
+      "ezfomegade-rev-a-b": {"tag": "v8.4.3", "file": "ezkernelnew-v8.4.3.bin", "sha256": "fff1d30282d19deb59ff70a749723db8d881ca0f54386a1bc81bbb10115f8fff"},
+      "ezfomega-original": {"tag": "v8.4.3-omega", "file": "ezkernel-v8.4.3-omega.bin", "sha256": "640542542675207717aa82d96b30fa3fed47edd110083d481314962a257efdfd"},
+      "ezfblue": {"tag": "v8.4.3-blue", "file": "ezbluekernel-v8.4.3-blue.bin", "sha256": "1bee48686b6126d649b7a80c1376df45ccdaaa6615e01099495c082b5f8e116a"},
+      "supercard-chis": {"tag": "v8.4.3-superfw", "file": "superfw-chis-v8.4.3-superfw.fw", "sha256": "324e4d96f2a0e46380bd100be07d4135049cabcb5f8c106be8870aa89051f319"},
+      "supercard-sd": {"tag": "v8.4.3-superfw", "file": "superfw-sd-v8.4.3-superfw.fw", "sha256": "924860c07c4d61a370689667be7390c1c85351eab4a6fe1402c4d93730d6cecb"},
+      "supercard-lite": {"tag": "v8.4.3-superfw", "file": "superfw-lite-v8.4.3-superfw.fw", "sha256": "020b533a11fecc1fef8c085c427c663c4a5503a4ee05a2575cbef068f6a0fcf0"}
+    },
+    "qualification": {
+      "date": "2026-12-03",
+      "frames_per_profile": 3200,
+      "image_mib": 4096,
+      "pristine_image_sha256": "d6ef8b52cd53a7d9b87f260789be1e2cf90bcc43674bc7bbc7be548d9379d03f",
+      "log": "work/dssmm-843/six/qualification.log",
+      "result": "All six profiles passed the SD/model gate with identical pre-run image hashes, zero reported SD failures, and clean exFAT checks. Physical behavior and per-title handoff remain unverified by this gate."
+    },
+    "historical_evidence": "The profiles and shared SD validation below record the previous 8.4.2 runs."
+  },
   "layers": [
     "mGBA GBA-system model",
     "DSSMM per-card firmware/kernel and cartridge behavior",

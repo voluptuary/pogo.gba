@@ -9,7 +9,7 @@ Repository-owned toolchain and pinned sources for the **current** PogoShell plug
     source work/offline/devkitpro/devkitarm.sh
     bash scripts/offline-baseline.sh
 
-`offline-baseline.sh` restores pinned sources, builds plugin/fixtures/libs, checks PogoShell ABI + FAT image, runs mGBA/model/bus tests, and verifies SuperFW + three EZ source-kernel lanes. Prebuilt-kernel qualification uses the override flows in **EZ release lanes** and **Six-profile shared exFAT image** below; source-kernel lanes remain part of the offline baseline. `OFFLINE_SKIP_EXTENDED=1` only for the `strace` core baseline (LeakSanitizer cannot run under ptrace).
+`offline-baseline.sh` restores pinned sources, builds plugin/fixtures/libs, checks PogoShell ABI + FAT image, runs mGBA/model/bus tests, and verifies SuperFW + three EZ source-kernel lanes. Prebuilt-kernel qualification uses the bundled 8.4.3 defaults in **EZ release lanes** and **Six-profile shared exFAT image** below. `OFFLINE_SKIP_EXTENDED=1` only for the `strace` core baseline (LeakSanitizer cannot run under ptrace).
 
 ## Quick build/check commands
 
@@ -30,33 +30,20 @@ From repo root:
 
 `build-plugin.sh`: `A26_OPT_LEVEL=0|1|2|3|s` (default 3; -O3 measured ~1.2% faster in the Chis fixed-state replay with identical capture). `A26_LTO=1` was rejected (state/output diverged); `A26_RENDER_MODE=mode4` is experimental (scanout mismatch). Default Mode 3 for production. `make clean` before switching SuperFW `BOARD` (`chis`/`sd`/`lite` share generated names). Card/kernel/SD evidence stays separate; see `harnesses/README.md`, `PROGRESS.md`.
 
+For another emulator, stage the exact plugin with `PLUGIN_NAME`, `PLUGIN_GBA`, and `PLUGIN_ROM`. See `harnesses/README.md` → **Bringing up another emulator plugin** for the PocketNES example, six-profile workload overrides, and system-independent SuperCard checkpoints. The Atari-specific standalone fixture and matrix are separate.
+
 ## EZ release lanes (full suites / individual steps)
 
-    scripts/verify-ezflash-mgba.sh    # EZ native launch + 300-frame model runs (uses prebuilt kernels)
+    scripts/verify-ezflash-mgba.sh    # 300-frame model runs with bundled DSSMM 8.4.3
 
-Prebuilt kernels are included in the repo at `vendor/offline/kernels/` (see `vendor/offline/kernels/README.md`). Stage them into `work/kernels/` (ignored), or point env vars directly at the vendor files:
+The default EZ artifacts and SuperFW Build 1096 firmware are under `vendor/offline/kernels/` (see `vendor/offline/kernels/README.md`). Select a different EZ binary with the corresponding `EZ_DE_KERNEL_GBA`, `EZ_OMEGA_KERNEL_GBA`, or `EZ_BLUE_KERNEL_GBA` override. `EZFLASH_SOURCE_BUILD=1` retains the pinned source-build and native-fixture checks.
 
-    mkdir -p work/kernels
-    cp vendor/offline/kernels/ezkernelnew-v8.4.2.bin work/kernels/ezkernelnew.bin
-    cp vendor/offline/kernels/ezkernel-v8.4.2-omega.bin work/kernels/ezkernel.bin
-    cp vendor/offline/kernels/ezbluekernel-v8.4.2-blue.bin work/kernels/ezbluekernel.bin
-    cp vendor/offline/kernels/superfw-chis-v8.4.2-superfw.fw work/kernels/superfw-chis.fw
-    cp vendor/offline/kernels/superfw-sd-v8.4.2-superfw.fw work/kernels/superfw-sd.fw
-    cp vendor/offline/kernels/superfw-lite-v8.4.2-superfw.fw work/kernels/superfw-lite.fw
-    cp vendor/offline/kernels/dssmm-folder-art-v8.4.2.zip work/folder-art.zip   # optional artwork
-
-Run EZ verification with prebuilt kernels:
-
-    source work/offline/devkitpro/devkitarm.sh
-    export EZ_DE_KERNEL_GBA="$PWD/work/kernels/ezkernelnew.bin"
-    export EZ_OMEGA_KERNEL_GBA="$PWD/work/kernels/ezkernel.bin"
-    export EZ_BLUE_KERNEL_GBA="$PWD/work/kernels/ezbluekernel.bin"
-    scripts/verify-ezflash-mgba.sh
+    cp vendor/offline/kernels/dssmm-folder-art-v8.4.3.zip work/folder-art.zip   # optional artwork
 
 Direct EZ runner examples (kernel is the runner cartridge input, not on the SD image):
 
     bash scripts/make-sd-image.sh work/ez-de-sd.img 64
-    build/harness-cmake/ezflash-mgba-runner "$EZ_DE_KERNEL_GBA" 300 work/ez-de-sd.img work/ez-de.ppm
+    build/harness-cmake/ezflash-mgba-runner vendor/offline/kernels/ezkernelnew-v8.4.3.bin 300 work/ez-de-sd.img work/ez-de.ppm
     fsck.fat -n work/ez-de-sd.img
 
 `make-sd-image.sh` creates `SYSTEM/PLUG`, `SYSTEM/SAVER`, `ROMS` + plugin/test ROM and may stage `SYSTEM/IMGS*`/`NAME.TXT` from `work/folder-art.zip` (or `FOLDER_ART_ZIP`). `SYSTEM/KERNELS` is for optional theme-style `.bin` (`EZ_THEME_STYLE_BIN`), not the active kernel. Control plugin/ROM: `CONTROL_PLUGIN_GBA`, `CONTROL_PLUGIN_EXT`, `CONTROL_ROM`, `CONTROL_ROM_NAME`. Runner events: comma-separated `frame:mask` tap or `first-last:mask` hold (GBA button bits); `A26_EZ_TRACE_PC=1`, `A26_EZ_TRACE_EWRAM=<aligned>`. Model uses synthetic ready status/no card latency but upstream mGBA callbacks retain GBA-side costs. SuperCard: pass a prebuilt `work/kernels/superfw-*.fw` (or `vendor/offline/kernels/*`) directly to `supercard-mgba-runner` with `A26_SUPERCARD_BOARD=lite|sd|chis`; firmware is not on the SD image. Record provenance/hash/result in `harnesses/cards.json` for any re-qualification.
@@ -68,14 +55,14 @@ Direct EZ runner examples (kernel is the runner cartridge input, not on the SD i
     scripts/verify-six-profile-image.sh
     SIX_PROFILE_IMAGE_MIB=64 scripts/verify-six-profile-image.sh   # fast debug only; default 4096 for qualification
 
-The gate defaults to the pinned DSSMM source builds. To qualify the bundled prebuilt kernels instead, pass them explicitly (all six values are required for a prebuilt-only run; the log prints each `kernel_sha256`):
+The gate defaults to the bundled 8.4.3 binaries and prints each `kernel_sha256`. To select another complete set, pass all six overrides; for example, to reproduce the earlier 8.4.2 setup:
 
-    EZ_DE_KERNEL_GBA="$PWD/work/kernels/ezkernelnew.bin" \
-    EZ_OMEGA_KERNEL_GBA="$PWD/work/kernels/ezkernel.bin" \
-    EZ_BLUE_KERNEL_GBA="$PWD/work/kernels/ezbluekernel.bin" \
-    SUPERFW_SD_FW="$PWD/work/kernels/superfw-sd.fw" \
-    SUPERFW_LITE_FW="$PWD/work/kernels/superfw-lite.fw" \
-    SUPERFW_CHIS_FW="$PWD/work/kernels/superfw-chis.fw" \
+    EZ_DE_KERNEL_GBA=vendor/offline/kernels/ezkernelnew-v8.4.2.bin \
+    EZ_OMEGA_KERNEL_GBA=vendor/offline/kernels/ezkernel-v8.4.2-omega.bin \
+    EZ_BLUE_KERNEL_GBA=vendor/offline/kernels/ezbluekernel-v8.4.2-blue.bin \
+    SUPERFW_SD_FW=vendor/offline/kernels/superfw-sd-v8.4.2-superfw.fw \
+    SUPERFW_LITE_FW=vendor/offline/kernels/superfw-lite-v8.4.2-superfw.fw \
+    SUPERFW_CHIS_FW=vendor/offline/kernels/superfw-chis-v8.4.2-superfw.fw \
       scripts/verify-six-profile-image.sh
 
 The offline control ROM is `vendor/offline/roms/snailmaze.nes` (retrobrews/nes-games `d20061bf...`); stage it under `work/retrobrews-nes-games/` or set `SNAILMAZE_ROM`. Snail Maze rights vary; keep it out of new distributions.

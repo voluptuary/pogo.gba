@@ -6,6 +6,29 @@ cd "$(dirname "$0")/.."
 out="${1:-work/a26-sd.img}"
 size_mb="${2:-64}"
 filesystem="${3:-fat32}"
+PLUGIN_NAME="${PLUGIN_NAME:-a26}"
+plugin="${PLUGIN_GBA:-${PLUGIN_SOURCE_DIR:-a26}/prototype.gba}"
+rom="${PLUGIN_ROM:-}"
+if [[ -z "$rom" && "${PLUGIN_NAME,,}" == a26 ]]; then
+  rom=test-roms/flappy.a26
+fi
+: "${rom:?set PLUGIN_ROM to the test ROM for this plugin}"
+rom_name="${PLUGIN_ROM_NAME:-$(basename "$rom")}"
+rom_ext="${rom_name##*.}"
+if [[ ! "$PLUGIN_NAME" =~ ^[A-Za-z0-9_-]{1,16}$ ||
+      "$rom_name" == */* || "$rom_name" == *\\* || "$rom_name" == .* ||
+      "$rom_name" != *.* || "${rom_ext,,}" != "${PLUGIN_NAME,,}" ]]; then
+  echo "invalid plugin extension or ROM filename (ROM suffix must match PLUGIN_NAME)" >&2
+  exit 2
+fi
+test -r "$plugin" -a -r "$rom" || {
+  echo "missing plugin or test ROM: $plugin / $rom" >&2
+  exit 2
+}
+if [[ -n "${CONTROL_PLUGIN_EXT:-}" && "${CONTROL_PLUGIN_EXT,,}" == "${PLUGIN_NAME,,}" ]]; then
+  echo "control extension would overwrite the primary plugin" >&2
+  exit 2
+fi
 if [[ "$out" != /* ]]; then out="$(pwd)/$out"; fi
 mkdir -p "$(dirname "$out")"
 
@@ -46,10 +69,8 @@ image_mkdir SYSTEM
 image_mkdir SYSTEM/PLUG
 image_mkdir SYSTEM/SAVER
 image_mkdir ROMS
-PLUGIN_NAME="${PLUGIN_NAME:-a26}"
-plugin="${PLUGIN_GBA:-${PLUGIN_SOURCE_DIR:-a26}/prototype.gba}"
 image_copy "$plugin" "SYSTEM/PLUG/${PLUGIN_NAME}.gba"
-image_copy test-roms/flappy.a26 ROMS/flappy.a26
+image_copy "$rom" "ROMS/$rom_name"
 if [[ -n "${EZ_THEME_STYLE_BIN:-}" ]]; then
   if [[ "${EZ_THEME_STYLE_BIN##*.}" != "bin" && "${EZ_THEME_STYLE_BIN##*.}" != "BIN" ]]; then
     echo "EZ_THEME_STYLE_BIN must name a .bin EZ-FLASH theme style" >&2
@@ -59,7 +80,7 @@ if [[ -n "${EZ_THEME_STYLE_BIN:-}" ]]; then
   image_copy "$EZ_THEME_STYLE_BIN" "SYSTEM/KERNELS/$(basename "$EZ_THEME_STYLE_BIN")"
 fi
 
-# Optional DSSMM folder artwork pack (bundled vendor/offline/kernels/dssmm-folder-art-v8.4.2.zip, staged as work/folder-art.zip)
+# Optional DSSMM folder artwork pack (bundled vendor/offline/kernels/dssmm-folder-art-v8.4.3.zip, staged as work/folder-art.zip).
 folder_art_zip="${FOLDER_ART_ZIP:-work/folder-art.zip}"
 if [[ -f "$folder_art_zip" ]]; then
   if [[ "$filesystem" == exfat ]]; then

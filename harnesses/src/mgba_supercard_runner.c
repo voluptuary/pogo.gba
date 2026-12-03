@@ -162,6 +162,16 @@ static uint32_t env_u32(const char *name, uint32_t fallback) {
     return end && !*end && value<=UINT32_MAX ? (uint32_t)value : fallback;
 }
 
+static uint8_t *plugin_ram_span(struct GBA *gba, uint32_t address, uint32_t size) {
+    if (address >= 0x02000000u && size <= 0x40000u &&
+        address - 0x02000000u <= 0x40000u - size)
+        return (uint8_t *)gba->memory.wram + (address - 0x02000000u);
+    if (address >= 0x03000000u && size <= 0x8000u &&
+        address - 0x03000000u <= 0x8000u - size)
+        return (uint8_t *)gba->memory.iwram + (address - 0x03000000u);
+    return NULL;
+}
+
 static int capture_frame(struct mCore *core, const char *path,
                          uint64_t *hash_out, unsigned *width_out,
                          unsigned *height_out) {
@@ -399,13 +409,30 @@ int main(int argc, char **argv) {
         fprintf(stderr, "usage: %s <gba-image> [frames [sd-image [capture.ppm [key-events]]]]\n"
                         "  key-events: comma-separated frame:mask taps or first-last:mask holds\n"
                         "    e.g. 1800:0x1 or 1800-1810:0x1\n"
-                        "  A26_SUPERCARD_BOARD: lite (default), sd, or chis\n", argv[0]);
+                        "  A26_SUPERCARD_BOARD: lite (default), sd, or chis\n"
+                        "  Plugin checkpoints: PLUGIN_GATE_ADDR, PLUGIN_GATE_START, PLUGIN_GATE_STOP,\n"
+                        "    PLUGIN_STATE_ADDR, PLUGIN_STATE_SIZE (see harnesses/README.md)\n", argv[0]);
         return 2;
     }
     char *end = NULL;
     unsigned long frames = argc >= 3 ? strtoul(argv[2], &end, 10) : 300;
     if ((argc >= 3 && (errno || !end || *end)) || frames == 0 || frames > 1000000) {
         fputs("frame count must be in 1..1000000\n", stderr);
+        return 2;
+    }
+    int plugin_gate = getenv("PLUGIN_GATE_ADDR") || getenv("PLUGIN_GATE_START") ||
+                      getenv("PLUGIN_GATE_STOP") || getenv("PLUGIN_STATE_ADDR") ||
+                      getenv("PLUGIN_STATE_SIZE");
+    uint32_t plugin_gate_addr = env_u32("PLUGIN_GATE_ADDR", 0);
+    uint32_t plugin_gate_start = env_u32("PLUGIN_GATE_START", 0);
+    uint32_t plugin_gate_stop = env_u32("PLUGIN_GATE_STOP", 0);
+    uint32_t plugin_state_addr = env_u32("PLUGIN_STATE_ADDR", 0);
+    uint32_t plugin_state_size = env_u32("PLUGIN_STATE_SIZE", 0);
+    if (plugin_gate && (!plugin_gate_start || !plugin_gate_stop ||
+        plugin_gate_start == plugin_gate_stop || (plugin_gate_addr & 3u) ||
+        !plugin_state_size || getenv("A26_STOP_ATARI_TV_COUNTER"))) {
+        fputs("plugin gate requires an aligned address, distinct nonzero checkpoints, "
+              "a state range, and no Atari gate\n", stderr);
         return 2;
     }
 
@@ -469,6 +496,19 @@ int main(int argc, char **argv) {
     }
     core->setVideoBuffer(core, video_buffer, base_width);
 
+    struct GBA *gba = core->board;
+    const uint8_t *plugin_gate_word = NULL, *plugin_state = NULL;
+    if (plugin_gate) {
+        plugin_gate_word = plugin_ram_span(gba, plugin_gate_addr, 4);
+        plugin_state = plugin_ram_span(gba, plugin_state_addr, plugin_state_size);
+        if (!plugin_gate_word || !plugin_state) {
+            fputs("plugin checkpoint and state ranges must each fit within GBA EWRAM or IWRAM\n", stderr);
+            free(video_buffer);
+            cleanup(core, &bus, &model, config_initialized);
+            return 2;
+        }
+    }
+
     core->reset(core);
     AudioWavCapture audio_capture = {0};
     if (audio_capture_path && *audio_capture_path &&
@@ -477,7 +517,6 @@ int main(int argc, char **argv) {
         return 1;
     }
     uint32_t start_frame = core->frameCounter(core);
-    struct GBA *gba = core->board;
     SuperCardKeyEvent events[64];
     size_t event_count = 0;
     if (argc == 6) {
@@ -612,6 +651,9 @@ int main(int argc, char **argv) {
     uint32_t guest_pc_steps = 0;
     int atari_start_candidate_traced=0;
     uint32_t min_atari_iwram_sp = UINT32_MAX;
+    int plugin_started = 0, plugin_stopped = 0;
+    uint32_t plugin_last_cycles = 0;
+    uint64_t plugin_cycles = 0;
     for (unsigned long i = 0; i < frames; ++i) {
         uint32_t keys = 0;
         for (size_t event = 0; event < event_count; ++event) {
@@ -621,7 +663,35 @@ int main(int argc, char **argv) {
             }
         }
         core->setKeys(core, keys);
-        if (stop_atari_tv_counter) {
+        if (plugin_gate) {
+            uint32_t frame_before = core->frameCounter(core);
+            while (!plugin_stopped && core->frameCounter(core) == frame_before) {
+                core->step(core);
+                uint32_t checkpoint = read_le32(plugin_gate_word, 0);
+                if (checkpoint != (plugin_started ? plugin_gate_stop : plugin_gate_start))
+                    continue;
+                uint32_t now = (uint32_t)mTimingCurrentTime(&gba->timing);
+                if (plugin_started) plugin_cycles += now - plugin_last_cycles;
+                printf("plugin_gate edge=%s checkpoint=0x%08" PRIX32
+                       " gba_cycles=%" PRIu64 " state=%016" PRIX64 " vram=%016" PRIX64 "\n",
+                       plugin_started ? "stop" : "start", checkpoint,
+                       plugin_cycles,
+                       hash_bytes(plugin_state, 0, plugin_state_size),
+                       hash_bytes((const uint8_t *)gba->video.vram, 0, 0x18000u));
+                if (plugin_started) {
+                    plugin_stopped = 1;
+                } else {
+                    plugin_started = 1;
+                    plugin_last_cycles = now;
+                }
+            }
+            if (plugin_started && !plugin_stopped) {
+                /* A frame is shorter than one wrap of the core cycle counter. */
+                uint32_t now = (uint32_t)mTimingCurrentTime(&gba->timing);
+                plugin_cycles += now - plugin_last_cycles;
+                plugin_last_cycles = now;
+            }
+        } else if (stop_atari_tv_counter) {
             uint32_t frame_before = core->frameCounter(core);
             const uint8_t *iwram = (const uint8_t *)gba->memory.iwram;
             while (core->frameCounter(core) == frame_before) {
@@ -754,6 +824,7 @@ int main(int argc, char **argv) {
             cleanup(core, &bus, &model, config_initialized);
             return 1;
         }
+        if (plugin_stopped) break;
         int32_t trace_pc = -1;
         if (core->readRegister(core, "pc", &trace_pc)) {
             const char *region = pc_region((uint32_t)trace_pc);
@@ -976,7 +1047,7 @@ int main(int argc, char **argv) {
     }
     const uint8_t *ewram = (const uint8_t *)gba->memory.wram;
     const uint8_t *iwram = (const uint8_t *)gba->memory.iwram;
-    if (getenv("A26_TRACE_SOFTRESET")) {
+    if (!plugin_gate && getenv("A26_TRACE_SOFTRESET")) {
         for (unsigned step = 0; step < 24; ++step) {
             int32_t trace_pc = -1, trace_lr = 0, trace_r0 = 0, trace_r1 = 0;
             int32_t trace_sp = 0;
@@ -1124,6 +1195,12 @@ int main(int argc, char **argv) {
     }
 
     free(video_buffer);
+    int plugin_failed = plugin_gate && (!plugin_stopped || !plugin_cycles ||
+                                        model.sd_data_load_failures);
     cleanup(core, &bus, &model, config_initialized);
+    if (plugin_failed) {
+        fputs("plugin replay did not reach both checkpoints with zero SD load failures\n", stderr);
+        return 1;
+    }
     return 0;
 }
