@@ -10,9 +10,9 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 
 This round tried four hot-path candidates and all were rejected:
 
-- `do_screen()` ARM→Thumb attribute removal: gate rose to `52,019,662` cycles at the precise gate (vs `52,022,582`), i.e. **+0.07% slower**, capture/state unchanged. Rejected.
-- `draw_vector1()` scheduling re-enable: `52,037,368` cycles (+0.28%) with **changed capture FNV64** (`E2073607B007A458`) — rejected on regression.
-- `mainloop()` beam early-out for OVERSTATE: gate rose to `53,159,804` cycles (**+2.19%**) vs `52,022,582`; capture FNV64 stayed `367C55793E5697C4`. Rejected (codegen/perf regression).
+- `do_screen()` ARM→Thumb attribute removal: precise-gate run measured `52,198,662` cycles vs the `52,022,582` baseline (**+0.34%**, capture FNV64 unchanged) and was **rejected**.
+- `draw_vector1()` scheduling re-enable: `52,037,368` cycles (**-0.17%**) but **capture FNV64 changed** (`E2073607B007A458` vs baseline `367C55793E5697C4`) → rejected on regression.
+- `mainloop()` beam early-out for OVERSTATE: gate rose to `53,159,804` cycles (**+2.19%**) vs `52,022,582`; capture FNV64 stayed `367C55793E5697C4`. Rejected (perf regression).
 - `decWrite()` → IWRAM section placement: **blocked at link** (`prototype.elf` `.data` at `0x030082D8` outside region `iwram`); IWRAM budget is exhausted.
 
 Also re-tested and reverted: whole-program LTO (`-flto` link failure), `mainloop` ARM codegen (link failed on IWRAM region overflow), static-inline memory access move via `memory.h` (link failed on IWRAM region overflow), and `mainloop`→`do_screen` interworking/call restructuring. No publishable gain was found in this round; the source tree is back to the verified `0.2.11` state.
