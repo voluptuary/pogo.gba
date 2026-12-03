@@ -588,6 +588,18 @@ framebuffer (`367C55793E5697C4`), had three identical replays and zero load
 failures. Logs: `work/perf/096-release028-gate/` and
 `work/perf/097-paddle-corrected-gate/`.
 
+The TV10→141 Accurate/PCM/scaling-On replay fell from `231,594,903` to
+`228,075,924` cycles (1.5195%, three identical replays; matching observed state,
+video and capture). Its exact TV edges matched, although the after-frame probe
+counted 140 vs. 139 from its separate, PC-filtered boot-to-stop samples. The
+matrix now records and compares the exact TV edges. The updated path was
+rerun on Accurate/PSG/scaling-On: `54,747,159` to `53,915,821` (1.5185%; three
+identical replays with matching state/video/capture), despite the same
+one-count difference in the separate diagnostic. Logs:
+`work/perf/099-release028-wide/`, `work/perf/100-paddle-corrected-wide/`,
+`work/perf/104-psg-new-observer-base/`, and
+`work/perf/105-psg-new-observer-candidate/`.
+
 The follow-up RIOT timer probe shifted the remaining clocks directly, using
 `(timer_count - elapsed) >> timer_res` in place of subtracting the rounded-up
 elapsed divider ticks. Accurate/PCM/scaling-On matched state and video but

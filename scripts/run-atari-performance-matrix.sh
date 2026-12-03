@@ -175,7 +175,7 @@ field() {
 }
 
 csv="$base/results.csv"
-printf 'case,mode,audio,scaling,replay,plugin_sha,kernel_sha,start_pc,start_clk,stop_pc,stop_clk,clkcount,cycles,display_calls,fnv64,state_start,state_stop,video_start,video_stop,load_failures\n' > "$csv"
+printf 'case,mode,audio,scaling,replay,plugin_sha,kernel_sha,start_pc,start_clk,stop_pc,stop_clk,clkcount,cycles,display_calls,fnv64,state_start,state_stop,video_start,video_stop,load_failures,start_tv,stop_tv\n' > "$csv"
 kernel_sha="$(sha256sum "$kernel" | cut -d' ' -f1)"
 
 run_case() {
@@ -204,12 +204,14 @@ run_case() {
       return 1
     }
 
-    local start_pc start_clk stop_pc stop_clk clkcount
+    local start_pc start_clk stop_pc stop_clk clkcount start_tv stop_tv
     start_pc="$(field cpu_pc "$start")"
     start_clk="$(field clk "$start")"
     stop_pc="$(field cpu_pc "$stop")"
     stop_clk="$(field clk "$stop")"
     clkcount="$(field clkcount "$stop")"
+    start_tv="$(field tv_counter "$start")"
+    stop_tv="$(field tv_counter "$stop")"
     total_cycles="$(field gba_cycles "$stop")"
     fnv="$(grep -o 'fnv64=[0-9A-F]*' "$log" | tail -1 | cut -d= -f2)"
     load="$(grep -o 'load_failures=[0-9]*' "$log" | tail -1 | cut -d= -f2)"
@@ -224,11 +226,11 @@ run_case() {
       echo "$label r$replay: load_failures=$load" >&2
       return 1
     }
-    test "$(field tv_counter "$start")" = "$matrix_start_tv" || {
+    test "$start_tv" = "$matrix_start_tv" || {
       echo "$label r$replay: wrong start TV" >&2
       return 1
     }
-    test "$(field tv_counter "$stop")" = "$matrix_stop_tv" || {
+    test "$stop_tv" = "$matrix_stop_tv" || {
       echo "$label r$replay: wrong stop TV" >&2
       return 1
     }
@@ -249,11 +251,11 @@ run_case() {
       return 1
     }
 
-    printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,"%s","%s","%s","%s",%s\n' \
+    printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,"%s","%s","%s","%s",%s,%s,%s\n' \
       "$label" "$mode" "$audio" "$scaling" "$replay" "$plugin_sha" "$kernel_sha" \
       "$start_pc" "$start_clk" "$stop_pc" "$stop_clk" "$clkcount" "$total_cycles" \
       "$display" "$fnv" "$state_start" "$state_stop" "$video_start" "$video_stop" \
-      "$load" >> "$csv"
+      "$load" "$start_tv" "$stop_tv" >> "$csv"
 
     cycles_seen+=("$total_cycles")
     fnv_seen+=("$fnv")
@@ -335,8 +337,7 @@ with candidate_path.open(newline="") as stream:
 
 fields = (
     "kernel_sha", "start_pc", "start_clk", "stop_pc", "stop_clk",
-    "clkcount", "display_calls",
-    "fnv64", "video_start", "video_stop",
+    "clkcount", "fnv64", "video_start", "video_stop",
 )
 comparisons = []
 
@@ -362,7 +363,10 @@ for case, candidate_rows in candidate.items():
         failures.append(f"{case}: missing or mismatched replay count in baseline")
         continue
     for index, (old, new) in enumerate(zip(baseline_rows, candidate_rows), 1):
-        for field in fields:
+        # Older baselines only have the diagnostic after-frame count. It
+        # includes time outside the gate and depends on the sampled GBA PC.
+        tv_fields = ("start_tv", "stop_tv") if "start_tv" in old else ("display_calls",)
+        for field in fields + tv_fields:
             if old[field] != new[field]:
                 failures.append(
                     f"{case} r{index}: {field} differs "
