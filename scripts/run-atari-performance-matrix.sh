@@ -114,13 +114,18 @@ fresh_image() {
 
 run_gate() {
   local log="$1" capture="$2" wav="${3:-}"
-  local syms pc clk clkcount tv ebeamy hbeam vbeam
+  local syms pc clk clkcount tv ebeamy hbeam vbeam riot_read riot_write
   syms="$(arm-none-eabi-nm "$plugin_source/prototype.elf")"
-  offset() {
+  address() {
     local addr
     addr="$(printf '%s\n' "$syms" | awk -v n="$1" '$3==n {print $1; exit}')"
     test -n "$addr" || { echo "missing symbol $1" >&2; return 1; }
-    printf '0x%X' $(( 16#$addr & 0x7FFF ))
+    printf '0x%s' "$addr"
+  }
+  offset() {
+    local addr
+    addr="$(address "$1")" || return
+    printf '0x%X' $(( addr & 0x7FFF ))
   }
   pc="$(offset program_counter)"
   clk="$(offset clk)"
@@ -129,6 +134,13 @@ run_gate() {
   ebeamy="$(offset ebeamy)"
   hbeam="$(offset hbeam_state)"
   vbeam="$(offset vbeam_state)"
+  riot_read="$(address riotRead)"
+  riot_write="$(address riotWrite)"
+  if ! (( riot_read >= 0x02000000 && riot_read <= 0x02040000 - 0x298 &&
+          riot_write >= 0x02000000 && riot_write <= 0x02040000 - 0x298 )); then
+    echo "expected both RIOT shadows in EWRAM" >&2
+    return 1
+  fi
 
   local -a env=(
     env
@@ -147,8 +159,8 @@ run_gate() {
     A26_ATARI_RAM_OFFSET="$(offset theRam)"
     A26_ATARI_TIA_READ_OFFSET="$(offset tiaRead)"
     A26_ATARI_TIA_WRITE_OFFSET="$(offset tiaWrite)"
-    A26_ATARI_RIOT_READ_OFFSET="$(offset riotRead)"
-    A26_ATARI_RIOT_WRITE_OFFSET="$(offset riotWrite)"
+    A26_ATARI_RIOT_READ_ADDR="$riot_read"
+    A26_ATARI_RIOT_WRITE_ADDR="$riot_write"
     A26_ATARI_A_OFFSET="$(offset accumulator)"
     A26_ATARI_X_OFFSET="$(offset x_register)"
     A26_ATARI_Y_OFFSET="$(offset y_register)"
@@ -216,11 +228,20 @@ run_case() {
     fnv="$(grep -o 'fnv64=[0-9A-F]*' "$log" | tail -1 | cut -d= -f2)"
     load="$(grep -o 'load_failures=[0-9]*' "$log" | tail -1 | cut -d= -f2)"
     display="$(field display_calls "$probe")"
-    local state_start state_stop video_start video_stop
+    local state_start state_stop video_start video_stop snapshot
     state_start="$(grep 'atari_state edge=start' "$log" | tail -1 | cut -d' ' -f2-)"
     state_stop="$(grep 'atari_state edge=stop' "$log" | tail -1 | cut -d' ' -f2-)"
     video_start="$(grep 'atari_video_state edge=start' "$log" | tail -1 | cut -d' ' -f2-)"
     video_stop="$(grep 'atari_video_state edge=stop' "$log" | tail -1 | cut -d' ' -f2-)"
+    for snapshot in "$state_start" "$state_stop"; do
+      if [[ "$snapshot" != *"riot_read_ewram="* ||
+            "$snapshot" != *"riot_write_ewram="* ||
+            "$snapshot" == *"riot_read_ewram=0000000000000000"* ||
+            "$snapshot" == *"riot_write_ewram=0000000000000000"* ]]; then
+        echo "$label r$replay: missing EWRAM RIOT snapshots; rebuild the runner" >&2
+        return 1
+      fi
+    done
 
     test "$load" = 0 || {
       echo "$label r$replay: load_failures=$load" >&2
@@ -341,15 +362,8 @@ fields = (
 )
 comparisons = []
 
-def state_without_unobserved_ewram_riot_hash(value):
-    return {
-        item.split("=", 1)[0]: item.split("=", 1)[1]
-        for item in value.split()
-        if not item.startswith("riot_read=")
-    }
-
 def comparable_state(value, ignore_audio_writes):
-    state = state_without_unobserved_ewram_riot_hash(value)
+    state = dict(item.split("=", 1) for item in value.split())
     if "tia_video_write" in state:
         state.pop("tia_write", None)
         if ignore_audio_writes:
@@ -372,9 +386,9 @@ for case, candidate_rows in candidate.items():
                     f"{case} r{index}: {field} differs "
                     f"({old[field]} != {new[field]})")
         for field in ("state_start", "state_stop"):
-            old_has_tia_split = "tia_video_write=" in old[field]
-            new_has_tia_split = "tia_video_write=" in new[field]
-            if old_has_tia_split != new_has_tia_split:
+            if not all(key in old[field] for key in (
+                "tia_video_write=", "riot_read_ewram=", "riot_write_ewram=",
+            )):
                 failures.append(
                     f"{case} r{index}: state snapshot schema differs; "
                     "regenerate the baseline with the current runner")

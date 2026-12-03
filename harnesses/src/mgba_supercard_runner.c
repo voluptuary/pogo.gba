@@ -119,6 +119,13 @@ static uint64_t hash_bytes(const uint8_t *memory, unsigned offset, size_t length
     return hash;
 }
 
+static uint64_t hash_atari_riot(const struct GBA *gba, uint32_t address) {
+    const uint32_t base = 0x02000000u;
+    const size_t length = 0x298u;
+    if (address < base || address - base > 0x40000u - length) return 0;
+    return hash_bytes((const uint8_t *)gba->memory.wram, address - base, length);
+}
+
 static uint64_t hash_tia_non_audio_writes(const uint8_t *memory,
                                           unsigned offset) {
     uint64_t hash=UINT64_C(14695981039346656037);
@@ -539,8 +546,8 @@ int main(int argc, char **argv) {
     unsigned atari_ram_offset=env_offset("A26_ATARI_RAM_OFFSET",0x65B0u);
     unsigned atari_tia_read_offset=env_offset("A26_ATARI_TIA_READ_OFFSET",0x64A0u);
     unsigned atari_tia_write_offset=env_offset("A26_ATARI_TIA_WRITE_OFFSET",0x6938u);
-    unsigned atari_riot_read_offset=env_offset("A26_ATARI_RIOT_READ_OFFSET",0x664Cu);
-    unsigned atari_riot_write_offset=env_offset("A26_ATARI_RIOT_WRITE_OFFSET",0x7984u);
+    uint32_t atari_riot_read_addr=env_u32("A26_ATARI_RIOT_READ_ADDR",0);
+    uint32_t atari_riot_write_addr=env_u32("A26_ATARI_RIOT_WRITE_ADDR",0);
     unsigned atari_a_offset=env_offset("A26_ATARI_A_OFFSET",0x5F4Cu);
     unsigned atari_x_offset=env_offset("A26_ATARI_X_OFFSET",0x5F62u);
     unsigned atari_y_offset=env_offset("A26_ATARI_Y_OFFSET",0x5F40u);
@@ -663,7 +670,7 @@ int main(int argc, char **argv) {
                            atari_start_cycles - gba_cycles_start,
                            (uint32_t)atari_pc, atari_clk, atari_tv_counter);
                     if(trace_atari_state) printf("atari_video_state edge=start bscreen=%016" PRIX64 " vram=%016" PRIX64 "\n", hash_bytes((const uint8_t*)gba->memory.wram,0,62000), hash_bytes((const uint8_t*)gba->video.vram,0,0x18000));
-                    if(trace_atari_state) printf("atari_state edge=start ram=%016" PRIX64 " tia_read=%016" PRIX64 " tia_write=%016" PRIX64 " tia_video_write=%016" PRIX64 " tia_audio_write=%016" PRIX64 " riot_read=%016" PRIX64 " riot_write=%016" PRIX64 " A=%02" PRIX32 " X=%02" PRIX32 " Y=%02" PRIX32 " SP=%02" PRIX32 " SR=%02" PRIX32 "\n", hash_bytes(iwram,atari_ram_offset,128), hash_bytes(iwram,atari_tia_read_offset,14), hash_bytes(iwram,atari_tia_write_offset,45), hash_tia_non_audio_writes(iwram,atari_tia_write_offset), hash_bytes(iwram,atari_tia_write_offset+0x15u,6u), hash_bytes(iwram,atari_riot_read_offset,0x298), hash_bytes(iwram,atari_riot_write_offset,0x298), read_le32(iwram,atari_a_offset)&0xFFu, read_le32(iwram,atari_x_offset)&0xFFu, read_le32(iwram,atari_y_offset)&0xFFu, read_le32(iwram,atari_sp_offset)&0xFFu, read_le32(iwram,atari_sr_offset)&0xFFu);
+                    if(trace_atari_state) printf("atari_state edge=start ram=%016" PRIX64 " tia_read=%016" PRIX64 " tia_write=%016" PRIX64 " tia_video_write=%016" PRIX64 " tia_audio_write=%016" PRIX64 " riot_read_ewram=%016" PRIX64 " riot_write_ewram=%016" PRIX64 " A=%02" PRIX32 " X=%02" PRIX32 " Y=%02" PRIX32 " SP=%02" PRIX32 " SR=%02" PRIX32 "\n", hash_bytes(iwram,atari_ram_offset,128), hash_bytes(iwram,atari_tia_read_offset,14), hash_bytes(iwram,atari_tia_write_offset,45), hash_tia_non_audio_writes(iwram,atari_tia_write_offset), hash_bytes(iwram,atari_tia_write_offset+0x15u,6u), hash_atari_riot(gba,atari_riot_read_addr), hash_atari_riot(gba,atari_riot_write_addr), read_le32(iwram,atari_a_offset)&0xFFu, read_le32(iwram,atari_x_offset)&0xFFu, read_le32(iwram,atari_y_offset)&0xFFu, read_le32(iwram,atari_sp_offset)&0xFFu, read_le32(iwram,atari_sr_offset)&0xFFu);
                     if(trace_atari_tia_registers) trace_tia_write_registers("start", iwram, atari_tia_write_offset);
                 }
                 if (!precise_atari_stop && atari_measurement_started &&
@@ -731,7 +738,7 @@ int main(int argc, char **argv) {
                                    (uint32_t)row[35]);
                         }
                     }
-                    if(trace_atari_state) printf("atari_state edge=stop ram=%016" PRIX64 " tia_read=%016" PRIX64 " tia_write=%016" PRIX64 " tia_video_write=%016" PRIX64 " tia_audio_write=%016" PRIX64 " riot_read=%016" PRIX64 " riot_write=%016" PRIX64 " A=%02" PRIX32 " X=%02" PRIX32 " Y=%02" PRIX32 " SP=%02" PRIX32 " SR=%02" PRIX32 "\n", hash_bytes(iwram,atari_ram_offset,128), hash_bytes(iwram,atari_tia_read_offset,14), hash_bytes(iwram,atari_tia_write_offset,45), hash_tia_non_audio_writes(iwram,atari_tia_write_offset), hash_bytes(iwram,atari_tia_write_offset+0x15u,6u), hash_bytes(iwram,atari_riot_read_offset,0x298), hash_bytes(iwram,atari_riot_write_offset,0x298), read_le32(iwram,atari_a_offset)&0xFFu, read_le32(iwram,atari_x_offset)&0xFFu, read_le32(iwram,atari_y_offset)&0xFFu, read_le32(iwram,atari_sp_offset)&0xFFu, read_le32(iwram,atari_sr_offset)&0xFFu);
+                    if(trace_atari_state) printf("atari_state edge=stop ram=%016" PRIX64 " tia_read=%016" PRIX64 " tia_write=%016" PRIX64 " tia_video_write=%016" PRIX64 " tia_audio_write=%016" PRIX64 " riot_read_ewram=%016" PRIX64 " riot_write_ewram=%016" PRIX64 " A=%02" PRIX32 " X=%02" PRIX32 " Y=%02" PRIX32 " SP=%02" PRIX32 " SR=%02" PRIX32 "\n", hash_bytes(iwram,atari_ram_offset,128), hash_bytes(iwram,atari_tia_read_offset,14), hash_bytes(iwram,atari_tia_write_offset,45), hash_tia_non_audio_writes(iwram,atari_tia_write_offset), hash_bytes(iwram,atari_tia_write_offset+0x15u,6u), hash_atari_riot(gba,atari_riot_read_addr), hash_atari_riot(gba,atari_riot_write_addr), read_le32(iwram,atari_a_offset)&0xFFu, read_le32(iwram,atari_x_offset)&0xFFu, read_le32(iwram,atari_y_offset)&0xFFu, read_le32(iwram,atari_sp_offset)&0xFFu, read_le32(iwram,atari_sr_offset)&0xFFu);
                 }
             }
         } else {

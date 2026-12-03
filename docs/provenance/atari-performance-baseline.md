@@ -616,13 +616,25 @@ bytes, position, sprite width, reflection, delay and player mask.
 
 On the same TV10→41 constrained replay, the exact `0.2.9` and `0.2.10`
 production binaries measured `53,823,187` and `52,640,266` cycles (2.1978%
-fewer). The other five focused cells improved 0.6393–2.3021%, covering
-Accurate, Fast, Turbo and Plaid, both scaling settings and Off/PCM. Each
+fewer). The other six focused cells improved 0.6393–2.3021%, covering
+Accurate, Fast, Turbo and Plaid, both scaling settings and Off/PSG/PCM. Each
 comparison matched observed phase, state and output with three identical
 replays and zero load failures. Logs: `work/perf/101-empty-player/` and
-`work/perf/102-player-*/`.
+`work/perf/102-player-*/`, plus `work/perf/109-player-psg/`.
 
 Build, baseline and FAT verification passed. All six bundled v8.4.2 lanes
 passed with the same 4 GiB exFAT image restored before every run and clean
 filesystem checks (`work/six-profile-030/qualification.log`). Physical GBA
 timing/input/audio remain `UNVERIFIED`.
+
+## RIOT observer correction (2026-12-03)
+
+Both RIOT shadow arrays are in EWRAM. The legacy observer masked their
+addresses to IWRAM offsets, so historical RIOT hashes do not establish RIOT
+parity. The matrix now passes both complete EWRAM addresses from the current
+ELF and requires both hashes in the baseline and candidate. Replaying the
+exact `0.2.8`, `0.2.9` and `0.2.10` production binaries reproduced `54,654,752`,
+`53,823,187` and `52,640,266` cycles on the Accurate/Off/scaling-On gate,
+with both RIOT hashes and the other observed state, video, and capture
+matching on all three replays per version. Logs: `work/perf/112-riot-028/`,
+`work/perf/113-riot-029/` and `work/perf/114-riot-030/`.
