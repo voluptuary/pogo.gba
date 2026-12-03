@@ -28,7 +28,7 @@ static inline BYTE fast_exec_read(ADDRESS a) {
 }
 #define LOADEXEC(a)      	fast_exec_read(a)
 #define DLOAD(a)                dbgRead(a)
-#define LOAD_ZERO(a) 		decRead((ADDRESS)a)
+#define LOAD_ZERO(a) 		(((((unsigned)(a)) & 0x280u) == 0x80u) ? (BYTE)theRam[((unsigned)(a)) & 0x7fu] : decRead((ADDRESS)(a)))
 #define LOAD_ADDR(a)		((LOADEXEC(a+1)<<8)+LOADEXEC(a))
 #define LOAD_ZERO_ADDR(a)	LOAD_ADDR(a)
 
