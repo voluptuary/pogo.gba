@@ -671,3 +671,8 @@ events saved 0.1088% in one earlier Accurate/PCM/scaling-On cell
 position reset into the relative-beam origin calculation saved 0.0242%
 with full observed parity in one Accurate/Off/scaling-On cell
 (`work/perf/120-beam-wsync/`); neither change was adopted.
+
+After `0.2.11`, packing RIOT timer flags into one word was slower:
+`52,022,249` → `52,155,269` cycles (+0.2557%, three matched Accurate/Off
+replays with observed state and output parity). The probe was discarded;
+logs: `work/perf/121-timer-status/`.

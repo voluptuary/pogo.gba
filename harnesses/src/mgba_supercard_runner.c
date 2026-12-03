@@ -538,6 +538,7 @@ int main(int argc, char **argv) {
     int trace_atari_globals = getenv("A26_TRACE_ATARI_GLOBALS") != NULL;
     int trace_atari_start = getenv("A26_TRACE_ATARI_START") != NULL;
     int profile_guest_pc = getenv("A26_PROFILE_GUEST_PC") != NULL;
+    int step_atari_gate = profile_guest_pc || env_u32("A26_STEP_ATARI_GATE", 0) != 0;
     int profile_guest_pages = getenv("A26_PROFILE_GUEST_PAGES") != NULL;
     int trace_atari_state = getenv("A26_TRACE_ATARI_STATE") != NULL;
     int trace_atari_tia_registers =
@@ -624,7 +625,7 @@ int main(int argc, char **argv) {
             uint32_t frame_before = core->frameCounter(core);
             const uint8_t *iwram = (const uint8_t *)gba->memory.iwram;
             while (core->frameCounter(core) == frame_before) {
-                if(profile_guest_pc) {
+                if (profile_guest_pc) {
                     int32_t sampled_pc=-1;
                     uint32_t sample_tv=read_le32(iwram,atari_tv_counter_offset);
                     if(atari_measurement_started && sample_tv<stop_atari_tv_counter &&
@@ -632,6 +633,8 @@ int main(int argc, char **argv) {
                        core->readRegister(core,"pc",&sampled_pc))
                         guest_pc_sample(profile_guest_pages ?
                             ((uint32_t)sampled_pc & ~0xFFu) : (uint32_t)sampled_pc);
+                }
+                if (step_atari_gate) {
                     core->step(core);
                 } else {
                     core->runLoop(core);
