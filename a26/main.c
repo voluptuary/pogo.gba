@@ -1,3 +1,4 @@
+/* Modified in this repository; see Git history for details. */
 #include "ui.h"
 /*****************************************************************************
 
@@ -87,8 +88,7 @@ int main(void)
 	app_data.sc=0;
 	app_data.left=STICK;
 	app_data.right=STICK;
-	paddle1.pos=0;
-	paddle1.val=0;
+	paddle_clock_base=0;
 	app_data.autoconfig=0;
 	app_data.swap=0;
 	app_data.audio=A26_AUDIO_OFF;

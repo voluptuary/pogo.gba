@@ -558,3 +558,38 @@ Harness additions for this work: `A26_MATRIX_START_CLK_MIN/_MAX` and
 `A26_MATRIX_STOP_CLK_MIN/_MAX` let the matrix validate wider TV windows, and
 `A26_PROFILE_GUEST_PAGES=1` buckets the guest-PC sampler by page. Both are
 diagnostic only and do not change the default qualification gate.
+
+## Per-instruction paddle accounting removal (2026-12-03, mGBA only)
+
+The old paddle counter accumulated instruction clocks and was only read by
+`INPT0`. The new read derives that count as `clk - paddle_clock_base`. A TIA
+discharge sets the base to `clk`. `WSYNC` advances both `clk` and, for a paddle,
+the base by the skipped clocks, preserving the old count. CPU restart subtracts
+the pre-reset `clk` from the base so it also preserves that count. The first
+probe omitted these adjustments; its cycle results do not qualify the change.
+An isolated host check linking the actual `decRead`, `decWrite` and `init_cpu`
+handlers covered the threshold, discharge, `WSYNC`, restart and clock wrap.
+
+The comparison used `A26_PROFILE_GUEST_PC=1` with explicit Atari PC/clock
+constraints. This evaluates the existing gate after each GBA instruction,
+reducing phase mismatch between builds. The reported figure is
+`mTimingCurrentTime` (emulated GBA cycles).
+
+With `A26_MATRIX_START_PC=0xF9F9`, `A26_MATRIX_START_CLK=182308`,
+`A26_MATRIX_STOP_PC=0xF9F9`, `A26_MATRIX_STOP_CLK=799673` (TV10→41):
+
+| Workload | 0.2.8 cycles | Candidate cycles | Fewer cycles |
+|---|---:|---:|---:|
+| Accurate/Off/scaling-On (exact production binaries) | 54,654,752 | 53,823,187 | 1.5215% |
+| Accurate/PCM/scaling-On | 54,847,495 | 54,014,936 | 1.5180% |
+
+Both matched observed CPU/RAM/TIA/RIOT-write state, pixel cache, VRAM and
+framebuffer (`367C55793E5697C4`), had three identical replays and zero load
+failures. Logs: `work/perf/096-release028-gate/` and
+`work/perf/097-paddle-corrected-gate/`.
+
+The follow-up RIOT timer probe shifted the remaining clocks directly, using
+`(timer_count - elapsed) >> timer_res` in place of subtracting the rounded-up
+elapsed divider ticks. Accurate/PCM/scaling-On matched state and video but
+rose from `54,014,936` to `54,053,179` cycles (+0.0708%, three identical
+replays). The probe was discarded; logs: `work/perf/098-timer-remaining/`.

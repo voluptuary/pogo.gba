@@ -55,6 +55,8 @@ void init_cpu(ADDRESS addr)
 {
   SET_SR(0x20);SP = 0;
   PC = LOAD_ADDR(addr);
+  /* A CPU restart does not discharge the paddle. */
+  paddle_clock_base -= clk;
   clk=0;
   clkcount=0;
 }
@@ -4638,9 +4640,6 @@ default:
 } /* switch */
 
 clk+=clkcount;
-if (app_data.left == PADDLE) {
-	paddle1.val+=clkcount;
-	}
 } /* while(!reset_flag) */
 } /* mainloop */
 

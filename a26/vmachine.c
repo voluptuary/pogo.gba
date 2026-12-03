@@ -1,3 +1,4 @@
+/* Modified in this repository; see Git history for details. */
 #include "timer.h"
 #include "tia_audio.h"
 /*****************************************************************************
@@ -92,10 +93,7 @@ struct PlayField {
 
 BYTE keypad[8];
 
-struct Paddle {
-	long pos;
-	long val;
-} paddle1;
+CLOCK paddle_clock_base;
 
 /* The player variables */
 struct Player {
@@ -386,7 +384,5 @@ void __attribute__((target("arm"),section(".iwram"))) do_screen(int clks)
 		update_beam_edge();
 	}
 }
-
-
 
 

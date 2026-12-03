@@ -142,7 +142,7 @@ void decWrite ( ADDRESS a, BYTE b) {
 		}
 		if(b & 0x80) {
 			tiaRead[INPT0]=0x00;
-			paddle1.val=0;
+			paddle_clock_base=clk;
 		}
 		tiaWrite[VBLANK]=b;
 
@@ -159,7 +159,11 @@ void decWrite ( ADDRESS a, BYTE b) {
 			unsigned clocks = tv_width - ebeamx;
 			/* A normal line has at most 228 color clocks remaining.
 			 * For n < 512, floor(n * 171 / 512) equals floor(n / 3). */
-			clk += clocks < 512 ? (clocks * 171) >> 9 : clocks / 3;
+			unsigned skipped = clocks < 512 ? (clocks * 171) >> 9 : clocks / 3;
+			clk += skipped;
+			/* The legacy paddle counter counts instructions, not WSYNC waits. */
+			if (app_data.left == PADDLE)
+				paddle_clock_base += skipped;
 		}
 		hbeam_state=HSYNCSTATE;
 		update_beam_edge();
@@ -467,7 +471,7 @@ BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 				if ((tiaWrite[VBLANK] & 0x80) == 0) {
 					x=640-mouse_position();
 					x=x*20;
-					if (paddle1.val > x) {
+					if ((long)(clk - paddle_clock_base) > x) {
 						tiaRead[INPT0]=0x80;
 					}
 				}
@@ -669,6 +673,5 @@ BYTE dbgRead (ADDRESS a){
 	}
 	return res;
 }
-
 
 

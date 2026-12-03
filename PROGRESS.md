@@ -1,10 +1,12 @@
 # Current state and next actions
 
-**Updated:** 2026-12-02 · **Branch:** `main`
+**Updated:** 2026-12-03 · **Branch:** `main`
 
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+
+**Paddle accounting (2026-12-03):** derive elapsed instruction clocks at `INPT0`, removing the paddle check from the 6507 loop. A focused host check of the actual CPU and TIA handlers passed the paddle threshold, discharge, `WSYNC`, restart and clock-wrap cases. Against the exact `0.2.8` production binary, Accurate/Off/scaling-On TV10→41 fell from `54,654,752` to `53,823,187` mGBA cycles (1.5215%). Accurate/PCM/scaling-On also passed at 1.5180% fewer cycles. Both matched observed state and output, with 3/3 deterministic replays and zero load failures. Build, baseline and FAT SD-image verification passed. The RIOT timer arithmetic probe was rejected (0.0708% slower with matched state/output). Physical GBA behaviour remains `UNVERIFIED`. Details: `docs/provenance/atari-performance-baseline.md`.
 
 **Cost attribution and harness tooling (2026-12-03):** no new performance gain was accepted. A wider TV10→141 attribution gate (131 Atari frames, `231,595,058` cycles, capture FNV64 `1AAE0F7FB70E67D4`, three identical replays) splits the accurate/PCM/scaling-On cell into 61.1% interpreter/`do_screen`, 20.3% per-line composition (`reset_vector`+`tv_raster1`) and 18.6% `draw_vector1`. Page-bucketed guest-PC sampling (`A26_PROFILE_GUEST_PAGES=1`) agrees: `mainloop()` ≈45%, `draw_vector1()` ≈22%, `decWrite()` ≈4%, `pl_draw1()` ≈2.5%. Rejected on that gate: ARM mode for SDRAM-resident helpers (`+13.7%`; 32-bit SDRAM fetches are worse than Thumb), an IWRAM page-0/1 store fast path (`+1.8%`; stores are TIA-dominated), and a playfield-row cache (`+0.27%` with hits, `+6.1%` when forced to miss). `use_unified_change()` in IWRAM was cycle-neutral. Kept: removal of the write-only `coltable[256]`, which is behaviour-neutral (identical capture/state) and restores ~260 bytes of sampled IWRAM stack headroom (static end `0x03007CBC` vs published `0x03007DBC`); this is robustness, not speed. Harness: `A26_MATRIX_*_CLK_MIN/_MAX` enable wider windows and `A26_PROFILE_GUEST_PAGES=1` page-buckets the sampler. Physical GBA behaviour remains `UNVERIFIED`.
 

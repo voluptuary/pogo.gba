@@ -1,3 +1,4 @@
+/* Modified in this repository; see Git history for details. */
 #ifndef VMACHINE_H
 #define VMACHINE_H
 
@@ -44,10 +45,8 @@ extern struct PlayField {
     BYTE ref, col;
 } pf[2];  
 
-extern struct Paddle {
-	long pos;
-	long val;
-} paddle1;
+/* Subtract from clk to get the paddle's elapsed instruction clocks. */
+extern CLOCK paddle_clock_base;
 
 
 extern struct Player {
@@ -101,8 +100,6 @@ extern BYTE do_timer(int clkadj);
 extern void do_screen(int clks);
 
 #endif
-
-
 
 
 
