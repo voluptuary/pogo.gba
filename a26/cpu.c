@@ -68,6 +68,111 @@ void invalid()
 		app_data.debug=1;
 }
 
+static void __attribute__((noinline)) undoc_100(void);
+static void __attribute__((noinline)) undoc_103(void);
+static void __attribute__((noinline)) undoc_107(void);
+static void __attribute__((noinline)) undoc_11(void);
+static void __attribute__((noinline)) undoc_111(void);
+static void __attribute__((noinline)) undoc_114(void);
+static void __attribute__((noinline)) undoc_115(void);
+static void __attribute__((noinline)) undoc_116(void);
+static void __attribute__((noinline)) undoc_119(void);
+static void __attribute__((noinline)) undoc_12(void);
+static void __attribute__((noinline)) undoc_122(void);
+static void __attribute__((noinline)) undoc_123(void);
+static void __attribute__((noinline)) undoc_124(void);
+static void __attribute__((noinline)) undoc_127(void);
+static void __attribute__((noinline)) undoc_128(void);
+static void __attribute__((noinline)) undoc_130(void);
+static void __attribute__((noinline)) undoc_131(void);
+static void __attribute__((noinline)) undoc_135(void);
+static void __attribute__((noinline)) undoc_137(void);
+static void __attribute__((noinline)) undoc_139(void);
+static void __attribute__((noinline)) undoc_143(void);
+static void __attribute__((noinline)) undoc_146(void);
+static void __attribute__((noinline)) undoc_147(void);
+static void __attribute__((noinline)) undoc_15(void);
+static void __attribute__((noinline)) undoc_151(void);
+static void __attribute__((noinline)) undoc_155(void);
+static void __attribute__((noinline)) undoc_156(void);
+static void __attribute__((noinline)) undoc_158(void);
+static void __attribute__((noinline)) undoc_159(void);
+static void __attribute__((noinline)) undoc_163(void);
+static void __attribute__((noinline)) undoc_167(void);
+static void __attribute__((noinline)) undoc_171(void);
+static void __attribute__((noinline)) undoc_175(void);
+static void __attribute__((noinline)) undoc_178(void);
+static void __attribute__((noinline)) undoc_179(void);
+static void __attribute__((noinline)) undoc_18(void);
+static void __attribute__((noinline)) undoc_183(void);
+static void __attribute__((noinline)) undoc_187(void);
+static void __attribute__((noinline)) undoc_19(void);
+static void __attribute__((noinline)) undoc_191(void);
+static void __attribute__((noinline)) undoc_194(void);
+static void __attribute__((noinline)) undoc_195(void);
+static void __attribute__((noinline)) undoc_199(void);
+static void __attribute__((noinline)) undoc_2(void);
+static void __attribute__((noinline)) undoc_20(void);
+static void __attribute__((noinline)) undoc_203(void);
+static void __attribute__((noinline)) undoc_207(void);
+static void __attribute__((noinline)) undoc_210(void);
+static void __attribute__((noinline)) undoc_211(void);
+static void __attribute__((noinline)) undoc_212(void);
+static void __attribute__((noinline)) undoc_215(void);
+static void __attribute__((noinline)) undoc_218(void);
+static void __attribute__((noinline)) undoc_219(void);
+static void __attribute__((noinline)) undoc_220(void);
+static void __attribute__((noinline)) undoc_223(void);
+static void __attribute__((noinline)) undoc_226(void);
+static void __attribute__((noinline)) undoc_227(void);
+static void __attribute__((noinline)) undoc_23(void);
+static void __attribute__((noinline)) undoc_231(void);
+static void __attribute__((noinline)) undoc_235(void);
+static void __attribute__((noinline)) undoc_239(void);
+static void __attribute__((noinline)) undoc_242(void);
+static void __attribute__((noinline)) undoc_243(void);
+static void __attribute__((noinline)) undoc_244(void);
+static void __attribute__((noinline)) undoc_247(void);
+static void __attribute__((noinline)) undoc_250(void);
+static void __attribute__((noinline)) undoc_251(void);
+static void __attribute__((noinline)) undoc_252(void);
+static void __attribute__((noinline)) undoc_255(void);
+static void __attribute__((noinline)) undoc_26(void);
+static void __attribute__((noinline)) undoc_27(void);
+static void __attribute__((noinline)) undoc_28(void);
+static void __attribute__((noinline)) undoc_3(void);
+static void __attribute__((noinline)) undoc_31(void);
+static void __attribute__((noinline)) undoc_34(void);
+static void __attribute__((noinline)) undoc_35(void);
+static void __attribute__((noinline)) undoc_39(void);
+static void __attribute__((noinline)) undoc_4(void);
+static void __attribute__((noinline)) undoc_43(void);
+static void __attribute__((noinline)) undoc_47(void);
+static void __attribute__((noinline)) undoc_50(void);
+static void __attribute__((noinline)) undoc_51(void);
+static void __attribute__((noinline)) undoc_52(void);
+static void __attribute__((noinline)) undoc_55(void);
+static void __attribute__((noinline)) undoc_58(void);
+static void __attribute__((noinline)) undoc_59(void);
+static void __attribute__((noinline)) undoc_60(void);
+static void __attribute__((noinline)) undoc_63(void);
+static void __attribute__((noinline)) undoc_66(void);
+static void __attribute__((noinline)) undoc_67(void);
+static void __attribute__((noinline)) undoc_68(void);
+static void __attribute__((noinline)) undoc_7(void);
+static void __attribute__((noinline)) undoc_71(void);
+static void __attribute__((noinline)) undoc_75(void);
+static void __attribute__((noinline)) undoc_79(void);
+static void __attribute__((noinline)) undoc_82(void);
+static void __attribute__((noinline)) undoc_83(void);
+static void __attribute__((noinline)) undoc_84(void);
+static void __attribute__((noinline)) undoc_87(void);
+static void __attribute__((noinline)) undoc_90(void);
+static void __attribute__((noinline)) undoc_91(void);
+static void __attribute__((noinline)) undoc_92(void);
+static void __attribute__((noinline)) undoc_95(void);
+static void __attribute__((noinline)) undoc_98(void);
+static void __attribute__((noinline)) undoc_99(void);
 void __attribute__((section(".iwram"))) mainloop()
 {
   register BYTE b;
@@ -123,42 +228,7 @@ case 1:
 
 break;
 
-case 2:
-{
-	invalid();
-}
-
-break;
-
-case 3:
-{
-	register p1 = LOADEXEC(PC+1);
-	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1 + XR));
-	PC += 2;
-
-	/* src = asl(src); AC = ora(src); */
-
-	SET_CARRY(src & 0x80);	/* ASL+ORA */
-	src <<= 1;
-	src |= AC;
-	src &= 0xff;
-	SET_SIGN(src);
-	SET_ZERO(src);
-
-	STORE(LOAD_ZERO_ADDR(p1 + XR), (src));;    clkcount = 8;
-}
-
-break;
-
-case 4:
-{
-	PC += 2;
-	clkcount = 3;
-}
-
-break;
-
-case 5:
+case 2: { undoc_2(); } break;case 3: { undoc_3(); } break;case 4: { undoc_4(); } break;case 5:
 {
 	register p1 = LOADEXEC(PC+1);
 	register unsigned src=LOAD_ZERO(p1);
@@ -190,27 +260,7 @@ case 6:
 
 break;
 
-case 7:
-{
-	register p1 = LOADEXEC(PC+1);
-	register unsigned src=LOAD_ZERO(p1);
-    PC += 2;
-
-    /* src = asl(src); AC = ora(src); */
-
-	SET_CARRY(src & 0x80);	/* ASL+ORA */
-	src <<= 1;
-	src |= AC;
-	src &= 0xff;
-	SET_SIGN(src);
-	SET_ZERO(src);
-    
-    STORE_ZERO(p1, (src));;    clkcount = 5;
-}
-
-break;
-
-case 8:
+case 7: { undoc_7(); } break;case 8:
 {
     register unsigned src=GET_SR();
 	PC++;
@@ -253,30 +303,7 @@ case 10:
 
 break;
 
-case 11:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=(AC & p1);
-	PC += 2;
-
-    src &= AC;
-	SET_SIGN(src);
-    SET_ZERO(src);
-    
-	AC = (src);;    clkcount = 2;
-}
-
-break;
-
-case 12:
-{
-    PC += 3;
-	clkcount = 4;
-}
-
-break;
-
-case 13:
+case 11: { undoc_11(); } break;case 12: { undoc_12(); } break;case 13:
 {
 	register p2 = load_abs_addr;
 	register unsigned src=LOAD(p2);
@@ -308,27 +335,7 @@ case 14:
 
 break;
 
-case 15:
-{
-	register p2 = load_abs_addr;
-	register unsigned src=LOAD(p2);
-	PC += 3;
-
-	/* src = asl(src); AC = ora(src); */
-
-	SET_CARRY(src & 0x80);	/* ASL+ORA */
-	src <<= 1;
-	src |= AC;
-	src &= 0xff;
-	SET_SIGN(src);
-    SET_ZERO(src);
-    
-    STORE(p2, (src));;    clkcount = 6;
-}
-
-break;
-
-case 16:
+case 15: { undoc_15(); } break;case 16:
 /*  BPL,    RELATIVE */
 {
 	register p1 = LOADEXEC(PC+1);
@@ -377,43 +384,7 @@ case 17:
 
 break;
 
-case 18:
-{
-	invalid();
-}
-
-break;
-
-case 19:
-{
-	register p1 = LOADEXEC(PC+1);
-	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1) + YR);
-    PC += 2;
-
-    /* src = asl(src); AC = ora(src); */
-
-    SET_CARRY(src & 0x80);	/* ASL+ORA*/
-    src <<= 1;
-    src |= AC;
-    src &= 0xff;
-	SET_SIGN(src);
-    SET_ZERO(src);
-    
-    STORE(LOAD_ZERO_ADDR(p1) + YR, (src));;    clkcount = 8;
-}
-
-break;
-
-case 20:
-{
-    PC += 2;
-
-        clkcount = 4;
-}
-
-break;
-
-case 21:
+case 18: { undoc_18(); } break;case 19: { undoc_19(); } break;case 20: { undoc_20(); } break;case 21:
 {
 	register p1 = LOADEXEC(PC+1);
     register unsigned src=LOAD_ZERO(p1 + XR);
@@ -445,27 +416,7 @@ case 22:
 
 break;
 
-case 23:
-{
-	register p1 = LOADEXEC(PC+1);
-	register unsigned src=LOAD_ZERO(p1 + XR);
-    PC += 2;
-
-    /* src = asl(src); AC = ora(src); */
-
-    SET_CARRY(src & 0x80);	/* ASL+ORA */
-    src <<= 1;
-    src |= AC;
-    src &= 0xff;
-    SET_SIGN(src);
-	SET_ZERO(src);
-    
-    STORE_ZERO(p1 + XR, (src));;    clkcount = 6;
-}
-
-break;
-
-case 24:
+case 23: { undoc_23(); } break;case 24:
 {
     PC++;
 
@@ -498,45 +449,7 @@ case 25:
 
 break;
 
-case 26:
-{
-    PC++;
-
-        clkcount = 2;
-}
-
-break;
-
-case 27:
-{
-	register p2 = load_abs_addr;
-	register unsigned src=LOAD(p2 + YR);
-    PC += 3;
-
-    /* src = asl(src); AC = ora(src); */
-
-    SET_CARRY(src & 0x80);	/* ASL+ORA */
-    src <<= 1;
-    src |= AC;
-    src &= 0xff;
-    SET_SIGN(src);
-    SET_ZERO(src);
-    
-    STORE(p2 + YR, (src));;    clkcount = 7;
-}
-
-break;
-
-case 28:
-{
-    PC += 3;
-
-        clkcount = 4;
-}
-
-break;
-
-case 29:
+case 26: { undoc_26(); } break;case 27: { undoc_27(); } break;case 28: { undoc_28(); } break;case 29:
 /*   ORA,    ABSOLUTE_X */
 {
 	register p2 = load_abs_addr;
@@ -576,27 +489,7 @@ case 30:
 
 break;
 
-case 31:
-{
-	register p2 = load_abs_addr;
-	register unsigned src=LOAD(p2 + XR);
-    PC += 3;
-
-    /* src = asl(src); AC = ora(src); */
-
-    SET_CARRY(src & 0x80);	/* ASL+ORA */
-    src <<= 1;
-    src |= AC;
-    src &= 0xff;
-	SET_SIGN(src);
-    SET_ZERO(src);
-    
-    STORE(p2 + XR, (src));;    clkcount = 7;
-}
-
-break;
-
-case 32:
+case 31: { undoc_31(); } break;case 32:
 {
 	register p2 = load_abs_addr;
     register unsigned src=p2;
@@ -626,37 +519,7 @@ case 33:
 
 break;
 
-case 34:
-{
-	invalid();
-}
-
-break;
-
-case 35:
-{
-	register p1 = LOADEXEC(PC+1);
-	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1 + XR));
-    PC += 2;
-
-	/* src = rol(src); AC = and(src); */
-
-	src <<= 1;
-	if (IF_CARRY())	/* ROL+AND */
-	src |= 0x1;
-    SET_CARRY(src > 0xff);
-    src &= 0xff;
-
-    AC &= src;
-    SET_SIGN(AC);
-    SET_ZERO(AC);
-    	/* rotated, not disturbed */
-    STORE(LOAD_ZERO_ADDR(p1 + XR), (src));;    clkcount = 8;
-}
-
-break;
-
-case 36:
+case 34: { undoc_34(); } break;case 35: { undoc_35(); } break;case 36:
 {
 	register p1 = LOADEXEC(PC+1);
     register unsigned src=LOAD_ZERO(p1);
@@ -704,30 +567,7 @@ case 38:
 
 break;
 
-case 39:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=LOAD_ZERO(p1);
-    PC += 2;
-
-    /* src = rol(src); AC = and(src); */
-
-    src <<= 1;
-    if (IF_CARRY())	/* ROL+AND */
-	src |= 0x1;
-    SET_CARRY(src > 0xff);
-    src &= 0xff;
-
-    AC &= src;
-    SET_SIGN(AC);
-    SET_ZERO(AC);
-    	/* rotated, not disturbed */
-    STORE_ZERO(p1, (src));;    clkcount = 5;
-}
-
-break;
-
-case 40:
+case 39: { undoc_39(); } break;case 40:
 {
     register unsigned src;
     PC++;
@@ -773,22 +613,7 @@ case 42:
 
 break;
 
-case 43:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=(AC & p1);
-    PC += 2;
-
-    src &= AC;
-    SET_SIGN(src);
-    SET_ZERO(src);
-    
-    AC = (src);;    clkcount = 2;
-}
-
-break;
-
-case 44:
+case 43: { undoc_43(); } break;case 44:
 {
 	register p2 = load_abs_addr;
 	register unsigned src=LOAD(p2);
@@ -836,30 +661,7 @@ case 46:
 
 break;
 
-case 47:
-{
-	register p2 = load_abs_addr;
-	register unsigned src=LOAD(p2);
-    PC += 3;
-
-    /* src = rol(src); AC = and(src); */
-
-    src <<= 1;
-    if (IF_CARRY())	/* ROL+AND */
-	src |= 0x1;
-    SET_CARRY(src > 0xff);
-    src &= 0xff;
-
-    AC &= src;
-    SET_SIGN(AC);
-    SET_ZERO(AC);
-    	/* rotated, not disturbed */
-    STORE(p2, (src));;    clkcount = 6;
-}
-
-break;
-
-case 48:
+case 47: { undoc_47(); } break;case 48:
 /*   BMI,    RELATIVE */
 {
 	register p1 = LOADEXEC(PC+1);
@@ -907,46 +709,7 @@ case 49:
 
 break;
 
-case 50:
-{
-	invalid();
-}
-
-break;
-
-case 51:
-{
-	register p1 = LOADEXEC(PC+1);
-	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1) + YR);
-    PC += 2;
-
-    /* src = rol(src); AC = and(src); */
-
-    src <<= 1;
-    if (IF_CARRY())	/* ROL+AND */
-	src |= 0x1;
-    SET_CARRY(src > 0xff);
-    src &= 0xff;
-
-    AC &= src;
-    SET_SIGN(AC);
-    SET_ZERO(AC);
-    	/* rotated, not disturbed */
-    STORE(LOAD_ZERO_ADDR(p1) + YR, (src));;    clkcount = 8;
-}
-
-break;
-
-case 52:
-{
-    PC += 2;
-
-        clkcount = 4;
-}
-
-break;
-
-case 53:
+case 50: { undoc_50(); } break;case 51: { undoc_51(); } break;case 52: { undoc_52(); } break;case 53:
 {
 	register p1 = LOADEXEC(PC+1);
     register unsigned src=LOAD_ZERO(p1 + XR);
@@ -980,30 +743,7 @@ case 54:
 
 break;
 
-case 55:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=LOAD_ZERO(p1 + XR);
-    PC += 2;
-
-    /* src = rol(src); AC = and(src); */
-
-    src <<= 1;
-    if (IF_CARRY())	/* ROL+AND */
-	src |= 0x1;
-    SET_CARRY(src > 0xff);
-    src &= 0xff;
-
-    AC &= src;
-    SET_SIGN(AC);
-    SET_ZERO(AC);
-    	/* rotated, not disturbed */
-    STORE_ZERO(p1 + XR, (src));;    clkcount = 6;
-}
-
-break;
-
-case 56:
+case 55: { undoc_55(); } break;case 56:
 {
     PC++;
 
@@ -1034,48 +774,7 @@ case 57:
 
 break;
 
-case 58:
-{
-    PC++;
-
-        clkcount = 2;
-}
-
-break;
-
-case 59:
-{
-	register p2 = load_abs_addr;
-	register unsigned src=LOAD(p2 + YR);
-    PC += 3;
-
-    /* src = rol(src); AC = and(src); */
-
-    src <<= 1;
-    if (IF_CARRY())	/* ROL+AND */
-	src |= 0x1;
-    SET_CARRY(src > 0xff);
-    src &= 0xff;
-
-    AC &= src;
-    SET_SIGN(AC);
-    SET_ZERO(AC);
-    	/* rotated, not disturbed */
-    STORE(p2 + YR, (src));;    clkcount = 7;
-}
-
-break;
-
-case 60:
-{
-    PC += 3;
-
-        clkcount = 4;
-}
-
-break;
-
-case 61:
+case 58: { undoc_58(); } break;case 59: { undoc_59(); } break;case 60: { undoc_60(); } break;case 61:
 /*   AND,    ABSOLUTE_X */
 {
 	register p2 = load_abs_addr;
@@ -1115,30 +814,7 @@ case 62:
 
 break;
 
-case 63:
-{
-	register p2 = load_abs_addr;
-	register unsigned src=LOAD(p2 + XR);
-    PC += 3;
-
-    /* src = rol(src); AC = and(src); */
-
-    src <<= 1;
-    if (IF_CARRY())	/* ROL+AND */
-	src |= 0x1;
-    SET_CARRY(src > 0xff);
-    src &= 0xff;
-
-    AC &= src;
-    SET_SIGN(AC);
-    SET_ZERO(AC);
-    	/* rotated, not disturbed */
-    STORE(p2 + XR, (src));;    clkcount = 7;
-}
-
-break;
-
-case 64:
+case 63: { undoc_63(); } break;case 64:
 {
     register unsigned src;
     PC++;
@@ -1175,44 +851,7 @@ case 65:
 
 break;
 
-case 66:
-{
-	invalid();
-}
-
-break;
-
-case 67:
-{
-	register p1 = LOADEXEC(PC+1);
-	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1 + XR));
-    PC += 2;
-
-    /* src = lsr(src); AC = eor(src); */
-
-    SET_CARRY(src & 0x01);	/* LSR+EOR */
-    src >>= 1;
-    src ^= AC;
-    src &= 0xff;
-    SET_SIGN(src);
-    SET_ZERO(src);
-
-    
-    STORE(LOAD_ZERO_ADDR(p1 + XR), (src));;    clkcount = 8;
-}
-
-break;
-
-case 68:
-{
-    PC += 2;
-
-        clkcount = 3;
-}
-
-break;
-
-case 69:
+case 66: { undoc_66(); } break;case 67: { undoc_67(); } break;case 68: { undoc_68(); } break;case 69:
 {
 	register p1 = LOADEXEC(PC+1);
     register unsigned src=LOAD_ZERO(p1);
@@ -1244,28 +883,7 @@ case 70:
 
 break;
 
-case 71:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=LOAD_ZERO(p1);
-    PC += 2;
-
-    /* src = lsr(src); AC = eor(src); */
-
-    SET_CARRY(src & 0x01);	/* LSR+EOR */
-    src >>= 1;
-    src ^= AC;
-    src &= 0xff;
-    SET_SIGN(src);
-    SET_ZERO(src);
-
-    
-    STORE_ZERO(p1, (src));;    clkcount = 5;
-}
-
-break;
-
-case 72:
+case 71: { undoc_71(); } break;case 72:
 /*   PHA,    IMPLIED */
 {
     register unsigned src=AC;
@@ -1311,24 +929,7 @@ case 74:
 
 break;
 
-case 75:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=(AC & p1);
-    PC += 2;
-
-    SET_CARRY(src & 0x01);
-    src >>= 1;
-
-    SET_SIGN(src);
-    SET_ZERO(src);
-    
-    AC = (src);;    clkcount = 2;
-}
-
-break;
-
-case 76:
+case 75: { undoc_75(); } break;case 76:
 {
 	register p2 = load_abs_addr;
     register unsigned src=p2;
@@ -1372,28 +973,7 @@ case 78:
 
 break;
 
-case 79:
-{
-	register p2 = load_abs_addr;
-	register unsigned src=LOAD(p2);
-    PC += 3;
-
-    /* src = lsr(src); AC = eor(src); */
-
-    SET_CARRY(src & 0x01);	/* LSR+EOR */
-    src >>= 1;
-    src ^= AC;
-    src &= 0xff;
-    SET_SIGN(src);
-    SET_ZERO(src);
-
-    
-    STORE(p2, (src));;    clkcount = 6;
-}
-
-break;
-
-case 80:
+case 79: { undoc_79(); } break;case 80:
 /*   BVC,    RELATIVE */
 {
 	register p1 = LOADEXEC(PC+1);
@@ -1441,45 +1021,7 @@ case 81:
 
 break;
 
-case 82:
-{
-	invalid();
-
-}
-
-break;
-
-case 83:
-{
-	register p1 = LOADEXEC(PC+1);
-	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1) + YR);
-    PC += 2;
-
-    /* src = lsr(src); AC = eor(src); */
-
-    SET_CARRY(src & 0x01);	/* LSR+EOR */
-    src >>= 1;
-    src ^= AC;
-    src &= 0xff;
-    SET_SIGN(src);
-    SET_ZERO(src);
-
-    
-    STORE(LOAD_ZERO_ADDR(p1) + YR, (src));;    clkcount = 8;
-}
-
-break;
-
-case 84:
-{
-    PC += 2;
-
-        clkcount = 4;
-}
-
-break;
-
-case 85:
+case 82: { undoc_82(); } break;case 83: { undoc_83(); } break;case 84: { undoc_84(); } break;case 85:
 {
 	register p1 = LOADEXEC(PC+1);
     register unsigned src=LOAD_ZERO(p1 + XR);
@@ -1511,28 +1053,7 @@ case 86:
 
 break;
 
-case 87:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=LOAD_ZERO(p1 + XR);
-    PC += 2;
-
-    /* src = lsr(src); AC = eor(src); */
-
-    SET_CARRY(src & 0x01);	/* LSR+EOR */
-    src >>= 1;
-    src ^= AC;
-    src &= 0xff;
-    SET_SIGN(src);
-    SET_ZERO(src);
-
-    
-    STORE_ZERO(p1 + XR, (src));;    clkcount = 6;
-}
-
-break;
-
-case 88:
+case 87: { undoc_87(); } break;case 88:
 {
     PC++;
 
@@ -1564,46 +1085,7 @@ case 89:
 
 break;
 
-case 90:
-{
-    PC++;
-
-        clkcount = 2;
-}
-
-break;
-
-case 91:
-{
-	register p2 = load_abs_addr;
-	register unsigned src=LOAD(p2 + YR);
-    PC += 3;
-
-    /* src = lsr(src); AC = eor(src); */
-
-    SET_CARRY(src & 0x01);	/* LSR+EOR */
-    src >>= 1;
-    src ^= AC;
-    src &= 0xff;
-    SET_SIGN(src);
-    SET_ZERO(src);
-
-    
-    STORE(p2 + YR, (src));;    clkcount = 7;
-}
-
-break;
-
-case 92:
-{
-    PC += 3;
-
-        clkcount = 4;
-}
-
-break;
-
-case 93:
+case 90: { undoc_90(); } break;case 91: { undoc_91(); } break;case 92: { undoc_92(); } break;case 93:
 /*  EOR,    ABSOLUTE_X */
 {
 	register p2 = load_abs_addr;
@@ -1642,28 +1124,7 @@ case 94:
 
 break;
 
-case 95:
-{
-	register p2 = load_abs_addr;
-	register unsigned src=LOAD(p2 + XR);
-    PC += 3;
-
-    /* src = lsr(src); AC = eor(src); */
-
-    SET_CARRY(src & 0x01);	/* LSR+EOR */
-    src >>= 1;
-    src ^= AC;
-    src &= 0xff;
-    SET_SIGN(src);
-    SET_ZERO(src);
-
-    
-    STORE(p2 + XR, (src));;    clkcount = 7;
-}
-
-break;
-
-case 96:
+case 95: { undoc_95(); } break;case 96:
 {
     register unsigned src;
     PC++;
@@ -1720,60 +1181,7 @@ case 97:
 
 break;
 
-case 98:
-{
-	invalid();
-}
-
-break;
-
-case 99:
-{
-	register p1 = LOADEXEC(PC+1);
-	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1 + XR));
-   register unsigned int temp;    PC += 2;
-
-
-    /* src = ror(src); AC = adc(src);
-     * the real operation discovered by msmakela
-     * ADC only does the BCD fixup */
-
-    temp = src >>1;	/* ROR+ADC */
-    if (IF_CARRY())
-	temp |= 0x80;
-
-    SET_SIGN(temp);
-    SET_ZERO(temp);			/* Set flags like ROR does */
-
-    SET_OVERFLOW((temp ^ src) & 0x40);	/* ROR causes this ? */
-
-    if (IF_DECIMAL()) {
-        if ((src & 0x0f) > 4)		/* half of the normal */
-            temp = (temp & 0xf0) | ((temp + 6) & 0xf);
-        if (src > 0x4f)
-            temp += 96;
-
-	SET_CARRY(src > 0x4f);
-    } else {
-	SET_CARRY(src & 0x80);		/* 8502 behaviour */
-    }
-
-    
-    STORE(LOAD_ZERO_ADDR(p1 + XR), ((BYTE) temp));;    clkcount = 8;
-}
-
-break;
-
-case 100:
-{
-    PC += 2;
-
-        clkcount = 3;
-}
-
-break;
-
-case 101:
+case 98: { undoc_98(); } break;case 99: { undoc_99(); } break;case 100: { undoc_100(); } break;case 101:
 {
 	register p1 = LOADEXEC(PC+1);
     register unsigned src=LOAD_ZERO(p1);
@@ -1830,44 +1238,7 @@ case 102:
 
 break;
 
-case 103:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=LOAD_ZERO(p1);
-   register unsigned int temp;    PC += 2;
-
-
-    /* src = ror(src); AC = adc(src);
-     * the real operation discovered by msmakela
-     * ADC only does the BCD fixup */
-
-    temp = src >>1;	/* ROR+ADC */
-    if (IF_CARRY())
-	temp |= 0x80;
-
-    SET_SIGN(temp);
-    SET_ZERO(temp);			/* Set flags like ROR does */
-
-    SET_OVERFLOW((temp ^ src) & 0x40);	/* ROR causes this ? */
-
-    if (IF_DECIMAL()) {
-        if ((src & 0x0f) > 4)		/* half of the normal */
-            temp = (temp & 0xf0) | ((temp + 6) & 0xf);
-        if (src > 0x4f)
-            temp += 96;
-
-	SET_CARRY(src > 0x4f);
-    } else {
-	SET_CARRY(src & 0x80);		/* 8502 behaviour */
-    }
-
-    
-    STORE_ZERO(p1, ((BYTE) temp));;    clkcount = 5;
-}
-
-break;
-
-case 104:
+case 103: { undoc_103(); } break;case 104:
 /*   PLA,    IMPLIED */
 {
     register unsigned src;
@@ -1940,26 +1311,7 @@ case 106:
 
 break;
 
-case 107:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=(AC & p1);
-    PC += 2;
-
-    if (IF_CARRY())
-	src |= 0x100;
-    SET_CARRY(src & 0x01);
-    src >>= 1;
-
-    SET_SIGN(src);
-    SET_ZERO(src);
-    
-    AC = (src);;    clkcount = 2;
-}
-
-break;
-
-case 108:
+case 107: { undoc_107(); } break;case 108:
 {
 	register p2 = load_abs_addr;
     register unsigned src=LOAD_ADDR(p2);
@@ -2028,44 +1380,7 @@ case 110:
 
 break;
 
-case 111:
-{
-	register p2 = load_abs_addr;
-	register unsigned src=LOAD(p2);
-   register unsigned int temp;    PC += 3;
-
-
-    /* src = ror(src); AC = adc(src);
-     * the real operation discovered by msmakela
-     * ADC only does the BCD fixup */
-
-    temp = src >>1;	/* ROR+ADC */
-    if (IF_CARRY())
-	temp |= 0x80;
-
-    SET_SIGN(temp);
-    SET_ZERO(temp);			/* Set flags like ROR does */
-
-    SET_OVERFLOW((temp ^ src) & 0x40);	/* ROR causes this ? */
-
-    if (IF_DECIMAL()) {
-        if ((src & 0x0f) > 4)		/* half of the normal */
-            temp = (temp & 0xf0) | ((temp + 6) & 0xf);
-        if (src > 0x4f)
-            temp += 96;
-
-	SET_CARRY(src > 0x4f);
-    } else {
-	SET_CARRY(src & 0x80);		/* 8502 behaviour */
-    }
-
-    
-    STORE(p2, ((BYTE) temp));;    clkcount = 6;
-}
-
-break;
-
-case 112:
+case 111: { undoc_111(); } break;case 112:
 /*   BVS,    RELATIVE */
 {
 	register p1 = LOADEXEC(PC+1);
@@ -2135,60 +1450,7 @@ case 113:
 
 break;
 
-case 114:
-{
-	invalid();
-}
-
-break;
-
-case 115:
-{
-	register p1 = LOADEXEC(PC+1);
-	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1) + YR);
-   register unsigned int temp;    PC += 2;
-
-
-    /* src = ror(src); AC = adc(src);
-     * the real operation discovered by msmakela
-     * ADC only does the BCD fixup */
-
-    temp = src >>1;	/* ROR+ADC */
-    if (IF_CARRY())
-	temp |= 0x80;
-
-    SET_SIGN(temp);
-    SET_ZERO(temp);			/* Set flags like ROR does */
-
-    SET_OVERFLOW((temp ^ src) & 0x40);	/* ROR causes this ? */
-
-    if (IF_DECIMAL()) {
-        if ((src & 0x0f) > 4)		/* half of the normal */
-            temp = (temp & 0xf0) | ((temp + 6) & 0xf);
-        if (src > 0x4f)
-            temp += 96;
-
-	SET_CARRY(src > 0x4f);
-    } else {
-	SET_CARRY(src & 0x80);		/* 8502 behaviour */
-    }
-
-    
-    STORE(LOAD_ZERO_ADDR(p1) + YR, ((BYTE) temp));;    clkcount = 8;
-}
-
-break;
-
-case 116:
-{
-    PC += 2;
-
-        clkcount = 4;
-}
-
-break;
-
-case 117:
+case 114: { undoc_114(); } break;case 115: { undoc_115(); } break;case 116: { undoc_116(); } break;case 117:
 {
 	register p1 = LOADEXEC(PC+1);
     register unsigned src=LOAD_ZERO(p1 + XR);
@@ -2245,44 +1507,7 @@ case 118:
 
 break;
 
-case 119:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=LOAD_ZERO(p1 + XR);
-   register unsigned int temp;    PC += 2;
-
-
-    /* src = ror(src); AC = adc(src);
-     * the real operation discovered by msmakela
-     * ADC only does the BCD fixup */
-
-    temp = src >>1;	/* ROR+ADC */
-    if (IF_CARRY())
-	temp |= 0x80;
-
-    SET_SIGN(temp);
-    SET_ZERO(temp);			/* Set flags like ROR does */
-
-    SET_OVERFLOW((temp ^ src) & 0x40);	/* ROR causes this ? */
-
-    if (IF_DECIMAL()) {
-        if ((src & 0x0f) > 4)		/* half of the normal */
-            temp = (temp & 0xf0) | ((temp + 6) & 0xf);
-        if (src > 0x4f)
-            temp += 96;
-
-	SET_CARRY(src > 0x4f);
-    } else {
-	SET_CARRY(src & 0x80);		/* 8502 behaviour */
-    }
-
-    
-    STORE_ZERO(p1 + XR, ((BYTE) temp));;    clkcount = 6;
-}
-
-break;
-
-case 120:
+case 119: { undoc_119(); } break;case 120:
 {
     PC++;
 
@@ -2337,62 +1562,7 @@ case 121:
 
 break;
 
-case 122:
-{
-    PC++;
-
-        clkcount = 2;
-}
-
-break;
-
-case 123:
-{
-	register p2 = load_abs_addr;
-	register unsigned src=LOAD(p2 + YR);
-   register unsigned int temp;    PC += 3;
-
-
-    /* src = ror(src); AC = adc(src);
-     * the real operation discovered by msmakela
-     * ADC only does the BCD fixup */
-
-    temp = src >>1;	/* ROR+ADC */
-    if (IF_CARRY())
-	temp |= 0x80;
-
-    SET_SIGN(temp);
-    SET_ZERO(temp);			/* Set flags like ROR does */
-
-    SET_OVERFLOW((temp ^ src) & 0x40);	/* ROR causes this ? */
-
-    if (IF_DECIMAL()) {
-        if ((src & 0x0f) > 4)		/* half of the normal */
-            temp = (temp & 0xf0) | ((temp + 6) & 0xf);
-        if (src > 0x4f)
-            temp += 96;
-
-	SET_CARRY(src > 0x4f);
-    } else {
-	SET_CARRY(src & 0x80);		/* 8502 behaviour */
-    }
-
-    
-    STORE(p2 + YR, ((BYTE) temp));;    clkcount = 7;
-}
-
-break;
-
-case 124:
-{
-    PC += 3;
-
-        clkcount = 4;
-}
-
-break;
-
-case 125: 
+case 122: { undoc_122(); } break;case 123: { undoc_123(); } break;case 124: { undoc_124(); } break;case 125: 
 /*  ADC,    ABSOLUTE_X */
 {
 	register p2 = load_abs_addr;
@@ -2456,53 +1626,7 @@ case 126:
 
 break;
 
-case 127:
-{
-	register p2 = load_abs_addr;
-	register unsigned src=LOAD(p2 + XR);
-   register unsigned int temp;    PC += 3;
-
-
-    /* src = ror(src); AC = adc(src);
-     * the real operation discovered by msmakela
-     * ADC only does the BCD fixup */
-
-    temp = src >>1;	/* ROR+ADC */
-    if (IF_CARRY())
-	temp |= 0x80;
-
-    SET_SIGN(temp);
-    SET_ZERO(temp);			/* Set flags like ROR does */
-
-    SET_OVERFLOW((temp ^ src) & 0x40);	/* ROR causes this ? */
-
-    if (IF_DECIMAL()) {
-        if ((src & 0x0f) > 4)		/* half of the normal */
-            temp = (temp & 0xf0) | ((temp + 6) & 0xf);
-        if (src > 0x4f)
-            temp += 96;
-
-	SET_CARRY(src > 0x4f);
-    } else {
-	SET_CARRY(src & 0x80);		/* 8502 behaviour */
-    }
-
-    
-    STORE(p2 + XR, ((BYTE) temp));;    clkcount = 7;
-}
-
-break;
-
-case 128:
-{
-    PC += 2;
-
-        clkcount = 2;
-}
-
-break;
-
-case 129:
+case 127: { undoc_127(); } break;case 128: { undoc_128(); } break;case 129:
 {
 	register p1 = LOADEXEC(PC+1);
     register unsigned src=AC;
@@ -2514,28 +1638,7 @@ case 129:
 
 break;
 
-case 130:
-{
-    PC += 2;
-
-        clkcount = 2;
-}
-
-break;
-
-case 131:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=(AC & XR);
-    PC += 2;
-
-    
-    STORE(LOAD_ZERO_ADDR(p1 + XR), (src));;    clkcount = 6;
-}
-
-break;
-
-case 132:
+case 130: { undoc_130(); } break;case 131: { undoc_131(); } break;case 132:
 /*  STY,    ZERO_PAGE */
 {
 	register p1 = LOADEXEC(PC+1);
@@ -2592,19 +1695,7 @@ case 134:
 
 break;
 
-case 135:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=(AC & XR);
-    PC += 2;
-
-    
-    STORE_ZERO(p1, (src));;    clkcount = 3;
-}
-
-break;
-
-case 136:
+case 135: { undoc_135(); } break;case 136:
 {
 	PC++;
 	YR--;
@@ -2615,16 +1706,7 @@ case 136:
 
 break;
 
-case 137:
-{
-    PC += 2;
-
-        clkcount = 2;
-}
-
-break;
-
-case 138:
+case 137: { undoc_137(); } break;case 138:
 {
     register unsigned src=XR;
     PC++;
@@ -2637,21 +1719,7 @@ case 138:
 
 break;
 
-case 139:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=((AC | 0xee) & XR & p1);
-    PC += 2;
-
-    SET_SIGN(src);
-    SET_ZERO(src);
-    
-    AC = (src);;    clkcount = 2;
-}
-
-break;
-
-case 140:
+case 139: { undoc_139(); } break;case 140:
 /*  STY,    ABSOLUTE */
 {
 	register p2 = load_abs_addr;
@@ -2693,21 +1761,7 @@ case 142:
 
 break;
 
-case 143:
-/* STX,    ABSOLUTE */
-{
-	register p2 = load_abs_addr;
-    register unsigned src=(AC & XR);
-    PC += 3;
-
-    beamadj=BEAMTWELVE;
-    STORE(p2, (src));;    clkcount = 4;
-    beamadj=0;
-}
-
-break;
-
-case 144:
+case 143: { undoc_143(); } break;case 144:
 /*  BCC,    RELATIVE */
 {  
 	register p1 = LOADEXEC(PC+1);
@@ -2744,26 +1798,7 @@ case 145:
 
 break;
 
-case 146:
-{
-	invalid();
-}
-
-break;
-
-case 147:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=(AC & XR);
-    PC += 2;
-
-    
-    u_stoshr(src, LOAD_ZERO_ADDR(p1), YR);;    clkcount = 6;
-}
-
-break;
-
-case 148:
+case 146: { undoc_146(); } break;case 147: { undoc_147(); } break;case 148:
 {
 	register p1 = LOADEXEC(PC+1);
     register unsigned src=YR;
@@ -2802,19 +1837,7 @@ case 150:
 
 break;
 
-case 151:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=(AC & XR);
-    PC += 2;
-
-    
-    STORE_ZERO(p1 + YR, (src));;    clkcount = 4;
-}
-
-break;
-
-case 152:
+case 151: { undoc_151(); } break;case 152:
 {
     register unsigned src=YR;
 	PC++;
@@ -2850,30 +1873,7 @@ case 154:
 
 break;
 
-case 155:
-{
-    register unsigned src=(AC & XR);
-    PC += 3;
-
-    
-	SP = src;	/* SHS */;    clkcount = 5;
-}
-
-break;
-
-case 156:
-{
-	register p2 = load_abs_addr;
-    register unsigned src=YR;
-    PC += 3;
-
-    
-    u_stoshr(src, p2, XR);;    clkcount = 5;
-}
-
-break;
-
-case 157:
+case 155: { undoc_155(); } break;case 156: { undoc_156(); } break;case 157:
 {
 	register p2 = load_abs_addr;
     register unsigned src=AC;
@@ -2885,31 +1885,7 @@ case 157:
 
 break;
 
-case 158:
-{
-	register p2 = load_abs_addr;
-    register unsigned src=XR;
-    PC += 3;
-
-    
-    u_stoshr(src, p2, YR);;    clkcount = 5;
-}
-
-break;
-
-case 159:
-{
-	register p2 = load_abs_addr;
-    register unsigned src=(AC & XR);
-    PC += 3;
-
-    
-    u_stoshr(src, p2, YR);;    clkcount = 5;
-}
-
-break;
-
-case 160:
+case 158: { undoc_158(); } break;case 159: { undoc_159(); } break;case 160:
 {
 	register p1 = LOADEXEC(PC+1);
     register unsigned src=p1;
@@ -2951,21 +1927,7 @@ case 162:
 
 break;
 
-case 163:
-{
-	register p1 = LOADEXEC(PC+1);
-	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1 + XR));
-    PC += 2;
-
-    SET_SIGN(src);
-    SET_ZERO(src);
-    
-	AC = XR = (src);;    clkcount = 6;
-}
-
-break;
-
-case 164:
+case 163: { undoc_163(); } break;case 164:
 {
 	register p1 = LOADEXEC(PC+1);
     register unsigned src=LOAD_ZERO(p1);
@@ -3012,21 +1974,7 @@ case 166:
 
 break;
 
-case 167:
-{
-	register p1 = LOADEXEC(PC+1);
-	register unsigned src=LOAD_ZERO(p1);
-	PC += 2;
-
-	SET_SIGN(src);
-	SET_ZERO(src);
-
-	AC = XR = (src);;    clkcount = 3;
-}
-
-break;
-
-case 168:
+case 167: { undoc_167(); } break;case 168:
 {
 	PC++;
 
@@ -3061,21 +2009,7 @@ case 170:
 
 break;
 
-case 171:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=(AC & p1);
-    PC += 2;
-
-	SET_SIGN(src);
-    SET_ZERO(src);
-    
-    AC = XR = (src);;    clkcount = 2;
-}
-
-break;
-
-case 172:
+case 171: { undoc_171(); } break;case 172:
 {
 	register p2 = load_abs_addr;
 	register unsigned src=LOAD(p2);
@@ -3119,21 +2053,7 @@ case 174:
 
 break;
 
-case 175:
-{
-	register p2 = load_abs_addr;
-	register unsigned src=LOAD(p2);
-    PC += 3;
-
-    SET_SIGN(src);
-    SET_ZERO(src);
-    
-    AC = XR = (src);;    clkcount = 4;
-}
-
-break;
-
-case 176:
+case 175: { undoc_175(); } break;case 176:
 /*   BCS,    RELATIVE */
 {
 	register p1 = LOADEXEC(PC+1);
@@ -3181,36 +2101,7 @@ case 177:
 
 break;
 
-case 178:
-{
-	invalid();
-}
-
-break;
-
-case 179:
-/*   LAX,    INDIRECT_Y */
-{
-	register p1 = LOADEXEC(PC+1);
-    register ADDRESS p2=LOAD_ZERO_ADDR(p1);
-	register unsigned src=LOAD(p2 + YR);
-    PC += 2;
-    if( pagetest(p2,YR))
-      /* Over page */
-       clkcount = 6;
-    else
-      /* Same page */
-      clkcount = 5;
-    
-    SET_SIGN(src);
-    SET_ZERO(src);
-
-    AC = XR = (src);
-}
-
-break;
-
-case 180:
+case 178: { undoc_178(); } break;case 179: { undoc_179(); } break;case 180:
 {
 	register p1 = LOADEXEC(PC+1);
     register unsigned src=LOAD_ZERO(p1 + XR);
@@ -3252,21 +2143,7 @@ case 182:
 
 break;
 
-case 183:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=LOAD_ZERO(p1 + YR);
-	PC += 2;
-
-    SET_SIGN(src);
-    SET_ZERO(src);
-    
-    AC = XR = (src);;    clkcount = 4;
-}
-
-break;
-
-case 184:
+case 183: { undoc_183(); } break;case 184:
 {
     PC++;
 
@@ -3309,27 +2186,7 @@ case 186:
 
 break;
 
-case 187:
-{
-	register p2 = load_abs_addr;
-	register unsigned src=(SP & LOAD(p2 + YR));
-    PC += 3;
-    if( pagetest(p2,YR))
-      /* Over page */
-      clkcount = 5;
-    else
-      /* Same page */
-      clkcount = 4;
-    
-	SET_SIGN(src);
-    SET_ZERO(src);
-    
-    AC = XR = SP = (src);
-}
-
-break;
-
-case 188:
+case 187: { undoc_187(); } break;case 188:
 /*   LDY,    ABSOLUTE_X */
 {
 	register p2 = load_abs_addr;
@@ -3394,28 +2251,7 @@ case 190:
 
 break;
 
-case 191:
-/*   LAX,    ABSOLUTE_Y */
-{
-	register p2 = load_abs_addr;
-	register unsigned src=LOAD(p2 + YR);
-	PC += 3;
-    if( pagetest(p2,YR))
-      /* Over page */
-       clkcount = 5;
-    else
-      /* Same page */
-      clkcount = 4;
-
-    SET_SIGN(src);
-    SET_ZERO(src);
-    
-    AC = XR = (src);
-}
-
-break;
-
-case 192:
+case 191: { undoc_191(); } break;case 192:
 {
 	register p1 = LOADEXEC(PC+1);
     register unsigned src=p1;
@@ -3445,34 +2281,7 @@ case 193:
 
 break;
 
-case 194:
-{
-	PC += 2;
-
-        clkcount = 2;
-}
-
-break;
-
-case 195:
-{
-	register p1 = LOADEXEC(PC+1);
-	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1 + XR));
-    PC += 2;
-
-	/* cmp(--src & 0xff));  */
-
-    src = (src - 1) & 0xff;	/* DEC+CMP */
-    SET_CARRY(AC >= src);
-	SET_SIGN(AC - src);
-    SET_ZERO(AC != src);
-    
-    STORE(LOAD_ZERO_ADDR(p1 + XR), (src));;    clkcount = 8;
-}
-
-break;
-
-case 196:
+case 194: { undoc_194(); } break;case 195: { undoc_195(); } break;case 196:
 {
 	register p1 = LOADEXEC(PC+1);
     register unsigned src=LOAD_ZERO(p1);
@@ -3517,25 +2326,7 @@ case 198:
 
 break;
 
-case 199:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=LOAD_ZERO(p1);
-    PC += 2;
-
-    /* cmp(--src & 0xff));  */
-
-	src = (src - 1) & 0xff;	/* DEC+CMP */
-    SET_CARRY(AC >= src);
-    SET_SIGN(AC - src);
-	SET_ZERO(AC != src);
-
-    STORE_ZERO(p1, (src));;    clkcount = 5;
-}
-
-break;
-
-case 200:
+case 199: { undoc_199(); } break;case 200:
 {
 	PC++;
 
@@ -3573,26 +2364,7 @@ case 202:
 
 break;
 
-case 203:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=p1;
-	PC += 2;
-
-    src = (AC & XR) - src;	/* Carry is ignored (CMP) */
-    /* Overflow flag may be affected */
-    SET_CARRY(src < 0x100);
-
-    src &= 0xff;	/* No decimal mode */
-    SET_SIGN(src);
-	SET_ZERO(src);
-
-	XR = (src);;    clkcount = 2;
-}
-
-break;
-
-case 204:
+case 203: { undoc_203(); } break;case 204:
 {
 	register p2 = load_abs_addr;
 	register unsigned src=LOAD(p2);
@@ -3637,25 +2409,7 @@ case 206:
 
 break;
 
-case 207:
-{
-	register p2 = load_abs_addr;
-	register unsigned src=LOAD(p2);
-    PC += 3;
-
-    /* cmp(--src & 0xff));  */
-
-    src = (src - 1) & 0xff;	/* DEC+CMP */
-	SET_CARRY(AC >= src);
-    SET_SIGN(AC - src);
-    SET_ZERO(AC != src);
-    
-    STORE(p2, (src));;    clkcount = 6;
-}
-
-break;
-
-case 208:
+case 207: { undoc_207(); } break;case 208:
 /*  BNE,    RELATIVE */
 {
 	register p1 = LOADEXEC(PC+1);
@@ -3702,41 +2456,7 @@ case 209:
 
 break;
 
-case 210:
-{
-	invalid();
-}
-
-break;
-
-case 211:
-{
-	register p1 = LOADEXEC(PC+1);
-	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1) + YR);
-    PC += 2;
-
-    /* cmp(--src & 0xff));  */
-
-    src = (src - 1) & 0xff;	/* DEC+CMP */
-	SET_CARRY(AC >= src);
-    SET_SIGN(AC - src);
-    SET_ZERO(AC != src);
-    
-    STORE(LOAD_ZERO_ADDR(p1) + YR, (src));;    clkcount = 8;
-}
-
-break;
-
-case 212:
-{
-    PC += 2;
-
-        clkcount = 4;
-}
-
-break;
-
-case 213:
+case 210: { undoc_210(); } break;case 211: { undoc_211(); } break;case 212: { undoc_212(); } break;case 213:
 {
 	register p1 = LOADEXEC(PC+1);
     register unsigned src=LOAD_ZERO(p1 + XR);
@@ -3766,25 +2486,7 @@ case 214:
 
 break;
 
-case 215:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=LOAD_ZERO(p1 + XR);
-    PC += 2;
-
-    /* cmp(--src & 0xff));  */
-
-    src = (src - 1) & 0xff;	/* DEC+CMP */
-    SET_CARRY(AC >= src);
-    SET_SIGN(AC - src);
-	SET_ZERO(AC != src);
-
-    STORE_ZERO(p1 + XR, (src));;    clkcount = 6;
-}
-
-break;
-
-case 216:
+case 215: { undoc_215(); } break;case 216:
 {
     PC++;
 
@@ -3815,43 +2517,7 @@ case 217:
 
 break;
 
-case 218:
-{
-    PC++;
-
-        clkcount = 2;
-}
-
-break;
-
-case 219:
-{
-	register p2 = load_abs_addr;
-	register unsigned src=LOAD(p2 + YR);
-    PC += 3;
-
-    /* cmp(--src & 0xff));  */
-
-    src = (src - 1) & 0xff;	/* DEC+CMP */
-    SET_CARRY(AC >= src);
-    SET_SIGN(AC - src);
-    SET_ZERO(AC != src);
-    
-    STORE(p2 + YR, (src));;    clkcount = 7;
-}
-
-break;
-
-case 220:
-{
-    PC += 3;
-
-        clkcount = 4;
-}
-
-break;
-
-case 221:
+case 218: { undoc_218(); } break;case 219: { undoc_219(); } break;case 220: { undoc_220(); } break;case 221:
 /*   CMP,    ABSOLUTE_X */
 {
 	register p2 = load_abs_addr;
@@ -3887,25 +2553,7 @@ case 222:
 
 break;
 
-case 223:
-{
-	register p2 = load_abs_addr;
-	register unsigned src=LOAD(p2 + XR);
-    PC += 3;
-
-    /* cmp(--src & 0xff));  */
-
-    src = (src - 1) & 0xff;	/* DEC+CMP */
-    SET_CARRY(AC >= src);
-    SET_SIGN(AC - src);
-	SET_ZERO(AC != src);
-    
-    STORE(p2 + XR, (src));;    clkcount = 7;
-}
-
-break;
-
-case 224:
+case 223: { undoc_223(); } break;case 224:
 {
 	register p1 = LOADEXEC(PC+1);
     register unsigned src=p1;
@@ -3949,49 +2597,7 @@ case 225:
 
 break;
 
-case 226:
-{
-    PC += 2;
-
-        clkcount = 2;
-}
-
-break;
-
-case 227:
-{
-	register p1 = LOADEXEC(PC+1);
-	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1 + XR));
-  register unsigned int temp;    PC += 2;
-
-
-    /* src = ++src & 0xff; AC = sbc(src); */
-
-    src = ((src + 1) & 0xff);	/* INC+SBC */
-
-   temp = AC - src - (IF_CARRY() ? 0 : 1);
-
-    SET_SIGN(temp);
-	SET_ZERO(temp & 0xff);	/* Sign and Zero are invalid in decimal mode */
-
-    SET_OVERFLOW(((AC ^ temp) & 0x80) && ((AC ^ src) & 0x80));
-
-	if (IF_DECIMAL()) {
-	if ( ((AC & 0xf) + (IF_CARRY() ? 1 : 0)) < (src & 0xf))
-	    temp -= 6;
-	if (temp > 0x99)
-	    temp -= 0x60;
-    }
-    SET_CARRY(temp < 0x100);
-
-    AC = temp;
-		/* src saved */
-    STORE(LOAD_ZERO_ADDR(p1 + XR), (src));;    clkcount = 8;
-}
-
-break;
-
-case 228:
+case 226: { undoc_226(); } break;case 227: { undoc_227(); } break;case 228:
 {
 	register p1 = LOADEXEC(PC+1);
     register unsigned src=LOAD_ZERO(p1);
@@ -4050,40 +2656,7 @@ case 230:
 
 break;
 
-case 231:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=LOAD_ZERO(p1);
-  register unsigned int temp;    PC += 2;
-
-
-    /* src = ++src & 0xff; AC = sbc(src); */
-
-    src = ((src + 1) & 0xff);	/* INC+SBC */
-
-   temp = AC - src - (IF_CARRY() ? 0 : 1);
-
-	SET_SIGN(temp);
-    SET_ZERO(temp & 0xff);	/* Sign and Zero are invalid in decimal mode */
-
-    SET_OVERFLOW(((AC ^ temp) & 0x80) && ((AC ^ src) & 0x80));
-
-    if (IF_DECIMAL()) {
-	if ( ((AC & 0xf) + (IF_CARRY() ? 1 : 0)) < (src & 0xf))
-	    temp -= 6;
-	if (temp > 0x99)
-	    temp -= 0x60;
-    }
-    SET_CARRY(temp < 0x100);
-
-	AC = temp;
-    	/* src saved */
-    STORE_ZERO(p1, (src));;    clkcount = 5;
-}
-
-break;
-
-case 232:
+case 231: { undoc_231(); } break;case 232:
 {
 	PC++;
 	XR++;
@@ -4144,36 +2717,7 @@ case 234:
 
 break;
 
-case 235:
-{
-	register p1 = LOADEXEC(PC+1);
-    register unsigned src=p1;
-    register unsigned int temp = AC - src - (IF_CARRY() ? 0 : 1);    PC += 2;
-
-    /*
-	 * SBC is not exact either. It has 6% different results too.
-     */
-
-
-	SET_SIGN(temp);
-	SET_ZERO(temp & 0xff);	/* Sign and Zero are invalid in decimal mode */
-
-	SET_OVERFLOW(((AC ^ temp) & 0x80) && ((AC ^ src) & 0x80));
-
-	if (IF_DECIMAL()) {
-	if ( ((AC & 0xf) + (IF_CARRY() ? 1 : 0)) < (src & 0xf))
-	    temp -= 6;
-	if (temp > 0x99)
-		temp -= 0x60;
-    }
-    SET_CARRY(temp < 0x100);
-    
-    AC = (temp & 0xff);;    clkcount = 2;
-}
-
-break;
-
-case 236:
+case 235: { undoc_235(); } break;case 236:
 {
 	register p2 = load_abs_addr;
 	register unsigned src=LOAD(p2);
@@ -4232,40 +2776,7 @@ case 238:
 
 break;
 
-case 239:
-{
-	register p2 = load_abs_addr;
-	register unsigned src=LOAD(p2);
-  register unsigned int temp;    PC += 3;
-
-
-    /* src = ++src & 0xff; AC = sbc(src); */
-
-    src = ((src + 1) & 0xff);	/* INC+SBC */
-
-   temp = AC - src - (IF_CARRY() ? 0 : 1);
-
-    SET_SIGN(temp);
-    SET_ZERO(temp & 0xff);	/* Sign and Zero are invalid in decimal mode */
-
-    SET_OVERFLOW(((AC ^ temp) & 0x80) && ((AC ^ src) & 0x80));
-
-    if (IF_DECIMAL()) {
-	if ( ((AC & 0xf) + (IF_CARRY() ? 1 : 0)) < (src & 0xf))
-	    temp -= 6;
-	if (temp > 0x99)
-		temp -= 0x60;
-	}
-    SET_CARRY(temp < 0x100);
-
-    AC = temp;
-    	/* src saved */
-    STORE(p2, (src));;    clkcount = 6;
-}
-
-break;
-
-case 240:
+case 239: { undoc_239(); } break;case 240:
 /*   BEQ,    RELATIVE */
 {
 	register p1 = LOADEXEC(PC+1);
@@ -4327,56 +2838,7 @@ case 241:
 
 break;
 
-case 242:
-{
-	invalid();
-}
-
-break;
-
-case 243:
-{
-	register p1 = LOADEXEC(PC+1);
-	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1) + YR);
-  register unsigned int temp;    PC += 2;
-
-
-    /* src = ++src & 0xff; AC = sbc(src); */
-
-    src = ((src + 1) & 0xff);	/* INC+SBC */
-
-   temp = AC - src - (IF_CARRY() ? 0 : 1);
-
-    SET_SIGN(temp);
-    SET_ZERO(temp & 0xff);	/* Sign and Zero are invalid in decimal mode */
-
-	SET_OVERFLOW(((AC ^ temp) & 0x80) && ((AC ^ src) & 0x80));
-
-    if (IF_DECIMAL()) {
-	if ( ((AC & 0xf) + (IF_CARRY() ? 1 : 0)) < (src & 0xf))
-	    temp -= 6;
-	if (temp > 0x99)
-	    temp -= 0x60;
-    }
-    SET_CARRY(temp < 0x100);
-
-    AC = temp;
-    	/* src saved */
-	STORE(LOAD_ZERO_ADDR(p1) + YR, (src));;    clkcount = 8;
-}
-
-break;
-
-case 244:
-{
-    PC += 2;
-
-        clkcount = 4;
-}
-
-break;
-
-case 245:
+case 242: { undoc_242(); } break;case 243: { undoc_243(); } break;case 244: { undoc_244(); } break;case 245:
 {
 	register p1 = LOADEXEC(PC+1);
 	register unsigned src=LOAD_ZERO(p1 + XR);
@@ -4420,40 +2882,7 @@ case 246:
 
 break;
 
-case 247:
-{
-	register p1 = LOADEXEC(PC+1);
-	register unsigned src=LOAD_ZERO(p1 + XR);
-  register unsigned int temp;    PC += 2;
-
-
-	/* src = ++src & 0xff; AC = sbc(src); */
-
-	src = ((src + 1) & 0xff);	/* INC+SBC */
-
-   temp = AC - src - (IF_CARRY() ? 0 : 1);
-
-	SET_SIGN(temp);
-	SET_ZERO(temp & 0xff);	/* Sign and Zero are invalid in decimal mode */
-
-	SET_OVERFLOW(((AC ^ temp) & 0x80) && ((AC ^ src) & 0x80));
-
-	if (IF_DECIMAL()) {
-	if ( ((AC & 0xf) + (IF_CARRY() ? 1 : 0)) < (src & 0xf))
-		temp -= 6;
-	if (temp > 0x99)
-		temp -= 0x60;
-	}
-	SET_CARRY(temp < 0x100);
-
-	AC = temp;
-		/* src saved */
-	STORE_ZERO(p1 + XR, (src));;    clkcount = 6;
-}
-
-break;
-
-case 248:
+case 247: { undoc_247(); } break;case 248:
 /*  SED,    IMPLIED */
 {
 	PC++;
@@ -4499,56 +2928,7 @@ case 249:
 
 break;
 
-case 250:
-{
-	PC++;
-	clkcount = 2;
-}
-
-break;
-
-case 251:
-{
-	register p2 = load_abs_addr;
-	register unsigned src=LOAD(p2 + YR);
-	register unsigned int temp;    PC += 3;
-
-
-	/* src = ++src & 0xff; AC = sbc(src); */
-
-	src = ((src + 1) & 0xff);	/* INC+SBC */
-
-	temp = AC - src - (IF_CARRY() ? 0 : 1);
-
-	SET_SIGN(temp);
-	SET_ZERO(temp & 0xff);	/* Sign and Zero are invalid in decimal mode */
-
-	SET_OVERFLOW(((AC ^ temp) & 0x80) && ((AC ^ src) & 0x80));
-
-	if (IF_DECIMAL()) {
-	if ( ((AC & 0xf) + (IF_CARRY() ? 1 : 0)) < (src & 0xf))
-		temp -= 6;
-	if (temp > 0x99)
-		temp -= 0x60;
-	}
-	SET_CARRY(temp < 0x100);
-
-	AC = temp;
-    	/* src saved */
-    STORE(p2 + YR, (src));;    clkcount = 7;
-}
-
-break;
-
-case 252:
-{
-    PC += 3;
-	clkcount = 4;
-}
-
-break;
-
-case 253:
+case 250: { undoc_250(); } break;case 251: { undoc_251(); } break;case 252: { undoc_252(); } break;case 253:
 /*   SBC,    ABSOLUTE_X */
 {
 	register p2 = load_abs_addr;
@@ -4600,8 +2980,1636 @@ case 254:
 
 break;
 
-case 255:
-{
+case 255: { undoc_255(); } break;default:
+  __builtin_unreachable();
+
+
+} /* switch */
+
+clk+=clkcount;
+} /* while(!reset_flag) */
+} /* mainloop */
+
+static void __attribute__((noinline)) undoc_2(void) {
+
+	invalid();
+
+}
+
+static void __attribute__((noinline)) undoc_3(void) {
+
+	register p1 = LOADEXEC(PC+1);
+	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1 + XR));
+	PC += 2;
+
+	/* src = asl(src); AC = ora(src); */
+
+	SET_CARRY(src & 0x80);	/* ASL+ORA */
+	src <<= 1;
+	src |= AC;
+	src &= 0xff;
+	SET_SIGN(src);
+	SET_ZERO(src);
+
+	STORE(LOAD_ZERO_ADDR(p1 + XR), (src));;    clkcount = 8;
+
+}
+
+static void __attribute__((noinline)) undoc_4(void) {
+
+	PC += 2;
+	clkcount = 3;
+
+}
+
+static void __attribute__((noinline)) undoc_7(void) {
+
+	register p1 = LOADEXEC(PC+1);
+	register unsigned src=LOAD_ZERO(p1);
+    PC += 2;
+
+    /* src = asl(src); AC = ora(src); */
+
+	SET_CARRY(src & 0x80);	/* ASL+ORA */
+	src <<= 1;
+	src |= AC;
+	src &= 0xff;
+	SET_SIGN(src);
+	SET_ZERO(src);
+    
+    STORE_ZERO(p1, (src));;    clkcount = 5;
+
+}
+
+static void __attribute__((noinline)) undoc_11(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=(AC & p1);
+	PC += 2;
+
+    src &= AC;
+	SET_SIGN(src);
+    SET_ZERO(src);
+    
+	AC = (src);;    clkcount = 2;
+
+}
+
+static void __attribute__((noinline)) undoc_12(void) {
+
+    PC += 3;
+	clkcount = 4;
+
+}
+
+static void __attribute__((noinline)) undoc_15(void) {
+
+	register p2 = load_abs_addr;
+	register unsigned src=LOAD(p2);
+	PC += 3;
+
+	/* src = asl(src); AC = ora(src); */
+
+	SET_CARRY(src & 0x80);	/* ASL+ORA */
+	src <<= 1;
+	src |= AC;
+	src &= 0xff;
+	SET_SIGN(src);
+    SET_ZERO(src);
+    
+    STORE(p2, (src));;    clkcount = 6;
+
+}
+
+static void __attribute__((noinline)) undoc_18(void) {
+
+	invalid();
+
+}
+
+static void __attribute__((noinline)) undoc_19(void) {
+
+	register p1 = LOADEXEC(PC+1);
+	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1) + YR);
+    PC += 2;
+
+    /* src = asl(src); AC = ora(src); */
+
+    SET_CARRY(src & 0x80);	/* ASL+ORA*/
+    src <<= 1;
+    src |= AC;
+    src &= 0xff;
+	SET_SIGN(src);
+    SET_ZERO(src);
+    
+    STORE(LOAD_ZERO_ADDR(p1) + YR, (src));;    clkcount = 8;
+
+}
+
+static void __attribute__((noinline)) undoc_20(void) {
+
+    PC += 2;
+
+        clkcount = 4;
+
+}
+
+static void __attribute__((noinline)) undoc_23(void) {
+
+	register p1 = LOADEXEC(PC+1);
+	register unsigned src=LOAD_ZERO(p1 + XR);
+    PC += 2;
+
+    /* src = asl(src); AC = ora(src); */
+
+    SET_CARRY(src & 0x80);	/* ASL+ORA */
+    src <<= 1;
+    src |= AC;
+    src &= 0xff;
+    SET_SIGN(src);
+	SET_ZERO(src);
+    
+    STORE_ZERO(p1 + XR, (src));;    clkcount = 6;
+
+}
+
+static void __attribute__((noinline)) undoc_26(void) {
+
+    PC++;
+
+        clkcount = 2;
+
+}
+
+static void __attribute__((noinline)) undoc_27(void) {
+
+	register p2 = load_abs_addr;
+	register unsigned src=LOAD(p2 + YR);
+    PC += 3;
+
+    /* src = asl(src); AC = ora(src); */
+
+    SET_CARRY(src & 0x80);	/* ASL+ORA */
+    src <<= 1;
+    src |= AC;
+    src &= 0xff;
+    SET_SIGN(src);
+    SET_ZERO(src);
+    
+    STORE(p2 + YR, (src));;    clkcount = 7;
+
+}
+
+static void __attribute__((noinline)) undoc_28(void) {
+
+    PC += 3;
+
+        clkcount = 4;
+
+}
+
+static void __attribute__((noinline)) undoc_31(void) {
+
+	register p2 = load_abs_addr;
+	register unsigned src=LOAD(p2 + XR);
+    PC += 3;
+
+    /* src = asl(src); AC = ora(src); */
+
+    SET_CARRY(src & 0x80);	/* ASL+ORA */
+    src <<= 1;
+    src |= AC;
+    src &= 0xff;
+	SET_SIGN(src);
+    SET_ZERO(src);
+    
+    STORE(p2 + XR, (src));;    clkcount = 7;
+
+}
+
+static void __attribute__((noinline)) undoc_34(void) {
+
+	invalid();
+
+}
+
+static void __attribute__((noinline)) undoc_35(void) {
+
+	register p1 = LOADEXEC(PC+1);
+	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1 + XR));
+    PC += 2;
+
+	/* src = rol(src); AC = and(src); */
+
+	src <<= 1;
+	if (IF_CARRY())	/* ROL+AND */
+	src |= 0x1;
+    SET_CARRY(src > 0xff);
+    src &= 0xff;
+
+    AC &= src;
+    SET_SIGN(AC);
+    SET_ZERO(AC);
+    	/* rotated, not disturbed */
+    STORE(LOAD_ZERO_ADDR(p1 + XR), (src));;    clkcount = 8;
+
+}
+
+static void __attribute__((noinline)) undoc_39(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=LOAD_ZERO(p1);
+    PC += 2;
+
+    /* src = rol(src); AC = and(src); */
+
+    src <<= 1;
+    if (IF_CARRY())	/* ROL+AND */
+	src |= 0x1;
+    SET_CARRY(src > 0xff);
+    src &= 0xff;
+
+    AC &= src;
+    SET_SIGN(AC);
+    SET_ZERO(AC);
+    	/* rotated, not disturbed */
+    STORE_ZERO(p1, (src));;    clkcount = 5;
+
+}
+
+static void __attribute__((noinline)) undoc_43(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=(AC & p1);
+    PC += 2;
+
+    src &= AC;
+    SET_SIGN(src);
+    SET_ZERO(src);
+    
+    AC = (src);;    clkcount = 2;
+
+}
+
+static void __attribute__((noinline)) undoc_47(void) {
+
+	register p2 = load_abs_addr;
+	register unsigned src=LOAD(p2);
+    PC += 3;
+
+    /* src = rol(src); AC = and(src); */
+
+    src <<= 1;
+    if (IF_CARRY())	/* ROL+AND */
+	src |= 0x1;
+    SET_CARRY(src > 0xff);
+    src &= 0xff;
+
+    AC &= src;
+    SET_SIGN(AC);
+    SET_ZERO(AC);
+    	/* rotated, not disturbed */
+    STORE(p2, (src));;    clkcount = 6;
+
+}
+
+static void __attribute__((noinline)) undoc_50(void) {
+
+	invalid();
+
+}
+
+static void __attribute__((noinline)) undoc_51(void) {
+
+	register p1 = LOADEXEC(PC+1);
+	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1) + YR);
+    PC += 2;
+
+    /* src = rol(src); AC = and(src); */
+
+    src <<= 1;
+    if (IF_CARRY())	/* ROL+AND */
+	src |= 0x1;
+    SET_CARRY(src > 0xff);
+    src &= 0xff;
+
+    AC &= src;
+    SET_SIGN(AC);
+    SET_ZERO(AC);
+    	/* rotated, not disturbed */
+    STORE(LOAD_ZERO_ADDR(p1) + YR, (src));;    clkcount = 8;
+
+}
+
+static void __attribute__((noinline)) undoc_52(void) {
+
+    PC += 2;
+
+        clkcount = 4;
+
+}
+
+static void __attribute__((noinline)) undoc_55(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=LOAD_ZERO(p1 + XR);
+    PC += 2;
+
+    /* src = rol(src); AC = and(src); */
+
+    src <<= 1;
+    if (IF_CARRY())	/* ROL+AND */
+	src |= 0x1;
+    SET_CARRY(src > 0xff);
+    src &= 0xff;
+
+    AC &= src;
+    SET_SIGN(AC);
+    SET_ZERO(AC);
+    	/* rotated, not disturbed */
+    STORE_ZERO(p1 + XR, (src));;    clkcount = 6;
+
+}
+
+static void __attribute__((noinline)) undoc_58(void) {
+
+    PC++;
+
+        clkcount = 2;
+
+}
+
+static void __attribute__((noinline)) undoc_59(void) {
+
+	register p2 = load_abs_addr;
+	register unsigned src=LOAD(p2 + YR);
+    PC += 3;
+
+    /* src = rol(src); AC = and(src); */
+
+    src <<= 1;
+    if (IF_CARRY())	/* ROL+AND */
+	src |= 0x1;
+    SET_CARRY(src > 0xff);
+    src &= 0xff;
+
+    AC &= src;
+    SET_SIGN(AC);
+    SET_ZERO(AC);
+    	/* rotated, not disturbed */
+    STORE(p2 + YR, (src));;    clkcount = 7;
+
+}
+
+static void __attribute__((noinline)) undoc_60(void) {
+
+    PC += 3;
+
+        clkcount = 4;
+
+}
+
+static void __attribute__((noinline)) undoc_63(void) {
+
+	register p2 = load_abs_addr;
+	register unsigned src=LOAD(p2 + XR);
+    PC += 3;
+
+    /* src = rol(src); AC = and(src); */
+
+    src <<= 1;
+    if (IF_CARRY())	/* ROL+AND */
+	src |= 0x1;
+    SET_CARRY(src > 0xff);
+    src &= 0xff;
+
+    AC &= src;
+    SET_SIGN(AC);
+    SET_ZERO(AC);
+    	/* rotated, not disturbed */
+    STORE(p2 + XR, (src));;    clkcount = 7;
+
+}
+
+static void __attribute__((noinline)) undoc_66(void) {
+
+	invalid();
+
+}
+
+static void __attribute__((noinline)) undoc_67(void) {
+
+	register p1 = LOADEXEC(PC+1);
+	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1 + XR));
+    PC += 2;
+
+    /* src = lsr(src); AC = eor(src); */
+
+    SET_CARRY(src & 0x01);	/* LSR+EOR */
+    src >>= 1;
+    src ^= AC;
+    src &= 0xff;
+    SET_SIGN(src);
+    SET_ZERO(src);
+
+    
+    STORE(LOAD_ZERO_ADDR(p1 + XR), (src));;    clkcount = 8;
+
+}
+
+static void __attribute__((noinline)) undoc_68(void) {
+
+    PC += 2;
+
+        clkcount = 3;
+
+}
+
+static void __attribute__((noinline)) undoc_71(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=LOAD_ZERO(p1);
+    PC += 2;
+
+    /* src = lsr(src); AC = eor(src); */
+
+    SET_CARRY(src & 0x01);	/* LSR+EOR */
+    src >>= 1;
+    src ^= AC;
+    src &= 0xff;
+    SET_SIGN(src);
+    SET_ZERO(src);
+
+    
+    STORE_ZERO(p1, (src));;    clkcount = 5;
+
+}
+
+static void __attribute__((noinline)) undoc_75(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=(AC & p1);
+    PC += 2;
+
+    SET_CARRY(src & 0x01);
+    src >>= 1;
+
+    SET_SIGN(src);
+    SET_ZERO(src);
+    
+    AC = (src);;    clkcount = 2;
+
+}
+
+static void __attribute__((noinline)) undoc_79(void) {
+
+	register p2 = load_abs_addr;
+	register unsigned src=LOAD(p2);
+    PC += 3;
+
+    /* src = lsr(src); AC = eor(src); */
+
+    SET_CARRY(src & 0x01);	/* LSR+EOR */
+    src >>= 1;
+    src ^= AC;
+    src &= 0xff;
+    SET_SIGN(src);
+    SET_ZERO(src);
+
+    
+    STORE(p2, (src));;    clkcount = 6;
+
+}
+
+static void __attribute__((noinline)) undoc_82(void) {
+
+	invalid();
+
+
+}
+
+static void __attribute__((noinline)) undoc_83(void) {
+
+	register p1 = LOADEXEC(PC+1);
+	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1) + YR);
+    PC += 2;
+
+    /* src = lsr(src); AC = eor(src); */
+
+    SET_CARRY(src & 0x01);	/* LSR+EOR */
+    src >>= 1;
+    src ^= AC;
+    src &= 0xff;
+    SET_SIGN(src);
+    SET_ZERO(src);
+
+    
+    STORE(LOAD_ZERO_ADDR(p1) + YR, (src));;    clkcount = 8;
+
+}
+
+static void __attribute__((noinline)) undoc_84(void) {
+
+    PC += 2;
+
+        clkcount = 4;
+
+}
+
+static void __attribute__((noinline)) undoc_87(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=LOAD_ZERO(p1 + XR);
+    PC += 2;
+
+    /* src = lsr(src); AC = eor(src); */
+
+    SET_CARRY(src & 0x01);	/* LSR+EOR */
+    src >>= 1;
+    src ^= AC;
+    src &= 0xff;
+    SET_SIGN(src);
+    SET_ZERO(src);
+
+    
+    STORE_ZERO(p1 + XR, (src));;    clkcount = 6;
+
+}
+
+static void __attribute__((noinline)) undoc_90(void) {
+
+    PC++;
+
+        clkcount = 2;
+
+}
+
+static void __attribute__((noinline)) undoc_91(void) {
+
+	register p2 = load_abs_addr;
+	register unsigned src=LOAD(p2 + YR);
+    PC += 3;
+
+    /* src = lsr(src); AC = eor(src); */
+
+    SET_CARRY(src & 0x01);	/* LSR+EOR */
+    src >>= 1;
+    src ^= AC;
+    src &= 0xff;
+    SET_SIGN(src);
+    SET_ZERO(src);
+
+    
+    STORE(p2 + YR, (src));;    clkcount = 7;
+
+}
+
+static void __attribute__((noinline)) undoc_92(void) {
+
+    PC += 3;
+
+        clkcount = 4;
+
+}
+
+static void __attribute__((noinline)) undoc_95(void) {
+
+	register p2 = load_abs_addr;
+	register unsigned src=LOAD(p2 + XR);
+    PC += 3;
+
+    /* src = lsr(src); AC = eor(src); */
+
+    SET_CARRY(src & 0x01);	/* LSR+EOR */
+    src >>= 1;
+    src ^= AC;
+    src &= 0xff;
+    SET_SIGN(src);
+    SET_ZERO(src);
+
+    
+    STORE(p2 + XR, (src));;    clkcount = 7;
+
+}
+
+static void __attribute__((noinline)) undoc_98(void) {
+
+	invalid();
+
+}
+
+static void __attribute__((noinline)) undoc_99(void) {
+
+	register p1 = LOADEXEC(PC+1);
+	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1 + XR));
+   register unsigned int temp;    PC += 2;
+
+
+    /* src = ror(src); AC = adc(src);
+     * the real operation discovered by msmakela
+     * ADC only does the BCD fixup */
+
+    temp = src >>1;	/* ROR+ADC */
+    if (IF_CARRY())
+	temp |= 0x80;
+
+    SET_SIGN(temp);
+    SET_ZERO(temp);			/* Set flags like ROR does */
+
+    SET_OVERFLOW((temp ^ src) & 0x40);	/* ROR causes this ? */
+
+    if (IF_DECIMAL()) {
+        if ((src & 0x0f) > 4)		/* half of the normal */
+            temp = (temp & 0xf0) | ((temp + 6) & 0xf);
+        if (src > 0x4f)
+            temp += 96;
+
+	SET_CARRY(src > 0x4f);
+    } else {
+	SET_CARRY(src & 0x80);		/* 8502 behaviour */
+    }
+
+    
+    STORE(LOAD_ZERO_ADDR(p1 + XR), ((BYTE) temp));;    clkcount = 8;
+
+}
+
+static void __attribute__((noinline)) undoc_100(void) {
+
+    PC += 2;
+
+        clkcount = 3;
+
+}
+
+static void __attribute__((noinline)) undoc_103(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=LOAD_ZERO(p1);
+   register unsigned int temp;    PC += 2;
+
+
+    /* src = ror(src); AC = adc(src);
+     * the real operation discovered by msmakela
+     * ADC only does the BCD fixup */
+
+    temp = src >>1;	/* ROR+ADC */
+    if (IF_CARRY())
+	temp |= 0x80;
+
+    SET_SIGN(temp);
+    SET_ZERO(temp);			/* Set flags like ROR does */
+
+    SET_OVERFLOW((temp ^ src) & 0x40);	/* ROR causes this ? */
+
+    if (IF_DECIMAL()) {
+        if ((src & 0x0f) > 4)		/* half of the normal */
+            temp = (temp & 0xf0) | ((temp + 6) & 0xf);
+        if (src > 0x4f)
+            temp += 96;
+
+	SET_CARRY(src > 0x4f);
+    } else {
+	SET_CARRY(src & 0x80);		/* 8502 behaviour */
+    }
+
+    
+    STORE_ZERO(p1, ((BYTE) temp));;    clkcount = 5;
+
+}
+
+static void __attribute__((noinline)) undoc_107(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=(AC & p1);
+    PC += 2;
+
+    if (IF_CARRY())
+	src |= 0x100;
+    SET_CARRY(src & 0x01);
+    src >>= 1;
+
+    SET_SIGN(src);
+    SET_ZERO(src);
+    
+    AC = (src);;    clkcount = 2;
+
+}
+
+static void __attribute__((noinline)) undoc_111(void) {
+
+	register p2 = load_abs_addr;
+	register unsigned src=LOAD(p2);
+   register unsigned int temp;    PC += 3;
+
+
+    /* src = ror(src); AC = adc(src);
+     * the real operation discovered by msmakela
+     * ADC only does the BCD fixup */
+
+    temp = src >>1;	/* ROR+ADC */
+    if (IF_CARRY())
+	temp |= 0x80;
+
+    SET_SIGN(temp);
+    SET_ZERO(temp);			/* Set flags like ROR does */
+
+    SET_OVERFLOW((temp ^ src) & 0x40);	/* ROR causes this ? */
+
+    if (IF_DECIMAL()) {
+        if ((src & 0x0f) > 4)		/* half of the normal */
+            temp = (temp & 0xf0) | ((temp + 6) & 0xf);
+        if (src > 0x4f)
+            temp += 96;
+
+	SET_CARRY(src > 0x4f);
+    } else {
+	SET_CARRY(src & 0x80);		/* 8502 behaviour */
+    }
+
+    
+    STORE(p2, ((BYTE) temp));;    clkcount = 6;
+
+}
+
+static void __attribute__((noinline)) undoc_114(void) {
+
+	invalid();
+
+}
+
+static void __attribute__((noinline)) undoc_115(void) {
+
+	register p1 = LOADEXEC(PC+1);
+	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1) + YR);
+   register unsigned int temp;    PC += 2;
+
+
+    /* src = ror(src); AC = adc(src);
+     * the real operation discovered by msmakela
+     * ADC only does the BCD fixup */
+
+    temp = src >>1;	/* ROR+ADC */
+    if (IF_CARRY())
+	temp |= 0x80;
+
+    SET_SIGN(temp);
+    SET_ZERO(temp);			/* Set flags like ROR does */
+
+    SET_OVERFLOW((temp ^ src) & 0x40);	/* ROR causes this ? */
+
+    if (IF_DECIMAL()) {
+        if ((src & 0x0f) > 4)		/* half of the normal */
+            temp = (temp & 0xf0) | ((temp + 6) & 0xf);
+        if (src > 0x4f)
+            temp += 96;
+
+	SET_CARRY(src > 0x4f);
+    } else {
+	SET_CARRY(src & 0x80);		/* 8502 behaviour */
+    }
+
+    
+    STORE(LOAD_ZERO_ADDR(p1) + YR, ((BYTE) temp));;    clkcount = 8;
+
+}
+
+static void __attribute__((noinline)) undoc_116(void) {
+
+    PC += 2;
+
+        clkcount = 4;
+
+}
+
+static void __attribute__((noinline)) undoc_119(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=LOAD_ZERO(p1 + XR);
+   register unsigned int temp;    PC += 2;
+
+
+    /* src = ror(src); AC = adc(src);
+     * the real operation discovered by msmakela
+     * ADC only does the BCD fixup */
+
+    temp = src >>1;	/* ROR+ADC */
+    if (IF_CARRY())
+	temp |= 0x80;
+
+    SET_SIGN(temp);
+    SET_ZERO(temp);			/* Set flags like ROR does */
+
+    SET_OVERFLOW((temp ^ src) & 0x40);	/* ROR causes this ? */
+
+    if (IF_DECIMAL()) {
+        if ((src & 0x0f) > 4)		/* half of the normal */
+            temp = (temp & 0xf0) | ((temp + 6) & 0xf);
+        if (src > 0x4f)
+            temp += 96;
+
+	SET_CARRY(src > 0x4f);
+    } else {
+	SET_CARRY(src & 0x80);		/* 8502 behaviour */
+    }
+
+    
+    STORE_ZERO(p1 + XR, ((BYTE) temp));;    clkcount = 6;
+
+}
+
+static void __attribute__((noinline)) undoc_122(void) {
+
+    PC++;
+
+        clkcount = 2;
+
+}
+
+static void __attribute__((noinline)) undoc_123(void) {
+
+	register p2 = load_abs_addr;
+	register unsigned src=LOAD(p2 + YR);
+   register unsigned int temp;    PC += 3;
+
+
+    /* src = ror(src); AC = adc(src);
+     * the real operation discovered by msmakela
+     * ADC only does the BCD fixup */
+
+    temp = src >>1;	/* ROR+ADC */
+    if (IF_CARRY())
+	temp |= 0x80;
+
+    SET_SIGN(temp);
+    SET_ZERO(temp);			/* Set flags like ROR does */
+
+    SET_OVERFLOW((temp ^ src) & 0x40);	/* ROR causes this ? */
+
+    if (IF_DECIMAL()) {
+        if ((src & 0x0f) > 4)		/* half of the normal */
+            temp = (temp & 0xf0) | ((temp + 6) & 0xf);
+        if (src > 0x4f)
+            temp += 96;
+
+	SET_CARRY(src > 0x4f);
+    } else {
+	SET_CARRY(src & 0x80);		/* 8502 behaviour */
+    }
+
+    
+    STORE(p2 + YR, ((BYTE) temp));;    clkcount = 7;
+
+}
+
+static void __attribute__((noinline)) undoc_124(void) {
+
+    PC += 3;
+
+        clkcount = 4;
+
+}
+
+static void __attribute__((noinline)) undoc_127(void) {
+
+	register p2 = load_abs_addr;
+	register unsigned src=LOAD(p2 + XR);
+   register unsigned int temp;    PC += 3;
+
+
+    /* src = ror(src); AC = adc(src);
+     * the real operation discovered by msmakela
+     * ADC only does the BCD fixup */
+
+    temp = src >>1;	/* ROR+ADC */
+    if (IF_CARRY())
+	temp |= 0x80;
+
+    SET_SIGN(temp);
+    SET_ZERO(temp);			/* Set flags like ROR does */
+
+    SET_OVERFLOW((temp ^ src) & 0x40);	/* ROR causes this ? */
+
+    if (IF_DECIMAL()) {
+        if ((src & 0x0f) > 4)		/* half of the normal */
+            temp = (temp & 0xf0) | ((temp + 6) & 0xf);
+        if (src > 0x4f)
+            temp += 96;
+
+	SET_CARRY(src > 0x4f);
+    } else {
+	SET_CARRY(src & 0x80);		/* 8502 behaviour */
+    }
+
+    
+    STORE(p2 + XR, ((BYTE) temp));;    clkcount = 7;
+
+}
+
+static void __attribute__((noinline)) undoc_128(void) {
+
+    PC += 2;
+
+        clkcount = 2;
+
+}
+
+static void __attribute__((noinline)) undoc_130(void) {
+
+    PC += 2;
+
+        clkcount = 2;
+
+}
+
+static void __attribute__((noinline)) undoc_131(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=(AC & XR);
+    PC += 2;
+
+    
+    STORE(LOAD_ZERO_ADDR(p1 + XR), (src));;    clkcount = 6;
+
+}
+
+static void __attribute__((noinline)) undoc_135(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=(AC & XR);
+    PC += 2;
+
+    
+    STORE_ZERO(p1, (src));;    clkcount = 3;
+
+}
+
+static void __attribute__((noinline)) undoc_137(void) {
+
+    PC += 2;
+
+        clkcount = 2;
+
+}
+
+static void __attribute__((noinline)) undoc_139(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=((AC | 0xee) & XR & p1);
+    PC += 2;
+
+    SET_SIGN(src);
+    SET_ZERO(src);
+    
+    AC = (src);;    clkcount = 2;
+
+}
+
+static void __attribute__((noinline)) undoc_143(void) {
+
+	register p2 = load_abs_addr;
+    register unsigned src=(AC & XR);
+    PC += 3;
+
+    beamadj=BEAMTWELVE;
+    STORE(p2, (src));;    clkcount = 4;
+    beamadj=0;
+
+}
+
+static void __attribute__((noinline)) undoc_146(void) {
+
+	invalid();
+
+}
+
+static void __attribute__((noinline)) undoc_147(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=(AC & XR);
+    PC += 2;
+
+    
+    u_stoshr(src, LOAD_ZERO_ADDR(p1), YR);;    clkcount = 6;
+
+}
+
+static void __attribute__((noinline)) undoc_151(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=(AC & XR);
+    PC += 2;
+
+    
+    STORE_ZERO(p1 + YR, (src));;    clkcount = 4;
+
+}
+
+static void __attribute__((noinline)) undoc_155(void) {
+
+    register unsigned src=(AC & XR);
+    PC += 3;
+
+    
+	SP = src;	/* SHS */;    clkcount = 5;
+
+}
+
+static void __attribute__((noinline)) undoc_156(void) {
+
+	register p2 = load_abs_addr;
+    register unsigned src=YR;
+    PC += 3;
+
+    
+    u_stoshr(src, p2, XR);;    clkcount = 5;
+
+}
+
+static void __attribute__((noinline)) undoc_158(void) {
+
+	register p2 = load_abs_addr;
+    register unsigned src=XR;
+    PC += 3;
+
+    
+    u_stoshr(src, p2, YR);;    clkcount = 5;
+
+}
+
+static void __attribute__((noinline)) undoc_159(void) {
+
+	register p2 = load_abs_addr;
+    register unsigned src=(AC & XR);
+    PC += 3;
+
+    
+    u_stoshr(src, p2, YR);;    clkcount = 5;
+
+}
+
+static void __attribute__((noinline)) undoc_163(void) {
+
+	register p1 = LOADEXEC(PC+1);
+	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1 + XR));
+    PC += 2;
+
+    SET_SIGN(src);
+    SET_ZERO(src);
+    
+	AC = XR = (src);;    clkcount = 6;
+
+}
+
+static void __attribute__((noinline)) undoc_167(void) {
+
+	register p1 = LOADEXEC(PC+1);
+	register unsigned src=LOAD_ZERO(p1);
+	PC += 2;
+
+	SET_SIGN(src);
+	SET_ZERO(src);
+
+	AC = XR = (src);;    clkcount = 3;
+
+}
+
+static void __attribute__((noinline)) undoc_171(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=(AC & p1);
+    PC += 2;
+
+	SET_SIGN(src);
+    SET_ZERO(src);
+    
+    AC = XR = (src);;    clkcount = 2;
+
+}
+
+static void __attribute__((noinline)) undoc_175(void) {
+
+	register p2 = load_abs_addr;
+	register unsigned src=LOAD(p2);
+    PC += 3;
+
+    SET_SIGN(src);
+    SET_ZERO(src);
+    
+    AC = XR = (src);;    clkcount = 4;
+
+}
+
+static void __attribute__((noinline)) undoc_178(void) {
+
+	invalid();
+
+}
+
+static void __attribute__((noinline)) undoc_179(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register ADDRESS p2=LOAD_ZERO_ADDR(p1);
+	register unsigned src=LOAD(p2 + YR);
+    PC += 2;
+    if( pagetest(p2,YR))
+      /* Over page */
+       clkcount = 6;
+    else
+      /* Same page */
+      clkcount = 5;
+    
+    SET_SIGN(src);
+    SET_ZERO(src);
+
+    AC = XR = (src);
+
+}
+
+static void __attribute__((noinline)) undoc_183(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=LOAD_ZERO(p1 + YR);
+	PC += 2;
+
+    SET_SIGN(src);
+    SET_ZERO(src);
+    
+    AC = XR = (src);;    clkcount = 4;
+
+}
+
+static void __attribute__((noinline)) undoc_187(void) {
+
+	register p2 = load_abs_addr;
+	register unsigned src=(SP & LOAD(p2 + YR));
+    PC += 3;
+    if( pagetest(p2,YR))
+      /* Over page */
+      clkcount = 5;
+    else
+      /* Same page */
+      clkcount = 4;
+    
+	SET_SIGN(src);
+    SET_ZERO(src);
+    
+    AC = XR = SP = (src);
+
+}
+
+static void __attribute__((noinline)) undoc_191(void) {
+
+	register p2 = load_abs_addr;
+	register unsigned src=LOAD(p2 + YR);
+	PC += 3;
+    if( pagetest(p2,YR))
+      /* Over page */
+       clkcount = 5;
+    else
+      /* Same page */
+      clkcount = 4;
+
+    SET_SIGN(src);
+    SET_ZERO(src);
+    
+    AC = XR = (src);
+
+}
+
+static void __attribute__((noinline)) undoc_194(void) {
+
+	PC += 2;
+
+        clkcount = 2;
+
+}
+
+static void __attribute__((noinline)) undoc_195(void) {
+
+	register p1 = LOADEXEC(PC+1);
+	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1 + XR));
+    PC += 2;
+
+	/* cmp(--src & 0xff));  */
+
+    src = (src - 1) & 0xff;	/* DEC+CMP */
+    SET_CARRY(AC >= src);
+	SET_SIGN(AC - src);
+    SET_ZERO(AC != src);
+    
+    STORE(LOAD_ZERO_ADDR(p1 + XR), (src));;    clkcount = 8;
+
+}
+
+static void __attribute__((noinline)) undoc_199(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=LOAD_ZERO(p1);
+    PC += 2;
+
+    /* cmp(--src & 0xff));  */
+
+	src = (src - 1) & 0xff;	/* DEC+CMP */
+    SET_CARRY(AC >= src);
+    SET_SIGN(AC - src);
+	SET_ZERO(AC != src);
+
+    STORE_ZERO(p1, (src));;    clkcount = 5;
+
+}
+
+static void __attribute__((noinline)) undoc_203(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=p1;
+	PC += 2;
+
+    src = (AC & XR) - src;	/* Carry is ignored (CMP) */
+    /* Overflow flag may be affected */
+    SET_CARRY(src < 0x100);
+
+    src &= 0xff;	/* No decimal mode */
+    SET_SIGN(src);
+	SET_ZERO(src);
+
+	XR = (src);;    clkcount = 2;
+
+}
+
+static void __attribute__((noinline)) undoc_207(void) {
+
+	register p2 = load_abs_addr;
+	register unsigned src=LOAD(p2);
+    PC += 3;
+
+    /* cmp(--src & 0xff));  */
+
+    src = (src - 1) & 0xff;	/* DEC+CMP */
+	SET_CARRY(AC >= src);
+    SET_SIGN(AC - src);
+    SET_ZERO(AC != src);
+    
+    STORE(p2, (src));;    clkcount = 6;
+
+}
+
+static void __attribute__((noinline)) undoc_210(void) {
+
+	invalid();
+
+}
+
+static void __attribute__((noinline)) undoc_211(void) {
+
+	register p1 = LOADEXEC(PC+1);
+	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1) + YR);
+    PC += 2;
+
+    /* cmp(--src & 0xff));  */
+
+    src = (src - 1) & 0xff;	/* DEC+CMP */
+	SET_CARRY(AC >= src);
+    SET_SIGN(AC - src);
+    SET_ZERO(AC != src);
+    
+    STORE(LOAD_ZERO_ADDR(p1) + YR, (src));;    clkcount = 8;
+
+}
+
+static void __attribute__((noinline)) undoc_212(void) {
+
+    PC += 2;
+
+        clkcount = 4;
+
+}
+
+static void __attribute__((noinline)) undoc_215(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=LOAD_ZERO(p1 + XR);
+    PC += 2;
+
+    /* cmp(--src & 0xff));  */
+
+    src = (src - 1) & 0xff;	/* DEC+CMP */
+    SET_CARRY(AC >= src);
+    SET_SIGN(AC - src);
+	SET_ZERO(AC != src);
+
+    STORE_ZERO(p1 + XR, (src));;    clkcount = 6;
+
+}
+
+static void __attribute__((noinline)) undoc_218(void) {
+
+    PC++;
+
+        clkcount = 2;
+
+}
+
+static void __attribute__((noinline)) undoc_219(void) {
+
+	register p2 = load_abs_addr;
+	register unsigned src=LOAD(p2 + YR);
+    PC += 3;
+
+    /* cmp(--src & 0xff));  */
+
+    src = (src - 1) & 0xff;	/* DEC+CMP */
+    SET_CARRY(AC >= src);
+    SET_SIGN(AC - src);
+    SET_ZERO(AC != src);
+    
+    STORE(p2 + YR, (src));;    clkcount = 7;
+
+}
+
+static void __attribute__((noinline)) undoc_220(void) {
+
+    PC += 3;
+
+        clkcount = 4;
+
+}
+
+static void __attribute__((noinline)) undoc_223(void) {
+
+	register p2 = load_abs_addr;
+	register unsigned src=LOAD(p2 + XR);
+    PC += 3;
+
+    /* cmp(--src & 0xff));  */
+
+    src = (src - 1) & 0xff;	/* DEC+CMP */
+    SET_CARRY(AC >= src);
+    SET_SIGN(AC - src);
+	SET_ZERO(AC != src);
+    
+    STORE(p2 + XR, (src));;    clkcount = 7;
+
+}
+
+static void __attribute__((noinline)) undoc_226(void) {
+
+    PC += 2;
+
+        clkcount = 2;
+
+}
+
+static void __attribute__((noinline)) undoc_227(void) {
+
+	register p1 = LOADEXEC(PC+1);
+	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1 + XR));
+  register unsigned int temp;    PC += 2;
+
+
+    /* src = ++src & 0xff; AC = sbc(src); */
+
+    src = ((src + 1) & 0xff);	/* INC+SBC */
+
+   temp = AC - src - (IF_CARRY() ? 0 : 1);
+
+    SET_SIGN(temp);
+	SET_ZERO(temp & 0xff);	/* Sign and Zero are invalid in decimal mode */
+
+    SET_OVERFLOW(((AC ^ temp) & 0x80) && ((AC ^ src) & 0x80));
+
+	if (IF_DECIMAL()) {
+	if ( ((AC & 0xf) + (IF_CARRY() ? 1 : 0)) < (src & 0xf))
+	    temp -= 6;
+	if (temp > 0x99)
+	    temp -= 0x60;
+    }
+    SET_CARRY(temp < 0x100);
+
+    AC = temp;
+		/* src saved */
+    STORE(LOAD_ZERO_ADDR(p1 + XR), (src));;    clkcount = 8;
+
+}
+
+static void __attribute__((noinline)) undoc_231(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=LOAD_ZERO(p1);
+  register unsigned int temp;    PC += 2;
+
+
+    /* src = ++src & 0xff; AC = sbc(src); */
+
+    src = ((src + 1) & 0xff);	/* INC+SBC */
+
+   temp = AC - src - (IF_CARRY() ? 0 : 1);
+
+	SET_SIGN(temp);
+    SET_ZERO(temp & 0xff);	/* Sign and Zero are invalid in decimal mode */
+
+    SET_OVERFLOW(((AC ^ temp) & 0x80) && ((AC ^ src) & 0x80));
+
+    if (IF_DECIMAL()) {
+	if ( ((AC & 0xf) + (IF_CARRY() ? 1 : 0)) < (src & 0xf))
+	    temp -= 6;
+	if (temp > 0x99)
+	    temp -= 0x60;
+    }
+    SET_CARRY(temp < 0x100);
+
+	AC = temp;
+    	/* src saved */
+    STORE_ZERO(p1, (src));;    clkcount = 5;
+
+}
+
+static void __attribute__((noinline)) undoc_235(void) {
+
+	register p1 = LOADEXEC(PC+1);
+    register unsigned src=p1;
+    register unsigned int temp = AC - src - (IF_CARRY() ? 0 : 1);    PC += 2;
+
+    /*
+	 * SBC is not exact either. It has 6% different results too.
+     */
+
+
+	SET_SIGN(temp);
+	SET_ZERO(temp & 0xff);	/* Sign and Zero are invalid in decimal mode */
+
+	SET_OVERFLOW(((AC ^ temp) & 0x80) && ((AC ^ src) & 0x80));
+
+	if (IF_DECIMAL()) {
+	if ( ((AC & 0xf) + (IF_CARRY() ? 1 : 0)) < (src & 0xf))
+	    temp -= 6;
+	if (temp > 0x99)
+		temp -= 0x60;
+    }
+    SET_CARRY(temp < 0x100);
+    
+    AC = (temp & 0xff);;    clkcount = 2;
+
+}
+
+static void __attribute__((noinline)) undoc_239(void) {
+
+	register p2 = load_abs_addr;
+	register unsigned src=LOAD(p2);
+  register unsigned int temp;    PC += 3;
+
+
+    /* src = ++src & 0xff; AC = sbc(src); */
+
+    src = ((src + 1) & 0xff);	/* INC+SBC */
+
+   temp = AC - src - (IF_CARRY() ? 0 : 1);
+
+    SET_SIGN(temp);
+    SET_ZERO(temp & 0xff);	/* Sign and Zero are invalid in decimal mode */
+
+    SET_OVERFLOW(((AC ^ temp) & 0x80) && ((AC ^ src) & 0x80));
+
+    if (IF_DECIMAL()) {
+	if ( ((AC & 0xf) + (IF_CARRY() ? 1 : 0)) < (src & 0xf))
+	    temp -= 6;
+	if (temp > 0x99)
+		temp -= 0x60;
+	}
+    SET_CARRY(temp < 0x100);
+
+    AC = temp;
+    	/* src saved */
+    STORE(p2, (src));;    clkcount = 6;
+
+}
+
+static void __attribute__((noinline)) undoc_242(void) {
+
+	invalid();
+
+}
+
+static void __attribute__((noinline)) undoc_243(void) {
+
+	register p1 = LOADEXEC(PC+1);
+	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1) + YR);
+  register unsigned int temp;    PC += 2;
+
+
+    /* src = ++src & 0xff; AC = sbc(src); */
+
+    src = ((src + 1) & 0xff);	/* INC+SBC */
+
+   temp = AC - src - (IF_CARRY() ? 0 : 1);
+
+    SET_SIGN(temp);
+    SET_ZERO(temp & 0xff);	/* Sign and Zero are invalid in decimal mode */
+
+	SET_OVERFLOW(((AC ^ temp) & 0x80) && ((AC ^ src) & 0x80));
+
+    if (IF_DECIMAL()) {
+	if ( ((AC & 0xf) + (IF_CARRY() ? 1 : 0)) < (src & 0xf))
+	    temp -= 6;
+	if (temp > 0x99)
+	    temp -= 0x60;
+    }
+    SET_CARRY(temp < 0x100);
+
+    AC = temp;
+    	/* src saved */
+	STORE(LOAD_ZERO_ADDR(p1) + YR, (src));;    clkcount = 8;
+
+}
+
+static void __attribute__((noinline)) undoc_244(void) {
+
+    PC += 2;
+
+        clkcount = 4;
+
+}
+
+static void __attribute__((noinline)) undoc_247(void) {
+
+	register p1 = LOADEXEC(PC+1);
+	register unsigned src=LOAD_ZERO(p1 + XR);
+  register unsigned int temp;    PC += 2;
+
+
+	/* src = ++src & 0xff; AC = sbc(src); */
+
+	src = ((src + 1) & 0xff);	/* INC+SBC */
+
+   temp = AC - src - (IF_CARRY() ? 0 : 1);
+
+	SET_SIGN(temp);
+	SET_ZERO(temp & 0xff);	/* Sign and Zero are invalid in decimal mode */
+
+	SET_OVERFLOW(((AC ^ temp) & 0x80) && ((AC ^ src) & 0x80));
+
+	if (IF_DECIMAL()) {
+	if ( ((AC & 0xf) + (IF_CARRY() ? 1 : 0)) < (src & 0xf))
+		temp -= 6;
+	if (temp > 0x99)
+		temp -= 0x60;
+	}
+	SET_CARRY(temp < 0x100);
+
+	AC = temp;
+		/* src saved */
+	STORE_ZERO(p1 + XR, (src));;    clkcount = 6;
+
+}
+
+static void __attribute__((noinline)) undoc_250(void) {
+
+	PC++;
+	clkcount = 2;
+
+}
+
+static void __attribute__((noinline)) undoc_251(void) {
+
+	register p2 = load_abs_addr;
+	register unsigned src=LOAD(p2 + YR);
+	register unsigned int temp;    PC += 3;
+
+
+	/* src = ++src & 0xff; AC = sbc(src); */
+
+	src = ((src + 1) & 0xff);	/* INC+SBC */
+
+	temp = AC - src - (IF_CARRY() ? 0 : 1);
+
+	SET_SIGN(temp);
+	SET_ZERO(temp & 0xff);	/* Sign and Zero are invalid in decimal mode */
+
+	SET_OVERFLOW(((AC ^ temp) & 0x80) && ((AC ^ src) & 0x80));
+
+	if (IF_DECIMAL()) {
+	if ( ((AC & 0xf) + (IF_CARRY() ? 1 : 0)) < (src & 0xf))
+		temp -= 6;
+	if (temp > 0x99)
+		temp -= 0x60;
+	}
+	SET_CARRY(temp < 0x100);
+
+	AC = temp;
+    	/* src saved */
+    STORE(p2 + YR, (src));;    clkcount = 7;
+
+}
+
+static void __attribute__((noinline)) undoc_252(void) {
+
+    PC += 3;
+	clkcount = 4;
+
+}
+
+static void __attribute__((noinline)) undoc_255(void) {
+
   register p2 = load_abs_addr;
   register unsigned src=LOAD( p2 + XR);
   register unsigned int temp;    PC += 3;
@@ -4629,19 +4637,9 @@ case 255:
   AC = temp;
   /* src saved */
   STORE(p2 + XR, (src));;    clkcount = 7;
+
 }
 
-break;
-
-default:
-  __builtin_unreachable();
-
-
-} /* switch */
-
-clk+=clkcount;
-} /* while(!reset_flag) */
-} /* mainloop */
 
 
 #ifndef NO_UNDOC_CMDS
