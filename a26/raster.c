@@ -1,3 +1,4 @@
+/* Modified in this repository; see Git history for details. */
 /*****************************************************************************
 
    This file is part of Virtual VCS, the Atari 2600 Emulator
@@ -337,6 +338,7 @@ void pl_normal( struct Player *p, int x)
 		gr = p->vdel;
 	else
 		gr = p->grp;
+	if (!gr) return;
 
 	ptr=colvect+x;
 	if(p->reflect) {
@@ -371,6 +373,7 @@ void pl_double(struct Player *p, int x)
 		gr = p->vdel;
 	else
 		gr = p->grp;
+	if (!gr) return;
 
 
 	ptr=colvect+(x);
@@ -404,6 +407,7 @@ void pl_quad(struct Player *p, int x)
 		gr = p->vdel;
 	else
 		gr = p->grp;
+	if (!gr) return;
 
 	ptr=colvect+x;
 	if(p->reflect) {
@@ -1017,8 +1021,6 @@ void __attribute__((section(".iwram"))) tv_raster( int line ){
 		draw_vector1(line_ptr);
 	}
 }
-
-
 
 
 

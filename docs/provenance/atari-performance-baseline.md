@@ -605,3 +605,24 @@ The follow-up RIOT timer probe shifted the remaining clocks directly, using
 elapsed divider ticks. Accurate/PCM/scaling-On matched state and video but
 rose from `54,014,936` to `54,053,179` cycles (+0.0708%, three identical
 replays). The probe was discarded; logs: `work/perf/098-timer-remaining/`.
+
+## Empty player graphics (2026-12-03, mGBA only)
+
+After choosing GRP or its vertical-delay latch, the normal, double and quad
+player raster routines return immediately for a zero graphics byte. The player
+change queue is still consumed at the same positions. A host comparison of
+the old and new routines matched over 1,382,400 combinations of graphics
+bytes, position, sprite width, reflection, delay and player mask.
+
+On the same TV10→41 constrained replay, the exact `0.2.9` and `0.2.10`
+production binaries measured `53,823,187` and `52,640,266` cycles (2.1978%
+fewer). The other five focused cells improved 0.6393–2.3021%, covering
+Accurate, Fast, Turbo and Plaid, both scaling settings and Off/PCM. Each
+comparison matched observed phase, state and output with three identical
+replays and zero load failures. Logs: `work/perf/101-empty-player/` and
+`work/perf/102-player-*/`.
+
+Build, baseline and FAT verification passed. All six bundled v8.4.2 lanes
+passed with the same 4 GiB exFAT image restored before every run and clean
+filesystem checks (`work/six-profile-030/qualification.log`). Physical GBA
+timing/input/audio remain `UNVERIFIED`.
