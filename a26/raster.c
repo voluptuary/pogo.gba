@@ -297,6 +297,10 @@ static void __attribute__((noinline)) draw_playfield_clear(void)
 	int pf_max;
 
 	pf_max=pf_change_count[num];
+	if (pf_max==0 && pf[0].pf0==0 && pf[0].pf1==0 && pf[0].pf2==0) {
+		pf_change_count[num]=0;
+		return;
+	}
 	pf_pos=colvect;
 	pf_update(num, 0, &pfc , pf_max);
 	draw_pf0_clear(&pf[0], 1);
@@ -962,7 +966,7 @@ void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2
 }
 
 /* Used for when running in frame skipping mode */
-static void update_registers(void)
+static void __attribute__((always_inline)) update_registers(void)
 {
 	int i,num;
 
