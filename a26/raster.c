@@ -655,6 +655,14 @@ static void __attribute__((section(".iwram"))) draw_missile(int line, int num){
 }
 
 
+static inline void draw_player(int line, int num)
+{
+	struct Player *p = &pl[num];
+	/* A queued graphics change can make a transparent player visible mid-line. */
+	if (pl_change_count[num] || (p->vdel_flag ? p->vdel : p->grp))
+		pl_draw1(line, num);
+}
+
 /* Draw one tv raster line */
 void __attribute__((section(".iwram"))) tv_raster1( int line )
 {
@@ -668,11 +676,11 @@ void __attribute__((section(".iwram"))) tv_raster1( int line )
 	if(tiaWrite[CTRLPF] & 0x02) {
 	/* Alterate priority */
 	draw_missile(line,1);
-	pl_draw1(line,1);
+	draw_player(line,1);
 
 	/* Do the missiles */
 	draw_missile(line,0);
-	pl_draw1(line,0);
+	draw_player(line,0);
 
 	/* Do the ball */
 	draw_ball(line);
@@ -688,11 +696,11 @@ void __attribute__((section(".iwram"))) tv_raster1( int line )
 
 	/* Do the player 1 graphics */
 	draw_missile(line,1);
-	pl_draw1(line,1);
+	draw_player(line,1);
 
 	/* Do the player 0 graphics */
 	draw_missile(line,0);
-	pl_draw1(line,0);
+	draw_player(line,0);
 }
 }
 
