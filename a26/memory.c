@@ -46,7 +46,7 @@ BYTE undecRead (ADDRESS a) {
 }
 
 /* Decoded write */
-void decWrite ( ADDRESS a, BYTE b) {
+void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 
 	int i;
 	ADDRESS a1;
