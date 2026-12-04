@@ -167,6 +167,15 @@ run_gate() {
     A26_ATARI_SP_OFFSET="$(offset stack_pointer)"
     A26_ATARI_SR_OFFSET="$(offset status_register)"
   )
+  if [[ "${A26_MATRIX_BSCREEN_SYMBOL:-0}" == 1 ]]; then
+    local bscreen
+    bscreen="$(address bscreen)"
+    if ! (( bscreen >= 0x02000000 && bscreen <= 0x02040000 - 62000 )); then
+      echo "expected bscreen in EWRAM" >&2
+      return 1
+    fi
+    env+=(A26_ATARI_BSCREEN_ADDR="$bscreen")
+  fi
   [[ -z "${A26_MATRIX_START_PC:-}" ]] ||
     env+=(A26_START_ATARI_CPU_PC="$A26_MATRIX_START_PC")
   [[ -z "${A26_MATRIX_START_CLK:-}" ]] ||

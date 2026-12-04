@@ -95,6 +95,8 @@ Use this before calling a new plugin build good or measuring a change. Setup det
 
    New matrix CSVs compare `start_tv` and `stop_tv` directly. `display_calls` remains an after-frame diagnostic: it can vary with the sampled GBA PC before or after the measured interval. Comparisons against older CSVs without TV-edge fields still check their legacy display count; regenerate such baselines for the TV-edge comparison.
 
+   For EWRAM placement work, rebuild `supercard-mgba-runner` and set `A26_MATRIX_BSCREEN_SYMBOL=1` on both sides. This resolves `bscreen` from each ELF and passes its full EWRAM address as `A26_ATARI_BSCREEN_ADDR`; the runner hashes that buffer rather than the historical range at the EWRAM base. Regenerate the baseline when switching modes. The final PPM is read at the end of the GBA frame, after the precise Atari video snapshot; synchronize an alternate guest edge when scanout differs between runs.
+
    If the default scheduler-boundary snapshots disagree, step the GBA core without collecting a PC profile. For the bundled Flappy workload, this command reproduces the synchronized `0.2.11` Normal/Off gate on Build 1096:
    ```sh
    cmake --build build/harness-cmake --target supercard-mgba-runner -j2
