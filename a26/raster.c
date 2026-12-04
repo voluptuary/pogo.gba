@@ -918,16 +918,11 @@ void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2
 	if (run==4) {
 		pad4=(unsigned int)pad|((unsigned int)pad<<8)|
 		     ((unsigned int)pad<<16)|((unsigned int)pad<<24);
+		*(unsigned int *)(bscreen+tv_ptr)=pad4;
 #ifndef A26_MODE4_RENDER
-		/* Write aligned four-zero/identical runs only when the resolved
-		   content actually changed; the palette cache makes repeats the
-		   common case, so skip the store entirely. */
-		if (*(unsigned int *)(bscreen+tv_ptr) != pad4) {
-			*(unsigned int *)(bscreen+tv_ptr)=pad4;
-			c32=(unsigned int)c16|((unsigned int)c16<<16);
-			*(unsigned int *)(dst+tv_ptr)=c32;
-			*(unsigned int *)(dst+tv_ptr+2)=c32;
-		}
+		c32=(unsigned int)c16|((unsigned int)c16<<16);
+		*(unsigned int *)(dst+tv_ptr)=c32;
+		*(unsigned int *)(dst+tv_ptr+2)=c32;
 #else
 		for(k=0;k<4;++k) {
 			pair_index=(i+k+1)>>1;
