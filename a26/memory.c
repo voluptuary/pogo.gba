@@ -143,6 +143,8 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 		if(b & 0x80) {
 			tiaRead[INPT0]=0x00;
 			paddle_clock_base=clk;
+			if (app_data.left != KEYPAD)
+				mouse_paddle_poll();
 		}
 		tiaWrite[VBLANK]=b;
 
@@ -162,8 +164,7 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 			unsigned skipped = clocks < 512 ? (clocks * 171) >> 9 : clocks / 3;
 			clk += skipped;
 			/* The legacy paddle counter counts instructions, not WSYNC waits. */
-			if (app_data.left == PADDLE)
-				paddle_clock_base += skipped;
+			paddle_clock_base += skipped;
 		}
 		hbeam_state=HSYNCSTATE;
 		update_beam_edge();
@@ -486,17 +487,19 @@ BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 			res=tiaRead[CXPPMM];
 			break;
 		case INPT0:
-			if (app_data.left == PADDLE) {
-				if ((tiaWrite[VBLANK] & 0x80) == 0) {
-					x=640-mouse_position();
-					x=x*20;
-					if ((long)(clk - paddle_clock_base) > x) {
-						tiaRead[INPT0]=0x80;
-					}
-				}
-			}
 			if (app_data.left == KEYPAD) {
 				read_keypad(INPT0, 4, 0);
+			}
+			else if ((tiaWrite[VBLANK] & 0x80) == 0) {
+				/* The GBA d-pad drives the paddle in both input
+				   modes, so paddle games are playable without
+				   switching modes and INPT0 is never left stuck
+				   at its discharged (far-left) value. */
+				x=640-mouse_position();
+				x=x*20;
+				if ((long)(clk - paddle_clock_base) > x) {
+					tiaRead[INPT0]=0x80;
+				}
 			}
 			res=tiaRead[INPT0];
 			break;
@@ -558,12 +561,13 @@ BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 				res=do_timer_irq(clkcount);
 				break;
 			case SWCHA:
-				if (app_data.left == PADDLE) {
-					x=mouse_button();
-					if (x)
-						riotRead[SWCHA] &= 0x7F;
-					else
-						riotRead[SWCHA] |= 0x80;
+				if (app_data.left == PADDLE || app_data.right == PADDLE) {
+					/* Breakout reads paddle buttons from SWCHA, active-low
+					   D7/D6/D3/D2, not INPT4/INPT5. One GBA button drives
+					   all four so either player's mask sees the press. */
+					riotRead[SWCHA]=0xFF;
+					if (mouse_button())
+						riotRead[SWCHA]&=0x33;
 				}
 				else
 				{

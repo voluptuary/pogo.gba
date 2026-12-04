@@ -35,15 +35,10 @@ void keyjoy(void) {
 	u32 keys=*KEYS;
 
 	v1=v2=0x0f;
-	{
-		int right = !(keys & KEY_RIGHT);
-		/* KEY_B=2; in paddle mode only, B == dpad RIGHT in joystick mode. */
-		if((app_data.left==PADDLE || app_data.right==PADDLE) && !(keys & 2u)) right=1;
-		if(!(keys & KEY_UP)) v1&=0x0E;
-		if(!(keys & KEY_DOWN)) v1&=0x0D;
-		if(!(keys & KEY_LEFT)) v1&=0x0B;
-		if(right) v1&=0x07;
-	}
+	if(!(keys & KEY_UP)) v1&=0x0E;
+	if(!(keys & KEY_DOWN)) v1&=0x0D;
+	if(!(keys & KEY_LEFT)) v1&=0x0B;
+	if(!(keys & KEY_RIGHT)) v1&=0x07;
 	//if (keys[kRARROW]) v1&=0x07;
 	//if (keys[kW]) v2&=0x0E;
 	//if (keys[kZ]) v2&=0x0D;
@@ -76,20 +71,23 @@ if(!(keys & KEY_SELECT)) riotRead[0x282] &=0xFD;
 void keytrig(void) {
 	int kr;
 	int kl;
+	/* KEYINPUT is active-low; either A or B alone means fired. */
+	int fire=((*KEYS) & (KEY_A | KEY_B)) != (KEY_A | KEY_B);
 
-	if (app_data.swap) {
-		kl=!((*KEYS) & KEY_A);
+	if (app_data.left==PADDLE || app_data.right==PADDLE) {
+		/* One GBA pad drives the paddle; both paddle inputs share its
+		   button so single-paddle games work in either Player setting. */
+		kr=fire;
+		kl=fire;
+	}
+	else if (app_data.swap) {
+		kl=fire;
 		kr=0;
-		//kr=keys[kLEFTALT];
-		//kl=keys[kRIGHTALT];
-		
 	}
 	else
 	{
-		kr=!((*KEYS) & KEY_A);
+		kr=fire;
 		kl=0;
-		//kl=keys[kLEFTALT];
-		//kr=keys[kRIGHTALT];
 	}
 
 	if (!(tiaWrite[VBLANK] & 0x40)) {
