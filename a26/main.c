@@ -94,6 +94,7 @@ int main(void)
 	app_data.audio=A26_AUDIO_OFF;
 	app_data.renderer=0;
 	app_data.scaling=1;
+	app_data.pal=1;
 	//app_data.autoconfig=1;
 	app_data.rr=1;
 	//app_data.left=KEYPAD;

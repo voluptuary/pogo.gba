@@ -9,6 +9,7 @@
 #include "tia_audio.h"
 #include "files.h"
 #include "ui.h"
+#include "mouse.h"
 
 extern BYTE stack_pointer;
 
@@ -197,11 +198,13 @@ static void draw_menu(unsigned page,unsigned selected,unsigned sub) {
         text("Exit",8,80,5==selected);
         text("*",0,40+selected*8,1);
     } else if(page==1) {
-        text(app_data.swap?"Swap players: On":"Swap players: Off",8,40,1);
+        text(app_data.swap?"Player: 2":"Player: 1",8,40,sub==0);
+        text(app_data.left==PADDLE?"Input: Paddle":"Input: Joystick",8,48,sub==1);
         text("D-pad: Joystick",8,64,0);text("A: Fire",8,72,0);
-        text("Start: Reset",8,80,0);text("Select: Game select",8,88,0);
+        text("B: Paddle Button",8,80,0);
+        text("Start: Reset",8,88,0);text("Select: Game select",8,96,0);
     } else if(page==2) {
-        text(app_data.scaling?"Scaling: On":"Scaling: Off",8,40,sub==0);
+        text(app_data.scaling==2?"Scaling: PAL":app_data.scaling?"Scaling: NTSC":"Scaling: NONE",8,40,sub==0);
         text(app_data.renderer==3?"Renderer: Plaid":app_data.renderer==2?"Renderer: Turbo":app_data.renderer==1?"Renderer: Fast":"Renderer: Normal",8,48,sub==1);
         text(riotRead[0x282]&8?"Console: Color":"Console: B/W",8,56,sub==2);
         text("Up/Down: Select  A: Change",8,72,0);
@@ -258,13 +261,24 @@ int atari_menu(void) {
                 else atari_exit();
             }
         } else if(pressed&(1|16|32|64|128)) {
-            if(page==1)app_data.swap^=1;
+            if(page==1) {
+                if((pressed&64) && sub)--sub;
+                if((pressed&128) && sub<1)++sub;
+                if(pressed&(1|16|32)) {
+                    if(!sub) app_data.swap^=1;
+                    else {
+                        app_data.left = app_data.right =
+                            (app_data.left==PADDLE) ? STICK : PADDLE;
+                        if(app_data.left==PADDLE) { init_mouse(); mouse_sensitivity(app_data.pad_sens*10); }
+                    }
+                }
+            }
             if(page==2) {
                 if((pressed&64) && sub)--sub;
                 if((pressed&128) && sub<2)++sub;
                 if(pressed&(1|16|32)) {
                     if(!sub) {
-                        app_data.scaling^=1;
+                        app_data.scaling=(app_data.scaling+1)%3;
                         tv_clear_pixel_cache();
                         /* Clear the whole screen: the other scaling mode
                            leaves pixels it never rewrites behind. */

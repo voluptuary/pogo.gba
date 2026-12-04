@@ -148,9 +148,10 @@ void init_screen(void)
 	tv_vsync=3;
 	tv_hsync=68;
 
-	tv_width=160; tv_height=192;
-	tv_vblank=40; tv_overscan=30;
-	tv_frame=262; tv_hertz=60;
+	tv_width=160; tv_overscan=30; tv_vblank=40;
+	/* TEST BUILD: PAL frame+height, hertz left at 60 (not PAL 50). */
+	tv_height=222;
+	tv_frame=312; tv_hertz=60;
 	update_beam_edge();
 
 }

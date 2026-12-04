@@ -16,6 +16,16 @@ int init_mouse() {
 }
 
 int	mouse_position() {
+	/* GBA dpad drives the paddle. KEYS=0x04000130, KEY_LEFT=32, KEY_RIGHT=16. */
+	{
+		static int paddle_pos=320;
+		unsigned keys=*(volatile unsigned short*)0x04000130;
+		if(!(keys & 32u)) paddle_pos--;   /* KEY_LEFT  */
+		if(!(keys & 16u)) paddle_pos++;   /* KEY_RIGHT */
+		if(paddle_pos < 0) paddle_pos=0;
+		if(paddle_pos > 639) paddle_pos=639;
+		return paddle_pos;
+	}
 	/* union REGS inregs,outregs;
 
 

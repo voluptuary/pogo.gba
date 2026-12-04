@@ -35,11 +35,15 @@ void keyjoy(void) {
 	u32 keys=*KEYS;
 
 	v1=v2=0x0f;
-	if(!(keys & KEY_UP)) v1&=0x0E;
-	if(!(keys & KEY_DOWN)) v1&=0x0D;
-	//if (keys[kDARROW]) v1&=0x0D;
-	if(!(keys & KEY_LEFT)) v1&=0x0B;
-	if(!(keys & KEY_RIGHT)) v1&=0x07;
+	{
+		int right = !(keys & KEY_RIGHT);
+		/* KEY_B=2; in paddle mode only, B == dpad RIGHT in joystick mode. */
+		if((app_data.left==PADDLE || app_data.right==PADDLE) && !(keys & 2u)) right=1;
+		if(!(keys & KEY_UP)) v1&=0x0E;
+		if(!(keys & KEY_DOWN)) v1&=0x0D;
+		if(!(keys & KEY_LEFT)) v1&=0x0B;
+		if(right) v1&=0x07;
+	}
 	//if (keys[kRARROW]) v1&=0x07;
 	//if (keys[kW]) v2&=0x0E;
 	//if (keys[kZ]) v2&=0x0D;
