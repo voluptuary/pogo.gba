@@ -1,3 +1,4 @@
+/* Modified in this repository; see Git history for details. */
 /*
  $Id: extern.h,v 1.2 1995/12/12 16:21:39 alex Exp alex $
  */
@@ -20,8 +21,8 @@ extern BYTE  status_register;
 extern ADDRESS program_counter;
 extern CLOCK clk;
 
-extern int   zero_flag;
-extern int   sign_flag;
+extern unsigned int zero_result;
+extern unsigned int sign_result;
 extern int   overflow_flag;
 extern int   break_flag;
 extern int   decimal_flag;
@@ -56,7 +57,6 @@ extern int joyfd ;
 #endif
 
 #endif
-
 
 
 

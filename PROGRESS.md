@@ -1,10 +1,14 @@
 # Current state and next actions
 
-**Updated:** 2026-12-03 · **Branch:** `main`
+**Updated:** 2026-12-04 · **Branch:** `main`
 
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+
+**6507 condition flags (2026-12-04):** keep the arithmetic results behind N and Z and interpret them when the guest reads status or branches. The exact `0.2.15` baseline and candidate on Chis Build 1096 measured `46,745,773 → 46,270,753` cycles at TV10→41 and `197,506,065 → 195,500,489` at TV10→141 (three replays per gate, matching guest/video/capture state, zero SD failures). PAL scaling at TV10→40 passed the same comparison at 0.84% fewer cycles; TV10→41 matched precise VRAM/state but the frame-boundary capture differed on row 145, so that PAL gate was excluded. A host differential compared 65,536 instruction cases (all opcodes, varied status/registers, address boundaries, bus access traces and clocks). The candidate dropped static IWRAM end from `0x03007D28` to `0x030078C4` (1,124 bytes reclaimed) and sampled stack low-water was `0x03007DE8` on the wider replay. Build, baseline, FAT and all six 4 GiB exFAT profiles passed. Raw evidence: `work/perf/optimization-next/`. Physical GBA `UNVERIFIED`.
+
+**Next performance candidates:** playfield composition in reclaimed IWRAM and compact sprite copy scheduling both passed the focused and wider Chis comparisons independently. Continue with full-matrix comparisons and check stack headroom before combining them. Cartridge SRAM is unnecessary for these changes. The Atari plugin has no save payload; SRAM ownership and bank mapping still vary by kernel/card. Any future scratch use needs a fallback and evidence across both card families, including preservation of existing card state.
 
 **Performance regression matrix `0.2.15` vs `0.2.14` (2026-12-04, mGBA only):** full 24-cell matrix (4 renderer x 3 audio x 2 scaling indices x 3 replays) on the Chis Build 1096 kernel, synchronized TV10->41 gate, vs the published `0.2.14` plugin SHA `bc1035a0…`. `0.2.15` rerun with the PAL frame length reverted to `0.2.14` (`tv_height=192`, `tv_frame=262`) showed no performance regression from the paddle/menu/scaling-code changes: captures matched FNV64 `367C55793E5697C4` in all cells, Off cells within noise, Normal/+0.073%, Fast/+0.052%, Turbo/Plaid +0.005%..+0.022% cycles; stop-state sampling differed on three cells. The shipped `0.2.15` new `PAL` scaling mode cost +20.70% GBA cycles (Normal/Off) over the shipped NTSC cell (+6.0%..+16.2% for Fast/Turbo/Plaid); the shipped build also forces PAL frame timing (`tv_height=222`, `tv_frame=312`) unconditionally, dominating the measured cost. No measured gain/claim beyond this; physical GBA `UNVERIFIED`.
 

@@ -32,9 +32,9 @@ BYTE    x_register, y_register, stack_pointer;
 BYTE    accumulator, status_register;
 
 
-int 	zero_flag;
-
-int     sign_flag;
+/* Keep the results behind N and Z so opcodes can store them directly. */
+unsigned int zero_result = 1;
+unsigned int sign_result;
 int     overflow_flag;
 int     break_flag;
 int     decimal_flag;

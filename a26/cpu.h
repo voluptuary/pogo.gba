@@ -1,3 +1,4 @@
+/* Modified in this repository; see Git history for details. */
 /*
  * $Id: cpu.h,v 1.4 1996/02/19 17:36:37 alex Exp alex $
  *
@@ -56,8 +57,6 @@ void init_cpu(ADDRESS addr);
 #define PCH		((PC>>8)&0xff)
 #define PCL		(PC&0xff)
 
-#define ZF		zero_flag
-#define SF		sign_flag
 #define OF		overflow_flag
 #define BF		break_flag
 #define DF		decimal_flag
@@ -183,7 +182,6 @@ extern struct lookup_tag {
 
 
 #endif  /* X64_CPU_H */
-
 
 
 

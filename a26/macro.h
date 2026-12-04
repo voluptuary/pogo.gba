@@ -1,3 +1,4 @@
+/* Modified in this repository; see Git history for details. */
 /*
  * $Id: macro.h,v 1.4 1996/02/26 17:41:48 alex Exp alex $
  *
@@ -51,8 +52,8 @@ extern int brtest( BYTE a);
 /*#define REL_ADDR(pc,src) 	(pc+((src&0x80)?-1-(src^0xff):src))*/
 
 
-#define SET_SIGN(a)		(SF=(a)&S_SIGN)
-#define SET_ZERO(a)		(ZF=!(a))
+#define SET_SIGN(a)		(sign_result=(a))
+#define SET_ZERO(a)		(zero_result=(a))
 #define SET_CARRY(a)  		(CF=(a))
 
 #define SET_INTERRUPT(a)	(IF=(a))
@@ -60,24 +61,24 @@ extern int brtest( BYTE a);
 #define SET_OVERFLOW(a)		(OF=(a))
 #define SET_BREAK(a)		(BF=(a))
 
-#define SET_SR(a)		(SF=(a) & S_SIGN,\
-				 ZF=(a) & S_ZERO,\
+#define SET_SR(a)		(sign_result=(a) & S_SIGN,\
+				 zero_result=!((a) & S_ZERO),\
 				 CF=(a) & S_CARRY,\
 				 IF=(a) & S_INTERRUPT,\
 				 DF=(a) & S_DECIMAL,\
 				 OF=(a) & S_OVERFLOW,\
 				 BF=(a) & S_BREAK)
 
-#define GET_SR()		((SF ? S_SIGN : 0) |\
-				 (ZF ? S_ZERO : 0) |\
+#define GET_SR()		((sign_result & S_SIGN) |\
+				 (IF_ZERO() ? S_ZERO : 0) |\
 				 (CF ? S_CARRY : 0) |\
 				 (IF ? S_INTERRUPT : 0) |\
 				 (DF ? S_DECIMAL : 0) |\
 				 (OF ? S_OVERFLOW : 0) |\
 				 (BF ? S_BREAK : 0) | S_NOTUSED)
 
-#define IF_SIGN()		SF
-#define IF_ZERO()		ZF
+#define IF_SIGN()		(sign_result & S_SIGN)
+#define IF_ZERO()		(!zero_result)
 #define IF_CARRY()		CF
 #define IF_INTERRUPT()		IF
 #define IF_DECIMAL()		DF
@@ -89,7 +90,6 @@ extern int brtest( BYTE a);
 
 
 #endif  /* X2600_MACRO_H */
-
 
 
 
