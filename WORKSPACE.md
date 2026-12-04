@@ -32,6 +32,12 @@ From repo root:
 
 For another emulator, stage the exact plugin with `PLUGIN_NAME`, `PLUGIN_GBA`, and `PLUGIN_ROM`. See `harnesses/README.md` → **Bringing up another emulator plugin** for the PocketNES example, six-profile workload overrides, and system-independent SuperCard checkpoints. The Atari-specific standalone fixture and matrix are separate.
 
+### Game Boy Micro compatibility
+
+[Nintendo's specifications](https://www.nintendo.co.jp/n08/hardware/micro/spec/index.html) list GBA cartridges, a 240×160 display, 288 KiB of WRAM, and 96 KiB of VRAM. [GBATEK](https://problemkaputt.de/gbatek.htm#gbatechnicaldata) documents the Micro's EWRAM timing difference and its incompatibility with the undocumented overclock setting. Keep Atari production builds on ARM7TDMI/Thumb-1, the standard memory map, and default EWRAM timing. On Micro, keep SuperFW's separate **EWRAM boost** setting disabled, including when using settings copied from another handheld. If a future plugin enhancement is incompatible, keep the compatible path as the default and label its optional toggle “GBM not compatible.”
+
+Check the release ELF with `arm-none-eabi-readelf -A` and `arm-none-eabi-nm`: count initialized IWRAM through `__data_end__` when comparing with `__sp_usr` and the sampled minimum stack address. Review any changes to startup or memory control for accesses to `0x04000800` and its mirrors. The six flashcart lanes model card/kernel/SD behavior; physical Micro boot, gameplay, and timing remain `UNVERIFIED`.
+
 ## EZ release lanes (full suites / individual steps)
 
     scripts/verify-ezflash-mgba.sh    # 300-frame model runs with bundled DSSMM 8.4.3
