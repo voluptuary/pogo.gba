@@ -701,3 +701,29 @@ and kernel hashes for future comparisons. `A26_MATRIX_KERNEL` can select
 the retained 8.4.2 binary when reproducing older measurements. These are
 mGBA baselines, not a plugin speed change. CSVs and captures:
 `work/dssmm-843/matrix/`.
+
+## 0.2.15 vs 0.2.14 regression matrix (2026-12-04, mGBA only)
+
+Full 24-cell matrix (4 renderer x 3 audio x 2 scaling indices x 3 replays) on the
+Chis Build 1096 kernel (`superfw-chis-v8.4.3-superfw.fw`) with the synchronized
+TV10->41 gate. Plugin SHA-256 was `bc1035a0…` for `0.2.14` and `6794a42e…` for the
+published `0.2.15` build. Captures compared by FNV64.
+
+1. `0.2.15` with the PAL frame length reverted to the `0.2.14` values
+   (`tv_height=192`, `tv_frame=262`) against `0.2.14`: captures matched
+   FNV64 `367C55793E5697C4` in all 24 cells; measured GBA cycles were within
+   noise of zero for the Off cells and at most +0.073% for the normal-path
+   cells (Normal +0.073%, Fast +0.052%, Turbo/Plaid +0.005%-+0.022%). Stop-state
+   sampling differed on three cells; the tiny cycle deltas and identical
+   captures leave no performance regression attributable to the paddle/menu/
+   scaling-selection changes.
+2. Shipped `0.2.15` new `PAL` scaling mode (case names `scaling-none`,
+   `scaling-ntsc`, `scaling-pal`): Normal/Off PAL was +20.70% GBA cycles vs the
+   shipped NTSC cell; Fast/PCM/Plaid/Turbo PAL were +6.0%..-+16.2%. This is the
+   new rendering path cost, not a regression against `0.2.14`.
+
+The shipped `0.2.15` also forces PAL frame timing (`tv_height=222`,
+`tv_frame=312`) unconditionally in the default build, which dominates measured
+cost: the new PAL mode measured +20.7% cycles over NTSC, i.e. roughly the frame
+length change overhead. Keep PAL timing behind the `app_data.pal`/scaling
+selection rather than a hard default where a like-for-like comparison is needed.
