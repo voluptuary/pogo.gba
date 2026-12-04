@@ -530,69 +530,29 @@ void pl_draw1(int line,int num)
 }
 
 
+/* Ball and missile widths encode runs of 1, 2, 4, or 8 color clocks. */
+static void __attribute__((noinline, section(".iwram"))) draw_mask_run(BYTE *pixels, unsigned width, BYTE mask)
+{
+	unsigned count;
+	if (width >= 4)
+		return;
+	count = 1u << width;
+	do {
+		*pixels++ |= mask;
+	} while (--count);
+}
+
 /* Draw the ball */
-static void __attribute__((section(".iwram"))) draw_ball(int line){
-	int i;
-	BYTE *blptr;
-	BYTE e;
-
-	if (ml[2].vdel_flag)
-		e = ml[2].vdel;
-	else
-		e = ml[2].enabled;
-
-
-	if(e && ml[2].x >= 0 ){
-		blptr=colvect+(ml[2].x);
-		switch(tiaWrite[CTRLPF] >> 4) {
-		case 3:
-			/* Eight clocks */
-			for(i=0;i<8;i++)
-			*(blptr++)|=BL_MASK;
-			break;
-		case 2:
-			/* Four clocks */
-			for(i=0;i<4;i++)
-			*(blptr++)|=BL_MASK;
-			break;
-		case 1:
-			/* Two clocks */
-			for(i=0;i<2;i++)
-			*(blptr++)|=BL_MASK;
-			break;
-		case 0:
-			/* One clock */
-			*(blptr++)|=BL_MASK;
-			break;
-		}
-	}
+static void __attribute__((section(".iwram"))) draw_ball(int line)
+{
+	BYTE enabled = ml[2].vdel_flag ? ml[2].vdel : ml[2].enabled;
+	if (enabled && ml[2].x >= 0)
+		draw_mask_run(colvect + ml[2].x, tiaWrite[CTRLPF] >> 4, BL_MASK);
 }
 
 void __attribute__((section(".iwram"))) do_missile(int num, BYTE *misptr)
 {
-	int i;
-
-	switch( ml[num].width) {
-		case 0:
-			/* one clock */
-			*(misptr++)|=ml[num].mask;
-			break;
-		case 1:
-			/* two clocks */
-			for(i=0;i<2;i++)
-			*(misptr++)|=ml[num].mask;
-			break;
-		case 2:
-			/* four clocks */
-			for(i=0;i<4;i++)
-			*(misptr++)|=ml[num].mask;
-			break;
-		case 3:
-			/* Eight clocks */
-			for(i=0;i<8;i++)
-			*(misptr++)|=ml[num].mask;
-			break;
-	}   /* switch */
+	draw_mask_run(misptr, ml[num].width, ml[num].mask);
 }
 
 /* Draw the missile */
