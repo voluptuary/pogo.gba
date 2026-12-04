@@ -971,7 +971,9 @@ static void __attribute__((always_inline)) update_registers(void)
 
 
 /* Main raster function, will have switches for different magsteps */
-void __attribute__((section(".iwram"))) tv_raster( int line ){
+/* ARM: the hot caller is do_screen() (ARM); avoids an ARM->Thumb veneer per
+ * raster line. Called rarely from the Thumb decWrite() on WSYNC only. */
+void __attribute__((target("arm"),section(".iwram"))) tv_raster( int line ){
 	if(!atari_render_frame) {
 		update_registers();
 		return;
