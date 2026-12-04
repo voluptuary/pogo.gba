@@ -295,7 +295,8 @@ void draw_playfield(void)
 	pf_change_count[num]=0;
 }
 
-static void __attribute__((noinline)) draw_playfield_clear(void)
+/* The normal-priority path runs on every rendered scanline. */
+static void __attribute__((noinline, section(".iwram"))) draw_playfield_clear(void)
 {
 	const int num=0;
 	int pfc=0;
