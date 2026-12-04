@@ -199,7 +199,9 @@ static void draw_menu(unsigned page,unsigned selected,unsigned sub) {
         text("*",0,40+selected*8,1);
     } else if(page==1) {
         text(app_data.swap?"Player: 2":"Player: 1",8,40,sub==0);
-        text(app_data.left==PADDLE?"Input: Paddle":"Input: Joystick",8,48,sub==1);
+        /* The font's "I" starts three pixels into its tile; shift this
+           line so its ink aligns with the other labels at x=8. */
+        text(app_data.left==PADDLE?"Input: Paddle":"Input: Joystick",5,48,sub==1);
         text("D-pad: Joystick",8,64,0);text("A: Fire",8,72,0);
         text("B: Paddle Button",8,80,0);
         text("Start: Reset",8,88,0);text("Select: Game select",8,96,0);
@@ -214,7 +216,7 @@ static void draw_menu(unsigned page,unsigned selected,unsigned sub) {
         text("Audio: 2600 TIA sound",8,80,0);
         text("Based on original work by",20,128,0);
         text("MikeDX & Virtual VCS",40,136,0);
-        text("Alex Hornby & Daniel Boris",8,144,0);
+        text("Alex Hornby & Daniel Boris",16,144,0);
     }
 }
 /* Restart: reload the game (ROM banking, RAM, TIA, CPU) keeping the
