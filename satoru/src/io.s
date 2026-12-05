@@ -32,6 +32,8 @@
 @	global_func resetSIO
 	global_func thumbcall_r1
 	global_func gettime
+	.global romsum
+	.global romsum_end
 	global_func vbaprint
 	global_func waitframe
 	global_func LZ77UnCompVram
@@ -157,6 +159,12 @@ thumbcall_r1: bx r1
 @----------------------------------------------------------------------------
 gettime:	@called from ui.c and mappers.s
 @----------------------------------------------------------------------------
+	stmfd sp!,{r4}
+	ldr r3,=REG_WAITCNT		@the clock chip gets the timing it always had here: 4 and 2 ROM wait
+	ldrh r4,[r3]			@states and no prefetch, whatever rom_speed (main.c) chose
+	bic r1,r4,#0x4000
+	bic r1,r1,#0x1C
+	strh r1,[r3]
 	ldr r3,=0x080000c4		@base address for RTC
 	mov r1,#1
 	strh r1,[r3,#4]			@enable RTC
@@ -213,8 +221,41 @@ RTCLoop3:
 	bne RTCLoop3
 	str_ r2,mapperdata+24
 	str_ r0,mapperdata+28
-
+	ldr r3,=REG_WAITCNT
+	strh r4,[r3]
+	ldmfd sp!,{r4}
 	bx lr
+@----------------------------------------------------------------------------
+romsum:	@r0=ROM address (word aligned), r1=bytes (a multiple of 32) -> r0=a checksum of them, read in
+	@bursts (sequential accesses) and byte by byte (first accesses). rom_speed (main.c) runs a
+	@copy of this in RAM: with wait states the cart is too slow for, ROM code would not survive
+@----------------------------------------------------------------------------
+	stmfd sp!,{r4-r10,lr}
+	mov r2,#0
+	mov r12,r0
+	mov lr,r1
+0:	ldmia r12!,{r3-r10}
+	eor r2,r3,r2,ror#31
+	eor r2,r4,r2,ror#31
+	eor r2,r5,r2,ror#31
+	eor r2,r6,r2,ror#31
+	eor r2,r7,r2,ror#31
+	eor r2,r8,r2,ror#31
+	eor r2,r9,r2,ror#31
+	eor r2,r10,r2,ror#31
+	subs lr,lr,#32
+	bne 0b
+1:	subs r1,r1,#13
+	ldrplb r3,[r0,r1]
+	eorpl r2,r3,r2,ror#31
+	bpl 1b
+	mov r0,r2
+	ldmfd sp!,{r4-r10,lr}
+	bx lr
+romsum_end:
+	.if romsum_end - romsum > 96	@rom_speed's buffer
+	.error "romsum too long"
+	.endif
 
  .section .iwram.1, "ax", %progbits
 
@@ -225,6 +266,11 @@ refreshNESjoypads:	@call every frame
 @is my multiplayer code butt-ugly?  yes, I thought so.
 @i'm not trying to win any contests here.
 @----------------------------------------------------------------------------
+	mov r1,#0			@new buttons: polling FF00 counts from here (joy0_R_subsequent_check).
+	strb_ r1,joy_read_count		@Here, not in joy0_W_live: SGB games write FF00 through joy0_W_SGB,
+					@which never reads live, and their count never cleared (Millipede/
+					@Centipede: every read ended the line, its VBlank handler ran into
+					@line 0 and its wait for LY 150 never ended)
 	ldr_ r1,frame
 	movs r0,r1,lsr#2 @C=frame&2 (autofire alternates every other frame)
 	ldr_ r1,XGBjoypad
@@ -243,7 +289,33 @@ refreshNESjoypads:	@call every frame
 	tst r1,#MBC_TIL
 	bne mbc7_joypad		@MBC7: the D-pad may tilt the cart instead (mappers.s)
 	
+	ldrb_ r1,autoborderstate	@SGB border dry run: the loading screen hides the game, so
+	cmp r1,#1			@the player's buttons don't reach it. The games that send
+	bne 0f				@their border only after a key press (autoborder_wait 255)
+	mov r0,#0			@get Start and A pressed in turn, 8 frames out of every 32
+	ldrb_ r1,autoborder_wait	@(Pokemon TCG (E) asks for the language first)
+	cmp r1,#255
+	bne 0f
+	ldr_ r1,frame
+	tst r1,#0x18
+	bne 0f
+	tst r1,#0x20
+	moveq r0,#0x08			@Start
+	movne r0,#0x01			@A
+0:
 	str_ r0,joy0state
+	ldrb_ r1,sgbmode		@FF00 reads the buttons as they are now, not as at the last FF00
+	cmp r1,#0			@write: RoboCop writes $00 once, then reads until all are released
+	bxne lr				@(it stayed on "On patrol in Detroit"). SGB: joy0_W_SGB's player logic
+	stmfd sp!,{r0,lr}
+	ldrb_ r0,joy0serial		@its select bits 4-5 are the last write's
+	bl_long joy0_W_set
+	ldmfd sp!,{r0,lr}
+	tst r0,#0xFF			@a button held: the joypad interrupt, once a frame (Double Dragon 3
+	ldrneb_ r1,gb_if		@reads its buttons only in that handler). Hardware raises it when an
+	orrne r1,r1,#0x10		@FF00 write or a press pulls a selected line low; Satoru has no
+	strneb_ r1,gb_if		@room for that in joy0_W (IWRAM), and mGBA raises it every frame here
+	cmp r0,r0			@Z=1
 	bx lr
 	.ltorg
 	.popsection
@@ -319,7 +391,7 @@ hram_poll_check:
 	cmp r2,#7
 	cmpne r2,#6
 	bhs 3f
-	mov r1,gb_hl
+9:	mov r1,gb_hl
 	cmp r2,#4
 	movlo r1,gb_de
 	cmp r2,#2
@@ -339,8 +411,18 @@ hram_poll_check:
 	cmp r0,r2
 	bxlo lr
 	b 1f
-3:	bxne lr				@cp a: always z, nc
-	mov r2,r0
+3:	cmp r1,#0xBF			@cp a: always z, nc (cp (hl) compares with memory: not a wait on A)
+	beq 31f
+	sub r2,r1,#0x90			@sub r / jr cc: the same test as cp r (Palamedes: sub b / jr c)
+	cmp r2,#6
+	blo 9b
+	cmp r1,#0x87			@add a,a / jr c|nc: tests bit 7 (Beauty and the Beast - A Board Game Adventure)
+	beq 7f
+	sub r2,r1,#0xA0			@and r / jr z|nz: tests the bits of r (Catz, Dogz: and b)
+	cmp r2,#6
+	blo 8f
+	bx lr
+31:	mov r2,r0
 	b 2b
 4:	cmp r0,r2
 	bxne lr
@@ -352,6 +434,36 @@ hram_poll_check:
 	bxhs lr
 1:	and cycles,cycles,#CYC_MASK	@end the line
 	bx lr
+7:	ldrb r1,[gb_pc,#1]
+	cmp r1,#0x38			@jr c: taken while bit 7 is set
+	beq 71f
+	cmp r1,#0x30			@jr nc: taken while it is clear
+	bxne lr
+	tst r0,#0x80
+	bxne lr
+	b 1b
+71:	tst r0,#0x80
+	bxeq lr
+	b 1b
+8:	mov r1,gb_hl
+	cmp r2,#4
+	movlo r1,gb_de
+	cmp r2,#2
+	movlo r1,gb_bc
+	tst r2,#1
+	movne r1,r1,lsl#8
+	and r2,r0,r1,lsr#24		@A & r
+	ldrb r1,[gb_pc,#1]
+	cmp r1,#0x28			@jr z: taken while no bit is set
+	beq 81f
+	cmp r1,#0x20			@jr nz
+	bxne lr
+	cmp r2,#0
+	bxeq lr
+	b 1b
+81:	cmp r2,#0
+	bxne lr
+	b 1b
 @----------------------------------------------------------------------------
 _BE_poll:	@CP (HL) for games that wait with "cp (hl) / jr z,-3" for an interrupt to change the
 	@byte (gamespecific.s hack_cphlpoll: Evel Knievel, HRAM $FF96): while it equals A, on RAM or
@@ -839,7 +951,7 @@ _FF70R:@		SVBK - CGB Mode Only - WRAM Bank
 	mov pc,lr
 
 @----------------------------------------------------------------------------
-JOY_POLL_LIMIT = 24		@joy0_R_subsequent_check: FF00 reads between two live button reads
+JOY_POLL_LIMIT = 12		@joy0_R_subsequent_check: FF00 reads between two live button reads
 @----------------------------------------------------------------------------
 joy0_W:		@FF00 (IWRAM: Babe and Friends and Casper write it some 800 times a frame)
 @----------------------------------------------------------------------------
@@ -872,8 +984,6 @@ joy0_W_live:	@the buttons now, handled as line0 and refreshNESjoypads do (L or R
 	@Select/Start, autofire, swap A-B). in: r0 = value (kept), r2 = frame and line/16
 	ldr r1,=joy_live_at
 	str r2,[r1]
-	mov r1,#0
-	strb_ r1,joy_read_count		@(joy0_R_subsequent_check)
 	stmfd sp!,{r0,lr}
 	ldr r1,=REG_P1
 	ldrh r0,[r1]
@@ -904,7 +1014,7 @@ joy0_R:		@FF00
 
 joy0_R_subsequent_check:
 	@a game reading FF00 more than JOY_POLL_LIMIT times between two live button reads (one
-	@every 16 lines, joy0_W_live clears the count) is polling in a loop: it cannot see a
+	@every 16 lines, refreshNESjoypads clears the count) is polling in a loop: it cannot see a
 	@change before the next one, so each further read ends the line (Toy Story Racer waits for
 	@Start so, calling its joypad routine over and over). Runs of ldh a,($00) count once
 	ldrb_ r1,joy_read_count
@@ -922,10 +1032,20 @@ joy0_R_subsequent_check:
 	strb_ r1,joy_read_count
 	#endif
 	
-	@check for subsequent F0 00 instructions (very common to see 2, or 6 or 8 in a row)
+	@runs of FF00 reads (very common to see 2, or 6 or 8 in a row) read the same value: skipped
+	@in ROM (joy0_R_runs); a single read returns from here
 	ldrb r1,[gb_pc]
 	cmp r1,#0xF0
+	cmpne r1,#0xF2
 	bxne lr
+	ldr pc,=joy0_R_runs
+@----------------------------
+
+	.pushsection .text	@DMA starts are rare: kept out of IWRAM, which is full
+joy0_R_runs:	@in: r1 = next opcode, $F0 or $F2
+	cmp r1,#0xF0
+	bne joy0_R_c
+	@subsequent F0 00 instructions
 	mov r2,r9
 0:
 	ldreqb r1,[gb_pc,#1]
@@ -937,10 +1057,18 @@ joy0_R_subsequent_check:
 	@r2 = number of bytes advanced, add half to get number of instructions * 3
 	add r2,r2,r2,lsr#1
 	sub cycles,cycles,r2,lsl#(CYC_SHIFT + 2)
-	mov pc,lr
-@----------------------------
-
-	.pushsection .text	@DMA starts are rare: kept out of IWRAM, which is full
+	bx lr
+joy0_R_c:	@a run of ld a,(c) reads the same value: one read, as the runs of ldh a,($00) above
+	@(Uno - Small World, Pachi-Slot World Cup '94, Shin Nihon Pro Wrestling: 4 + 14 in a row)
+	ldrb r2,[gb_pc,#-1]
+	cmp r2,#0xF2
+	bxne lr
+0:
+	ldrb r1,[gb_pc,#1]!
+	sub cycles,cycles,#8*CYCLE
+	cmp r1,#0xF2
+	beq 0b
+	bx lr
 FF55_W:	@HDMA5
 	tst r0,#0x80
 @	bxne lr
@@ -959,7 +1087,7 @@ cancel_hdma:
     ldrb_ r1,dma_blocks_remaining
     sub r0,r0,r1
     lsls r0,r0,#4
-    blxne_long DoDma
+    blne_long DoDma_hdma
     ldmfd sp!,{r0-r12,lr}
     
     ldr r1,=_dma_blocks_total
@@ -997,8 +1125,26 @@ start_hdma:
     ldr r2,=_dma_blocks_total
     strb r0,[r1]
     strb r0,[r2]
-    
-	bx lr
+	ldr r2,=HDMA_ROMMAP		@the ROM and VRAM banks it uses (DoDma_hdma)
+	ldr_ r1,memmap_tbl+16
+	str r1,[r2]
+	ldr_ r1,memmap_tbl+24
+	str r1,[r2,#4]
+	ldrb_ r1,vrambank
+	str r1,[r2,#8]
+	@started in the HBlank of a visible line: its first block moves now, as on hardware, not at
+	@the line's end (tick_hdma). The Little Mermaid II - Pinball Frenzy sends its map rows one
+	@block a line, started at the HBlank's start, and switches VBK right behind the second: the
+	@attributes of the map's right half went to bank 0 and its four columns showed other tiles
+	tst cycles,#CYC_LCD_ENABLED
+	bxeq lr
+	ldrb_ r1,scanline
+	cmp r1,#144
+	bxhs lr
+	ldr_ r2,scanline_oam_position
+	cmp cycles,r2
+	bxge lr
+	b FF55_hblank			@(r1 = the line; hdma_early = 0: this line's block is not moved yet)
 	.ltorg
 	.popsection
 	
@@ -1405,6 +1551,7 @@ _FF01W:@		SB - Serial Transfer Data
 @----------------------------------------------------------------------------
 _FF02W:@		SC - Serial Transfer Ctrl
 @----------------------------------------------------------------------------
+	bic r0,r0,#0x3C		@bits 2-4 count the lines of a transfer (serial_internal)
 	strb_ r0,stctrl
 	mov pc,lr
 @----------------------------------------------------------------------------
@@ -1675,7 +1822,7 @@ FF55_hblank:	@FF55_R in the HBlank of a visible line (r0 = blocks left - 1, r1 =
 	stmfd sp!,{r0-r12,lr}
 	ldrb_ r0,dma_blocks_total
 	mov r0,r0,lsl#4
-	blx_long DoDma
+	bl DoDma_hdma
 	ldmfd sp!,{r0-r12,lr}
 	mov r0,#0
 	ldr r1,=_dma_blocks_total
@@ -1684,20 +1831,110 @@ FF55_hblank:	@FF55_R in the HBlank of a visible line (r0 = blocks left - 1, r1 =
 	bx lr
 	.ltorg
 
+DoDma_hdma:	@DoDma (r0 = bytes) for an HBlank DMA. Its blocks are copied all at once, at its end or
+	@when the next DMA is set up (hdma_flush), with the ROM bank ($4000-$7FFF source) and VRAM
+	@bank it started with, not the ones mapped now: Anpanman (5tsu no Tou) starts one from its
+	@bank $21, waits for the blocks on STAT mode changes, which come sooner here, and maps its
+	@bank $17 back before the last block (its checkered background showed bank $17's bytes),
+	@and switches VBK between DMAs. HDMA_ROMMAP is in EWRAM that saves can overwrite: its
+	@entries are used only if they look right (same kind of memory, VBK 0 or 1)
+	stmfd sp!,{r4-r7,lr}
+	mov r7,r0
+	ldr r4,=HDMA_ROMMAP
+	ldrb_ r5,vrambank
+	ldr r0,[r4,#8]			@VBK as it started (FF4F_W_ also switches the dirty tile bits)
+	cmp r0,#1
+	bhi 0f
+	cmp r0,r5
+	blne_long FF4F_W_
+0:	add r12,globalptr,#memmap_tbl+16
+	ldmia r12,{r0-r3}		@$4000-$7FFF now
+	stmfd sp!,{r0-r3}
+	ldr r6,=_dma_src
+	ldrh r6,[r6]
+	and r6,r6,#0xC000
+	cmp r6,#0x4000
+	bne 1f
+	ldmia r4,{r1,r3}		@$4000, $6000 as it started
+	eor r6,r1,r0
+	tst r6,#0xFF000000
+	eoreq r6,r3,r2
+	tsteq r6,#0xFF000000
+	streq r1,[r12]
+	streq r1,[r12,#4]
+	streq r3,[r12,#8]
+	streq r3,[r12,#12]
+1:	mov r0,r7
+	blx_long DoDma
+	ldmfd sp!,{r0-r3}
+	add r12,globalptr,#memmap_tbl+16
+	stmia r12,{r0-r3}
+	ldrb_ r0,vrambank
+	cmp r0,r5
+	movne r0,r5
+	blne_long FF4F_W_
+	ldmfd sp!,{r4-r7,pc}
+	.ltorg
+
+
+hdma_flush:	@an HBlank DMA still pending is copied now (all registers kept). Its blocks move here
+	@at the start of the line after their HBlank, a line later than on hardware: a game that
+	@waits for them on STAT modes sets up its next DMA before the last one moved, and that
+	@one went from the new source to the new destination (Anpanman - 5tsu no Tou: three
+	@back to back, the third twice, 128 bytes further on: dots on its white squares)
+	stmfd sp!,{r0-r3,r12,lr}
+	ldrb_ r0,dma_blocks_total
+	movs r0,r0,lsl#4
+	beq 0f
+	bl DoDma_hdma
+	mov r0,#0
+	ldr r1,=_dma_blocks_total
+	strb r0,[r1]
+	ldr r1,=_dma_blocks_remaining
+	strb r0,[r1]
+0:	ldmfd sp!,{r0-r3,r12,pc}
 
 FF51_W:	@HDMA1  Src High
+	ldrb_ r1,dma_blocks_total	@a DMA still pending: copy it first (hdma_flush)
+	cmp r1,#0
+	beq 9f
+	stmfd sp!,{lr}
+	bl hdma_flush
+	ldmfd sp!,{lr}
+9:
 	strb_ r0,dma_src+1
 	mov pc,lr
 FF52_W:	@HDMA2  Src Low
+	ldrb_ r1,dma_blocks_total	@a DMA still pending: copy it first (hdma_flush)
+	cmp r1,#0
+	beq 9f
+	stmfd sp!,{lr}
+	bl hdma_flush
+	ldmfd sp!,{lr}
+9:
 	bic r0,r0,#0xF
 	strb_ r0,dma_src
 	mov pc,lr
 FF53_W:	@HDMA3  Dest high
+	ldrb_ r1,dma_blocks_total	@a DMA still pending: copy it first (hdma_flush)
+	cmp r1,#0
+	beq 9f
+	stmfd sp!,{lr}
+	bl hdma_flush
+	ldmfd sp!,{lr}
+9:
 	bic r0,r0,#0xE0
 	orr r0,r0,#0x80
 	strb_ r0,dma_dest+1
 	mov pc,lr
 FF54_W:	@HDMA4  Dest Low
+	ldrb_ r1,dma_blocks_total	@a DMA still pending: copy it first (hdma_flush)
+	cmp r1,#0
+	beq 9f
+	stmfd sp!,{lr}
+	bl hdma_flush
+	ldmfd sp!,{lr}
+9:
 	bic r0,r0,#0xF
 	strb_ r0,dma_dest
 	mov pc,lr

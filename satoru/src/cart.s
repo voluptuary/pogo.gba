@@ -155,6 +155,10 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	ldmia sp,{r0}			@rom number back
 	mov r1,#0
 0:
+	stmfd sp!,{r0,r1}		@r0: the ROM number (findrom2)
+	mov r0,r1			@2: the dry run got its border (main.c autoborder_end)
+	blx_long autoborder_end
+	ldmfd sp!,{r0,r1}
 	strb_ r1,autoborderstate
 
 	@ldr r1,=findrom2
@@ -191,16 +195,15 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	moveq r5,#1
 	movne r5,#0
 	
-	@check for GBC support, r4 = supports GBC
+	@check for GBC support, r4 = supports GBC: bit 7 of $0143, as the CGB boot ROM (and mGBA)
+	@decide it. Sachen's colour carts have $FF or $80 there (4 in 1 + 8 in 1, 8-in-1 [C]) and
+	@Rocman X Gold, Thunder Blast Man $E0: they ran without colour
         ldrb r1,[r3,#0x143]
-        cmp r1,#0x80
-        cmpne r1,#0xC0
-        moveq r4,#1
-        movne r4,#0
+        ands r4,r1,#0x80
+        movne r4,#1
 
-	bl_long sachen_kind	@scrambled Sachen cart: its header isn't readable, plain GB
-	cmp r0,#1
-	moveq r4,#0
+	bl_long sachen_kind	@scrambled Sachen cart: its header isn't readable, no SGB (the CGB bit is
+	cmp r0,#1		@read as the CGB reads it)
 	moveq r5,#0
 
 	@check what GB type we want:
@@ -226,6 +229,14 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	ldrb_ r0,request_gb_type_
 	cmp r0,#2
 	bne 0f
+	stmfd sp!,{r1,r3}
+	mov r0,r3
+	blx_long autoborder_lookup	@main.c: -1 not listed, 0 no SGB border (start as GBC), else the wait
+	ldmfd sp!,{r1,r3}
+	cmp r0,#0
+	beq 0f
+	movmi r0,#0
+	strb_ r0,autoborder_wait
 	
 	mov r0,#1
 	strb_ r0,autoborderstate
@@ -355,6 +366,8 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	ldmfd sp!,{r3,r12}
 	cmp r0,#0
 	beq 4f
+	cmp r0,#3		@Rocket Games: cart RAM from the header, battery
+	beq 5f
 	mov r0,#0
 	strb_ r0,sramsize	@no cart RAM
 	str_ r0,rammask
@@ -364,6 +377,13 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	ldmfd sp!,{r3,r12}
 	str_ r0,rommask
 	mov r0,#0		@no flags
+	b 3f
+5:	stmfd sp!,{r3,r12}
+	mov r0,r3
+	blx_long odd_cart_rommask
+	ldmfd sp!,{r3,r12}
+	str_ r0,rommask
+	mov r0,#MBC_RAM|MBC_SAV
 	b 3f
 4:
 	ldrb r0,[r3,#0x147]	@get mbc#
@@ -415,13 +435,17 @@ dont_use_true_sram:
 	ldr_ r2,xgb_vramsize
 	blne memset32_		@clear GB VRAM
 
-	ldr_ r0,xgb_sram		@clear gb sram, it will be loaded later anyway
+	mvn r1,#0		@new cart RAM reads 0xFF (as mGBA; games test for an empty save by it), loaded later if a save exists
+	ldr_ r0,xgb_sram
 	ldr_ r2,xgb_sramsize
 	blne memset32_
+	mov r1,#0
  .else
-	ldr r0,=XGB_SRAM	@clear gb sram, it will be loaded later anyway
+	mvn r1,#0		@new cart RAM reads 0xFF (as mGBA; games test for an empty save by it), loaded later if a save exists
+	ldr r0,=XGB_SRAM
 	mov r2,#0x8000
 	bl memset32_
+	mov r1,#0
  .endif
 
 	ldr r0,=mapperstate	@clear mapperdata so we don't have to do that in every MapperInit.
@@ -478,6 +502,9 @@ dont_use_true_sram:
 	beq lc1
 	cmp r0,#2
 	ldreq r1,=mbc5_entry+8		@an unknown cart type: MBC5, as mGBA
+	beq lc1
+	cmp r0,#3
+	ldreq r1,=rocket_entry+8		@Rocket Games: MBC1
 	beq lc1
 	ldrb r0,[r3,#0x147]	@get mapper#
 				@lookup mapper*init

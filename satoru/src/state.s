@@ -277,7 +277,7 @@ AfterLoadState:
 	ldr_ r0,bank0
 	bl_long map0123_
 	ldr_ r0,bank1
-	bl_long map4567_
+	bl_long map4567_any	@(banks over 255 too)
 	@ram enable/ram bank
 	bl_long RamSelect
 	ldrb_ r0,cartflags
@@ -292,6 +292,10 @@ AfterLoadState:
 	ldr r1,=sachen_W0
 	cmp r0,r1
 	bleq_long sachen_restore	@Sachen: bank 0 back into the VRAM copy, unscrambled
+	ldr_ r0,writemem_tbl
+	ldr r1,=nt_W0
+	cmp r0,r1
+	bleq_long nt_restore		@NT "new" carts: their 8KB banks
 	
 	adr_ r2,cpuregs
 	stmia r2,{gb_flg-gb_pc,gb_sp}

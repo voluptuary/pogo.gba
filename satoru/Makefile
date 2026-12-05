@@ -51,16 +51,13 @@ include $(DEVKITARM)/gba_rules
 #   make VARIANT=ezflash   -> build_ezflash/satoru_ezflash.gba
 #   make VARIANT=supercard -> build_supercard/satoru_supercard.gba
 #---------------------------------------------------------------------------------
-# GAMECODE sets the 4-character game code in the ROM header (default GMBC, EverDrive build RTCX).
-# Flash carts and emulators may pick the save type by it: test a new one on your carts before
+# GAMECODE sets the 4-character game code in the ROM header: SATR in every build (up to v0.9-rc1
+# GMBC, Goomba Color's code, and RTCX in the EverDrive build).
+# Flash carts and emulators may pick the save type by it: test another one on your carts before
 # using it, and pick one no commercial GBA game uses. Given on the command line, it also names the
-# output (satoru_SATR.gba).
+# output (satoru_XXXX.gba).
 #---------------------------------------------------------------------------------
-ifeq ($(VARIANT),everdrive)
-GAMECODE	?=	RTCX
-else
-GAMECODE	?=	GMBC
-endif
+GAMECODE	?=	SATR
 ifneq ($(words $(subst  , ,$(GAMECODE))) $(shell printf '%s' '$(GAMECODE)' | wc -c | tr -d ' '),1 4)
 $(error GAMECODE must be 4 characters, not "$(GAMECODE)")
 endif
@@ -101,7 +98,7 @@ VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD -DEZFLASH_DE_BUILD=1 -DRUMBLE_GPIO_BUILD=1
 else ifeq ($(VARIANT),everdrive)
 VARIANTDEFS	:=	-DRTC_ALWAYS_ON=1
 else ifeq ($(VARIANT),superchis)
-VARIANTDEFS	:=
+VARIANTDEFS	:=	-DSLOW_ROM_CART=1
 else ifeq ($(VARIANT),rumble)
 VARIANTDEFS	:=	-DRUMBLE_GPIO_BUILD=1
 else ifeq ($(VARIANT),batteryless_carts)
@@ -152,7 +149,7 @@ endif
 CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
 SFILES		:=	all.s
 DATA1		:=	font.lz77
-DATA2		:=	fontpal.bin
+DATA2		:=	fontpal.bin designs.bin
 DATA3		:=	#../satoru_mb.gba
 
 #---------------------------------------------------------------------------------

@@ -20,6 +20,16 @@ source, comply with all applicable licenses.
 - **Upstream project:** Satoru (Game Boy / Game Boy Color emulator for GBA)
 - **Upstream author:** Excalica
 - **Upstream source:** https://github.com/Excalica/Satoru
+- **Imported revision:** `305237271e9bd91ca5405f877e5163e3a6fa0bcc`
+  (upstream `v0.99-rc1`, 2026-12-05), merged history-preserving into
+  `satoru/` (subtree merge; upstream commits are ancestors of `main`).
+  Previous import was upstream `4436f2b` ("Version v0.9-rc1").
+- **Local changes on top (Merkin's Mix, reapplied on the import):** text
+  main menu instead of icon tiles; Display-menu palette row and preview
+  fixes; shoulder-button hotkey on release; `DATA2` trimmed to
+  `fontpal.bin designs.bin` (menu-icon/logo3D bins not embedded, icon and
+  clock menus not carried over); upstream Rocket Games/Wisdom Tree mapper
+  support kept from upstream.
 - **License:** GPL-2.0-or-later (see `satoru/LICENSE`)
 - **Original copyright notice retained (from upstream Satoru README, as
   imported into this repository):**

@@ -15,6 +15,7 @@ int savestate2(void);
 
 #if !CARTSRAM
 #if !MOVIEPLAYER
+int repack_this_sram(void) { return 1; }
 int get_saved_sram(void)
 {
 	return 0;
@@ -1596,6 +1597,46 @@ int save_new_sram(u8 *SRAM_SOURCE)
 	return result;
 }
 
+//Clock menu (tama5.c, whose clock lives in cart RAM): the menu packed the cart RAM when it opened
+//(backup_gb_sram) and unpacks it when it closes (get_saved_sram), so a change made in the menu goes
+//into this game's packed save. Returns 0 if it could not be written.
+int repack_this_sram(void)
+{
+	stateheader *sh;
+	lzo_uint compressedsize;
+	u32 chk;
+	int i, ok, size = g_sramsize == 5 ? 512 : (g_sramsize == 3 || g_sramsize == 4) ? 0x8000 : 0x2000;
+	if (!using_flashcart() || romstart == NULL)
+	{
+		return 1;
+	}
+	if (sram_copy == NULL)
+	{
+		getsram();
+	}
+	chk = checksum_this();
+	i = findstate(chk, SRAMSAVE, &sh);
+	if (i < 0)
+	{
+		return save_new_sram(XGB_SRAM);
+	}
+	lzo_workspace = sram_copy + 0xE000;
+	compressed_save = lzo_workspace + 0x10000;
+	current_save_file = (stateheader*)compressed_save;
+	memcpy(compressed_save, sh, sizeof(stateheader));
+	lzo1x_1_compress(XGB_SRAM, size, compressed_save + sizeof(stateheader), &compressedsize, lzo_workspace);
+	lzo_workspace = NULL;
+	sh = current_save_file;
+	sh->size = (compressedsize + sizeof(stateheader) + 3) & ~3;
+	sh->checksum = chk;
+	sh->uncompressed_size = size;
+	ok = updatestates(i, 0, SRAMSAVE);
+	cleanup_ewram();
+	compressed_save = NULL;
+	current_save_file = NULL;
+	return ok;
+}
+
 int get_saved_sram(void)
 {
 	//returns:
@@ -1858,7 +1899,7 @@ void writeconfig()
 	cfg->live_sram=sram_live32;
 	memcpy(cfg->reserved4 + 4, rtc_slots, RTC_SLOTS_SIZE);	//MBC3 clock settings (rtc.c)
 	cfg->reserved4[4 + RTC_SLOTS_SIZE] = fs_rate;	//full screen frame rate (0 in older saves: auto)
-	cfg->reserved4[5 + RTC_SLOTS_SIZE] = fs_linepal_off;	//full screen per-line palettes (0: on)
+	cfg->reserved4[5 + RTC_SLOTS_SIZE] = fs_linepal_off | (rtc & 2) | (g_satoru_border & 1) << 2 | (g_satoru_border & 0x78);	//bit 0: full screen per-line palettes (0: on), bit 1: GBA clock not used (main.c rtc), bit 2: Satoru border, bits 3-6: menu design (ui.c)
 	if(i<0) {	//create new config (or replace an older, smaller one)
 		updatestates(0,0,CONFIGSAVE);
 	} else {		//config already exists, update sram directly (faster)
@@ -1893,6 +1934,8 @@ void readconfig() {
 		fs_rate = cfg->reserved4[4 + RTC_SLOTS_SIZE];	//full screen frame rate
 		if (fs_rate > 4) fs_rate = 0;
 		fs_linepal_off = cfg->reserved4[5 + RTC_SLOTS_SIZE] & 1;
+		rtc = (rtc & 1) | (cfg->reserved4[5 + RTC_SLOTS_SIZE] & 2);	//GBA clock switched off (rtc.c rtc_present)
+		g_satoru_border = (g_satoru_border & 2) | ((cfg->reserved4[5 + RTC_SLOTS_SIZE] >> 2) & 1) | (cfg->reserved4[5 + RTC_SLOTS_SIZE] & 0x78);	//and the menu design (ui.c design_colours: one it does not have is 0)
 		sram_owner=cfg->sram_checksum;
 	}
 }
@@ -2053,6 +2096,13 @@ void cleanup_ewram()
 		extern u32 tb_state[];
 		tb_state[0] = 0;	//and the per-line register buffers: tobuffer (lcd.s) writes them again
 	}
+	{
+		extern void ff41_cache_clear(void);
+		ff41_cache_clear();	//the STAT polling loops seen (FF41_CACHE) may have been overwritten
+	}
+#if SPEEDHACKS_NEW
+	speedhack_reset();	//and what quickhackfinder knows of the game's wait loops (QUICKHACK_STATE)
+#endif
 
 	//check EWRAM canaries and rebuild tables
 	if (ewram_canary_1 != 0xDEADBEEF)

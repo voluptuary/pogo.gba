@@ -4,11 +4,5 @@ SymbolTable.txt
 *.elf
 build
 build_*
-!build_ezflash/
-!build_supercard/
-build_ezflash/*
-build_supercard/*
-!build_ezflash/.gitkeep
-!build_supercard/.gitkeep
 hwtest/
-tools/rombuilder/*.syso
+tools/multipatcher/*.syso

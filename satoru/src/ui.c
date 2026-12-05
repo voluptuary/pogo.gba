@@ -1,5 +1,6 @@
 /* Modified in this repository; see Git history for details. */
 #include "includes.h"
+#include "rtcmenu.h"
 
 EWRAM_BSS u8 autoA,autoB;				//0=off, 1=on, 2=R
 EWRAM_BSS u8 stime=0;
@@ -116,14 +117,14 @@ const fptr fnlist2[]={vblset,fpsset,sleepset,swapAB,autostateset,
 #if SPEEDHACKS_OLD
 autodetect_speedhack,
 #endif
-gbtype,changeautoborder,gbatype};
-const fptr fnlist3[]={chpalette,brightset,colorset,screenset,fsrateset,fslinepalset,sgbpalnum};
+gbtype,changeautoborder,satoruborderset,gbatype};
+const fptr fnlist3[]={chpalette,brightset,colorset,screenset,fsrateset,fslinepalset,sgbpalnum,designset};
 
 const fptr fnlist4[]={
 #if SPEEDHACKS_OLD
 autodetect_speedhack,
 #endif
-timermode,changelcdhack,ewramset}; //,changedmamode};
+timermode,changelcdhack,ewramset,romspeedset}; //,changedmamode};
 
 const fptr fnlist5[]={autoBset,autoAset,swapAB};	//buttons (a tile of the icon menu)
 
@@ -152,13 +153,13 @@ static const u8 vals2[]={3,2,4,2,2,
 #if SPEEDHACKS_OLD
 0,
 #endif
-4,2,2};
-static const u8 vals3[]={0,5,2,4,5,2,4};
+4,2,2,2};
+static const u8 vals3[]={0,5,2,4,5,2,4,0};
 static const u8 vals4[]={
 #if SPEEDHACKS_OLD
 0,
 #endif
-2,4,2};
+2,4,2,2};
 static const u8 vals5[]={3,3,2};
 static const u8 *const valsX[]={vals1,vals_multi,vals2,vals3,vals4,vals5};
 
@@ -249,6 +250,52 @@ static const tile_t tiles_multi[] = {
 void ui5()
 {
 	subui(5);
+}
+
+//Display > Design: the list of designs, with four menu tiles beside it (the second one selected)
+//in the colours of the one under the cursor, as are the texts and the title's tile: Up/Down show
+//another design at once, A keeps it, B goes back to the one from before.
+static void draw_design_list(void)
+{
+	char head[24];
+	int k;
+	DESIGN_SET(selected);
+	loadfontpal();
+	memcpy32((u16*)0x05000200 + 14 * 16, design_colours(), 64);
+	cls(2);
+	strcpy(head, L->design);
+	for (k = 0; head[k] && head[k] != ':'; k++);
+	head[k] = 0;
+	title2(" # ", head);
+	for (k = 0; k < DESIGN_COUNT; k++)
+	{
+		drawtext(35 + k, design_names[k], selected == k);
+	}
+}
+void designset(void)	//text version (Merkin's Mix): the Design submenu as a list, no icon tiles
+{
+	int key, from = DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0;
+	selected = from;
+	draw_design_list();
+	oldkey = ~REG_P1;		//reset key input
+	do {
+		key = getmenuinput(0);
+		if (key & (UP + DOWN))
+		{
+			selected = (selected + (key & UP ? DESIGN_COUNT - 1 : 1)) % DESIGN_COUNT;
+			draw_design_list();
+		}
+	} while (!(key & (A_BTN + B_BTN + R_BTN + L_BTN)));
+	if (!(key & A_BTN))
+	{
+		selected = from;
+		draw_design_list();
+	}
+	while (key & (B_BTN + L_BTN + R_BTN))
+	{
+		waitframe();		//(polling REG_P1 too fast seems to cause problems)
+		key = ~REG_P1;
+	}
 }
 
 void ui()
@@ -585,6 +632,15 @@ char *const paltxt[]=
 char *const palnumtxt[]={"0","1","2","3"};
 EWRAM_BSS u8 fs_rate;	//full screen: 0 auto (every 2nd frame, every 4th while behind), else every fs_rate-th frame (fullscreen.s)
 EWRAM_BSS u8 fs_linepal_off;	//full screen: 1 = no per-line palettes (fullscreen.s fs_palrec)
+//The menu's design (Display > Design): the colours of the icon tiles, texts, menu tiles and the 3D
+//logo, 160 bytes each in designs.bin (tools/menuicons/make_designs.py, same order as the names)
+extern const u8 designs_bin[];
+const char *const design_names[DESIGN_COUNT] = {"Satoru", "Berry", "Indigo", "Glacier", "Arctic", "Lime", "Sunset", "Onyx", "Gold", "Classic"};
+const u8 *design_colours(void)	//icon palettes (64 bytes), font palettes (64), 3D logo palette (32)
+{
+	int d = DESIGN_NOW;
+	return designs_bin + (d < DESIGN_COUNT ? d : 0) * 160;
+}
 const char *const fsratetxt[] = {"Auto", "60", "30", "20", "15"};
 EWRAM_BSS u8 stretchmode;	//screen: 0 normal, 1 full screen, 2 full screen 4:3, 3 full screen 10:9 (fullscreen.s)
 EWRAM_BSS u8 colorcorrect;	//GBC colours as the GBC's LCD shows them: 0 off, 1 on (redo all), 2 on
@@ -592,6 +648,14 @@ EWRAM_BSS u8 colorcorrect;	//GBC colours as the GBC's LCD shows them: 0 off, 1 o
 #if SPEEDHACKS_OLD
 char *const hacknames[]={"jr nz","jr z", "jr nc", "jr c"};
 #endif
+
+void draw_menu_header(void)	//the menus' first line (drawui1, the ROM menu's drawmenu in main.c)
+{
+	strcpy(str, EMUNAME " " VERSION);
+	strcat(str, L->on);
+	strcat(str, hostname[(u32)gbaversion]);
+	drawtext(0, str, -1);
+}
 
 void drawui1()
 {
@@ -655,6 +719,7 @@ void drawui2()
 	print_2(L->autoload,L->onoff[autostate&1]);
 	print_2(L->gameboy,L->gbv[request_gb_type]);
 	print_2(L->sgbborder,L->onoff[auto_border]);
+	print_2(L->satoruborder,L->onoff[g_satoru_border&1]);
 	print_2(L->identgba,L->onoff[request_gba_mode]);
 }
 
@@ -677,6 +742,7 @@ void drawui3()
 	print_2(L->fsrate,fsratetxt[fs_rate]);
 	print_2(L->fslinepal,L->onoff[!fs_linepal_off]);
 	print_2(L->sgbpalnum,palnumtxt[sgb_palette_number]);
+	print_2(L->design,design_names[DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0]);
 }
 
 void drawui4()
@@ -698,38 +764,37 @@ void drawui4()
 	print_2(L->dblspeed,L->clockv[doubletimer==1]);
 	print_2(L->lcdhack,L->lcdv[g_lcdhack]);
 	print_2(L->ewram,L->ewramv[fast_ewram]);
+	print_2(L->romspeed,L->ewramv[rom_fast()]);
     // Maybe we should add an option here for our HDMA experiment
 //	print_2("DMA Mode: ", dmamodetxt[_dmamode]);
 }
 
 
-void drawclock()
+void drawclock()	//the time at the right of the menu's header line, after the header (drawui1)
 {
 #if RTCSUPPORT
-    char *s=str+20;
-    int timer,mod;
+	char t[9];
+	int timer,n,i,len;
 
-	if(rtc)
-    {
-	strcpy(str,"                    00:00:00");
-	timer=gettime();
-	mod=(timer>>4)&3;				//Hours.
-	*(s++)=(mod+'0');
-	mod=(timer&15);
-	*(s++)=(mod+'0');
-	s++;
-	mod=(timer>>12)&15;				//Minutes.
-	*(s++)=(mod+'0');
-	mod=(timer>>8)&15;
-	*(s++)=(mod+'0');
-	s++;
-	mod=(timer>>20)&15;				//Seconds.
-	*(s++)=(mod+'0');
-	mod=(timer>>16)&15;
-	*(s++)=(mod+'0');
-
-	drawtext(0,str,0);
-    }
+	if(rtc & 1)		//bit 1: not used for the games' clocks (rtc_menu), still shown here
+	{
+		timer=gettime();
+		t[0]=((timer>>4)&3)+'0';		//hours
+		t[1]=(timer&15)+'0';
+		t[2]=':';
+		t[3]=((timer>>12)&15)+'0';		//minutes
+		t[4]=((timer>>8)&15)+'0';
+		t[5]=':';
+		t[6]=((timer>>20)&15)+'0';		//seconds
+		t[7]=((timer>>16)&15)+'0';
+		//It used to write the whole line, 20 spaces and the time, over the header "Satoru v.. on
+		//GBA" (always on the EZ-Flash Omega DE build, and on every cart with a clock). Now only
+		//its own columns, ending at column 28: hh:mm:ss where the header leaves room, else hh:mm
+		len=strlen(EMUNAME " " VERSION)+strlen(L->on)+strlen(hostname[(u32)gbaversion]);
+		n=len<=20 ? 8 : len<=23 ? 5 : 0;
+		for(i=0;i<n;i++)
+			drawtile(0,29-n+i,t[i],0);
+	}
 #endif
 }
 
@@ -834,6 +899,8 @@ static const char *const credits_text[] = {
 	"Lior Halphon (LIJI32) -",
 	"   SameBoy",
 	0,
+	"Lesserkuma - batteryless",
+	"   saving",
 	"Sindre Aamas, libretro -",
 	"   Gambatte",
 	"Nintendo Power 62-83 -",
@@ -1315,6 +1382,19 @@ void changeautoborder()
 {
 	auto_border=!auto_border;
 }
+//Satoru border (satoruborder.c) around the picture of games without an SGB border of their own: on
+//shows it at once (the menu's way out moves it in), off takes it away if it is the one shown
+void satoruborderset()
+{
+	g_satoru_border ^= 1;
+	if ((g_satoru_border & 1) && !(ui_border_visible & 2))
+		satoru_border_load();
+	else if (!(g_satoru_border & 1) && (g_satoru_border & 2))
+	{
+		g_satoru_border &= ~2;
+		ui_border_visible &= ~2;
+	}
+}
 //EWRAM with 1 wait state instead of 2: a few % faster (Satoru keeps its per-line buffers there),
 //but the GBA Micro and the DS crash with it. Not saved, so a power cycle always undoes it.
 u8 fast_ewram=0;
@@ -1322,6 +1402,11 @@ void ewramset()
 {
 	fast_ewram=!fast_ewram;
 	REG_WRWAITCTL=fast_ewram?0x0E000020:0x0D000020;
+}
+//ROM wait states (rom_speed, main.c): fast from the start where the cart can do it, and only there
+void romspeedset()
+{
+	rom_speed(!rom_fast());
 }
 void changelcdhack()
 {

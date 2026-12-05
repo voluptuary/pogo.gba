@@ -7,12 +7,7 @@ line0:
 	adr_ r2,cpuregs
 	stmia r2,{gb_flg-gb_pc,gb_sp}	@save gbz80 state
 	
-	ldrb_ r0,autoborderstate	@SGB border reboot pending (1), or the auto save counting down:
-	ldrb_ r1,autosave_wait		@frame_work in ROM (otherwise nothing to do)
-	cmp r0,#1
-	orreq r1,r1,#1
-	movs r1,r1
-	blne_long frame_work
+	bl_long line0_work		@in ROM: the window's WY flag, frame_work when it has work
 	
 
 
@@ -124,6 +119,10 @@ line0x:
 
 	mov r1,#0
 	strb_ r1,scanline		@reset scanline count
+	ldr r0,=cgbp_scan		@and the next BG palette write is its line's first: the last
+	mov r2,#0xFF			@VBlank line counts as line 0 already (toLineZero), so what
+	strb r2,[r0]			@is written in its HBlank is "for line 1", like the first
+					@write of line 0's HBlank, which has to be seen (cgbp_newline)
 @	bl newframe		@display update
 
 	@now do double speed vblank stuff:
@@ -166,6 +165,7 @@ line1_to_71: @------------------------
 	ldrb_ r1,scanline
 	add r1,r1,#1
 	strb_ r1,scanline
+mode3_hook_a:	mov r0,r0		@gamespecific.s: bl mode3_band_hook (Pocket Love 2)
 	cmp r1,#75		@was 71
 	ldrmi_ pc,scanlinehook
 @--------------------------------------------- between 71 and 72
@@ -191,6 +191,7 @@ line72_to_143: @------------------------
 	ldrb_ r1,scanline
 	add r1,r1,#1
 	strb_ r1,scanline
+mode3_hook_b:	mov r0,r0		@gamespecific.s: bl mode3_band_hook (Pocket Love 2)
 	cmp r1,#143
 	ldrmi_ pc,scanlinehook
 
@@ -203,32 +204,11 @@ line144: @------------------------
 #if SPEEDHACKS_NEW
 	@quick hack finder code
 	
-	@quick hack finder used?
-	ldrb_ r0,quickhackused
-	movs r0,r0
-	bne 0f
-	@increment counter
-	ldrb_ r0,quickhackcounter
-	adds r0,r0,#1
+	ldrb_ r0,quickhackcounter	@every 3rd or 4th frame: quickhack_frame (ROM)
+	add r0,r0,#1
 	strb_ r0,quickhackcounter
-	cmp r0,#8
-	@under 8, don't search
-	blt 1f
-	stmfd sp!,{r3}
-
-	adr_ r0,cpuregs
-	stmia r0,{gb_flg-gb_pc,gb_sp}
-	
-	mov r0,gb_pc
-	ldr_ r1,lastbank
-	blx_long quickhackfinder
-	ldmfd sp!,{r3}
-0:	
-	@if quick hack finder was called, or hack was used, reset counter to 0
-	mov r0,#0
-	strb_ r0,quickhackcounter
-	strb_ r0,quickhackused
-1:
+	tst r0,#3
+	bleq_long quickhack_frame
 #endif	
 	ldrb_ r0,doubletimer_
 	tst r0,#1
@@ -270,22 +250,7 @@ line144: @------------------------
 	@ldrb_ r0,lcdctrl		@LCD turned on?
 	@tst r0,#0x80
 	beq novbirq
-
-	adrl_ r1,FF41_R_vblank_function
-	ldr r0,[r1]
-@	ldr r0,=FF41_R_vblank
-	ldr r1,=FF41_R_ptr
-	str r0,[r1]
-
-	adrl r1,lcdstat
-	ldrb r0,[r1]		@vbl flag
-	and r0,r0,#0xFC
-	orr r0,r0,#0x01
-	strb r0,[r1]		@vbl flag
-	strb r0,[r1,#-12] @FIXME
-
-
-	b_long vbl_irq		@1=VBL (and line 143's HBlank STAT first, if enabled)
+	b_long vbl_irq		@STAT mode 1, 1=VBL (and line 143's HBlank STAT first, if enabled)
 vbl_irq_ret:
 novbirq:
 	mov r0,#24*CYCLE
@@ -363,8 +328,18 @@ toLineZero_modify2:
 #endif
 
 	.pushsection .text
-vbl_irq:	@line144, LCD on: raise VBlank. Line 143's HBlank STAT came at its HBlank
-	@(stat_line_irq), before this, as on hardware.
+vbl_irq:	@line144, LCD on: STAT reads mode 1, raise VBlank. Line 143's HBlank STAT came at its
+	@HBlank (stat_line_irq), before this, as on hardware. (Once a frame: ROM)
+	adrl_ r1,FF41_R_vblank_function
+	ldr r0,[r1]
+	ldr r1,=FF41_R_ptr
+	str r0,[r1]
+	ldr r1,=lcdstat
+	ldrb r0,[r1]		@vbl flag
+	and r0,r0,#0xFC
+	orr r0,r0,#0x01
+	strb r0,[r1]		@vbl flag
+	strb r0,[r1,#-12] @FIXME
 	ldrb_ r0,gb_if
 	orr r0,r0,#0x01		@1=VBL
 	strb_ r0,gb_if
@@ -481,14 +456,23 @@ hblank_split_now:	@from FF41_W_: HBlank STAT turned on during a visible line. r1
 	str_ r0,scanline_oam_position
 	bx lr
 
-serial_internal:	@from checkTimerIRQ: a transfer on the internal clock ends this line
+serial_internal:	@from checkTimerIRQ: a transfer on the internal clock is running
+	@8 bits at 8192 Hz take 4096 cycles, some 9 lines: count 8 line ends in bits 2-4 of stctrl
+	@(read as 1, _FF02R; cleared by _FF02W). A game that starts the transfer and then clears
+	@its "done" flag before it waits must not get the interrupt on the same line (Shin Nihon
+	@Pro Wrestling Tokon Sanjushi hung at its logo after Start)
+	ldrb_ r0,stctrl
+	add r0,r0,#0x04
+	tst r0,#0x20
+	streqb_ r0,stctrl
+	ldreq pc,=checkMasterIRQDelayed
 	ldrb_ r1,gb_if		@IRQ flags
 	orr r1,r1,#8		@8=Serial
 	strb_ r1,gb_if
 	mov r0,#0xFF		@no GB attached: 1s were shifted in
 	strb_ r0,serialdata
 	ldrb_ r0,stctrl
-	and r0,r0,#0x7F		@Clear Serial Transfer flag.
+	and r0,r0,#0x43		@Clear Serial Transfer flag (and the line count).
 	strb_ r0,stctrl
 	ldr pc,=checkMasterIRQDelayed
 
@@ -656,9 +640,16 @@ checkIRQDelayed:
 	ands r0,r0,r1
 	beq _GO
 	
-	ldrb r2,[gb_pc]
-	cmp r2,#0x76			@Check if we're doing Halt.
-	beq irqGBZ80_ifhalt
+	tst cycles,#CYC_HALTED		@halted (the flag), or a HALT at PC: Satoru sees interrupts due at a
+	bne 1f				@line's start or split only after the instruction that ran past it,
+	ldrb r2,[gb_pc]			@so one due as a HALT is reached counts as due in it: it runs and
+halt_at_pc_cmp:				@wakes at once (Thunderbirds' hi-colour HALT per line)
+	cmp r2,#0x76			@gamespecific.s: cmp r2,#0x100 (never) for a game that needs it taken
+	bne 2f				@before the HALT (Star Wars Episode I's 30 fps loop)
+1:	add gb_pc,gb_pc,#1
+	bic cycles,cycles,#CYC_HALTED
+	b irqGBZ80_nothalt
+2:
 
 	ldr_ r12,cyclesperscanline
 	sub r12,r12,#8*CYCLE
@@ -709,7 +700,7 @@ call_dodma:
     stmfd sp!,{r0-r12,lr}
     ldrb_ r0,dma_blocks_total
     lsl r0,r0,#4
-    blx_long DoDma  @ Call DoDma if we're doing HDMA
+    bl_long DoDma_hdma  @ Call DoDma if we're doing HDMA (ROM banks as it started)
     ldmfd sp!,{r0-r12,lr}
     
     @ Set _dma_blocks_remaining and _dma_blocks_total to 0
@@ -751,12 +742,9 @@ checkIRQ:
 @----------------------------------------------------------
 irqGBZ80:
 @----------------------------------------------------------
-	ldrb r2,[gb_pc]
-	cmp r2,#0x76			@Check if we're doing Halt.
-irqGBZ80_ifhalt:
-@	cmpne r2,#0x10                  ;or STOP
-	addeq gb_pc,gb_pc,#1	@get out of HALT
-	biceq cycles,cycles,#CYC_HALTED
+	tst cycles,#CYC_HALTED		@halted: the flag, not a HALT at PC. An interrupt due as the instruction
+	addne gb_pc,gb_pc,#1		@before a HALT ends (here: right after EI or an IE/IF write) is taken
+	bicne cycles,cycles,#CYC_HALTED	@before the HALT, which runs on return (age ei-halt). Line events: checkIRQDelayed
 irqGBZ80_nothalt:
 	bic cycles,cycles,#CYC_IE
 @	mov r2,#0				@disable IRQ
@@ -793,6 +781,7 @@ irqGBZ80_nothalt:
 
 doIRQ:
 	strb_ r1,gb_if
+	str_ gb_pc,irq_pc		@for quickhackfinder: a game waiting in a loop is taken from it here
 	ldr_ r0,lastbank
 	sub r0,gb_pc,r0
 	mov gb_pc,r2			@get IRQ vector
@@ -803,10 +792,64 @@ doIRQ:
 doIRQ_pushed:
 	encodePC_afterpush16
 
-	fetch 24
+	fetch 20
 	.ltorg
 
 .pushsection .text
+#if SPEEDHACKS_NEW
+@----------------------------------------------------------------------------
+quickhack_frame:	@from line144, every 3rd or 4th frame: quickhackfinder (speedhack.c) gets what use the
+	@hacks were in these frames, takes out what is not worth its cost and looks for wait
+	@loops where the CPU is and where the last interrupt was taken. r0-r2,r12 = ?
+@----------------------------------------------------------------------------
+	mov r0,#0
+	stmfd sp!,{r3,lr}
+	adr_ r1,cpuregs
+	stmia r1,{gb_flg-gb_pc,gb_sp}
+	ldrb_ r2,quickhackused		@the first was used
+	ldr_ r3,speedhack_uses2
+	strb_ r0,quickhackused
+	str_ r0,speedhack_uses2
+	mov r0,gb_pc
+	ldr_ r1,lastbank
+	blx_long quickhackfinder
+	strb_ r0,quickhackcounter	@0: again in 4 frames, 1: in 3
+	ldmfd sp!,{r3,pc}
+#endif
+@----------------------------------------------------------------------------
+line0_work:	@from line0, every frame. r0,r1 = ?
+@----------------------------------------------------------------------------
+	ldrb_ r0,lcdctrl		@line 0 starts with the window on and WY 0: WY is met for this frame
+	ldrb_ r1,windowY		@(lcd.s entermode1_n). What newmode noted in VBlank does not count.
+	and r0,r0,#0x20
+	cmp r1,#0
+	movne r0,#0
+	mov r0,r0,lsr#5
+	strb_ r0,wy_met
+	@per-line sprites: the OAM writes go through objl_learn_W (lcd.s) only during the lines,
+	@while learning or in band mode (not in full screen); ob_frame unhooks them at line 144.
+	@VBlank, where most games write their sprites, costs nothing (Tomb Raider, Pang)
+	ldr r0,=objl_state
+	ldrb r0,[r0,#OL_MODE]
+	ldr r2,=OBJL_LEARN_OFF
+	cmp r0,#0
+	ldreq r2,=OBJL_LEARN_ON
+	cmp r0,#3
+	bne 0f
+	ldr_ r0,scanlinehook
+	ldr r1,=full_line_hook
+	cmp r0,r1
+	ldrne r1,=fs_idle_hook
+	cmpne r0,r1
+	ldrne r2,=OBJL_LEARN_ON
+0:	ldr r0,=objl_learning
+	str r2,[r0]
+	ldrb_ r0,autoborderstate	@SGB border reboot pending (1), or the auto save counting down:
+	ldrb_ r1,autosave_wait		@frame_work (otherwise nothing to do)
+	cmp r0,#1
+	orreq r1,r1,#1
+	movs r1,r1
+	bxeq lr
 @----------------------------------------------------------------------------
 frame_work:	@from line0, once per frame while autoborderstate is 1 or autosave_wait is set
 @----------------------------------------------------------------------------
@@ -814,6 +857,9 @@ frame_work:	@from line0, once per frame while autoborderstate is 1 or autosave_w
 	ldrb_ r0,autoborderstate
 	cmp r0,#1
 	bne 0f
+	ldrb_ r0,dontstop_		@the game runs (not the ROM menu's preview):
+	cmp r0,#0
+	blxne_long autoborder_frame	@loading screen, no sound, unthrottled (main.c)
 	ldr_ r0,frame
 	ldr_ r1,auto_border_reboot_frame
 	cmp r0,r1

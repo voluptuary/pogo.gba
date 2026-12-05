@@ -262,7 +262,12 @@ fs_rec2:	stmfd sp!,{r3-r5}
 	and r4,r2,#0xFF
 	cmp r1,r4
 	blo 3f
-	cmp r0,#0xA7000000
+	beq 4f				@past WY: only a window that is being drawn, or one
+	tst r5,#0xFF0000		@whose WY was met with the window on (lcd.s wy_met)
+	ldreqb_ r4,wy_met
+	cmpeq r4,#0
+	beq 3f
+4:	cmp r0,#0xA7000000
 	orrlo r2,r2,#0x100
 	addlo r5,r5,#0x10000
 	strlo r5,[r12,#FS_WINREC]
@@ -317,6 +322,10 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 	addgt r2,r2,#1
 	strgt r2,[r12,#FS_BASE]
 4:
+	ldrb_ r2,sgb_mask		@SGB screen freeze (MASK_EN 1): the picture stays as it is,
+	cmp r2,#1			@as in the normal screen (consume_dirty_tiles, display_bg).
+	moveq r0,#1			@Madden '95 changes tiles and maps under it and sends the new
+	beq 8f				@palettes and attributes last: old colours, half-drawn screens
 	ldr r2,[r12,#FS_READY]		@(FS_SYNC) the last frame drawn is not on screen yet: not
 	cmp r2,#0			@this one
 	movne r0,#1
@@ -385,6 +394,16 @@ fs_line0:	@full_line_hook at line 0 (twice a frame: LY reads 0 early in line 153
 1:	ldr r0,[r12,#FS_SKIP]
 	cmp r0,#0
 	ldrne pc,=default_scanlinehook
+	ldr r1,[r12,#FS_SNAPL]		@the last frame wrote BG palettes during the lines (2-143), with
+	sub r1,r1,#2			@per-line palettes: the hi-colour fast paths as cgbp_frame_end
+	cmp r1,#142			@puts them in (d1h_put, lcd.s), which does not run in this mode
+	movhs r1,#0
+	movlo r1,#1
+	ldr r0,=fs_linepal_off
+	ldrb r0,[r0]
+	cmp r0,#0
+	movne r1,#0
+	d1h_put r0
 	mvn r0,#0
 	str r0,[r12,#FS_SNAPL]		@per-line palettes: no writes seen yet
 	str r0,[r12,#FS_SMH]		@(FS_SMASK is built at the first line drawn)
@@ -1828,6 +1847,28 @@ fs_ff69:	@FF69 (BCPD) with per-line palettes (io_write_tbl, full_enter): the fir
 	b fs_snap
 0:	ldr pc,=FF69_W_write
 
+	.pushsection .text
+d1h_fs:	@lcd.s _D1h/_C1h, FF69 not theirs. r2 = its handler, r0 = the line the run's writes are for:
+	@after fs_ff69's first write for that line (FS_SNAPL; FS_PALW and FS_EVT stay set until the
+	@line is recorded) the rest of the run goes as in the normal picture. r12 is kept
+	ldr lr,=fs_ff69
+	cmp r2,lr
+	ldreq r2,=FS_STATE
+	ldreq r2,[r2,#FS_SNAPL]
+	cmpeq r2,r0
+	ldreq pc,=d1h_ok
+	ldr pc,=d1h_plain
+h36_fs:	@the same for _36h
+	ldr lr,=fs_ff69
+	cmp r2,lr
+	ldreq r2,=FS_STATE
+	ldreq r2,[r2,#FS_SNAPL]
+	cmpeq r2,r0
+	ldreq pc,=h36_ok
+	ldr pc,=_36
+	.ltorg
+	.popsection
+
 fs_ff47:	@FF47 (BGP) with per-line palettes: as fs_ff69 (DMG, SGB: BGP makes the BG
 	@palettes)
 	ldrb_ r2,scanline
@@ -2014,8 +2055,77 @@ vbl_display:	@vblank: the display, normal or full screen
 	ldr r0,=do_gba_hdma		@the VCOUNT interrupt (vblankinterrupt)
 	ldmfd sp!,{pc}
 
+fps_sprites:	@from showfps_ (lcd.s), r0-r3 free: in full screen the 8 characters of fpstext as
+	ldr r0,=stretchmode		@8x8 sprites at the top left (cells from full_enter)
+	ldrb r0,[r0]
+	cmp r0,#0
+	bxeq lr
+	ldr r0,=fpstext
+	mov r2,#0x07000000
+	mov r3,#0
+1:	ldrb r1,[r0,r3]
+	sub r1,r1,#0x30
+	cmp r1,#10			@0-9 and ':': cells 512-522
+	bls 2f
+	cmp r1,#0x46-0x30
+	moveq r1,#11
+	beq 2f
+	cmp r1,#0x50-0x30
+	moveq r1,#12
+	beq 2f
+	cmp r1,#0x53-0x30
+	moveq r1,#13
+	beq 2f
+	mov r1,#0x02A0			@a space: no sprite
+	strh r1,[r2]
+	b 3f
+2:	add r1,r1,#512
+	orr r1,r1,#0xF000		@palette 15, priority 0
+	strh r1,[r2,#4]
+	mov r1,r3,lsl#3
+	strh r1,[r2,#2]			@x, 8x8
+	mov r1,#0
+	strh r1,[r2]			@y 0
+3:	add r2,r2,#8
+	add r3,r3,#1
+	cmp r3,#8
+	blo 1b
+	bx lr
+
 full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	stmfd sp!,{r4,lr}
+	ldr r0,=loadfont		@the font to 0x06004000 (a game's tiles may be there), for the
+	mov lr,pc
+	bx r0
+	ldr r1,=0x06004000+6*32		@FPS meter (fps_sprites): the font's 0-9 and ':' (font tiles 6-16,
+	ldr r0,=0x06014000		@at 0x06004000 under the bitmap) and F, P, S (28, 38, 41) to sprite
+	mov r2,#11*32			@cells 512-525, unused in this mode (software sprites); full_leave
+	bl_long memcpy32		@rebuilds them
+	ldr r1,=0x06004000+28*32
+	ldr r0,=0x06014000+11*32
+	mov r2,#32
+	bl_long memcpy32
+	ldr r1,=0x06004000+38*32
+	ldr r0,=0x06014000+12*32
+	mov r2,#32
+	bl_long memcpy32
+	ldr r1,=0x06004000+41*32
+	ldr r0,=0x06014000+13*32
+	mov r2,#32
+	bl_long memcpy32
+	ldr r0,=design_colours		@sprite palette 15: the menu design's font palette (the icon
+	mov lr,pc			@menu loads its own again)
+	bx r0
+	add r1,r0,#64
+	ldr r0,=0x05000200+15*32
+	mov r2,#32
+	bl_long memcpy32
+	ldr r0,=0x07000000		@no other sprite: the OAM still has the normal display's
+	ldr r1,=0x02A0
+	mov r2,#128
+0:	strh r1,[r0],#8
+	subs r2,r2,#1
+	bne 0b
 	ldr r0,=__vramfs_start
 	ldr r1,=__vramfs_lma
 	ldr r2,=__vramfs_end
@@ -2030,6 +2140,13 @@ full_enter:	@renderer to VRAM, bitmap cleared, hook on (vblank)
 	mov r2,#572
 	bl_long memset32
 	bl_long bgp_reset		@per-line palettes and sprites off (unhooks objl)
+	ldr r0,=GLOBAL_PTR_BASE		@POP DE, POP BC and LD (HL),n as plain: cgbp_frame_end, which
+	ldr r1,=_D1			@puts the hi-colour fast paths (lcd.s _D1h, _C1h, _36h) in and
+	str r1,[r0,#0xD1*4]		@out, does not run in this mode. fs_line0 puts them in when a
+	ldr r1,=_C1			@frame has written BG palettes during the lines (with per-line
+	str r1,[r0,#0xC1*4]		@palettes: their runs go on after fs_ff69's first write, d1h_fs)
+	ldr r1,=_36
+	str r1,[r0,#0x36*4]
 	ldr r0,=objl_learning		@their state's EWRAM holds the back buffer: no learning of
 	ldr r1,=OBJL_LEARN_OFF		@per-line sprites, no recording of per-line CGB palettes
 	str r1,[r0]			@(FF69 straight to FF69_W_write; DMG: FF47_W_ skips
@@ -2126,6 +2243,10 @@ full_vblank:	@vblank: the display registers, per-line palettes from the top agai
 	ldr r1,=0x0404			@mode 4, BG2
 	cmp r0,#0
 	orrne r1,r1,#0x80
+	ldr r0,=fpsenabled		@FPS meter: its text as GBA sprites (fps_sprites)
+	ldrb r0,[r0]
+	tst r0,#1
+	orrne r1,r1,#0x1040		@sprites on, 1D
 	strh r1,[r2,#REG_DISPCNT]
 	mov r1,#0
 	strh r1,[r2,#REG_BG2CNT]
@@ -2161,7 +2282,7 @@ full_vblank:	@vblank: the display registers, per-line palettes from the top agai
 	strh r1,[r2,#REG_WIN0H]
 	mov r1,#160
 	strh r1,[r2,#REG_WIN0V]
-	ldr r1,=0x00200004		@WININ BG2, WINOUT effects only
+	ldr r1,=0x00300014		@WININ BG2 and sprites, WINOUT effects and sprites (the FPS meter)
 	str r1,[r2,#REG_WININ]
 	mov r1,#0xE0			@brightness decrease of the backdrop
 	strh r1,[r2,#REG_BLDMOD]

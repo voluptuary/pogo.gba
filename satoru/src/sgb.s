@@ -16,6 +16,7 @@
 	.global sgb_reset
 	.global g_sgb_mask
 	.global _autoborderstate
+	.global g_satoru_border
 
 
  .section .iwram.end.104, "ax", %progbits
@@ -37,9 +38,10 @@ _autoborderstate:
 	.word 0	@auto_border_reboot_frame
 	
 	.byte 0	@lineslow
-	.byte 0
-	.byte 0
-	.byte 0
+	.byte 0	@hblank_inline
+	.byte 0	@autoborder_wait
+g_satoru_border:
+	.byte 0	@satoru_border
 	
  .align
  .pool
@@ -143,12 +145,25 @@ sgb_reset:
 	ldrb_ r1,_ui_border_visible
 	bic r1,r1,#2
 	strb_ r1,_ui_border_visible
+	ldrb_ r1,satoru_border	@(erased with it)
+	bic r1,r1,#2
+	strb_ r1,satoru_border
 0:
-	
+	ldrb_ r1,satoru_border	@menu switch on and no border shown: the Satoru border
+	tst r1,#1
+	ldrneb_ r1,_ui_border_visible
+	eorne r1,r1,#2
+	tstne r1,#2
+	blxne_long satoru_border_load
 	bl move_ui
 	bl_long update_ui_border_masks
-	mov r0,#255
-	str_ r0,auto_border_reboot_frame
+	ldrb_ r0,autoborder_wait	@dry run ends 255 frames on, or as autoborder_lookup listed the game
+	cmp r0,#255
+	moveq r0,#0x700		@until the border is complete: it comes after a key press, which
+	beq 1f			@refreshNESjoypads gives (1792 frames at most)
+	movs r0,r0,lsl#3
+	moveq r0,#255
+1:	str_ r0,auto_border_reboot_frame
 	
 	@erase SGB packet for no reason
 	.if RESIZABLE
@@ -692,9 +707,24 @@ draw_sgb_border:
 	strh r1,[r6,#-2]!
 	subs r7,r7,#1
 	bne 0b
+	@the Game Boy picture covers the border's middle 20x18 tiles (rows 5-22, columns 6-25): a tile
+	@there would show through every colour-0 pixel of the picture (Kanjiro, Guruguru Garakutas)
+	ldr r6,=AGB_SGB_MAP+(5*32+6)*2
+	mov r0,#0
+	mov r7,#18
+1:	mov r1,#20
+2:	strh r0,[r6],#2
+	subs r1,r1,#1
+	bne 2b
+	add r6,r6,#(32-20)*2
+	subs r7,r7,#1
+	bne 1b
 	
 	mov r0,#1
 	strb_ r0,update_border_palette
+	ldrb_ r0,satoru_border	@the game's own border replaces the Satoru border
+	bic r0,r0,#2
+	strb_ r0,satoru_border
 	ldrb_ r0,_ui_border_visible
 	orr r0,r0,#2
 	strb_ r0,_ui_border_visible
