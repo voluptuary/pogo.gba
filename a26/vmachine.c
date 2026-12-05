@@ -252,7 +252,7 @@ void __attribute__((section(".iwram"))) do_unified_change(int type, int val)
 }
 
 /* Do a player raster change */
-void do_plraster_change(int i, int type, int val)
+void __attribute__((section(".iwram"))) do_plraster_change(int i, int type, int val)
 {
 	int plc;
 	if ((unsigned)i >= 2) return;
@@ -286,7 +286,7 @@ void __attribute__((section(".iwram"))) do_pfraster_change(int i, int type, int 
 
 
 /* Use a unified change */
-void use_unified_change( struct RasterChange *rc)
+void __attribute__((section(".iwram"))) use_unified_change( struct RasterChange *rc)
 {
 	switch(rc->type) {
 	case 0:
@@ -309,7 +309,7 @@ void use_unified_change( struct RasterChange *rc)
 }
 
 /* Use a playfield change */
-void use_pfraster_change( struct PlayField *pl, struct RasterChange *rc)
+void __attribute__((section(".iwram"))) use_pfraster_change( struct PlayField *pl, struct RasterChange *rc)
 {
 	switch(rc->type) {
 	case 0:
@@ -332,7 +332,7 @@ void use_pfraster_change( struct PlayField *pl, struct RasterChange *rc)
 }
 
 /* Use a player change */
-void use_plraster_change( struct Player *pl, struct RasterChange *rc)
+void __attribute__((section(".iwram"))) use_plraster_change( struct Player *pl, struct RasterChange *rc)
 {
 	switch(rc->type) {
 	case 0:

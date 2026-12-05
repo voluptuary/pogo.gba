@@ -727,3 +727,30 @@ The shipped `0.2.15` also forces PAL frame timing (`tv_height=222`,
 cost: the new PAL mode measured +20.7% cycles over NTSC, i.e. roughly the frame
 length change overhead. Keep PAL timing behind the `app_data.pal`/scaling
 selection rather than a hard default where a like-for-like comparison is needed.
+
+## Raster-change handlers in IWRAM (2026-12-04, `0.3.1`)
+
+`do_plraster_change()`, `use_unified_change()`, `use_pfraster_change()` and
+`use_plraster_change()` moved from ROM to `.iwram`. `tv_raster1()` (IWRAM) calls
+these per scanline, so each call previously crossed a ROM veneer. No emulation
+state was changed; the guest trajectory is identical.
+
+Exact `0.3.0` release binary (plugin SHA `37370d72…`) vs `0.3.1` candidate
+(`bff56b39…`) on the Chis Build 1096 model, three deterministic replays each:
+
+| Gate | `0.3.0` cycles | `0.3.1` cycles | Gain |
+|---|---:|---:|---:|
+| Normal/Off/scaling-On, TV10→41 | 41,797,267 | 41,043,968 | 1.80% |
+| Normal/Off/scaling-On, TV10→141 | 176,480,915 | 173,297,664 | 1.80% |
+| PAL Normal/Off/scaling-2, TV10→39 | 46,093,552 | 45,462,585 | 1.37% |
+
+The full 24-cell matrix improved in every cell (1.59–3.39% fewer cycles), with
+72/72 identical replays, `load_failures=0`, and identical capture FNV64 and
+video-state hashes. The wide gate kept FNV64 `1AAE0F7FB70E67D4`; the PAL gate
+kept bscreen `77FB7ADB8264E558`, VRAM `E24587255DF456BF`. Three scaling-off
+Normal cells sampled a neighboring 6507 stop boundary (2–5 clocks) because the
+faster code changes which GBA instruction boundary observes the TV crossing;
+normalizing cycles by the exact guest-clock span leaves the same deltas.
+Moving `draw_playfield()` to IWRAM was also tried on top and was cycle-neutral
+(+113), so it was reverted. Static IWRAM end `0x03006FB8`; sampled minimum
+matrix stack `0x03007DC8`. Physical GBA `UNVERIFIED`.
