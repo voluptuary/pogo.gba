@@ -5,7 +5,8 @@
 #include "types.h"
 #include "vmachine.h"
 #include "timer.h"
-extern CLOCK clk;
+#include "extern.h"
+
 static unsigned active, overflowed, irq;
 
 void atari_timer_reset(void) {
@@ -17,7 +18,7 @@ void atari_timer_reset(void) {
 void __attribute__((section(".iwram"))) set_timer(int shift, int count, int clkadj) {
     timer_res = shift;
     timer_count = (count & 255) << shift;
-    timer_clks = (uint32_t)clk + (uint32_t)clkadj;
+    timer_clks = (uint32_t)a26_cpu_state.clock + (uint32_t)clkadj;
     active = 1;
     overflowed = irq = 0;
 }
@@ -27,7 +28,7 @@ static BYTE __attribute__((section(".iwram"))) timer_value(int clkadj) {
     if (!active) return 0;
     divider = 1u << timer_res;
     seed = (unsigned)timer_count >> timer_res;
-    elapsed = (uint32_t)clk + (uint32_t)clkadj - (uint32_t)timer_clks;
+    elapsed = (uint32_t)a26_cpu_state.clock + (uint32_t)clkadj - (uint32_t)timer_clks;
     /* The legacy instruction-level bus can sample before a pending write. */
     if (elapsed & 0x80000000u) return seed;
     if (elapsed <= (unsigned)timer_count)
@@ -42,7 +43,7 @@ static BYTE __attribute__((section(".iwram"))) timer_value(int clkadj) {
 BYTE __attribute__((section(".iwram"))) do_timer(int clkadj) {
     BYTE result = timer_value(clkadj);
     /* A read coinciding with underflow leaves the newly raised flag set. */
-    if ((uint32_t)clk + (uint32_t)clkadj - (uint32_t)timer_clks !=
+    if ((uint32_t)a26_cpu_state.clock + (uint32_t)clkadj - (uint32_t)timer_clks !=
             (uint32_t)timer_count + 1u)
         irq = 0;
     return result;

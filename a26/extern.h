@@ -13,21 +13,15 @@
 extern char *progname;
 extern int   clength[];
 
-extern BYTE  accumulator;
-extern BYTE  x_register;
-extern BYTE  y_register;
-extern BYTE  stack_pointer;
-extern BYTE  status_register;
-extern ADDRESS program_counter;
-extern CLOCK clk;
-
-extern unsigned int zero_result;
-extern unsigned int sign_result;
-extern int   overflow_flag;
-extern int   break_flag;
-extern int   decimal_flag;
-extern int   interrupt_flag;
-extern int   carry_flag;
+/* Keep hot interpreter registers and clocks reachable from one base register. */
+struct CpuState {
+    CLOCK clock, instruction_clocks;
+    unsigned int zero_result, sign_result;
+    int carry_flag, overflow_flag, decimal_flag, break_flag, interrupt_flag;
+    ADDRESS program_counter;
+    BYTE accumulator, x_register, y_register, stack_pointer, status_register;
+};
+extern struct CpuState a26_cpu_state;
 
 extern AppResources app_resources;
 

@@ -6,4 +6,5 @@ Upstream C sources state the GNU GPL without a numbered version;
 DSSMM adapters/menu are GPL-3.0-or-later. GPLv3 text is in COPYING.
 No upstream prebuilt objects or commercial ROM payloads are used.
 Rebuild this exact prepared source with bash build.sh and devkitARM.
-Experimental: no sound; only generated diagnostics tested.
+The original experimental snapshot was tested with generated diagnostics
+and had no sound. Current builds provide PSG and PCM audio.

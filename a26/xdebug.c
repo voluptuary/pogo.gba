@@ -1,3 +1,4 @@
+/* Modified in this repository; see Git history for details. */
 /*****************************************************************************
 
    This file is part of Virtual VCS, the Atari 2600 Emulator
@@ -243,7 +244,7 @@ static void UpdateRegisters (void)
 
 	/* Clock */
 	gotoxy(30,10);
-	printf ("CL: %ld", clk);
+	printf ("CL: %ld", a26_cpu_state.clock);
 }
 
 

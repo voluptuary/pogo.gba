@@ -32,9 +32,8 @@
 #include "collisio.h"
 #include "resource.h"
 #include "mouse.h"
+#include "extern.h"
 
-extern CLOCK clkcount;
-extern CLOCK clk;
 extern int beamadj;
 
 /* UnDecoded Read */
@@ -98,7 +97,7 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 		}
 		if(b & 0x80) {
 			tiaRead[INPT0]=0x00;
-			paddle_clock_base=clk;
+			paddle_clock_base=a26_cpu_state.clock;
 			if (app_data.left != KEYPAD)
 				mouse_paddle_poll();
 		}
@@ -118,7 +117,7 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 			/* A normal line has at most 228 color clocks remaining.
 			 * For n < 512, floor(n * 171 / 512) equals floor(n / 3). */
 			unsigned skipped = clocks < 512 ? (clocks * 171) >> 9 : clocks / 3;
-			clk += skipped;
+			a26_cpu_state.clock += skipped;
 			/* The legacy paddle counter counts instructions, not WSYNC waits. */
 			paddle_clock_base += skipped;
 		}
@@ -174,14 +173,14 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 	case AUDF1:
 	case AUDV0:
 	case AUDV1:
-		/* Repeated PSG writes cannot change the voice; skip the call entirely. */
-		if (app_data.audio == A26_AUDIO_PSG) {
+		/* Writing the same byte leaves the tone and divider untouched. */
+		{
 			unsigned index = (a & 0x7f) - AUDC0;
 			if (tiaAudioLast[index] == b)
 				break;
 			tiaAudioLast[index] = b;
+			tia_audio_write(index, b);
 		}
-		tia_audio_write(a & 0x7f, b);
 		break;
 	case RESP0:
 		/* Ghost in pacman! */
@@ -327,16 +326,16 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 
 		/* Timer ports */
 		case TIM1T:
-			set_timer( 0, b, clkcount);
+			set_timer( 0, b, a26_cpu_state.instruction_clocks);
 			break;
 		case TIM8T:
-			set_timer( 3, b, clkcount);
+			set_timer( 3, b, a26_cpu_state.instruction_clocks);
 			break;
 		case TIM64T:
-			set_timer( 6, b, clkcount);
+			set_timer( 6, b, a26_cpu_state.instruction_clocks);
 			break;
 		case T1024T:
-			set_timer( 10, b, clkcount);
+			set_timer( 10, b, a26_cpu_state.instruction_clocks);
 			break;
 		}
 	}
@@ -472,7 +471,7 @@ BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 				   at its discharged (far-left) value. */
 				x=640-mouse_position();
 				x=x*20;
-				if ((long)(clk - paddle_clock_base) > x) {
+				if ((long)(a26_cpu_state.clock - paddle_clock_base) > x) {
 					tiaRead[INPT0]=0x80;
 				}
 			}
@@ -529,11 +528,11 @@ BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 		switch(a & 0x2ff) {
 			/* Timer output */
 			case INTIM:
-				res=do_timer(clkcount);
+				res=do_timer(a26_cpu_state.instruction_clocks);
 				break;
 			case 0x285:
 			case 0x29D:
-				res=do_timer_irq(clkcount);
+				res=do_timer_irq(a26_cpu_state.instruction_clocks);
 				break;
 			case SWCHA:
 				if (app_data.left == PADDLE || app_data.right == PADDLE) {
@@ -560,7 +559,7 @@ BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 			case TIM8T:
 			case TIM64T:
 			case T1024T:
-				res=do_timer(clkcount);
+				res=do_timer(a26_cpu_state.instruction_clocks);
 				break;
 			default:
 				res=65;

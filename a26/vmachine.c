@@ -56,7 +56,6 @@ int reset_flag=0;
 int timer_res=32;
 int timer_count=0;
 int timer_clks=0;
-extern CLOCK clk;
 extern int beamadj;
 
 /* Electron beam position */

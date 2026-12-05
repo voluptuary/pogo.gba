@@ -44,24 +44,24 @@
 
 
 #include "config.h"
-#include "types.h"
+#include "extern.h"
 
 /* 6510 Registers. */
 void init_cpu(ADDRESS addr);
 
-#define AC		accumulator
-#define XR		x_register
-#define YR		y_register
-#define SP		stack_pointer
-#define PC		program_counter
+#define AC		a26_cpu_state.accumulator
+#define XR		a26_cpu_state.x_register
+#define YR		a26_cpu_state.y_register
+#define SP		a26_cpu_state.stack_pointer
+#define PC		a26_cpu_state.program_counter
 #define PCH		((PC>>8)&0xff)
 #define PCL		(PC&0xff)
 
-#define OF		overflow_flag
-#define BF		break_flag
-#define DF		decimal_flag
-#define IF		interrupt_flag
-#define CF		carry_flag
+#define OF		a26_cpu_state.overflow_flag
+#define BF		a26_cpu_state.break_flag
+#define DF		a26_cpu_state.decimal_flag
+#define IF		a26_cpu_state.interrupt_flag
+#define CF		a26_cpu_state.carry_flag
 
 
 /* Masks which indicate location of status flags in PSW. */

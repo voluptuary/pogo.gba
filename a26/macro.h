@@ -52,8 +52,8 @@ extern int brtest( BYTE a);
 /*#define REL_ADDR(pc,src) 	(pc+((src&0x80)?-1-(src^0xff):src))*/
 
 
-#define SET_SIGN(a)		(sign_result=(a))
-#define SET_ZERO(a)		(zero_result=(a))
+#define SET_SIGN(a)		(a26_cpu_state.sign_result=(a))
+#define SET_ZERO(a)		(a26_cpu_state.zero_result=(a))
 #define SET_CARRY(a)  		(CF=(a))
 
 #define SET_INTERRUPT(a)	(IF=(a))
@@ -61,15 +61,15 @@ extern int brtest( BYTE a);
 #define SET_OVERFLOW(a)		(OF=(a))
 #define SET_BREAK(a)		(BF=(a))
 
-#define SET_SR(a)		(sign_result=(a) & S_SIGN,\
-				 zero_result=!((a) & S_ZERO),\
+#define SET_SR(a)		(SET_SIGN((a) & S_SIGN),\
+				 SET_ZERO(!((a) & S_ZERO)),\
 				 CF=(a) & S_CARRY,\
 				 IF=(a) & S_INTERRUPT,\
 				 DF=(a) & S_DECIMAL,\
 				 OF=(a) & S_OVERFLOW,\
 				 BF=(a) & S_BREAK)
 
-#define GET_SR()		((sign_result & S_SIGN) |\
+#define GET_SR()		(IF_SIGN() |\
 				 (IF_ZERO() ? S_ZERO : 0) |\
 				 (CF ? S_CARRY : 0) |\
 				 (IF ? S_INTERRUPT : 0) |\
@@ -77,8 +77,8 @@ extern int brtest( BYTE a);
 				 (OF ? S_OVERFLOW : 0) |\
 				 (BF ? S_BREAK : 0) | S_NOTUSED)
 
-#define IF_SIGN()		(sign_result & S_SIGN)
-#define IF_ZERO()		(!zero_result)
+#define IF_SIGN()		(a26_cpu_state.sign_result & S_SIGN)
+#define IF_ZERO()		(!a26_cpu_state.zero_result)
 #define IF_CARRY()		CF
 #define IF_INTERRUPT()		IF
 #define IF_DECIMAL()		DF

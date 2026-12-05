@@ -1,20 +1,17 @@
-#include "tia_audio.h"
-#include "address.h"
-#include "extern.h"
-
-static void tia_audio_psg_setup(void);
-static void tia_audio_psg_silence(void);
-static void tia_audio_psg_apply(unsigned channel);
-#include "resource.h"
-#include <stdint.h>
-
 /*
  * TIA sound timing/register model adapted from StellaDS TIASound.
  * StellaDS Copyright (c) 2020-2026 Dave Bernazzani and Stella Team.
  * Licensed GPL-2.0; see StellaDS LICENSE/Copyright.txt.
  * Modified in this repository; see Git history.
  */
+#include "tia_audio.h"
+#include "extern.h"
+#include "resource.h"
+#include <stdint.h>
 
+static void tia_audio_psg_setup(void);
+static void tia_audio_psg_silence(void);
+static void tia_audio_psg_apply(unsigned channel);
 
 /* Palette storage lives after the raster buffers in .sbss so the existing
  * bscreen/out_color addresses (and state-hash layout) stay unchanged. */
@@ -114,8 +111,8 @@ static void tia_audio_psg_setup(void) {
 #ifdef A26_GBA_BUILD
     *(volatile uint16_t *)0x04000084 = 0x0080;
     psg_voice[0] = psg_voice[1] = 0;
-    /* Full PSG volume on both sides; route TIA channels 0 and 1 to L/R. */
-    *(volatile uint16_t *)0x04000080 = 0x3377;
+    /* Full PSG volume on both sides; connect each route when it has a tone. */
+    *(volatile uint16_t *)0x04000080 = 0x0077;
     /* 50% master volume doubles the previous 25% PSG setting. */
     *(volatile uint16_t *)0x04000082 = 0x0001;
     *(volatile uint16_t *)0x04000060 = 0x0000;
@@ -135,10 +132,12 @@ static void tia_audio_psg_silence(void) {
 }
 
 #ifdef A26_GBA_BUILD
-/* A pure TIA tone toggles at each divider tick: a full wave takes
- * two ticks. Keep the previous PSG approximation for the other modes. */
+/* A pure TIA tone completes a period in two ticks (six with the /3 divider).
+ * Modes 6/A and E complete a period in 31 and 93 ticks. The GBA square
+ * approximates their duty cycle and clamps periods below its pitch range. */
 #define PSG_PITCH(divisor) (2048u - 131072u / (31400u / (divisor)))
-#define PSG_PURE_PITCH(divisor) (2048u - (262144u * (divisor) + 15700u) / 31400u)
+#define PSG_PERIOD(divisor) ((131072u * (divisor) + 15700u) / 31400u)
+#define PSG_TONE_PITCH(divisor) (PSG_PERIOD(divisor) < 2048u ? 2048u - PSG_PERIOD(divisor) : 0u)
 #define PSG_PITCHES(pitch, step, n) \
     pitch((n + 1) * step), pitch((n + 2) * step), \
     pitch((n + 3) * step), pitch((n + 4) * step), \
@@ -147,12 +146,19 @@ static void tia_audio_psg_silence(void) {
 #define PSG_PITCH_ROW(pitch, step) \
     {PSG_PITCHES(pitch, step, 0), PSG_PITCHES(pitch, step, 8), \
      PSG_PITCHES(pitch, step, 16), PSG_PITCHES(pitch, step, 24)}
-static const uint16_t psg_pitch[4][32] = {
-    PSG_PITCH_ROW(PSG_PITCH, 1), PSG_PITCH_ROW(PSG_PITCH, 3),
-    PSG_PITCH_ROW(PSG_PURE_PITCH, 1), PSG_PITCH_ROW(PSG_PURE_PITCH, 3)
+enum { PSG_NO_TONE = 6 };
+static const uint8_t psg_pitch_row[16] = {
+    PSG_NO_TONE, 0, 0, 0, 2, 2, 4, 0,
+    0, 0, 4, PSG_NO_TONE, 3, 3, 5, 1
 };
+static const uint16_t psg_pitch[PSG_NO_TONE][32] = {
+    PSG_PITCH_ROW(PSG_PITCH, 1), PSG_PITCH_ROW(PSG_PITCH, 3),
+    PSG_PITCH_ROW(PSG_TONE_PITCH, 2), PSG_PITCH_ROW(PSG_TONE_PITCH, 6),
+    PSG_PITCH_ROW(PSG_TONE_PITCH, 31), PSG_PITCH_ROW(PSG_TONE_PITCH, 93)
+};
+#undef PSG_TONE_PITCH
+#undef PSG_PERIOD
 #undef PSG_PITCH_ROW
-#undef PSG_PURE_PITCH
 #undef PSG_PITCHES
 #undef PSG_PITCH
 #endif
@@ -160,13 +166,11 @@ static const uint16_t psg_pitch[4][32] = {
 static void tia_audio_psg_apply(unsigned channel) {
 #ifdef A26_GBA_BUILD
     const TiaTone *t = &tone[channel];
-    unsigned slow = (t->control & 12u) == 12u;
-    /* AUDC 4, 5, 12 and 13 are pure tones. */
-    unsigned pure = (t->control & 6u) == 4u;
-    unsigned pitch_row = (pure << 1) | slow;
-    unsigned volume = t->volume;
-    /* The low seven bits identify the pitch. Muted voices have no pitch. */
-    unsigned voice = volume ? (volume << 7) | (pitch_row << 5) | t->frequency : 0;
+    unsigned pitch_row = psg_pitch_row[t->control];
+    /* Modes 0/B settle at DC; don't synthesize a square wave for them. */
+    unsigned volume = pitch_row == PSG_NO_TONE ? 0 : t->volume;
+    /* The low eight bits identify the pitch. Muted voices have no pitch. */
+    unsigned voice = volume ? (volume << 8) | (pitch_row << 5) | t->frequency : 0;
     unsigned previous = psg_voice[channel];
     volatile uint16_t *freq_reg = (channel == 0) ?
         (volatile uint16_t *)0x04000064 : (volatile uint16_t *)0x0400006C;
@@ -175,7 +179,7 @@ static void tia_audio_psg_apply(unsigned channel) {
     if (voice == previous)
         return;
     psg_voice[channel] = voice;
-    if ((voice ^ previous) >> 7) {
+    if ((voice ^ previous) >> 8) {
         volatile uint16_t *route_reg = (volatile uint16_t *)0x04000080;
         unsigned route = 0x1100u << channel;
         /* Disconnect a muted voice even if its last sample is nonzero. */
@@ -204,7 +208,7 @@ void tia_audio_refill(void) {
     unsigned byte;
     int sample;
     uint32_t packed;
-    delta = clk - last_audio_clk;
+    delta = a26_cpu_state.clock - last_audio_clk;
     if (delta == 0UL)
         samples = 272u;
     else {
@@ -214,7 +218,7 @@ void tia_audio_refill(void) {
         if (samples > 1024u)
             samples = 1024u;
     }
-    last_audio_clk = clk;
+    last_audio_clk = a26_cpu_state.clock;
     audio_buffer_index ^= 1u;
     words = samples / 4u;
     if (words == 0u)
@@ -253,7 +257,7 @@ static void tia_audio_reset_phase(void) {
         t->phase = 0;
     }
     audio_buffer_index = 0;
-    last_audio_clk = clk;
+    last_audio_clk = a26_cpu_state.clock;
     poly4[0] = poly4[1] = 0;
     poly5[0] = poly5[1] = 0;
     poly9[0] = 137;
@@ -299,15 +303,15 @@ void tia_audio_resume(void) {
         tia_audio_silence();
 }
 
-void tia_audio_write(unsigned address, BYTE value) {
-    unsigned channel;
-    if (address == AUDC0) channel = 0, tone[channel].control = value & 15;
-    else if (address == AUDC1) channel = 1, tone[channel].control = value & 15;
-    else if (address == AUDF0) channel = 0, tone[channel].frequency = value & 31;
-    else if (address == AUDF1) channel = 1, tone[channel].frequency = value & 31;
-    else if (address == AUDV0) channel = 0, tone[channel].volume = value & 15;
-    else if (address == AUDV1) channel = 1, tone[channel].volume = value & 15;
-    else return;
+void tia_audio_write(unsigned index, BYTE value) {
+    unsigned channel = index & 1u;
+    TiaTone *t = &tone[channel];
+    if (index < 2u)
+        t->control = value & 15u;
+    else if (index < 4u)
+        t->frequency = value & 31u;
+    else
+        t->volume = value & 15u;
 
     /* Preserve register state while muted so enabling audio restores live tones. */
     if (app_data.audio == A26_AUDIO_PSG) {
@@ -317,15 +321,15 @@ void tia_audio_write(unsigned address, BYTE value) {
     if (app_data.audio == A26_AUDIO_OFF)
         return;
 
-    if (tone[channel].control == 0)
-        tone[channel].divider = tone[channel].divider_max = 0;
+    if (t->control == 0)
+        t->divider = t->divider_max = 0;
     else {
-        unsigned divisor = tone[channel].frequency + 1u;
-        if ((tone[channel].control & 12u) == 12u)
+        unsigned divisor = t->frequency + 1u;
+        if ((t->control & 12u) == 12u)
             divisor *= 3u;
-        tone[channel].divider_max = divisor;
-        if (tone[channel].divider == 0)
-            tone[channel].divider = divisor;
+        t->divider_max = divisor;
+        if (t->divider == 0)
+            t->divider = divisor;
     }
 }
 

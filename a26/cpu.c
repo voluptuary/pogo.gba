@@ -8,6 +8,7 @@
  */
 
 #include <stdio.h>
+#include <stddef.h>
 #include <stdlib.h>
 //#include <sys/types.h>
 #include "cpu.h"
@@ -25,24 +26,9 @@ typedef unsigned long u32;
 int verflg=0;
 int hexflg=0;
 
-/* CPU internals */
-
-ADDRESS program_counter;
-BYTE    x_register, y_register, stack_pointer;
-BYTE    accumulator, status_register;
-
-
-/* Keep the results behind N and Z so opcodes can store them directly. */
-unsigned int zero_result = 1;
-unsigned int sign_result;
-int     overflow_flag;
-int     break_flag;
-int     decimal_flag;
-int     interrupt_flag;
-int     carry_flag;
-
-CLOCK   clk;
-CLOCK clkcount=0;
+struct CpuState a26_cpu_state = {.zero_result = 1};
+#define clk a26_cpu_state.clock
+#define clkcount a26_cpu_state.instruction_clocks
 
 #define BEAMNINE 5
 #define BEAMTWELVE 9
@@ -53,6 +39,21 @@ extern void tv_raster(int line);
 
 void init_cpu(ADDRESS addr)
 {
+#ifdef A26_GBA_BUILD
+  /* Keep the harness's scalar ELF symbols at the corresponding state fields. */
+#define CPU_SYMBOL(symbol, member) \
+  asm (".global " #symbol "\n.set " #symbol ", a26_cpu_state + %c0" \
+       : : "i" (offsetof(struct CpuState, member)))
+  CPU_SYMBOL(clk, clock);
+  CPU_SYMBOL(clkcount, instruction_clocks);
+  CPU_SYMBOL(program_counter, program_counter);
+  CPU_SYMBOL(accumulator, accumulator);
+  CPU_SYMBOL(stack_pointer, stack_pointer);
+  CPU_SYMBOL(x_register, x_register);
+  CPU_SYMBOL(y_register, y_register);
+  CPU_SYMBOL(status_register, status_register);
+#undef CPU_SYMBOL
+#endif
   SET_SR(0x20);SP = 0;
   PC = LOAD_ADDR(addr);
   /* A CPU restart does not discharge the paddle. */

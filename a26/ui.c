@@ -10,8 +10,7 @@
 #include "files.h"
 #include "ui.h"
 #include "mouse.h"
-
-extern BYTE stack_pointer;
+#include "cpu.h"
 
 #define KEYS (*(volatile uint16_t *)0x04000130)
 #define VCOUNT (*(volatile uint16_t *)0x04000006)
@@ -228,7 +227,7 @@ void atari_restart(void) {
     restoreCartBank();
     init_hardware();                            /* resets TIA/RIOT/CPU; app_data kept */
     riotRead[0x282]=(riotRead[0x282]&~8u)|swchb_color;
-    stack_pointer=0xFF;                         /* 2600 reset stack */
+    SP=0xFF;                                    /* 2600 reset stack */
     tia_audio_resume();                         /* re-arm audio per app_data */
 }
 int atari_menu(void) {

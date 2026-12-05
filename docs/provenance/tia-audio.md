@@ -1,7 +1,7 @@
 # TIA audio and GBA Direct Sound evidence
 
 **Updated:** 2026-12-05 UTC
-**Status:** Writing the PSG envelope before the channel trigger restores synthetic output and substantially increases private-game WAV energy in mGBA. Game-audio fidelity, synchronization, continuous playback, and physical audibility remain `UNVERIFIED`.
+**Status:** PSG is the production default. mGBA captures verify sustain, mute, and several TIA tone periods. Game-audio fidelity, synchronization, continuous PCM playback, and physical audibility remain `UNVERIFIED`.
 
 ## Register setup correction
 
@@ -29,7 +29,7 @@ The large timeline mismatch and long silent prefix show that this run does not h
 
 `A26_CAPTURE_AUDIO` only requests capture; it does not assert non-silent output. `A26_REQUIRE_AUDIO_ACTIVE=1` rejects a run when mGBA sound or a GBA sound route is disabled. `A26_REQUIRE_NONSILENT_AUDIO=1` independently rejects zero peak/RMS PCM. `audio_active` means the GBA audio path is enabled; `non_silent` means captured samples have nonzero peak and energy. Neither flag proves synchronized or faithful TIA output.
 
-The `a26` production default remains `app_data.audio=A26_AUDIO_OFF`. `scripts/run-atari-performance-matrix.sh` toggles a temporary source copy with `A26_MATRIX_AUDIO_MODES=OFF,PSG,PCM`, runs audio preflight before renderer cells, emits WAVs, and does not skip preflight when `ONLY` is set. PSG/PCM preflight requires `audio_active=1`; `non_silent=0` remains visible. `A26_MATRIX_AUDIO_REQUIRE_NONSILENT=1` rejects silent PSG/PCM preflight output. A silent OFF run is expected. On the bundled Flappy TV10→41 synchronized gate, PSG can have `audio_active=1` with `peak=0 rms_squared=0`; use a workload with known game audio or require non-silent output only when the selected window contains it.
+The `a26` production default is `app_data.audio=A26_AUDIO_PSG`. `scripts/run-atari-performance-matrix.sh` toggles a temporary source copy with `A26_MATRIX_AUDIO_MODES=OFF,PSG,PCM`, runs audio preflight before renderer cells, emits WAVs, and does not skip preflight when `ONLY` is set. PSG/PCM preflight requires `audio_active=1`; `non_silent=0` remains visible. `A26_MATRIX_AUDIO_REQUIRE_NONSILENT=1` rejects silent PSG/PCM preflight output. A silent OFF run is expected. On the bundled Flappy TV10→41 synchronized gate, PSG can have `audio_active=1` with `peak=0 rms_squared=0`; use a workload with known game audio or require non-silent output only when the selected window contains it.
 
 ## PCM and PSG corrections
 
@@ -95,6 +95,41 @@ The same two-note fixture used above changed from about 2,913/1,440 Hz to 1,425/
 Games commonly rewrite the same `AUDC`/`AUDF`/`AUDV` value every frame. The card-visible write dispatcher now keeps a six-byte shadow of the audio register writes and, in PSG mode only, skips the call when the new byte equals the shadow. Off and PCM call the unchanged register routine directly. A reset clears the shadow with the tone registers, so a value reused across a reset is not mistaken for a duplicate.
 
 A synthetic cartridge rewrites `AUDC0`, `AUDF0` and `AUDV0` repeatedly in a tight loop. With synchronized start/stop checkpoints, matched guest and video state, and nonzero WAV output, the build before the change used 24,040,159 mGBA cycles and the new build used 18,907,055 (21.35% fewer) on that workload. A second fixture that changes the register values every iteration measured 26,831,368 → 27,532,712 cycles (2.61% more), because no write can be skipped and the shadow check is extra work. The gain therefore depends on redundant writes; a general game benefit is `UNVERIFIED`. Off/PCM runs of the repeated-write fixture also measured about 0.7% more cycles, a write-heavy synthetic case that is not representative of normal frame-rate audio updates.
+
+## PSG constant output and divide-31/93 tones
+
+The steady-state pulse output in [Stella 7.0's TIA audio model](https://github.com/stella-emu/stella/blob/7.0/src/emucore/tia/AudioChannel.cxx)
+is constant for `AUDC` 0/B and repeats after 31/31/93 divider ticks
+for 6/A/E, respectively. The GBA PSG now suppresses constant-output
+square tones and rounds those three periods to the closest square-channel
+register value. The square still approximates duty cycle and clamps tones
+below its approximately 64 Hz floor. Volume-register samples in constant
+modes, TIA noise and playback synchronization remain open.
+
+For the pitch check, change bytes 1 (`AUDC0`) and 5 (`AUDF0`) of the tone
+cartridge above; leave `AUDV0=15`. Run the same Chis replay for 2,400 GBA
+frames and count rising zero crossings in the final second of the WAV.
+The packaged build measured:
+
+| `AUDC0` | `AUDF0` | Result in mGBA |
+|---:|---:|:---|
+| `0`, `B` | 1 | Zero peak in both captures |
+| `4` | 10 | 1,425 Hz, matching `0.3.6` |
+| `6`, `A` | 1 | 506 Hz in both captures |
+| `E` | 1 | 169 Hz |
+| `E` | 31 | 64 Hz (clamped) |
+
+On the same pure-tone fixture, opening the plugin menu twice produced
+silent WAV windows. Resuming and then restarting restored the held note.
+
+The write dispatcher now skips byte-identical writes in all three audio
+modes. The audio handler decodes the contiguous register offset and
+looks up the PSG pitch class. Against shipped `0.3.6`, the isolated audio
+change reduced the repeated-write fixture from 18,907,055 to 18,746,351
+mGBA cycles (0.85%) and the changing-value fixture from 27,532,712 to
+27,111,980 (1.53%), with three matching guest/video replays and nonzero
+PSG WAVs in each case. These are synthetic workloads. Logs:
+`work/perf/dec05-deep-audio/` and `work/perf/dec05-deep-release/tones/`.
 
 ## Reproduction
 

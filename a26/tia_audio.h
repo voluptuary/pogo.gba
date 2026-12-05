@@ -9,7 +9,8 @@
 void tia_audio_init(void);
 unsigned tia_audio_next_mode(unsigned mode);
 void tia_audio_select_mode(unsigned mode);
-void tia_audio_write(unsigned address, BYTE value);
+/* index is the offset of an AUDC, AUDF or AUDV register from AUDC0. */
+void tia_audio_write(unsigned index, BYTE value);
 unsigned tia_audio_mix(void);
 /* Call only while PCM audio is selected. */
 void tia_audio_refill(void);
