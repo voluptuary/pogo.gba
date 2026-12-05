@@ -36,6 +36,9 @@ static unsigned long last_audio_clk;
 static uint8_t poly4[2];
 static uint8_t poly5[2];
 static uint16_t poly9[2];
+#ifdef A26_GBA_BUILD
+static uint16_t psg_voice[2];
+#endif
 
 /* 15- and 31-step TIA counters; sequences follow StellaDS TIASound. */
 static const uint8_t tia_poly4[15] = {
@@ -110,6 +113,7 @@ static void tia_audio_silence(void) {
 static void tia_audio_psg_setup(void) {
 #ifdef A26_GBA_BUILD
     *(volatile uint16_t *)0x04000084 = 0x0080;
+    psg_voice[0] = psg_voice[1] = 0;
     /* Full PSG volume on both sides; route TIA channels 0 and 1 to L/R. */
     *(volatile uint16_t *)0x04000080 = 0x3377;
     /* 50% master volume doubles the previous 25% PSG setting. */
@@ -130,37 +134,46 @@ static void tia_audio_psg_silence(void) {
 #endif
 }
 
+#ifdef A26_GBA_BUILD
+/* Keep the existing pitch mapping, but evaluate it at build time. */
+#define PSG_PITCH(divisor) (2048u - 131072u / (31400u / (divisor)))
+#define PSG_PITCHES(step, n) \
+    PSG_PITCH((n + 1) * step), PSG_PITCH((n + 2) * step), \
+    PSG_PITCH((n + 3) * step), PSG_PITCH((n + 4) * step), \
+    PSG_PITCH((n + 5) * step), PSG_PITCH((n + 6) * step), \
+    PSG_PITCH((n + 7) * step), PSG_PITCH((n + 8) * step)
+static const uint16_t psg_pitch[2][32] = {
+    {PSG_PITCHES(1, 0), PSG_PITCHES(1, 8), PSG_PITCHES(1, 16), PSG_PITCHES(1, 24)},
+    {PSG_PITCHES(3, 0), PSG_PITCHES(3, 8), PSG_PITCHES(3, 16), PSG_PITCHES(3, 24)}
+};
+#undef PSG_PITCHES
+#undef PSG_PITCH
+#endif
+
 static void tia_audio_psg_apply(unsigned channel) {
 #ifdef A26_GBA_BUILD
-    unsigned control = (channel == 0) ? tone[0].control : tone[1].control;
-    unsigned frequency = (channel == 0) ? tone[0].frequency : tone[1].frequency;
-    unsigned volume = (channel == 0) ? tone[0].volume : tone[1].volume;
-    unsigned divisor = frequency + 1u;
-    unsigned tia_freq;
-    unsigned gba_freq;
+    const TiaTone *t = &tone[channel];
+    unsigned slow = (t->control & 12u) == 12u;
+    unsigned volume = t->volume;
+    /* The low six bits identify the pitch. Muted voices have no pitch. */
+    unsigned voice = volume ? (volume << 6) | (slow << 5) | t->frequency : 0;
+    unsigned previous = psg_voice[channel];
     volatile uint16_t *freq_reg = (channel == 0) ?
         (volatile uint16_t *)0x04000064 : (volatile uint16_t *)0x0400006C;
     volatile uint16_t *ctrl_reg =
         (volatile uint16_t *)psg_volume_control_address(channel);
-    if ((control & 12u) == 12u)
-        divisor *= 3u;
-    if (divisor == 0u)
-        divisor = 1u;
-    tia_freq = 31400u / divisor;
-    if (tia_freq < 64u)
-        tia_freq = 64u;
-    if (tia_freq > 131072u)
-        tia_freq = 131072u;
-    gba_freq = 2048u - (131072u / tia_freq);
-    if (gba_freq < 1u)
-        gba_freq = 1u;
-    if (gba_freq > 2047u)
-        gba_freq = 2047u;
-    /* Load the envelope before triggering; a zero-volume trigger stays off. */
-    *ctrl_reg = (uint16_t)(0x0080u | ((volume & 0x0Fu) << 12));
-    if (volume == 0u)
-        *ctrl_reg = 0x0080u;
-    *freq_reg = (uint16_t)(gba_freq | 0xC000u);
+    if (voice == previous)
+        return;
+    psg_voice[channel] = voice;
+    if ((voice ^ previous) >> 6) {
+        /* Update the envelope before triggering; zero disables the DAC. */
+        *ctrl_reg = (uint16_t)(0x0080u | (volume << 12));
+        if (volume)
+            *freq_reg = psg_pitch[slow][t->frequency] | 0x8000u;
+    } else {
+        /* Change pitch without retriggering the sustained square wave. */
+        *freq_reg = psg_pitch[slow][t->frequency];
+    }
 #else
     (void)channel;
 #endif
@@ -299,6 +312,10 @@ void tia_audio_write(unsigned address, BYTE value) {
     else return;
 
     /* Preserve register state while muted so enabling audio restores live tones. */
+    if (app_data.audio == A26_AUDIO_PSG) {
+        tia_audio_psg_apply(channel);
+        return;
+    }
     if (app_data.audio == A26_AUDIO_OFF)
         return;
 
@@ -312,8 +329,6 @@ void tia_audio_write(unsigned address, BYTE value) {
         if (tone[channel].divider == 0)
             tone[channel].divider = divisor;
     }
-    if (app_data.audio == A26_AUDIO_PSG)
-        tia_audio_psg_apply(channel);
 }
 
 static unsigned channel_mix(TiaTone *t) {

@@ -1,6 +1,6 @@
 # TIA audio and GBA Direct Sound evidence
 
-**Updated:** 2026-12-02 UTC
+**Updated:** 2026-12-05 UTC
 **Status:** Writing the PSG envelope before the channel trigger restores synthetic output and substantially increases private-game WAV energy in mGBA. Game-audio fidelity, synchronization, continuous playback, and physical audibility remain `UNVERIFIED`.
 
 ## Register setup correction
@@ -57,6 +57,32 @@ The ROM and all captures used for troubleshooting remain private under ignored `
 - The current TIA generator samples tone state at buffer-fill time; it does not timestamp individual TIA register writes against the Atari color clock. Sound mode/LFSR fidelity and anti-aliasing are not established.
 - The PCM's long silence and later nonzero section make the overall capture a failed continuity check despite its nonzero peak.
 - Next, investigate PCM ticking and PSG timing/fidelity, including callback cadence and FIFO consumption against Atari color clocks. Preserve sample timing when rendered frames are skipped or delayed; physical GBA audio remains `UNVERIFIED`.
+
+## Sustained PSG notes (2026-12-05)
+
+The old square-channel trigger enabled GBA length counting. A game that set a nonzero TIA volume once could lose its note after about a quarter of a GBA-model second. The PSG mapping now leaves length counting off, skips duplicate voice settings, and writes pitch-only changes without a trigger. Pitch values use a compile-time table with the same mapping for all 64 combinations of frequency and divider class. Off and PCM still use their separate paths.
+
+A synthetic 4 KiB cartridge sets `AUDC0=4`, `AUDF0=10`, and `AUDV0=15` once, then leaves them set. On Chis Build 1096, two 3,000-frame replays used the same launch inputs and recorded 32,768 Hz stereo WAVs. Both peaked at 5,760. The old build had six nonzero 50 ms blocks; with sustain enabled, all 339 complete blocks from first output to the end of the capture were nonzero. A second synthetic phrase changed only `AUDF0` (10 → 21), then cleared `AUDV0`. The steady sections measured approximately 2,910 and 1,440 rising zero crossings per second, respectively, followed by silence. A menu replay started the production build in Off, selected PSG and resumed the held note, then cycled back to Off; the final sound master was disabled. This isolates a GBA-model cutoff; the PSG still approximates TIA tones with square waves, and synchronization and physical audibility are `UNVERIFIED`.
+
+The tone cartridge can be regenerated locally for this check:
+
+```sh
+mkdir -p work/synth
+python3 - <<'PY'
+from pathlib import Path
+
+rom = bytearray(4096)
+code = bytes.fromhex(
+    'a9048515 a90a8517 a90f8519 '  # Set control, frequency, volume once.
+    'a9028500 a9008500 a9028501 a9008501 8502 4c0cf0'
+)
+rom[:len(code)] = code
+rom[-4:] = bytes.fromhex('00f0 00f0')
+Path('work/synth/tone4.a26').write_bytes(rom)
+PY
+```
+
+Stage this ROM as `flappy.a26` using `PLUGIN_ROM` and `PLUGIN_ROM_NAME` with `scripts/make-sd-image.sh` and a fresh 64 MiB FAT32 image. For the sustain A/B, use PSG-default test builds and the existing Chis runner with `600:0x1,1200:0x1,1800:0x80,1900:0x1`, `A26_CAPTURE_AUDIO` and `A26_REQUIRE_NONSILENT_AUDIO=1`. Compare the consecutive nonzero blocks after launch; a peak over the whole run alone would miss the cutoff.
 
 ## Reproduction
 
