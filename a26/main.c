@@ -91,7 +91,7 @@ int main(void)
 	paddle_clock_base=0;
 	app_data.autoconfig=0;
 	app_data.swap=0;
-	app_data.audio=A26_AUDIO_OFF;
+	app_data.audio=A26_AUDIO_PSG;
 	app_data.renderer=0;
 	app_data.scaling=1;
 	app_data.pal=1;
