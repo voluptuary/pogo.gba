@@ -780,6 +780,9 @@ fs_idle_hook:	@scanline hook of a frame with nothing to draw: full_line_hook dec
 	ldrne pc,=default_scanlinehook
 	ldr pc,=full_line_hook
 	.ltorg
+	.global ui_icons
+ui_icons:	.word 0			@nonzero: the clock menu (ui.c) shows its card as GBA sprites,
+					@vbl_display does not write the game's
 	.popsection
 
 @----------------------------------------------------------------------------
@@ -2048,7 +2051,10 @@ vbl_display:	@vblank: the display, normal or full screen
 	ldr r0,=bgp_vcount		@VCOUNT interrupt: per-line palettes (fs_hblank)
 	ldmfd sp!,{pc}
 1:	bl_long display_frame
-	bl_long display_sprites_lines
+	ldr r0,=ui_icons		@(the clock menu has the GBA sprites: ui.c)
+	ldr r0,[r0]
+	cmp r0,#0
+	bleq_long display_sprites_lines
 	bl_long consume_recent_tiles
 	bl_long consume_dirty_tiles
 	bl_long force_ui_at_top

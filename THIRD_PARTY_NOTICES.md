@@ -27,9 +27,10 @@ source, comply with all applicable licenses.
 - **Local changes on top (Merkin's Mix, reapplied on the import):** text
   main menu instead of icon tiles; Display-menu palette row and preview
   fixes; shoulder-button hotkey on release; `DATA2` trimmed to
-  `fontpal.bin designs.bin` (menu-icon/logo3D bins not embedded, icon and
-  clock menus not carried over); upstream Rocket Games/Wisdom Tree mapper
-  support kept from upstream.
+  `fontpal.bin designs.bin` (menu-icon/logo3D bins not embedded, icon-tile
+  menu not carried over); upstream Rocket Games/Wisdom Tree mapper support
+  kept from upstream. The upstream RTC clock menu is included as a text
+  menu entry (hidden when the game has no MBC3/HuC-3/TAMA5 clock).
 - **License:** GPL-2.0-or-later (see `satoru/LICENSE`)
 - **Original copyright notice retained (from upstream Satoru README, as
   imported into this repository):**
