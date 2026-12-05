@@ -754,3 +754,30 @@ normalizing cycles by the exact guest-clock span leaves the same deltas.
 Moving `draw_playfield()` to IWRAM was also tried on top and was cycle-neutral
 (+113), so it was reverted. Static IWRAM end `0x03006FB8`; sampled minimum
 matrix stack `0x03007DC8`. Physical GBA `UNVERIFIED`.
+
+## Player drawing path in IWRAM (2026-12-04, `0.3.2`)
+
+The compiler inlined `pl_normal()` into every `nusize` branch of `pl_draw1()`,
+producing five copies in ROM. For `0.3.2`, `pl_normal()` is outlined with
+`noinline` and `pl_normal()`, `pl_double()`, `pl_quad()`, `pl_update()` and
+`pl_draw1()` run from `.iwram`. One shared player-draw path replaces the
+duplicated copies, and `tv_raster1()` now calls it directly instead of through
+the `__pl_draw1_veneer`. Emulation state is unchanged.
+
+`0.3.1` vs `0.3.2` on the Chis Build 1096 model, three deterministic replays:
+
+| Gate | `0.3.1` cycles | `0.3.2` cycles | Gain |
+|---|---:|---:|---:|
+| Normal/Off/scaling-On, TV10→41 | 41,043,968 | 39,671,809 | 3.34% |
+| Normal/Off/scaling-On, TV10→141 | 173,297,664 | 167,494,658 | 3.35% |
+| PAL Normal/Off/scaling-2, TV10→39 | 46,093,552 | 43,840,498 | 4.89% |
+
+The full 24-cell matrix improved in every cell (0.93–3.78%), with 72/72
+identical replays, `load_failures=0`, and identical capture FNV64 and
+video-state hashes. Against the `0.3.0` release binary the focused gate is
+`41,797,267 → 39,671,809` (5.09%). Static IWRAM end `0x030079B0`, `0x550` below
+`__sp_usr`; because the hot path now stays in IWRAM, the cartridge-PC stack
+observer samples no longer occur, so the earlier `0x03007DC8` low-water remains
+the reference. Adding `draw_playfield()` as well pushed the static end to
+`0x03007E78` and the fixture failed to boot, so that variant was rejected.
+Physical GBA `UNVERIFIED`.

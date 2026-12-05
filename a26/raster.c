@@ -337,7 +337,7 @@ static void __attribute__((noinline, section(".iwram"))) draw_playfield_clear(vo
 }
 
 /* Draws a normal (8 clocks) sized player */
-void pl_normal( struct Player *p, int x)
+void __attribute__((noinline, section(".iwram"))) pl_normal( struct Player *p, int x)
 {
 	/* Set pointer to start of player graphic */
 	BYTE *ptr;
@@ -372,7 +372,7 @@ void pl_normal( struct Player *p, int x)
 }
 
 /* Draws a double width ( 16 clocks ) player */
-void pl_double(struct Player *p, int x)
+void __attribute__((section(".iwram"))) pl_double(struct Player *p, int x)
 {
 	/* Set pointer to start of player graphic */
 	BYTE *ptr;
@@ -406,7 +406,7 @@ void pl_double(struct Player *p, int x)
 }
 
 /* Draws a quad sized ( 32 clocks) player */
-void pl_quad(struct Player *p, int x)
+void __attribute__((section(".iwram"))) pl_quad(struct Player *p, int x)
 {
 	/* Set pointer to start of player graphic */
 	BYTE *ptr;
@@ -443,7 +443,7 @@ void pl_quad(struct Player *p, int x)
 
 
 /* Consume the player display list */
-void pl_update( int num, int nextx, int *plc, int pl_max)
+void __attribute__((section(".iwram"))) pl_update( int num, int nextx, int *plc, int pl_max)
 {
 	for( ;(*plc < pl_max) && (nextx > pl_change[num][*plc].x); (*plc)++) {
 	use_plraster_change( &pl[num], &pl_change[num][*plc]);
@@ -451,7 +451,7 @@ void pl_update( int num, int nextx, int *plc, int pl_max)
 }
 
 /* Draw a player */
-void pl_draw1(int line,int num)
+void __attribute__((section(".iwram"))) pl_draw1(int line,int num)
 {
 	int plc=0;
 	int pl_max=pl_change_count[num];
