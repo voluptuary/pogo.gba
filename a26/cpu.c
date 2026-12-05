@@ -96,6 +96,17 @@ static void (*const undocumented_opcode[256])(void) = {
 };
 #undef UNDOCUMENTED_HANDLER
 
+/* Most two-byte operands lie wholly inside the active cartridge bank. */
+ADDRESS __attribute__((noinline, section(".iwram"))) load_exec_operand(ADDRESS address)
+{
+    unsigned slot = address & 0x1fffu;
+    if (__builtin_expect(slot - 0x1000u < 0xfffu, 1)) {
+        const BYTE *operand = theRom + (slot & 0xfffu);
+        return LOHI(operand[0], operand[1]);
+    }
+    return LOAD_ADDR(address);
+}
+
 void __attribute__((section(".iwram"))) mainloop()
 {
   register BYTE b;

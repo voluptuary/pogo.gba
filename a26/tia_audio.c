@@ -35,6 +35,9 @@ static uint8_t poly5[2];
 static uint16_t poly9[2];
 #ifdef A26_GBA_BUILD
 static uint16_t psg_voice[2];
+static uint16_t psg_noise_voice;
+static unsigned psg_noise_owner;
+enum { PSG_NO_NOISE_OWNER = 2 };
 #endif
 
 /* 15- and 31-step TIA counters; sequences follow StellaDS TIASound. */
@@ -111,6 +114,8 @@ static void tia_audio_psg_setup(void) {
 #ifdef A26_GBA_BUILD
     *(volatile uint16_t *)0x04000084 = 0x0080;
     psg_voice[0] = psg_voice[1] = 0;
+    psg_noise_voice = 0;
+    psg_noise_owner = PSG_NO_NOISE_OWNER;
     /* Full PSG volume on both sides; connect each route when it has a tone. */
     *(volatile uint16_t *)0x04000080 = 0x0077;
     /* 50% master volume doubles the previous 25% PSG setting. */
@@ -163,12 +168,13 @@ static const uint16_t psg_pitch[PSG_NO_TONE][32] = {
 #undef PSG_PITCH
 #endif
 
-static void tia_audio_psg_apply(unsigned channel) {
 #ifdef A26_GBA_BUILD
+static void tia_audio_psg_square(unsigned channel, unsigned volume) {
     const TiaTone *t = &tone[channel];
     unsigned pitch_row = psg_pitch_row[t->control];
     /* Modes 0/B settle at DC; don't synthesize a square wave for them. */
-    unsigned volume = pitch_row == PSG_NO_TONE ? 0 : t->volume;
+    if (pitch_row == PSG_NO_TONE)
+        volume = 0;
     /* The low eight bits identify the pitch. Muted voices have no pitch. */
     unsigned voice = volume ? (volume << 8) | (pitch_row << 5) | t->frequency : 0;
     unsigned previous = psg_voice[channel];
@@ -195,12 +201,78 @@ static void tia_audio_psg_apply(unsigned channel) {
         /* Change pitch without retriggering the sustained square wave. */
         *freq_reg = psg_pitch[pitch_row][t->frequency];
     }
+}
+
+/* The GBA's polynomials differ from the TIA's 9-bit sequence. Use the
+ * native long noise sequence at the closest available divider rate. */
+static const uint8_t psg_noise_period[32] = {
+    0x14, 0x24, 0x26, 0x34, 0x35, 0x36, 0x37, 0x44,
+    0x45, 0x45, 0x46, 0x46, 0x47, 0x47, 0x54, 0x54,
+    0x54, 0x55, 0x55, 0x55, 0x55, 0x56, 0x56, 0x56,
+    0x57, 0x57, 0x57, 0x57, 0x64, 0x64, 0x64, 0x64,
+};
+
+static void tia_audio_psg_noise(const TiaTone *t) {
+    unsigned period = psg_noise_period[t->frequency];
+    unsigned voice = (t->volume << 8) | period;
+    unsigned previous = psg_noise_voice;
+    if (voice == previous)
+        return;
+    psg_noise_voice = voice;
+    if ((voice ^ previous) >> 8) {
+        *(volatile uint16_t *)0x04000078 = (uint16_t)(0x0080u | (t->volume << 12));
+        *(volatile uint16_t *)0x0400007C = (uint16_t)(0x8000u | period);
+        if (!previous)
+            *(volatile uint16_t *)0x04000080 |= 0x8800u;
+    } else
+        *(volatile uint16_t *)0x0400007C = (uint16_t)period;
+}
+
+static void tia_audio_psg_claim_noise(unsigned channel) {
+    tia_audio_psg_square(channel, 0);
+    psg_noise_owner = channel;
+    tia_audio_psg_noise(&tone[channel]);
+}
+
+/* Only one native noise channel exists. The other voice can keep its square
+ * approximation until the first one releases the shared channel. */
+static int tia_audio_psg_route_noise(unsigned channel) {
+    const TiaTone *t = &tone[channel];
+    if (t->control == 8 && t->volume) {
+        if (psg_noise_owner == PSG_NO_NOISE_OWNER)
+            tia_audio_psg_claim_noise(channel);
+        else if (psg_noise_owner == channel)
+            tia_audio_psg_noise(t);
+        else
+            return 0;
+        return 1;
+    }
+    if (psg_noise_owner == channel) {
+        unsigned other = channel ^ 1u;
+        *(volatile uint16_t *)0x04000080 &= (uint16_t)~0x8800u;
+        *(volatile uint16_t *)0x04000078 = 0x0080u;
+        psg_noise_owner = PSG_NO_NOISE_OWNER;
+        psg_noise_voice = 0;
+        if (tone[other].control == 8 && tone[other].volume)
+            tia_audio_psg_claim_noise(other);
+    }
+    return 0;
+}
+#endif
+
+static void tia_audio_psg_apply(unsigned channel) {
+#ifdef A26_GBA_BUILD
+    if (__builtin_expect(tone[channel].control == 8 || psg_noise_owner == channel, 0)) {
+        if (tia_audio_psg_route_noise(channel))
+            return;
+    }
+    tia_audio_psg_square(channel, tone[channel].volume);
 #else
     (void)channel;
 #endif
 }
 
-void tia_audio_refill(void) {
+void __attribute__((section(".iwram"))) tia_audio_refill(void) {
     unsigned long delta;
     unsigned samples;
     unsigned words;
@@ -333,7 +405,7 @@ void tia_audio_write(unsigned index, BYTE value) {
     }
 }
 
-static unsigned channel_mix(TiaTone *t) {
+static unsigned __attribute__((section(".iwram"))) channel_mix(TiaTone *t) {
     unsigned channel = t == &tone[0] ? 0 : 1;
     if (t->control == 0)
         return t->volume;
