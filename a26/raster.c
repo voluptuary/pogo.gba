@@ -343,6 +343,7 @@ void __attribute__((noinline, section(".iwram"))) pl_normal( struct Player *p, i
 	BYTE *ptr;
 	BYTE mask;
 	BYTE gr;
+	BYTE pm;
 
 	if (p->vdel_flag)
 		gr = p->vdel;
@@ -350,12 +351,14 @@ void __attribute__((noinline, section(".iwram"))) pl_normal( struct Player *p, i
 		gr = p->grp;
 	if (!gr) return;
 
+	pm = p->mask;
+
 	ptr=colvect+x;
 	if(p->reflect) {
 		/* Reflected: start with D0 of GRP on left */
 		for(mask=0x01;mask>0;mask<<=1) {
 			if(gr & mask) {
-				*(ptr++)|=p->mask;
+				*(ptr++)|=pm;
 			} else
 				ptr++;
 		}
@@ -364,7 +367,7 @@ void __attribute__((noinline, section(".iwram"))) pl_normal( struct Player *p, i
 		/* Unreflected: start with D7 of GRP on left */
 		for(mask=0x80;mask>0;mask>>=1){
 			if(gr & mask){
-				*(ptr++)|=p->mask;
+				*(ptr++)|=pm;
 			} else
 				ptr++;
 		}
@@ -378,6 +381,7 @@ void __attribute__((section(".iwram"))) pl_double(struct Player *p, int x)
 	BYTE *ptr;
 	BYTE mask;
 	BYTE gr;
+	BYTE pm;
 
 	if (p->vdel_flag)
 		gr = p->vdel;
@@ -385,12 +389,14 @@ void __attribute__((section(".iwram"))) pl_double(struct Player *p, int x)
 		gr = p->grp;
 	if (!gr) return;
 
+	pm = p->mask;
+
 
 	ptr=colvect+(x);
 	if(p->reflect) {
 	for(mask=0x01;mask>0;mask<<=1){
 		if(gr & mask){
-		*(ptr++)|=p->mask;	  *(ptr++)|=p->mask;
+		*(ptr++)|=pm;	  *(ptr++)|=pm;
 		} else
 		ptr+=2;
 	}
@@ -398,7 +404,7 @@ void __attribute__((section(".iwram"))) pl_double(struct Player *p, int x)
 	else {
 	for(mask=0x80;mask>0;mask>>=1){
 		if(gr & mask){
-		*(ptr++)|=p->mask;	  *(ptr++)|=p->mask;
+		*(ptr++)|=pm;	  *(ptr++)|=pm;
 		} else
 		ptr+=2;
 	}
@@ -412,6 +418,7 @@ void __attribute__((section(".iwram"))) pl_quad(struct Player *p, int x)
 	BYTE *ptr;
 	BYTE mask;
 	BYTE gr;
+	BYTE pm;
 
 	if (p->vdel_flag)
 		gr = p->vdel;
@@ -419,12 +426,14 @@ void __attribute__((section(".iwram"))) pl_quad(struct Player *p, int x)
 		gr = p->grp;
 	if (!gr) return;
 
+	pm = p->mask;
+
 	ptr=colvect+x;
 	if(p->reflect) {
 	for(mask=0x01;mask>0;mask<<=1){
 		if(gr & mask){
-		*(ptr++)|=p->mask;	  *(ptr++)|=p->mask;
-		*(ptr++)|=p->mask;	  *(ptr++)|=p->mask;
+		*(ptr++)|=pm;	  *(ptr++)|=pm;
+		*(ptr++)|=pm;	  *(ptr++)|=pm;
 		} else
 		ptr+=4;
 	}
@@ -432,8 +441,8 @@ void __attribute__((section(".iwram"))) pl_quad(struct Player *p, int x)
 	else {
 	for(mask=0x80;mask>0;mask>>=1){
 		if(gr & mask){
-		*(ptr++)|=p->mask;	  *(ptr++)|=p->mask;
-		*(ptr++)|=p->mask;	  *(ptr++)|=p->mask;
+		*(ptr++)|=pm;	  *(ptr++)|=pm;
+		*(ptr++)|=pm;	  *(ptr++)|=pm;
 		} else
 		ptr+=4;
 	}

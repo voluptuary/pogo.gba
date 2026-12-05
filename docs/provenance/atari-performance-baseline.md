@@ -781,3 +781,54 @@ observer samples no longer occur, so the earlier `0x03007DC8` low-water remains
 the reference. Adding `draw_playfield()` as well pushed the static end to
 `0x03007E78` and the fixture failed to boot, so that variant was rejected.
 Physical GBA `UNVERIFIED`.
+
+## Mask hoisting + write-dispatch reorder (2026-12-04, `0.3.3`)
+
+Two safe micro-optimizations, measured against `0.3.2` (`c865d281…`), Chis
+Build 1096, three deterministic replays, matching capture FNV64 and
+`video_stop`; cycle counts are per-guest-clock normalized where a cell samples a
+neighboring 6507 boundary:
+
+1. `pl_normal()`, `pl_double()`, `pl_quad()` hoist `p->mask` into a local
+   (`pm`), removing repeated byte reloads in the inner loops.
+2. `decWrite()` reorders dispatch: RAM, then TIA, then cartridge (the cart
+   block moved to `else if (a & 0x1000)` before RIOT), shorter hot paths with
+   identical semantics.
+
+Result: ~0.18% fewer cycles on the focused Normal/Off/scaling-On TV10→41 gate
+(`39,671,809 → 39,598,005`); full 24-cell matrix per-clock gains 0.183–0.197%;
+wide TV10→141 vs `0.3.1` `176,480,915 → 167,181,918`; PAL TV10→39
+`43,840,498 → 43,764,338` per-clock; video/capture parity, `load_failures=0`.
+The harness comparator can reject a cell on strict `state_start`/`state_stop`
+instruction-boundary phase while output matches. Build, baseline/FAT, audio
+diagnostics, and all six 4 GiB exFAT lanes passed. Static IWRAM end
+`0x030078F8`.
+
+## RAM-bank exploration (2026-12-04): IWRAM is full; `.iwram_data` works; no cycle gain
+
+After `0.3.2`, static IWRAM end `0x030079B0`, observed min-SP `0x03007DC8`,
+~`0x550` bytes free; `mainloop`, `theRom`, `draw_vector1`, `decWrite`,
+`decRead`, `draw_playfield_clear`, `tv_raster1`, `pl_*`, `do_screen`,
+`set_timer`, `do_timer*`, `update_beam_edge`, `use_*_change`, `draw_missile`,
+`draw_ball`, `draw_mask_run`, `reset_vector` are all already in IWRAM.
+
+- `a26_coll_lo`/`a26_coll_hi` (512 B read-only word-read) are in **ROM**
+  (`0x080075dc`), not IWRAM. Relocating them to IWRAM using a **new
+  `.iwram_data` input section** (`*(.iwram .iwram*)`, avoids section-type
+  conflict) **links and is correct** but measured **-0.20% slower** on the
+  focused gate (+`__data_end__` 0x200), so reverted.
+- `.ewram` relocation puts the table at ewram origin `0x02000000`, which
+  **overlaps `bscreen`** (`0x02000204`); collisions corrupted
+  (`video_stop` mismatch) and cycles regressed -0.71%; inconclusive on speed,
+  rejected on correctness.
+- GBA **EWRAM `0x02000000` (256 KiB, 16-bit, 3-cycle) is already used**:
+  `bscreen`, `unified`, `pf_change`, `pl_change`, `riotRead/Write`, `cart`,
+  `cartram`. **SRAM `0x0E000000` is currently unused.** GBA SRAM is **8-bit
+  access only** (unsafe for `a26_coll` word reads, opcode `ldrh`, `mask4`
+  word read of `colvect`), slower than IWRAM/ROM here, may be reserved by
+  PogoShell/SuperCard for saves, and `docs/provenance` already lists
+  **SRAM (`0x0E000000`) usability for SuperCard-Lite/SD/EZ-Flash and physical
+  hardware as `UNVERIFIED`**; mGBA passing does not prove physical SRAM.
+- Moving `draw_playfield` to IWRAM: no free space (`0x03007E78`), rejected.
+- Harness diagnostic: `A26_PROFILE_GUEST_TOP=N` (default 24, ≤4096) and
+  `share=%` added to `guest_pc_sample`.

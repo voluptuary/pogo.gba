@@ -51,51 +51,6 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 	int i;
 	ADDRESS a1;
 
-	if (a & 0x1000) {
-		a=a & 0xfff;
-		if (app_data.bank == 3) {
-			if (a < 0x100) cartram[a]=b;
-		}
-
-		if (app_data.sc) {
-			if (a < 0x7f) cartram[a] = b;
-		}
-		switch (app_data.bank) {
-			case 1:
-				if (a == 0xff6) memcpy(&theRom[0],&cart[0],4096);
-				if (a == 0xff7) memcpy(&theRom[0],&cart[4096],4096);
-				if (a == 0xff8) memcpy(&theRom[0],&cart[8192],4096);
-				if (a == 0xff9) memcpy(&theRom[0],&cart[12288],4096);
-				break;
-			case 2:
-				if (a == 0xff8) memcpy(&theRom[0],&cart[0],4096);
-				if (a == 0xff9) memcpy(&theRom[0],&cart[4096],4096);
-				break;
-			case 3:
-				if (a == 0xff8) memcpy(&theRom[0],&cart[0],4096);
-				if (a == 0xff9) memcpy(&theRom[0],&cart[4096],4096);
-				if (a == 0xffa) memcpy(&theRom[0],&cart[8192],4096);
-				break;
-
-			case 4:
-				if (a > 0xfdf && a < 0xfe8) {
-					a1=(a&0x07)<<10;
-					memcpy(&theRom[0],&cart[a1],0x400);
-				}
-				if (a > 0xfe7 && a < 0xff0) {
-					a1=(a&0x07)<<10;
-					memcpy(&theRom[0x400],&cart[a1],0x400);
-				}
-				if (a > 0xfef && a < 0xff8) {
-					a1=(a&0x07)<<10;
-					memcpy(&theRom[0x800],&cart[a1],0x400);
-				}
-				break;
-
-		}
-		return;
-	}
-
 	/* RAM, mapped to page 0 and 1*/
 	if ((a & 0x280) == 0x80) {
 		theRam[a & 0x7f]=b;
@@ -336,6 +291,50 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 		reset_collisions();
 		break;
    }
+   }
+   else if (a & 0x1000) {
+		a=a & 0xfff;
+		if (app_data.bank == 3) {
+			if (a < 0x100) cartram[a]=b;
+		}
+
+		if (app_data.sc) {
+			if (a < 0x7f) cartram[a] = b;
+		}
+		switch (app_data.bank) {
+			case 1:
+				if (a == 0xff6) memcpy(&theRom[0],&cart[0],4096);
+				if (a == 0xff7) memcpy(&theRom[0],&cart[4096],4096);
+				if (a == 0xff8) memcpy(&theRom[0],&cart[8192],4096);
+				if (a == 0xff9) memcpy(&theRom[0],&cart[12288],4096);
+				break;
+			case 2:
+				if (a == 0xff8) memcpy(&theRom[0],&cart[0],4096);
+				if (a == 0xff9) memcpy(&theRom[0],&cart[4096],4096);
+				break;
+			case 3:
+				if (a == 0xff8) memcpy(&theRom[0],&cart[0],4096);
+				if (a == 0xff9) memcpy(&theRom[0],&cart[4096],4096);
+				if (a == 0xffa) memcpy(&theRom[0],&cart[8192],4096);
+				break;
+
+			case 4:
+				if (a > 0xfdf && a < 0xfe8) {
+					a1=(a&0x07)<<10;
+					memcpy(&theRom[0],&cart[a1],0x400);
+				}
+				if (a > 0xfe7 && a < 0xff0) {
+					a1=(a&0x07)<<10;
+					memcpy(&theRom[0x400],&cart[a1],0x400);
+				}
+				if (a > 0xfef && a < 0xff8) {
+					a1=(a&0x07)<<10;
+					memcpy(&theRom[0x800],&cart[a1],0x400);
+				}
+				break;
+
+		}
+		return;
    }
    else
    {

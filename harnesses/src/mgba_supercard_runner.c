@@ -44,8 +44,15 @@ static void guest_pc_sample(uint32_t pc) {
     }
 }
 
-static void guest_pc_report(void) {
-    for(unsigned rank=0;rank<24;++rank) {
+static void guest_pc_report(uint64_t total) {
+    unsigned limit=24;
+    const char *top=getenv("A26_PROFILE_GUEST_TOP");
+    if(top) {
+        char *end=NULL;
+        unsigned long v=strtoul(top,&end,10);
+        if(end&&*end=='\0'&&v>0u&&v<=GUEST_PC_PROFILE_SLOTS) limit=(unsigned)v;
+    }
+    for(unsigned rank=0;rank<limit;++rank) {
         unsigned best=GUEST_PC_PROFILE_SLOTS;
         for(unsigned i=0;i<GUEST_PC_PROFILE_SLOTS;++i) {
             if(guest_pc_profile[i].samples &&
@@ -53,8 +60,10 @@ static void guest_pc_report(void) {
                 guest_pc_profile[i].samples>guest_pc_profile[best].samples)) best=i;
         }
         if(best==GUEST_PC_PROFILE_SLOTS) break;
-        printf("guest_pc_sample rank=%u pc=0x%08" PRIX32 " samples=%" PRIu64 "\n",
-               rank+1u,guest_pc_profile[best].pc,guest_pc_profile[best].samples);
+        printf("guest_pc_sample rank=%u pc=0x%08" PRIX32 " samples=%" PRIu64
+               " share=%.2f%%\n",
+               rank+1u,guest_pc_profile[best].pc,guest_pc_profile[best].samples,
+               total?100.0*(double)guest_pc_profile[best].samples/(double)total:0.0);
         guest_pc_profile[best].samples=0;
     }
 }
@@ -1109,7 +1118,7 @@ int main(int argc, char **argv) {
     core->readRegister(core, "r3", &r3);
     core->readRegister(core, "lr", &lr);
     if(profile_guest_pc) {
-        guest_pc_report();
+        guest_pc_report((uint64_t)guest_pc_steps);
         printf("guest_pc_steps total=%" PRIu32 " measured_from_tv=%lu\n",
                guest_pc_steps, start_atari_tv_counter);
     }
