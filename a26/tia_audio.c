@@ -37,6 +37,7 @@ static uint16_t poly9[2];
 static uint16_t psg_voice[2];
 static uint16_t psg_noise_voice;
 static unsigned psg_noise_owner;
+static unsigned psg_noise_kind;
 enum { PSG_NO_NOISE_OWNER = 2 };
 #endif
 
@@ -116,6 +117,7 @@ static void tia_audio_psg_setup(void) {
     psg_voice[0] = psg_voice[1] = 0;
     psg_noise_voice = 0;
     psg_noise_owner = PSG_NO_NOISE_OWNER;
+    psg_noise_kind = 0;
     /* Full PSG volume on both sides; connect each route when it has a tone. */
     *(volatile uint16_t *)0x04000080 = 0x0077;
     /* 50% master volume doubles the previous 25% PSG setting. */
@@ -228,33 +230,60 @@ static void tia_audio_psg_noise(const TiaTone *t) {
         *(volatile uint16_t *)0x0400007C = (uint16_t)period;
 }
 
-static void tia_audio_psg_claim_noise(unsigned channel) {
+/* Mode 8 is the pure 9-bit noise output; mode 9 outputs the 31-step
+ * polynomial directly. Both are broadband, so both can use the single
+ * GBA noise channel, with mode 8 taking precedence. */
+static unsigned tia_audio_psg_noise_wanted(const TiaTone *t)
+{
+    if (!t->volume)
+        return 0;
+    if (t->control == 8)
+        return 2;
+    if (t->control == 9)
+        return 1;
+    return 0;
+}
+
+static void tia_audio_psg_claim_noise(unsigned channel, unsigned kind)
+{
     tia_audio_psg_square(channel, 0);
     psg_noise_owner = channel;
+    psg_noise_kind = kind;
     tia_audio_psg_noise(&tone[channel]);
 }
 
-/* Only one native noise channel exists. The other voice can keep its square
- * approximation until the first one releases the shared channel. */
-static int tia_audio_psg_route_noise(unsigned channel) {
+/* Only one native noise channel exists. A displaced voice keeps its
+ * square approximation until the channel is free or it outranks the
+ * current owner's mode. */
+static int tia_audio_psg_route_noise(unsigned channel)
+{
     const TiaTone *t = &tone[channel];
-    if (t->control == 8 && t->volume) {
-        if (psg_noise_owner == PSG_NO_NOISE_OWNER)
-            tia_audio_psg_claim_noise(channel);
-        else if (psg_noise_owner == channel)
+    unsigned wanted = tia_audio_psg_noise_wanted(t);
+    if (wanted) {
+        if (psg_noise_owner == PSG_NO_NOISE_OWNER) {
+            tia_audio_psg_claim_noise(channel, wanted);
+        } else if (psg_noise_owner == channel) {
+            psg_noise_kind = wanted;
             tia_audio_psg_noise(t);
-        else
+        } else if (wanted > psg_noise_kind) {
+            unsigned other = channel ^ 1u;
+            tia_audio_psg_square(other, tone[other].volume);
+            tia_audio_psg_claim_noise(channel, wanted);
+        } else {
             return 0;
+        }
         return 1;
     }
     if (psg_noise_owner == channel) {
         unsigned other = channel ^ 1u;
+        unsigned other_wanted = tia_audio_psg_noise_wanted(&tone[other]);
         *(volatile uint16_t *)0x04000080 &= (uint16_t)~0x8800u;
         *(volatile uint16_t *)0x04000078 = 0x0080u;
         psg_noise_owner = PSG_NO_NOISE_OWNER;
+        psg_noise_kind = 0;
         psg_noise_voice = 0;
-        if (tone[other].control == 8 && tone[other].volume)
-            tia_audio_psg_claim_noise(other);
+        if (other_wanted)
+            tia_audio_psg_claim_noise(other, other_wanted);
     }
     return 0;
 }
@@ -262,7 +291,7 @@ static int tia_audio_psg_route_noise(unsigned channel) {
 
 static void tia_audio_psg_apply(unsigned channel) {
 #ifdef A26_GBA_BUILD
-    if (__builtin_expect(tone[channel].control == 8 || psg_noise_owner == channel, 0)) {
+    if (__builtin_expect(tone[channel].control == 8 || tone[channel].control == 9 || psg_noise_owner == channel, 0)) {
         if (tia_audio_psg_route_noise(channel))
             return;
     }

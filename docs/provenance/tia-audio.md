@@ -131,29 +131,32 @@ mGBA cycles (0.85%) and the changing-value fixture from 27,532,712 to
 PSG WAVs in each case. These are synthetic workloads. Logs:
 `work/perf/dec05-deep-audio/` and `work/perf/dec05-deep-release/tones/`.
 
-## PSG native noise channel (AUDC 8)
+## PSG native noise channel (AUDC 8 and 9)
 
-TIA mode 8 is the 9-bit polynomial noise source. The GBA has one native
-noise channel (Sound 4, registers `0x04000078`/`0x0400007C`, divider ratio
-in the low nibble, clock shift in the high nibble, long/short LFSR select
-in bit 8). The PSG path now routes mode 8 to that channel at the closest
+TIA mode 8 is the 9-bit polynomial noise source and mode 9 outputs the
+31-step polynomial directly. The GBA has one native noise channel
+(Sound 4, registers `0x04000078`/`0x0400007C`, divider ratio in the low
+nibble, clock shift in the high nibble, long/short LFSR select in bit 8).
+The PSG path routes modes 8 and 9 to that channel at the closest
 available divider rate per `AUDF` value, disconnecting the displaced
-square voice. The GBA polynomial differs from the TIA's 9-bit sequence, so
-this is a timbre approximation, not sequence-identical noise.
+square voice. The GBA polynomial differs from the TIA sequences, so this
+is a timbre approximation, not sequence-identical noise.
 
-Only one native noise channel exists. If both TIA voices request mode 8,
-the first keeps the noise channel and the second keeps its square
-approximation; when the owner leaves mode 8 or mutes, the other voice
-claims the channel. A host simulation of the routing state machine with
-stubbed GBA registers verified claim, fallback, release and transfer
-sequences. In mGBA, single-voice fixtures (`AUDC0/1=8`, `AUDF=5`,
-`AUDV=15`) changed from 94.8% of AC energy in the top ten spectral bins
-with the square approximation to 3.4–3.6% with native noise at the same
-AC RMS — i.e. broadband noise instead of a pitched tone. A dual-voice
-fixture (both voices mode 8, then voice 0 muted) produced continuous
-nonzero audio with the noise channel routed and the displaced square
-voice correctly connected/disconnected in the final register state.
-Logs: `work/perf/dec05-deep-noise/` and `work/perf/dec05-deep-rel9/`.
+Only one native noise channel exists. Mode 8 has priority over mode 9;
+a displaced voice keeps its square approximation until the channel is
+free or it outranks the owner's mode. When the owner leaves modes 8/9
+or mutes, the other voice claims the channel. Host simulations of the
+routing state machine with stubbed GBA registers verified claim,
+fallback, release, transfer and mode-8-over-mode-9 stealing sequences.
+In mGBA, single-voice fixtures changed from 94.5–94.8% of AC energy in
+the top ten spectral bins with the square approximation to 3.4–3.6%
+(mode 8) and 3.6%/9.1% (mode 9 at `AUDF` 5/20) with native noise at the
+same AC RMS — i.e. broadband noise instead of a pitched tone. A
+dual-voice fixture (both voices mode 8, then voice 0 muted) produced
+continuous nonzero audio with the noise channel routed and the displaced
+square voice correctly connected/disconnected in the final register
+state. Logs: `work/perf/dec05-deep-noise/`,
+`work/perf/dec05-deep-rel9/` and `work/perf/dec05-deep-mode9/`.
 Physical GBA noise timbre and level remain `UNVERIFIED`.
 
 The PCM mixer (`tia_audio_refill` and `channel_mix`) now runs from IWRAM.

@@ -40,6 +40,7 @@ BYTE theRam[128];
 BYTE tiaRead[0x0e];
 BYTE tiaWrite[0x2d];
 BYTE tiaAudioLast[6];
+BYTE tiaRasterLast[12];
 
 /* These don't strictly need so much space */
 BYTE riotRead[0x298] __attribute__((section(".sbss")));
@@ -186,6 +187,12 @@ void init_tia(void)
 	tiaWrite[CTRLPF]=0x00;
 	for(i = 0; i < 6; i++)
 		tiaAudioLast[i]=0;
+	/* Shadow only value setters; GRP writes also latch delayed graphics
+	 * from current state, so identical GRP writes must still enqueue. */
+	tiaRasterLast[0]=0xf2; tiaRasterLast[1]=0xf4;
+	tiaRasterLast[2]=pf[0].col; tiaRasterLast[3]=0x12;
+	tiaRasterLast[4]=pf[0].pf0; tiaRasterLast[5]=pf[0].pf1;
+	tiaRasterLast[6]=pf[0].pf2; tiaRasterLast[7]=pf[0].ref;
 	for(i = 0; i < 2; i++){
 		pl[i].col = 0xf2;
 		pl[i].hmm = 0x0;
@@ -209,6 +216,11 @@ void init_tia(void)
 	}
 
 	pl[1].col=0xf4;
+	/* GRP shadows: last written bytes and the values the delayed-graphics
+	 * latches most recently captured. A repeated GRP write may be skipped
+	 * only when its latch would recapture the already-latched value. */
+	tiaRasterLast[8]=pl[0].grp; tiaRasterLast[9]=pl[1].grp;
+	tiaRasterLast[10]=pl[1].vdel; tiaRasterLast[11]=pl[0].vdel;
 	tiaWrite[COLUPF]=0xf6;
 	tiaWrite[COLUBK]=0x12;
 	tiaWrite[VBLANK]=0;

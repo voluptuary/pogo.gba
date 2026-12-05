@@ -137,20 +137,20 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 		ml[1].width= (b & 0x30) >> 4;
 		break;
 	case COLUP0:
-		do_unified_change( 0, b);
+		if (tiaRasterLast[0] != b) { tiaRasterLast[0] = b; do_unified_change( 0, b); }
 		break;
 	case COLUP1:
-		do_unified_change( 1, b);
+		if (tiaRasterLast[1] != b) { tiaRasterLast[1] = b; do_unified_change( 1, b); }
 		break;
 	case COLUPF:
-		do_unified_change( 2, b);
+		if (tiaRasterLast[2] != b) { tiaRasterLast[2] = b; do_unified_change( 2, b); }
 		break;
 	case COLUBK:
-		do_unified_change( 3, b);
+		if (tiaRasterLast[3] != b) { tiaRasterLast[3] = b; do_unified_change( 3, b); }
 		break;
 	case CTRLPF:
 		tiaWrite[CTRLPF]=b & 0x37; /* Bitmask 00110111 */
-		do_pfraster_change(0,3,b & 0x01); /* Reflection */
+		if (tiaRasterLast[7] != (b & 0x01)) { tiaRasterLast[7] = b & 0x01; do_pfraster_change(0,3,b & 0x01); } /* Reflection */
 		break;
 	case REFP0:
 		pl[0].reflect=(b &  0x08) >>3;
@@ -159,13 +159,13 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 		pl[1].reflect=(b &  0x08) >>3;
 		break;
 	case PF0:
-		do_pfraster_change(0,0,b & 0xf0);
+		if (tiaRasterLast[4] != (b & 0xf0)) { tiaRasterLast[4] = b & 0xf0; do_pfraster_change(0,0,b & 0xf0); }
 		break;
 	case PF1:
-		do_pfraster_change(0,1,b);
+		if (tiaRasterLast[5] != b) { tiaRasterLast[5] = b; do_pfraster_change(0,1,b); }
 		break;
 	case PF2:
-		do_pfraster_change(0,2,b);
+		if (tiaRasterLast[6] != b) { tiaRasterLast[6] = b; do_pfraster_change(0,2,b); }
 		break;
 	case AUDC0:
 	case AUDC1:
@@ -204,12 +204,18 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 		if (ml[2].x > 160) ml[2].x=160;
 		break;
 	case GRP0:
-		do_plraster_change( 0, 0, b);
-		do_plraster_change( 1, 1, b);
+		if (tiaRasterLast[8] != b || tiaRasterLast[9] != tiaRasterLast[10]) {
+			tiaRasterLast[8] = b; tiaRasterLast[10] = tiaRasterLast[9];
+			do_plraster_change( 0, 0, b);
+			do_plraster_change( 1, 1, b);
+		}
 		break;
 	case GRP1:
-		do_plraster_change( 1, 0, b);
-		do_plraster_change( 0, 1, b);
+		if (tiaRasterLast[9] != b || tiaRasterLast[8] != tiaRasterLast[11]) {
+			tiaRasterLast[9] = b; tiaRasterLast[11] = tiaRasterLast[8];
+			do_plraster_change( 1, 0, b);
+			do_plraster_change( 0, 1, b);
+		}
 		ml[2].vdel = ml[2].enabled;
 		break;
 	case ENAM0:
