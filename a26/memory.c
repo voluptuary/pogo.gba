@@ -174,6 +174,13 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 	case AUDF1:
 	case AUDV0:
 	case AUDV1:
+		/* Repeated PSG writes cannot change the voice; skip the call entirely. */
+		if (app_data.audio == A26_AUDIO_PSG) {
+			unsigned index = (a & 0x7f) - AUDC0;
+			if (tiaAudioLast[index] == b)
+				break;
+			tiaAudioLast[index] = b;
+		}
 		tia_audio_write(a & 0x7f, b);
 		break;
 	case RESP0:

@@ -135,17 +135,24 @@ static void tia_audio_psg_silence(void) {
 }
 
 #ifdef A26_GBA_BUILD
-/* Keep the existing pitch mapping, but evaluate it at build time. */
+/* A pure TIA tone toggles at each divider tick: a full wave takes
+ * two ticks. Keep the previous PSG approximation for the other modes. */
 #define PSG_PITCH(divisor) (2048u - 131072u / (31400u / (divisor)))
-#define PSG_PITCHES(step, n) \
-    PSG_PITCH((n + 1) * step), PSG_PITCH((n + 2) * step), \
-    PSG_PITCH((n + 3) * step), PSG_PITCH((n + 4) * step), \
-    PSG_PITCH((n + 5) * step), PSG_PITCH((n + 6) * step), \
-    PSG_PITCH((n + 7) * step), PSG_PITCH((n + 8) * step)
-static const uint16_t psg_pitch[2][32] = {
-    {PSG_PITCHES(1, 0), PSG_PITCHES(1, 8), PSG_PITCHES(1, 16), PSG_PITCHES(1, 24)},
-    {PSG_PITCHES(3, 0), PSG_PITCHES(3, 8), PSG_PITCHES(3, 16), PSG_PITCHES(3, 24)}
+#define PSG_PURE_PITCH(divisor) (2048u - (262144u * (divisor) + 15700u) / 31400u)
+#define PSG_PITCHES(pitch, step, n) \
+    pitch((n + 1) * step), pitch((n + 2) * step), \
+    pitch((n + 3) * step), pitch((n + 4) * step), \
+    pitch((n + 5) * step), pitch((n + 6) * step), \
+    pitch((n + 7) * step), pitch((n + 8) * step)
+#define PSG_PITCH_ROW(pitch, step) \
+    {PSG_PITCHES(pitch, step, 0), PSG_PITCHES(pitch, step, 8), \
+     PSG_PITCHES(pitch, step, 16), PSG_PITCHES(pitch, step, 24)}
+static const uint16_t psg_pitch[4][32] = {
+    PSG_PITCH_ROW(PSG_PITCH, 1), PSG_PITCH_ROW(PSG_PITCH, 3),
+    PSG_PITCH_ROW(PSG_PURE_PITCH, 1), PSG_PITCH_ROW(PSG_PURE_PITCH, 3)
 };
+#undef PSG_PITCH_ROW
+#undef PSG_PURE_PITCH
 #undef PSG_PITCHES
 #undef PSG_PITCH
 #endif
@@ -154,9 +161,12 @@ static void tia_audio_psg_apply(unsigned channel) {
 #ifdef A26_GBA_BUILD
     const TiaTone *t = &tone[channel];
     unsigned slow = (t->control & 12u) == 12u;
+    /* AUDC 4, 5, 12 and 13 are pure tones. */
+    unsigned pure = (t->control & 6u) == 4u;
+    unsigned pitch_row = (pure << 1) | slow;
     unsigned volume = t->volume;
-    /* The low six bits identify the pitch. Muted voices have no pitch. */
-    unsigned voice = volume ? (volume << 6) | (slow << 5) | t->frequency : 0;
+    /* The low seven bits identify the pitch. Muted voices have no pitch. */
+    unsigned voice = volume ? (volume << 7) | (pitch_row << 5) | t->frequency : 0;
     unsigned previous = psg_voice[channel];
     volatile uint16_t *freq_reg = (channel == 0) ?
         (volatile uint16_t *)0x04000064 : (volatile uint16_t *)0x0400006C;
@@ -165,14 +175,21 @@ static void tia_audio_psg_apply(unsigned channel) {
     if (voice == previous)
         return;
     psg_voice[channel] = voice;
-    if ((voice ^ previous) >> 6) {
-        /* Update the envelope before triggering; zero disables the DAC. */
+    if ((voice ^ previous) >> 7) {
+        volatile uint16_t *route_reg = (volatile uint16_t *)0x04000080;
+        unsigned route = 0x1100u << channel;
+        /* Disconnect a muted voice even if its last sample is nonzero. */
+        if (!volume)
+            *route_reg &= (uint16_t)~route;
         *ctrl_reg = (uint16_t)(0x0080u | (volume << 12));
-        if (volume)
-            *freq_reg = psg_pitch[slow][t->frequency] | 0x8000u;
+        if (volume) {
+            *freq_reg = psg_pitch[pitch_row][t->frequency] | 0x8000u;
+            if (!previous)
+                *route_reg |= (uint16_t)route;
+        }
     } else {
         /* Change pitch without retriggering the sustained square wave. */
-        *freq_reg = psg_pitch[slow][t->frequency];
+        *freq_reg = psg_pitch[pitch_row][t->frequency];
     }
 #else
     (void)channel;

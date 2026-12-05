@@ -16,6 +16,7 @@ extern BYTE theRam[128];
 extern BYTE riotRead[0x298];
 extern BYTE riotWrite[0x298];
 extern BYTE tiaWrite[0x2d];
+extern BYTE tiaAudioLast[6];
 extern BYTE tiaRead[0x0e];
 
 extern int reset_flag;

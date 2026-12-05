@@ -84,6 +84,18 @@ PY
 
 Stage this ROM as `flappy.a26` using `PLUGIN_ROM` and `PLUGIN_ROM_NAME` with `scripts/make-sd-image.sh` and a fresh 64 MiB FAT32 image. For the sustain A/B, use PSG-default test builds and the existing Chis runner with `600:0x1,1200:0x1,1800:0x80,1900:0x1`, `A26_CAPTURE_AUDIO` and `A26_REQUIRE_NONSILENT_AUDIO=1`. Compare the consecutive nonzero blocks after launch; a peak over the whole run alone would miss the cutoff.
 
+## PSG pure-tone pitch and mute
+
+In the pinned [StellaDS TIA sound model](https://github.com/wavemotion-dave/StellaDS/blob/50dbad2f068364f6c3892f379ac4212803784607/arm9/source/emucore/TIASound.cpp), pure modes (`AUDC` 4, 5, 12 and 13) toggle at the divider rate. A full square-wave period takes two toggles. The PSG mapping now uses `31400 / (2 × (AUDF + 1))` Hz, further divided by three for modes 12 and 13, rounded to a representable GBA period. The other TIA modes retain their existing approximation.
+
+The same two-note fixture used above changed from about 2,913/1,440 Hz to 1,425/712 Hz in the mGBA WAV. With the pitch change alone, one mute phase left the model holding a constant sample (5,760) even with the channel status bit cleared. Muting now also disconnects that channel from both sides of the PSG mixer. The tail of the capture was zero after the mute. A two-voice replay then verified a mixed signal, the second voice alone (475 Hz), zero output after both voices muted, and the first voice restarting. Physical pitch, TIA noise fidelity and synchronization remain `UNVERIFIED`.
+
+## Repeated PSG register writes
+
+Games commonly rewrite the same `AUDC`/`AUDF`/`AUDV` value every frame. The card-visible write dispatcher now keeps a six-byte shadow of the audio register writes and, in PSG mode only, skips the call when the new byte equals the shadow. Off and PCM call the unchanged register routine directly. A reset clears the shadow with the tone registers, so a value reused across a reset is not mistaken for a duplicate.
+
+A synthetic cartridge rewrites `AUDC0`, `AUDF0` and `AUDV0` repeatedly in a tight loop. With synchronized start/stop checkpoints, matched guest and video state, and nonzero WAV output, the build before the change used 24,040,159 mGBA cycles and the new build used 18,907,055 (21.35% fewer) on that workload. A second fixture that changes the register values every iteration measured 26,831,368 → 27,532,712 cycles (2.61% more), because no write can be skipped and the shadow check is extra work. The gain therefore depends on redundant writes; a general game benefit is `UNVERIFIED`. Off/PCM runs of the repeated-write fixture also measured about 0.7% more cycles, a write-heavy synthetic case that is not representative of normal frame-rate audio updates.
+
 ## Reproduction
 
 Build the plugin and runner using `WORKSPACE.md`, create the shared image, and run the Chis profile with the environment expected by `scripts/verify-six-profile-image.sh`. Set `A26_CAPTURE_AUDIO=work/audio.wav`; use `A26_TRACE_ATARI_GLOBALS=1` and `A26_STOP_ATARI_TV_COUNTER=41` for the stop-boundary trace. Keep WAVs and other generated captures under ignored `work/`.

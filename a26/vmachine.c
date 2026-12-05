@@ -39,6 +39,7 @@ BYTE theRom[4096];
 BYTE theRam[128];
 BYTE tiaRead[0x0e];
 BYTE tiaWrite[0x2d];
+BYTE tiaAudioLast[6];
 
 /* These don't strictly need so much space */
 BYTE riotRead[0x298] __attribute__((section(".sbss")));
@@ -184,6 +185,8 @@ void init_tia(void)
 	int i;
 	tia_audio_init();
 	tiaWrite[CTRLPF]=0x00;
+	for(i = 0; i < 6; i++)
+		tiaAudioLast[i]=0;
 	for(i = 0; i < 2; i++){
 		pl[i].col = 0xf2;
 		pl[i].hmm = 0x0;

@@ -64,7 +64,8 @@ static const u16 a26_line_ptr_pal[212] = {
 
 
 BYTE bscreen[62000] __attribute__((section(".sbss")));
-static u16 out_color[256] __attribute__((section(".sbss")));
+/* The raster reads four entries at line start and after every color change. */
+static u16 out_color[256];
 extern uint16_t color[256];
 
 /* Invalidate the pixel cache so a mode change repaints every pixel. */
