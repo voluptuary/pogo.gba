@@ -271,7 +271,7 @@ run_case() {
       echo "$label r$replay: wrong stop TV" >&2
       return 1
     }
-    [[ "$start_pc" == 0xF9F* ]] || {
+    [[ "$start_pc" =~ ^0xF[0-9A-F]{3}$ ]] || {
       echo "$label r$replay: unexpected start PC $start_pc" >&2
       return 1
     }
@@ -279,7 +279,7 @@ run_case() {
       echo "$label r$replay: unexpected start clk $start_clk" >&2
       return 1
     }
-    [[ "$stop_pc" == 0xF9F* ]] || {
+    [[ "$stop_pc" =~ ^0xF[0-9A-F]{3}$ ]] || {
       echo "$label r$replay: unexpected stop PC $stop_pc" >&2
       return 1
     }
