@@ -15,11 +15,12 @@ extern int   clength[];
 
 /* Keep hot interpreter registers and clocks reachable from one base register. */
 struct CpuState {
+    /* Thumb-1 byte loads/stores encode offsets from 0 through 31. */
+    ADDRESS program_counter;
+    BYTE accumulator, x_register, y_register, stack_pointer, status_register;
     CLOCK clock, instruction_clocks;
     unsigned int zero_result, sign_result;
     int carry_flag, overflow_flag, decimal_flag, break_flag, interrupt_flag;
-    ADDRESS program_counter;
-    BYTE accumulator, x_register, y_register, stack_pointer, status_register;
 };
 extern struct CpuState a26_cpu_state;
 

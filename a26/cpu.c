@@ -112,7 +112,8 @@ void __attribute__((section(".iwram"))) mainloop()
 	  int next_beam_offset;
 //	  keyboard();
 	  next_beam_offset = beam_offset + (int)clkcount * 3;
-	  if (next_beam_offset < 0) {
+	  /* Most instructions finish before the next beam edge. */
+	  if (__builtin_expect(next_beam_offset < 0, 1)) {
 	    beam_offset = next_beam_offset;
 	  } else {
 	    /* Poll at beam edges. A stopped beam has no edges, so keep
