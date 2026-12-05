@@ -45,7 +45,7 @@ int screen_num;
 unsigned long white,black;
 #define RGB(r,g,b) ((r >> 3) << 10) | ((g >> 3) << 5) | ((b >> 3));
 /* The pointer to the graphics buffer */
-BYTE vscreen[64000] __attribute__((section(".sbss")));
+/* vscreen is unused; put_image() is a no-op. */
 
 extern uint16_t color[256];
 
