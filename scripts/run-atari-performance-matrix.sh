@@ -114,6 +114,7 @@ fresh_image() {
 
 run_gate() {
   local log="$1" capture="$2" wav="${3:-}"
+  local require_active="${4:-0}" require_nonsilent="${5:-0}"
   local syms pc clk clkcount tv ebeamy hbeam vbeam riot_read riot_write
   syms="$(arm-none-eabi-nm "$plugin_source/prototype.elf")"
   address() {
@@ -145,6 +146,8 @@ run_gate() {
   local -a env=(
     env
     A26_SUPERCARD_BOARD=chis
+    A26_REQUIRE_AUDIO_ACTIVE="$require_active"
+    A26_REQUIRE_NONSILENT_AUDIO="$require_nonsilent"
     A26_TRACE_ATARI_GLOBALS=1
     A26_TRACE_ATARI_STATE=1
     A26_START_ATARI_TV_COUNTER="$matrix_start_tv"
@@ -308,6 +311,36 @@ run_case() {
   fi
 }
 
+# Audio is a separate preflight: a silent/uninitialized capture must not look
+# like a successful audio test, even when ONLY selects a single renderer cell.
+# The matrix already toggles Off/PSG/PCM on a temporary copy of the plugin;
+# production plugins retain their normal default.
+audio_preflight_require_nonsilent="${A26_MATRIX_AUDIO_REQUIRE_NONSILENT:-0}"
+for audio in "${audio_modes[@]}"; do
+  apply_settings 0 "$audio" 1
+  build_plugin > "$base/logs/audio-${audio}.build.log" 2>&1
+  log="$base/logs/audio-${audio}.run.log"
+  wav="$base/audio/${audio}.wav"
+  require_active=0
+  if [[ "$audio" != OFF ]]; then require_active=1; fi
+  require_nonsilent=0
+  if [[ "$audio" != OFF && "$audio_preflight_require_nonsilent" == 1 ]]; then
+    require_nonsilent=1
+  fi
+  if ! run_gate "$log" "$base/audio/${audio}.ppm" "$wav" \
+    "$require_active" "$require_nonsilent"; then
+    echo "audio validation $audio: preflight failed; see $log" >&2
+    exit 1
+  fi
+  if ! grep -E '^audio_state |^audio_capture=|^audio_verification=' "$log" \
+    > "$base/audio/${audio}.summary"; then
+    echo "audio validation $audio: missing runner audio diagnostics" >&2
+    exit 1
+  fi
+  printf 'audio validation %s: %s\n' "$audio" \
+    "$(tr '\n' ' ' < "$base/audio/${audio}.summary")"
+done
+
 for mode in 0 1 2 3; do
   case "$mode" in
     0) mode_name=normal ;;
@@ -331,21 +364,6 @@ if [[ "$case_count" -eq 0 ]]; then
   exit 2
 fi
 
-if [[ -z "$only" ]]; then
-  for audio in "${audio_modes[@]}"; do
-    apply_settings 0 "$audio" 1
-    build_plugin > "$base/logs/audio-${audio}.build.log" 2>&1
-    log="$base/logs/audio-${audio}.run.log"
-    run_gate "$log" "$base/audio/${audio}.ppm" "$base/audio/${audio}.wav"
-    if ! grep -E '^audio_state |^audio_capture=' "$log" \
-      > "$base/audio/${audio}.summary"; then
-      echo "audio validation $audio: missing runner audio diagnostics" >&2
-      exit 1
-    fi
-    printf 'audio validation %s: %s\n' "$audio" \
-      "$(tr '\n' ' ' < "$base/audio/${audio}.summary")"
-  done
-fi
 
 printf 'matrix source copy: %s\nresults: %s\n' "$plugin_source" "$csv"
 

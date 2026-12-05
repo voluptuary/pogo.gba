@@ -13,7 +13,7 @@ This configuration change establishes only that the register path is no longer d
 
 ## mGBA capture
 
-The runner supports streaming its audio buffer to a WAV file with `A26_CAPTURE_AUDIO=work/emulation-baseline/audio-stream.wav`. The capture used the shared exFAT Chis scenario, stopped after Atari TV counter 41, and used plugin SHA-256 `ab91d38db0ad10c6c93ebdf930018815e93559d088a8a8679eef729c103d4964`.
+The runner supports streaming its audio buffer to a WAV file with `A26_CAPTURE_AUDIO=work/emulation-baseline/audio-stream.wav`. Both `supercard-mgba-runner` and `ezflash-mgba-runner` share the capture implementation. The capture used the shared exFAT Chis scenario, stopped after Atari TV counter 41, and used plugin SHA-256 `ab91d38db0ad10c6c93ebdf930018815e93559d088a8a8679eef729c103d4964`.
 
 Observed WAV properties:
 
@@ -24,6 +24,12 @@ Observed WAV properties:
 - Atari stop-boundary trace: TV counter 41, `clk=799816`, about 0.67 seconds of Atari color-clock time. mGBA's WAV timeline covered about 50 seconds.
 
 The large timeline mismatch and long silent prefix show that this run does not have synchronized or continuous sound. The plugin's display/audio refill callbacks advance only when Atari emulation reaches display boundaries; while the emulator runs far below real time, GBA timer/DMA continue on the GBA timeline between those callbacks. The current ping-pong buffers therefore do not solve underrun or clock drift. Correctness needs a redesigned producer/consumer schedule tied to emulated Atari time, with repeatable before/after video and audio measurements.
+
+## Audio preflight and activity checks
+
+`A26_CAPTURE_AUDIO` only requests capture; it does not assert non-silent output. `A26_REQUIRE_AUDIO_ACTIVE=1` rejects a run when mGBA sound or a GBA sound route is disabled. `A26_REQUIRE_NONSILENT_AUDIO=1` independently rejects zero peak/RMS PCM. `audio_active` means the GBA audio path is enabled; `non_silent` means captured samples have nonzero peak and energy. Neither flag proves synchronized or faithful TIA output.
+
+The `a26` production default remains `app_data.audio=A26_AUDIO_OFF`. `scripts/run-atari-performance-matrix.sh` toggles a temporary source copy with `A26_MATRIX_AUDIO_MODES=OFF,PSG,PCM`, runs audio preflight before renderer cells, emits WAVs, and does not skip preflight when `ONLY` is set. PSG/PCM preflight requires `audio_active=1`; `non_silent=0` remains visible. `A26_MATRIX_AUDIO_REQUIRE_NONSILENT=1` rejects silent PSG/PCM preflight output. A silent OFF run is expected. On the bundled Flappy TV10→41 synchronized gate, PSG can have `audio_active=1` with `peak=0 rms_squared=0`; use a workload with known game audio or require non-silent output only when the selected window contains it.
 
 ## PCM and PSG corrections
 

@@ -1,4 +1,5 @@
 #include "ezflash_mgba_sd.h"
+#include "audio_capture.h"
 
 #include <mgba/core/config.h>
 #include <mgba/core/core.h>
@@ -8,13 +9,18 @@
 #include <mgba/internal/gba/io.h>
 #include <mgba/internal/gba/input.h>
 #include <mgba-util/image.h>
-#include <mgba-util/image.h>
 
 #include <inttypes.h>
 #include <stdint.h>
 #include <stdarg.h>
+#include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+
+static int env_flag(const char *name) {
+    const char *value = getenv(name);
+    return value && *value && strcmp(value, "0") != 0;
+}
 
 static void quiet_log(struct mLogger *logger, int category,
                       enum mLogLevel level, const char *format, va_list args) {
@@ -45,6 +51,10 @@ int main(int argc, char **argv) {
     EZFlashMGBASD adapter = {0};
     mColor *video = NULL;
     int config_ready = 0;
+    AudioWavCapture audio_capture = {0};
+    const char *audio_capture_path = getenv("A26_CAPTURE_AUDIO");
+    int audio_require_active = env_flag("A26_REQUIRE_AUDIO_ACTIVE");
+    int audio_require_nonsilent = env_flag("A26_REQUIRE_NONSILENT_AUDIO");
     int result = 1;
     if (!core || !core->init(core)) goto cleanup;
     mCoreInitConfig(core, NULL);
@@ -76,6 +86,10 @@ int main(int argc, char **argv) {
         goto cleanup;
     core->setVideoBuffer(core, video, width);
     core->reset(core);
+    int audio_recording = (audio_capture_path && *audio_capture_path) ||
+                          audio_require_active || audio_require_nonsilent;
+    if (audio_recording &&
+        !audio_capture_begin(core, audio_capture_path, &audio_capture)) goto cleanup;
     if (!ezflash_mgba_sd_attach(&adapter, core, &model, &psram, &nor,
                                 &nor_s98)) goto cleanup;
     KeyEvent key_events[64];
@@ -124,6 +138,10 @@ int main(int argc, char **argv) {
                 keys |= key_events[i].mask;
         core->setKeys(core, keys);
         core->runFrame(core);
+        if (audio_capture.recording && !audio_capture_drain(core, &audio_capture)) {
+            audio_capture_abort(&audio_capture);
+            goto cleanup;
+        }
         if (trace_pc) {
             uint32_t frame_pc = 0;
             (void)core->readRegister(core, "pc", &frame_pc);
@@ -167,6 +185,12 @@ int main(int argc, char **argv) {
                 }
             }
         }
+    }
+    if (audio_capture.recording) {
+        if (!audio_capture_finish(core, &audio_capture)) goto cleanup;
+        audio_capture_print_state(core);
+        if (!audio_capture_verify(core, &audio_capture, audio_require_active,
+                                  audio_require_nonsilent)) goto cleanup;
     }
     if (argc >= 5) {
         FILE *capture = fopen(argv[4], "wb");
@@ -244,6 +268,7 @@ int main(int argc, char **argv) {
     }
     result = 0;
 cleanup:
+    if (audio_capture.file) audio_capture_abort(&audio_capture);
     if (adapter.core) ezflash_mgba_sd_detach(&adapter);
     if (model.image) ezflash_sd_model_close(&model);
     ezflash_psram_model_deinit(&psram);

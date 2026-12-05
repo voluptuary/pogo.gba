@@ -6,6 +6,12 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 
 ## 1. Current task
 
+### Audio harness audit and corrections
+
+- **Finding:** production `a26` remains `app_data.audio=A26_AUDIO_OFF`; `supercard-mgba-runner` already had `A26_CAPTURE_AUDIO`, but EZ-Flash did not, `ONLY` skipped matrix audio preflight, and silent PCM (`peak=0 rms_squared=0`) could pass as “audio validation.”
+- **Correction:** shared mGBA PCM/WAV capture for both card runners; `A26_REQUIRE_AUDIO_ACTIVE=1`; independent `A26_REQUIRE_NONSILENT_AUDIO=1`; `audio_active`, `non_silent`, and `audio_verification`; `A26_MATRIX_AUDIO_MODES=OFF,PSG,PCM` toggles a temporary `a26` source copy; audio preflight now runs before renderer cells and is not skipped by `ONLY`; optional `A26_MATRIX_AUDIO_REQUIRE_NONSILENT=1`. No performance gain is claimed; audio synchronization/fidelity remains open in `docs/provenance/tia-audio.md`.
+- **Checks:** `test-baseline.sh`, `verify-harness.sh`, rebuilt both runners, SuperCard/EZ model tests, targeted OFF/PSG/PCM preflights, silent-output rejection, EZ audio capture, and WAV inspection; full default 24-cell matrix plus OFF/PSG/PCM preflights passed. Physical GBA/card audio remains `UNVERIFIED`.
+
 ## 1. Current task
 
 **Continuing optimization past `0.3.3` (unreleased; publish on accumulated strictly-clean gains).** 

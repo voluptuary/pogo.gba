@@ -49,6 +49,15 @@ target_link_libraries(ezflash-nor-model-test PRIVATE ezflash_nor_model)
 target_compile_options(ezflash-nor-model-test PRIVATE -UNDEBUG)
 
 if(TARGET mgba)
+  add_library(a26_audio_capture STATIC src/audio_capture.c)
+  target_include_directories(a26_audio_capture PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/mgba/include
+    ${CMAKE_CURRENT_BINARY_DIR}/third_party/mgba/include)
+  target_compile_definitions(a26_audio_capture PRIVATE
+    $<TARGET_PROPERTY:mgba,COMPILE_DEFINITIONS>)
+  target_link_libraries(a26_audio_capture PUBLIC mgba)
+
   add_library(supercard_mgba_bus STATIC src/supercard_mgba_bus.c)
   target_include_directories(supercard_mgba_bus PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -100,7 +109,7 @@ if(TARGET mgba)
     ${CMAKE_CURRENT_BINARY_DIR}/third_party/mgba/include)
   target_compile_definitions(ezflash-mgba-runner PRIVATE
     $<TARGET_PROPERTY:mgba,COMPILE_DEFINITIONS>)
-  target_link_libraries(ezflash-mgba-runner PRIVATE ezflash_mgba_sd)
+  target_link_libraries(ezflash-mgba-runner PRIVATE ezflash_mgba_sd a26_audio_capture)
 
   add_executable(ezflash-mgba-trace-smoke src/ezflash_mgba_trace_smoke.c)
   target_include_directories(ezflash-mgba-trace-smoke PRIVATE
@@ -119,7 +128,7 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/mgba_supercard_runner.c")
     ${CMAKE_BINARY_DIR}/third_party/mgba/include)
   target_compile_definitions(supercard-mgba-runner PRIVATE
     $<TARGET_PROPERTY:mgba,COMPILE_DEFINITIONS>)
-  target_link_libraries(supercard-mgba-runner PRIVATE supercard_mgba_bus)
+  target_link_libraries(supercard-mgba-runner PRIVATE supercard_mgba_bus a26_audio_capture)
 else()
   message(STATUS "mGBA SuperCard runner is not implemented; model and core-smoke targets remain available")
 endif()
