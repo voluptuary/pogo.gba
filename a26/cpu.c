@@ -109,12 +109,16 @@ void __attribute__((section(".iwram"))) mainloop()
 	SP = 0xFF;
 	while (1) {
 	  int next_beam_offset;
-  if ((menu_poll++ & 63) == 0 && ((~(*KEYS)) & 0x300) == 0x300 && atari_menu()) return;
 //	  keyboard();
 	  next_beam_offset = beam_offset + (int)clkcount * 3;
 	  if (next_beam_offset < 0) {
 	    beam_offset = next_beam_offset;
 	  } else {
+	    /* Poll at beam edges. A stopped beam has no edges, so keep
+	       the instruction-based fallback for stalled or overscan code. */
+	    if (beam_origin >= 0 || (menu_poll++ & 63) == 0) {
+	      if (((~(*KEYS)) & 0x300) == 0x300 && atari_menu()) return;
+	    }
 	    do_screen(clkcount);
 	  }
 	//  if (app_data.debug) x_loop();

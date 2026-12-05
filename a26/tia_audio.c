@@ -243,24 +243,12 @@ static void tia_audio_reset_phase(void) {
     poly9[1] = 271;
 }
 
-static void tia_audio_reset_state(void) {
-    tone[0].control = tone[0].frequency = tone[0].volume = 0;
-    tone[1].control = tone[1].frequency = tone[1].volume = 0;
-    tia_audio_reset_phase();
-}
-
-void tia_audio_set_mode(unsigned mode) {
+/* Changing the selection must not resume audio while the menu is open. */
+void tia_audio_select_mode(unsigned mode) {
     if (mode > A26_AUDIO_PSG)
         mode = A26_AUDIO_OFF;
     app_data.audio = (char)mode;
     tia_audio_reset_phase();
-    if (mode == A26_AUDIO_PCM)
-        tia_audio_dma_setup();
-    else if (mode == A26_AUDIO_PSG) {
-        tia_audio_silence();
-        tia_audio_psg_setup();
-    } else
-        tia_audio_silence();
 }
 
 unsigned tia_audio_next_mode(unsigned mode) {
@@ -272,17 +260,10 @@ unsigned tia_audio_next_mode(unsigned mode) {
 }
 
 void tia_audio_init(void) {
-    tia_audio_reset_state();
-    tia_audio_set_mode((unsigned)app_data.audio);
-}
-
-/* The menu suspends hardware; enabling here only arms state for resume(). */
-void tia_audio_enable(void) {
-    tia_audio_set_mode(A26_AUDIO_PCM);
-}
-
-void tia_audio_disable(void) {
-    tia_audio_set_mode(A26_AUDIO_OFF);
+    tone[0].control = tone[0].frequency = tone[0].volume = 0;
+    tone[1].control = tone[1].frequency = tone[1].volume = 0;
+    tia_audio_select_mode((unsigned)app_data.audio);
+    tia_audio_resume();
 }
 
 void tia_audio_suspend(void) {

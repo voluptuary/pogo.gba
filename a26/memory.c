@@ -45,11 +45,12 @@ BYTE undecRead (ADDRESS a) {
 		return theRam[a & 0x7f];
 }
 
+static void switch_bank_hotspot(ADDRESS a);
+
 /* Decoded write */
 void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 
 	int i;
-	ADDRESS a1;
 
 	/* RAM, mapped to page 0 and 1*/
 	if ((a & 0x280) == 0x80) {
@@ -301,39 +302,7 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 		if (app_data.sc) {
 			if (a < 0x7f) cartram[a] = b;
 		}
-		switch (app_data.bank) {
-			case 1:
-				if (a == 0xff6) memcpy(&theRom[0],&cart[0],4096);
-				if (a == 0xff7) memcpy(&theRom[0],&cart[4096],4096);
-				if (a == 0xff8) memcpy(&theRom[0],&cart[8192],4096);
-				if (a == 0xff9) memcpy(&theRom[0],&cart[12288],4096);
-				break;
-			case 2:
-				if (a == 0xff8) memcpy(&theRom[0],&cart[0],4096);
-				if (a == 0xff9) memcpy(&theRom[0],&cart[4096],4096);
-				break;
-			case 3:
-				if (a == 0xff8) memcpy(&theRom[0],&cart[0],4096);
-				if (a == 0xff9) memcpy(&theRom[0],&cart[4096],4096);
-				if (a == 0xffa) memcpy(&theRom[0],&cart[8192],4096);
-				break;
-
-			case 4:
-				if (a > 0xfdf && a < 0xfe8) {
-					a1=(a&0x07)<<10;
-					memcpy(&theRom[0],&cart[a1],0x400);
-				}
-				if (a > 0xfe7 && a < 0xff0) {
-					a1=(a&0x07)<<10;
-					memcpy(&theRom[0x400],&cart[a1],0x400);
-				}
-				if (a > 0xfef && a < 0xff8) {
-					a1=(a&0x07)<<10;
-					memcpy(&theRom[0x800],&cart[a1],0x400);
-				}
-				break;
-
-		}
+		switch_bank_hotspot(a);
 		return;
    }
    else
@@ -368,7 +337,7 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 
 
 /* Keep uncommon ROM bank-copy operations out of IWRAM. */
-static void __attribute__((noinline)) read_bank_hotspot(ADDRESS a)
+static void __attribute__((noinline)) switch_bank_hotspot(ADDRESS a)
 {
 	ADDRESS a1;
 	switch (app_data.bank) {
@@ -446,7 +415,7 @@ BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 		if (app_data.bank == 2 && a < 0xFF8) return res;
 		if (app_data.bank == 3 && a < 0xFF8) return res;
 		if (app_data.bank == 4 && a < 0xFE0) return res;
-		read_bank_hotspot(a);
+		switch_bank_hotspot(a);
 		return res;
 	}
 

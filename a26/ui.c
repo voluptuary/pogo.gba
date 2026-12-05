@@ -250,8 +250,7 @@ int atari_menu(void) {
                 if(selected==0)parent=0,page=1,sub=0;
                 else if(selected==1)parent=1,page=2,sub=0;
                 else if(selected==2) {
-                    app_data.audio = (char)tia_audio_next_mode((unsigned)app_data.audio);
-                    tia_audio_set_mode((unsigned)app_data.audio);
+                    tia_audio_select_mode(tia_audio_next_mode((unsigned)app_data.audio));
                 }
                 else if(selected==3)parent=3,page=3,sub=0;
                 else if(selected==4){

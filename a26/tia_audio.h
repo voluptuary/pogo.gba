@@ -8,13 +8,11 @@
 
 void tia_audio_init(void);
 unsigned tia_audio_next_mode(unsigned mode);
-void tia_audio_set_mode(unsigned mode);
+void tia_audio_select_mode(unsigned mode);
 void tia_audio_write(unsigned address, BYTE value);
 unsigned tia_audio_mix(void);
 /* Call only while PCM audio is selected. */
 void tia_audio_refill(void);
-void tia_audio_enable(void);
-void tia_audio_disable(void);
 void tia_audio_suspend(void);
 void tia_audio_resume(void);
 #endif
