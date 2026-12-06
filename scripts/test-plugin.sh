@@ -5,9 +5,11 @@
 # Plugin-specific wrappers (e.g. scripts/test-ngpgba.sh) set the env below.
 #
 # Required env:
-#   PLUGIN_GBA       built plugin .gba to stage
+#   PLUGIN_GBA       built plugin file to stage (any suffix; see PLUGIN_SUFFIX)
 #   PLUGIN_ROM       ROM file to stage in ROMS/
 # Optional env:
+#   PLUGIN_SUFFIX    staged plugin suffix (default: gba; e.g. mb for
+#                    multiboot-format plugins the kernel loads into RAM)
 #   PLUGIN_NAME      staged plugin stem (default: ROM extension, e.g. ngc)
 #   PLUGIN_ALIAS_EXT second staged plugin stem (default: ngp<->ngc swap, else none)
 #   TEST_FRAMES      runner frames (default 4200)
@@ -45,6 +47,15 @@ if [[ -z "${PLUGIN_ALIAS_EXT+x}" ]]; then
 fi
 if [[ -n "$alias_ext" ]]; then
   mcopy -i "$img" "$plugin" "::SYSTEM/PLUG/${alias_ext}.gba"
+fi
+suffix="${PLUGIN_SUFFIX:-gba}"
+if [[ "$suffix" != gba ]]; then
+  mdel -i "$img" "::SYSTEM/PLUG/${name}.gba"
+  mcopy -i "$img" "$plugin" "::SYSTEM/PLUG/${name}.${suffix}"
+  if [[ -n "$alias_ext" ]]; then
+    mdel -i "$img" "::SYSTEM/PLUG/${alias_ext}.gba"
+    mcopy -i "$img" "$plugin" "::SYSTEM/PLUG/${alias_ext}.${suffix}"
+  fi
 fi
 
 frames="${TEST_FRAMES:-4200}"

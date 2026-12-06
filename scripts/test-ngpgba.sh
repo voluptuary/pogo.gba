@@ -12,7 +12,9 @@
 #   NGPGBA_FRAMES   runner frames (default 4200)
 #   NGPGBA_TAPS     runner key events (default: test-plugin.sh defaults)
 #   NGPGBA_OUT      artifact directory (default work/ngp-test/run)
-#   NGPGBA_SKIP_BUILD=1  reuse existing ngpgba/ngpgba.gba
+#   NGPGBA_SKIP_BUILD=1  reuse existing built plugin file
+#   NGPGBA_PLUGIN_SUFFIX staged suffix (default: gba; mb builds the
+#                        multiboot target and stages ngc.mb/ngp.mb)
 #   PLUGIN_DUMP_ADDR / PLUGIN_DUMP_SIZE / PLUGIN_DUMP_FILE
 #                   passed through to the runner (RAM span dump)
 # Exit status is test-plugin.sh's: 0 = game screen reached, 1 = menu/hang/
@@ -39,11 +41,21 @@ fi
 [[ -n "$rom" && -f "$rom" ]] || { echo "no test ROM: set NGPGBA_ROM or provide test-roms/ngpc.zip" >&2; exit 2; }
 echo "test ROM: $rom ($(basename "$rom"))"
 
+suffix="${NGPGBA_PLUGIN_SUFFIX:-gba}"
+export PLUGIN_SUFFIX="$suffix"
 if [[ "${NGPGBA_SKIP_BUILD:-0}" != 1 ]]; then
-  make -C ngpgba -j4 >"$out/build.log" 2>&1 || { tail -20 "$out/build.log"; exit 1; }
+  if [[ "$suffix" == mb ]]; then
+    make -C ngpgba TARGET=ngpgba_mb BUILD=build_mb -j4 >"$out/build.log" 2>&1 || { tail -20 "$out/build.log"; exit 1; }
+  else
+    make -C ngpgba -j4 >"$out/build.log" 2>&1 || { tail -20 "$out/build.log"; exit 1; }
+  fi
 fi
 
-export PLUGIN_GBA="${NGPGBA_GBA:-$PWD/ngpgba/ngpgba.gba}"
+if [[ "$suffix" == mb ]]; then
+  export PLUGIN_GBA="${NGPGBA_GBA:-$PWD/ngpgba/ngpgba_mb.gba}"
+else
+  export PLUGIN_GBA="${NGPGBA_GBA:-$PWD/ngpgba/ngpgba.gba}"
+fi
 export PLUGIN_ROM="$rom"
 export TEST_OUT="$out"
 export TEST_MENU_NEXT="173,181,198"
