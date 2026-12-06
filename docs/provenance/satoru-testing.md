@@ -81,6 +81,33 @@ byte-identical screens this way, including the white probe screen — so
 appended mode **cannot** validate the SD launch path or the white-screen
 bug above. Use the staging/runner path for launch bugs.
 
+## Merging a new upstream Satoru — mandatory audit
+
+The `SLOW_ROM_CART` miss came from merging upstream while keeping our
+own variant names. Before calling a merge done:
+
+1. Run `python3 scripts/check-satoru-variants.py` (also wired into
+   `scripts/test-baseline.sh`). It asserts each local variant's required
+   defines, that every upstream variant is covered by the same-named
+   local variant or its alias (`superchis`→`supercard`,
+   `ezode`→`ezflash`), that `GAMECODE` matches upstream, that listed
+   DATA files exist, and that trimmed bins stay unreferenced. Point it
+   at a fresh upstream checkout when merging:
+   `python3 scripts/check-satoru-variants.py <upstream/Makefile>`.
+2. Diff the build plumbing against upstream, not just `src/`:
+   `Makefile` (variants/defines, `DATA1/2/3`, `GAMECODE`, LDFLAGS),
+   `src/config.h` (new `#ifndef` defaults = new build defines to wire),
+   `src/gba_my.specs`, `src/all.s`. List every new `-D` upstream added
+   in the merged range (`git log -S` / diffing the two Makefiles) and
+   map each one explicitly: covered, intentionally not carried (say
+   why), or fixed.
+3. List files upstream added in the range; for each one dropped by
+   slimming/Merkin trims, confirm no remaining code references it.
+4. Build **both** variants; run the SD plugin staging test above (not
+   only appended-ROM — that path cannot catch cart-timing bugs).
+5. Hardware-only paths (WAITCNT, GPIO/RTC, flashcart registers) are
+   invisible to mGBA: treat emulator passes as no evidence for them.
+
 ## Troubleshooting white screen on hardware
 
 1. Variant ↔ cart mismatch (ezflash build on SuperCard or vice versa).
