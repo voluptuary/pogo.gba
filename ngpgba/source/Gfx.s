@@ -1,5 +1,7 @@
-;@ Modified in this repository: single OAM buffer and EMUPALBUFF slot
-;@ reuse (see .sbss layout), freeing 2048 bytes EWRAM for the MB build.
+;@ Modified in this repository: double OAM shadow buffer restored to the
+;@ upstream layout below (see .sbss layout). The single-buffer alias used
+;@ for the MB fit let VBlank OAM DMA read the buffer being written when
+;@ emulation slipped past VBlank on hardware, tearing sprites.
 #ifdef __arm__
 
 #include "Shared/gba_asm.h"
@@ -483,10 +485,9 @@ GFX_BG1CNT:
 #endif
 	.align 2
 
-OAM_BUFFER2:	;@ Alias of OAM_BUFFER1 (single OAM shadow buffer).
 OAM_BUFFER1:
 	.space 0x400
-EMUPALBUFF:
+OAM_BUFFER2:
 	.space 0x400
 SCROLLBUFF1:
 	.space 0x100*8				;@ Scrollbuffer.
@@ -494,6 +495,8 @@ SCROLLBUFF2:
 	.space 0x100*8				;@ Scrollbuffer.
 MAPPED_RGB:
 	.space 0x2000				;@ 4096*2
+EMUPALBUFF:
+	.space 0x400
 k2geRAM:
 	.space 0x3360				;@ 0x3000+0x200+0x140+0x20
 	.space 0x3000				;@ backbuffer
