@@ -1,3 +1,4 @@
+/* Modified in this repository: SCRATCH_BUFF size (see below). */
 #ifndef CART_HEADER
 #define CART_HEADER
 
@@ -19,7 +20,11 @@ extern u8 isRealBios;
 
 extern u8 ngpRAM[0x4000];
 extern u8 biosSpace[0x10000];
-extern u8 SCRATCH_BUFF[0x20000];
+/* Modified in this repository: SCRATCH_BUFF is 0x8000 of SRAM copy
+   (BUFFER1) plus the 0x10000 BUFFER2 alias over biosSpace, matching the
+   Cart.s allocation; the old 0x20000 declaration overstated it. The
+   smaller allocation frees 32 KiB EWRAM so the MB layout fits. */
+extern u8 SCRATCH_BUFF[0x18000];
 extern const u8 *romSpacePtr;
 extern const NgpHeader *ngpHeader;
 extern const void *g_BIOSBASE_COLOR;

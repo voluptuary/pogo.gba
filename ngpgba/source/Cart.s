@@ -1,3 +1,4 @@
+;@ Modified in this repository: SCRATCH_BUFF allocation (see Cart.h).
 #ifdef __arm__
 
 #include "TLCS900H/TLCS900H.i"
@@ -252,7 +253,7 @@ maxRomSize:
 ngpRAM:
 	.space 0x4000
 SCRATCH_BUFF:
-	.space 0x10000
+	.space 0x8000	;@ Modified in this repository: 32K SRAM copy (see Cart.h).
 biosSpace:
 	.space 0x10000
 ;@----------------------------------------------------------------------------

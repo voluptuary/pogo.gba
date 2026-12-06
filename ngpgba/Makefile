@@ -49,6 +49,12 @@ else
 	CFLAGS	:=	-g -Wall -O3 -fomit-frame-pointer -ffast-math $(ARCH)
 endif
 
+# MB builds run entirely from EWRAM, so size matters more than the last
+# bit of speed: optimize for size and let --gc-sections drop dead code.
+ifneq ($(filter %_mb,$(OUTPUT)),)
+	CFLAGS	:=	-g -Wall -Os -fomit-frame-pointer -ffunction-sections -fdata-sections $(ARCH)
+endif
+
 CFLAGS	+=	$(INCLUDE) $(FLAGS)
 CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions
 
@@ -146,6 +152,8 @@ DEPENDS	:=	$(OFILES:.o=.d)
 #---------------------------------------------------------------------------------
 # main targets
 #---------------------------------------------------------------------------------
+# Multiboot (MB) builds (TARGET ending _mb) link with the repository
+# gba_mb.ld; cartridge builds use the toolchain gba_cart.ld via gba.specs.
 $(OUTPUT).gba	:	$(OUTPUT).elf
 	$(SILENTCMD)$(OBJCOPY) -O binary $< $@
 	@echo built ... $(notdir $@)
@@ -153,6 +161,13 @@ $(OUTPUT).gba	:	$(OUTPUT).elf
 	python3 ../patch-crt0.py $@
 
 $(OUTPUT).elf	:	$(OFILES)
+
+ifneq ($(filter %_mb,$(OUTPUT)),)
+$(OUTPUT).elf	:	$(OFILES)
+	$(SILENTMSG) linking multiboot
+	$(ADD_COMPILE_COMMAND) end
+	$(SILENTCMD)$(LD) -specs=../gba_mb.specs $(LDFLAGS) $(OFILES) $(LIBPATHS) $(LIBS) -o $@
+endif
 
 
 #---------------------------------------------------------------------------------
