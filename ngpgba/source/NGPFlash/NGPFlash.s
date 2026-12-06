@@ -238,7 +238,8 @@ ReadFlashInfo:				;@ In r0=address.
 	bxeq lr
 	cmp r1,#2
 	ldrbmi r0,flashSizeId		;@ 0x01 Size, AB = 4Mbit, 2C = 8Mbit, 2F = 16Mbit
-	beq checkProtectFromAdr		;@ 0x02 Block protected
+	moveq r0,#0					;@ 0x02 Block not protected (0x00 on hardware;
+								;@ was the write-enable bit via checkProtectFromAdr)
 	movhi r0,#0x80				;@ 0x03 Factory protection 0x80
 	bx lr
 ;@----------------------------------------------------------------------------

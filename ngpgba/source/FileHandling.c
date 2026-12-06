@@ -53,6 +53,7 @@ void initSettings(void) {
 	cfg.emuSettings = AUTOPAUSE_EMULATION | AUTOLOAD_NVRAM | AUTOSAVE_SETTINGS | AUTOSLEEP_OFF | ALLOW_SPEED_HACKS;
 	cfg.birthYear = 99;
 	cfg.language = 1;
+	cfg.controller = 1;	// Swap A-B defaults On (owner request).
 
 	applyConfigData();
 }
