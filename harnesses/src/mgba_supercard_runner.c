@@ -44,6 +44,42 @@ static void guest_pc_sample(uint32_t pc) {
     }
 }
 
+/* Consecutive guest opcode-pair transitions, counted while precise
+ * stepping observes every guest PC change. Opcodes are read back from
+ * the plugin's cart window copy (POGO_ATARI_ROM_OFFSET) or RAM window,
+ * matching the a26 fast_exec_read mapping ((pc & 0x1000) ? rom : ram). */
+static uint32_t guest_opcode_pairs[65536];
+static uint64_t guest_opcode_pair_total;
+
+static void guest_opcode_pair_report(void) {
+    unsigned limit = 32;
+    const char *top = getenv("POGO_PROFILE_GUEST_TOP");
+    if (top) {
+        char *end = NULL;
+        unsigned long v = strtoul(top, &end, 10);
+        if (end && *end == '\0' && v > 0u && v <= 65536u) limit = (unsigned)v;
+    }
+    for (unsigned rank = 0; rank < limit; ++rank) {
+        unsigned best = 65536u;
+        for (unsigned i = 0; i < 65536u; ++i) {
+            if (guest_opcode_pairs[i] &&
+               (best == 65536u ||
+                guest_opcode_pairs[i] > guest_opcode_pairs[best])) best = i;
+        }
+        if (best == 65536u) break;
+        printf("guest_opcode_pair rank=%u pair=%02X->%02X count=%" PRIu32
+               " share=%.3f%%\n",
+               rank + 1u, best >> 8, best & 0xFFu, guest_opcode_pairs[best],
+               guest_opcode_pair_total ?
+                   100.0 * (double)guest_opcode_pairs[best] /
+                       (double)guest_opcode_pair_total :
+                   0.0);
+        guest_opcode_pairs[best] = 0;
+    }
+    printf("guest_opcode_pairs total=%" PRIu64 "\n",
+           guest_opcode_pair_total);
+}
+
 static void guest_pc_report(uint64_t total) {
     unsigned limit=24;
     const char *top=getenv("POGO_PROFILE_GUEST_TOP");
@@ -452,7 +488,10 @@ int main(int argc, char **argv) {
     int trace_atari_globals = getenv("POGO_TRACE_ATARI_GLOBALS") != NULL;
     int trace_atari_start = getenv("POGO_TRACE_ATARI_START") != NULL;
     int profile_guest_pc = getenv("POGO_PROFILE_GUEST_PC") != NULL;
-    int step_atari_gate = profile_guest_pc || env_u32("POGO_STEP_ATARI_GATE", 0) != 0;
+    int profile_guest_pairs = getenv("POGO_PROFILE_GUEST_PAIRS") != NULL;
+    int step_atari_gate = profile_guest_pc || profile_guest_pairs ||
+        env_u32("POGO_STEP_ATARI_GATE", 0) != 0;
+    unsigned atari_rom_offset = env_offset("POGO_ATARI_ROM_OFFSET", 0x6000u);
     int profile_guest_pages = getenv("POGO_PROFILE_GUEST_PAGES") != NULL;
     int trace_atari_state = getenv("POGO_TRACE_ATARI_STATE") != NULL;
     int trace_atari_tia_registers =
@@ -525,6 +564,9 @@ int main(int argc, char **argv) {
     uint64_t atari_display_calls = 0;
     uint64_t atari_rendered_calls = 0;
     uint32_t guest_pc_steps = 0;
+    uint32_t guest_pair_prev_pc = UINT32_MAX;
+    unsigned guest_pair_prev_op = 0;
+    int guest_pair_prev_valid = 0;
     int atari_start_candidate_traced=0;
     uint32_t min_atari_iwram_sp = UINT32_MAX;
     int plugin_started = 0, plugin_stopped = 0;
@@ -587,6 +629,21 @@ int main(int argc, char **argv) {
                 }
                 int32_t atari_pc = (int32_t)(read_le32(
                     iwram, atari_pc_offset) & 0xFFFFu);
+                if (profile_guest_pairs && atari_measurement_started &&
+                    (uint32_t)atari_pc != guest_pair_prev_pc) {
+                    if ((atari_pc & 0x1000) && guest_pair_prev_valid) {
+                        unsigned cur_op =
+                            iwram[atari_rom_offset + (atari_pc & 0xFFFu)];
+                        ++guest_opcode_pairs[(guest_pair_prev_op << 8) |
+                                               cur_op];
+                        ++guest_opcode_pair_total;
+                    }
+                    guest_pair_prev_valid = (atari_pc & 0x1000) != 0;
+                    if (guest_pair_prev_valid)
+                        guest_pair_prev_op =
+                            iwram[atari_rom_offset + (atari_pc & 0xFFFu)];
+                    guest_pair_prev_pc = (uint32_t)atari_pc;
+                }
                 uint32_t atari_clk = read_le32(iwram, atari_clk_offset);
                 uint32_t gba_now = (uint32_t)mTimingCurrentTime(&gba->timing);
                 uint32_t atari_tv_counter = read_le32(
@@ -998,6 +1055,9 @@ int main(int argc, char **argv) {
     core->readRegister(core, "r2", &r2);
     core->readRegister(core, "r3", &r3);
     core->readRegister(core, "lr", &lr);
+    if(profile_guest_pairs) {
+        guest_opcode_pair_report();
+    }
     if(profile_guest_pc) {
         guest_pc_report((uint64_t)guest_pc_steps);
         printf("guest_pc_steps total=%" PRIu32 " measured_from_tv=%lu\n",
