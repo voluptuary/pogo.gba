@@ -10,8 +10,12 @@
 #include "../FileHandling.h"
 
 const int BUFFER2_SIZE = 0x10000;
-const int BUFFER1_SIZE = sizeof(SCRATCH_BUFF) - BUFFER2_SIZE;
-int GBA_SRAM_SIZE = BUFFER1_SIZE;
+// Modified in this repository; see Git history for details.
+// GBA_SRAM_SIZE is initialized lazily in getSram(): as a PogoShell plugin
+// the nonzero .data initializer is not applied, leaving it 0, and
+// bytecopy_ with count 0 underflows into a near-infinite loop there.
+enum { BUFFER1_SIZE = sizeof(SCRATCH_BUFF) - 0x10000 };
+int GBA_SRAM_SIZE;
 
 u8 * const BUFFER1 = SCRATCH_BUFF;
 u8 * const BUFFER2 = &SCRATCH_BUFF[BUFFER1_SIZE];
@@ -34,6 +38,8 @@ void getSram() {		// Copy GBA SRAM to BUFFER1
 	u8 *buff1 = BUFFER1;
 	u32 *p;
 
+	if (GBA_SRAM_SIZE == 0)
+		GBA_SRAM_SIZE = BUFFER1_SIZE;
 	p = (u32 *)buff1;
 	if (*p != STATEID) {		// If sram hasn't been copied already
 		bytecopy_(buff1, (u8 *)SRAM, GBA_SRAM_SIZE); // Copy everything to BUFFER1

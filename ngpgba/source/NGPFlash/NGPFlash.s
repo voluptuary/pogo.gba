@@ -1,3 +1,4 @@
+;@ Modified in this repository; see Git history for details.
 ;@
 ;@  NGPFlash.s
 ;@  NGPFlash
@@ -438,6 +439,18 @@ FlashReadByteHi:			;@ Read ROM byte (0x800000-0x9FFFFF)
 FlashReadWordLo:			;@ Read ROM word (0x200000-0x3FFFFF)
 ;@----------------------------------------------------------------------------
 	t9eatcycles 1
+	ldrb r1,infoMode		;@ Modified in this repository: honor ID-read mode
+	cmp r1,#CMD_ID_READ	;@ for word loads (was ROM data even in ID mode).
+	bne flashWordNormal
+	stmfd sp!,{r4,lr}
+	mov r4,r0
+	bl ReadFlashInfo
+	mov r2,r0
+	add r0,r4,#1
+	bl ReadFlashInfo
+	orr r0,r2,r0,lsl#8
+	ldmfd sp!,{r4,pc}
+flashWordNormal:
 	ldr r1,[t9ptr,#romBaseLo]
 	ldrh r0,[r1,r0]
 	bx lr

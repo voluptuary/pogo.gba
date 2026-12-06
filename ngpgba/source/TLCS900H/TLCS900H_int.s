@@ -1,3 +1,4 @@
+// Modified in this repository; see Git history for details.
 //
 //  TLCS900H_int.s
 //  TLCS900H
@@ -1027,10 +1028,9 @@ clockTimer0:
 ;@----------------------------------------------------------------------------
 updateTimers:				;@ r0 = cputicks (515)
 ;@----------------------------------------------------------------------------
-	ldrb r1,[t9ptr,#tlcsHaltMode]
-	cmp r1,#0					;@ 0=RUN mode?
-	bxne lr
-	stmfd sp!,{r4-r6,lr}
+	stmfd sp!,{r4-r6,lr}		;@ Modified in this repository: timers keep
+								;@ running while halted (a HALT waiting for a
+								;@ timer interrupt must be able to wake).
 
 	mov r6,r0
 	mov r5,#0					;@ r5 = h_int / timer0 / timer1

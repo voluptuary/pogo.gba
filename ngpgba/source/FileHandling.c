@@ -1,3 +1,4 @@
+// Modified in this repository; see Git history for details.
 #include <gba.h>
 #include <string.h>
 
@@ -49,7 +50,7 @@ void updateConfigData(void) {
 
 void initSettings(void) {
 	memset(&cfg, 0, sizeof(ConfigData));
-	cfg.emuSettings = AUTOPAUSE_EMULATION | AUTOLOAD_NVRAM | AUTOSLEEP_OFF | ALLOW_SPEED_HACKS;
+	cfg.emuSettings = AUTOPAUSE_EMULATION | AUTOLOAD_NVRAM | AUTOSAVE_SETTINGS | AUTOSLEEP_OFF | ALLOW_SPEED_HACKS;
 	cfg.birthYear = 99;
 	cfg.language = 1;
 

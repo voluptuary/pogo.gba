@@ -1,3 +1,4 @@
+// Modified in this repository; see Git history for details.
 #include <gba.h>
 
 #include <string.h>
@@ -118,6 +119,25 @@ const char *romNameFromPos(int pos) {
 }
 
 const PogoFile *getPogoFile() {
+	// Modified in this repository: DSSMM PogoShell ABI first. The DSSMM
+	// kernels (SuperFW/EZ-FLASH) leave {filesize, addr, 0xFAB0BABE, 2} at
+	// 0x0203FBF8 and "/plugin\0/file\0" at 0x0203FC08; the legacy scan below
+	// does not match their filesystem table layout and finds nothing.
+	{
+		const volatile u32 *abi = (const volatile u32 *)0x0203FBF8;
+		if (abi[2] == 0xFAB0BABE && abi[3] == 2 && abi[0] != 0 &&
+		    (abi[1] & 3) == 0 && abi[1] >= 0x08000000 && abi[1] <= 0x08E00000 - abi[0]) {
+			const char *s = (const char *)0x0203FC08;
+			pogoFile.romPtr = (u8 *)abi[1];
+			pogoFile.size = abi[0];
+			memset(pogoFile.name, 0, sizeof(pogoFile.name));
+			while (*s) s++;				// Skip plugin name
+			s++;					// Skip '\0' and '/' separator is part of next string
+			if (*s == '/') s++;
+			strncpy(pogoFile.name, s, sizeof(pogoFile.name) - 1);
+			return &pogoFile;
+		}
+	}
 	u32 temp = (u32)(*(u8 **)0x0203FBFC);
 	char pogoshell = ((temp & 0xFE000000) == 0x08000000)?1:0;
 

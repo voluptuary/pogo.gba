@@ -1,3 +1,4 @@
+// Modified in this repository; see Git history for details.
 
 #include <gba.h>
 
@@ -173,6 +174,7 @@ void iBIOSHLE(int vector) {
 		t9StoreBX(0x80, address + 0x5555);
 		t9StoreBX(0xAA, address + 0x5555);
 		t9StoreBX(0x55, address + 0x2AAA);
+		t9StoreBX(0x30, address);	// Sector erase command (was missing: erase never happened)
 		rCodeB(0x30) = 0;	// RA3 = SYS_SUCCESS
 	}
 		break;
