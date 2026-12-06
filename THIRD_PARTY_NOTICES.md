@@ -91,7 +91,20 @@ source, comply with all applicable licenses.
   `ngpgba/source/ARMZ80/ARMZ80.s` — data-table sections declared `"ax"` to
   match the preceding code sections (current GNU as rejects mid-file
   `.iwram` attribute changes, which broke the build); both files carry a
-  top-of-file modification notice. No other local changes at import.
+  top-of-file modification notice. Post-import fixes (each file carries a
+  top-of-file notice; Git history has details): `Shared/SRAMHandler.c`
+  lazy `GBA_SRAM_SIZE` initialization (the mutable `.data` initializer is
+  not applied under PogoShell plugin launch, leaving size 0 and hanging
+  `bytecopy_`); `Shared/FileHelper.c` DSSMM PogoShell ABI in
+  `getPogoFile()` (filesize/addr/magic/argc block at `0x0203FBF8`, legacy
+  filesystem scan kept as fallback); `Makefile` + `patch-crt0.py` skip
+  devkitARM crt0's whole-EWRAM clear so the kernel ABI block survives
+  startup; `biosHLE.c` `VECT_FLASHERS` now issues the sector-erase
+  command `0x30` (was never sent); `bios.c` writes the flash
+  device/manufacturer IDs at `0x6E86`–`0x6E88` like the real BIOS;
+  `NGPFlash/NGPFlash.s` word loads honor flash ID-read mode;
+  `TLCS900H/TLCS900H_int.s` timers keep running while the CPU is halted;
+  `FileHandling.c` Autosave Settings defaults On.
 
 ## a26 / Atari 2600 GBA plugin
 
