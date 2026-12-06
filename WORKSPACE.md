@@ -89,6 +89,10 @@ Stella is a visual diagnostic, never GBA timing evidence. `capture-stella-refere
 
 State-sensitive comparisons need reproducible game state/input and TV standard; host speed runs (`stella -speed 1` / `-turbo 1`) are diagnostics only. Keep captures under ignored `work/`; record crop beside each image.
 
+## Ngpcraft reference (NGP/NGPC desktop diagnostic)
+
+Ngpcraft is the NGPC equivalent of the Stella reference: native-core headless captures via `scripts/capture-ngpcraft-reference.sh` (clone pinned under ignored `work/ngpcraft-emu`, cmake build offline, `scripts/ngpcraft_reference.py` runner). Fresh-clone offline setup, exact run procedure, and verified Sonic behaviour are in `docs/provenance/ngpcraft-reference.md`. Diagnostic only, never GBA timing evidence.
+
 ## Optional homebrew / PocketNES control
 
 RetroBrew catalog commit `0e16f397...`; `.bin` → `.a26` via `scripts/stage-homebrew-rom.sh` under ignored `work/`; rights vary, do not redistribute (see `docs/provenance/atari2600-homebrew-roms.md`).

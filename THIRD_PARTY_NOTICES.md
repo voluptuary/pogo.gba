@@ -126,6 +126,15 @@ source, comply with all applicable licenses.
 - **License:** MIT (sodthor, 2024); full text in `test-roms/NGPCDEV-LICENSE.txt`.
   Used only as an open-source NGPGBA plugin test fixture.
 
+## Ngpcraft emulator (desktop diagnostic reference, not vendored)
+
+- **Path:** `work/ngpcraft-emu/` (git-ignored local clone; not committed)
+- **Source:** <https://github.com/Tixul/Ngpcraft_emulator> at
+  `d7c662e802028a93a646f44a547ece64ef79efe4`.
+- **License:** MIT (tixul, 2026); license text in the clone's `LICENSE`.
+  Used only as a headless desktop reference for NGP/NGPC behaviour,
+  like Stella for Atari; see `docs/provenance/ngpcraft-reference.md`.
+
 ## a26 / Atari 2600 GBA plugin
 
 - **Path:** `a26/`
