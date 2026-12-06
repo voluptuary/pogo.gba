@@ -4,6 +4,7 @@
 //
 //  Created by Fredrik Ahlström on 2008-04-02.
 //  Copyright © 2008-2026 Fredrik Ahlström. All rights reserved.
+//  Modified in this repository; see Git history for details.
 //
 #ifdef __arm__
 
@@ -1069,9 +1070,9 @@ tlcs900HRedirectOpcode:		;@ In r0=opcode, r1=address.
 	bx lr
 ;@----------------------------------------------------------------------------
 #ifdef NDS
-	.section .dtcm, "a", %progbits				;@ For the NDS
+	.section .dtcm, "ax", %progbits				;@ For the NDS
 #elif GBA
-	.section .iwram, "a", %progbits			;@ For the GBA
+	.section .iwram, "ax", %progbits			;@ For the GBA
 #else
 	.section .text
 #endif

@@ -60,6 +60,39 @@ source, comply with all applicable licenses.
 - **License:** GNU General Public License v2+ (see `satoru/src/minilzo.107/COPYING`)
 - **Copyright:** Copyright (C) 1996-2000 Markus Franz Xaver Johannes Oberhumer
 
+## NGPGBA (Neo Geo Pocket emulator for GBA)
+
+- **Path:** `ngpgba/`
+- **Upstream:** <https://github.com/FluBBaOfWard/NGPGBA> at `b7155bb0531000fa6f1cd7617bb1a25258cea8ea`
+  (V0.6.0, 2026-08-19), subtree-merged into `ngpgba/` preserving upstream
+  history. Its six git submodules were vendored the same way at the pinned
+  commits (also history-preserving subtrees; `ngpgba/.gitmodules` removed):
+  TLCS900H `d5884bd3145aaf2e5ed8914d4aefde297e3e256f`, ARMZ80
+  `920a177b7ee268cb8ab475daf74cd0bd800bfc79`, GBA_Shared (as `Shared`)
+  `1778b1b8310601d0c433bcc689fdf4458b1ca0f1`, K2GE
+  `e6b936de7abe43b5244893e59a4323d97e910c17`, NGPFlash
+  `be56050eaaeb92964bc2ddcb7ecde339547a3e87`, SN76496
+  `7ceeaf0c502152c343f42176441449283782710e` (all under
+  <https://github.com/FluBBaOfWard/>).
+- **License:** no license file or license statement exists in NGPGBA or in
+  five of the submodules as of this import (source headers carry
+  "Copyright © Fredrik Ahlström. All rights reserved."); GBA_Shared is MIT
+  (`ngpgba/source/Shared/LICENSE.txt`, retained). The ECL library inside
+  GBA_Shared is by Evgeniy Evstratov under its own `COPYING` (retained).
+  Per repository policy the unstated-license components are treated as
+  GPL-2.0 until verified with the upstream author; update this entry when
+  verified. All upstream copyright notices are retained in-tree.
+- **Credits:** Fredrik Ahlström (FluBBa) — author of NGPGBA and of the
+  TLCS900H, ARMZ80, GBA_Shared, K2GE, NGPFlash and SN76496 submodules.
+  Evgeniy Evstratov — ECL compression/hash library (`ngpgba/source/Shared/ECL/`).
+  Upstream README additionally thanks Loopy (PocketNES) and Dwedit; see
+  `ngpgba/README.md` Credits and `ngpgba/History.txt` (retained upstream).
+- **Local modifications:** `ngpgba/source/TLCS900H/TLCS900H.s` and
+  `ngpgba/source/ARMZ80/ARMZ80.s` — data-table sections declared `"ax"` to
+  match the preceding code sections (current GNU as rejects mid-file
+  `.iwram` attribute changes, which broke the build); both files carry a
+  top-of-file modification notice. No other local changes at import.
+
 ## a26 / Atari 2600 GBA plugin
 
 - **Path:** `a26/`

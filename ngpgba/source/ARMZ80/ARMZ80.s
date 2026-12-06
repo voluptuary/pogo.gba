@@ -1,6 +1,7 @@
 ;@
 ;@  ARMZ80.s
 ;@  Zilog Z80 cpu emulator for arm32.
+;@  Modified in this repository; see Git history for details.
 ;@
 #ifdef __arm__
 
@@ -3895,9 +3896,9 @@ Z80RedirectOpcode:		;@ In r0=opcode, r1=function.
 	bx lr
 ;@----------------------------------------------------------------------------
 #ifdef NDS
-	.section .dtcm, "a", %progbits			;@ For the NDS
+	.section .dtcm, "ax", %progbits			;@ For the NDS
 #elif GBA
-	.section .iwram, "a", %progbits			;@ For the GBA
+	.section .iwram, "ax", %progbits			;@ For the GBA
 #else
 	.section .text							;@ For everything else
 #endif
