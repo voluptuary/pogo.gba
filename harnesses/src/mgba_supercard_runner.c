@@ -965,6 +965,25 @@ int main(int argc, char **argv) {
         cleanup(core, &bus, &model, config_initialized);
         return 1;
     }
+    {
+        uint32_t dump_addr = env_u32("PLUGIN_DUMP_ADDR", 0);
+        uint32_t dump_size = env_u32("PLUGIN_DUMP_SIZE", 0);
+        const char *dump_path = getenv("PLUGIN_DUMP_FILE");
+        if (dump_path && dump_addr && dump_size) {
+            const uint8_t *span = plugin_ram_span(gba, dump_addr, dump_size);
+            FILE *dump_file = span ? fopen(dump_path, "wb") : NULL;
+            if (!dump_file || fwrite(span, 1, dump_size, dump_file) != dump_size) {
+                fputs("could not write plugin RAM dump\n", stderr);
+                if (dump_file) fclose(dump_file);
+                free(video_buffer);
+                cleanup(core, &bus, &model, config_initialized);
+                return 1;
+            }
+            fclose(dump_file);
+            printf("plugin_ram_dump addr=0x%08" PRIX32 " size=%u file=%s\n",
+                   dump_addr, dump_size, dump_path);
+        }
+    }
     uint32_t end_frame = core->frameCounter(core);
     if (trace_atari_globals) {
         printf("atari_probe_total display_calls=%" PRIu64
