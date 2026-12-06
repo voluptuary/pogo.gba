@@ -101,7 +101,10 @@ source, comply with all applicable licenses.
   devkitARM crt0's whole-EWRAM clear so the kernel ABI block survives
   startup; `biosHLE.c` `VECT_FLASHERS` now issues the sector-erase
   command `0x30` (was never sent); `bios.c` writes the flash
-  device/manufacturer IDs at `0x6E86`–`0x6E88` like the real BIOS;
+  device/manufacturer IDs at `0x6E86`–`0x6E88` like the real BIOS and
+  the `0x3015` flash-check patch inside `installHleBios`; `Main.c`
+  installs the HLE BIOS even when `initFileHelper()` finds no appended
+  ROMs (DSSMM plugin launches), restoring the pre-d16a9f2 fallback;
   `NGPFlash/NGPFlash.s` word loads honor flash ID-read mode;
   `TLCS900H/TLCS900H_int.s` timers keep running while the CPU is halted;
   `FileHandling.c` Autosave Settings defaults On; `Gui.c`

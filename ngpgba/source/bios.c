@@ -273,6 +273,9 @@ bool installHleBios(u8 *ngpBios) {
 	// Default Interrupt handler
 	ngpBios[0x23DF] = 0x07;		// RETI
 	// System calls patch
+	ngpBios[0x3015] = 0x0E;		// RET (flash-writable check; patchColorBios
+								// does this for real BIOS in Main, but HLE
+								// installs missed it since d16a9f2)
 	ngpBios[0x1032] = 0x0E;		// RET
 	ngpBios[0x1033] = 0x0E;		// RET
 	ngpBios[0x27A4] = 0x68;		// - JR 0xFE (Infinite loop!) VECT_SHUTDOWN
