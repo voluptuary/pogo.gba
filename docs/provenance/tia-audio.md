@@ -5,7 +5,7 @@
 
 ## Register setup correction
 
-The first `A26_CAPTURE_AUDIO` run contained only zero-valued PCM. At the end of that run, mGBA reported `SOUNDCNT_H=0` and `SOUNDCNT_X=0`: the plugin had written `0x0B0C` to `SOUNDCNT_L` instead of routing Direct Sound FIFO A in `SOUNDCNT_H` and enabling the sound master in `SOUNDCNT_X`.
+The first `POGO_CAPTURE_AUDIO` run contained only zero-valued PCM. At the end of that run, mGBA reported `SOUNDCNT_H=0` and `SOUNDCNT_X=0`: the plugin had written `0x0B0C` to `SOUNDCNT_L` instead of routing Direct Sound FIFO A in `SOUNDCNT_H` and enabling the sound master in `SOUNDCNT_X`.
 
 The current code disables DMA1/timer 0 before setup, enables the sound master (`SOUNDCNT_X=0x0080`), writes `SOUNDCNT_H=0x0B0C` (FIFO A route/volume and timer selection), configures DMA1 to FIFO A with control `0xB640`, and starts timer 0. The existing display pacing code later sets timer 0 to reload `0xFC00` (period 1,024 GBA cycles, approximately 16.4 kHz). The source buffer produces 272 samples on 14 of every 15 display callbacks and 288 on the fifteenth, averaging 273.07 samples per callback, close to the NTSC Atari frame rate at that timer setting.
 
@@ -13,7 +13,7 @@ This configuration change establishes only that the register path is no longer d
 
 ## mGBA capture
 
-The runner supports streaming its audio buffer to a WAV file with `A26_CAPTURE_AUDIO=work/emulation-baseline/audio-stream.wav`. Both `supercard-mgba-runner` and `ezflash-mgba-runner` share the capture implementation. The capture used the shared exFAT Chis scenario, stopped after Atari TV counter 41, and used plugin SHA-256 `ab91d38db0ad10c6c93ebdf930018815e93559d088a8a8679eef729c103d4964`.
+The runner supports streaming its audio buffer to a WAV file with `POGO_CAPTURE_AUDIO=work/emulation-baseline/audio-stream.wav`. Both `supercard-mgba-runner` and `ezflash-mgba-runner` share the capture implementation. The capture used the shared exFAT Chis scenario, stopped after Atari TV counter 41, and used plugin SHA-256 `ab91d38db0ad10c6c93ebdf930018815e93559d088a8a8679eef729c103d4964`.
 
 Observed WAV properties:
 
@@ -27,7 +27,7 @@ The large timeline mismatch and long silent prefix show that this run does not h
 
 ## Audio preflight and activity checks
 
-`A26_CAPTURE_AUDIO` only requests capture; it does not assert non-silent output. `A26_REQUIRE_AUDIO_ACTIVE=1` rejects a run when mGBA sound or a GBA sound route is disabled. `A26_REQUIRE_NONSILENT_AUDIO=1` independently rejects zero peak/RMS PCM. `audio_active` means the GBA audio path is enabled; `non_silent` means captured samples have nonzero peak and energy. Neither flag proves synchronized or faithful TIA output.
+`POGO_CAPTURE_AUDIO` only requests capture; it does not assert non-silent output. `POGO_REQUIRE_AUDIO_ACTIVE=1` rejects a run when mGBA sound or a GBA sound route is disabled. `POGO_REQUIRE_NONSILENT_AUDIO=1` independently rejects zero peak/RMS PCM. `audio_active` means the GBA audio path is enabled; `non_silent` means captured samples have nonzero peak and energy. Neither flag proves synchronized or faithful TIA output.
 
 The `a26` production default is `app_data.audio=A26_AUDIO_PSG`. `scripts/run-atari-performance-matrix.sh` toggles a temporary source copy with `A26_MATRIX_AUDIO_MODES=OFF,PSG,PCM`, runs audio preflight before renderer cells, emits WAVs, and does not skip preflight when `ONLY` is set. PSG/PCM preflight requires `audio_active=1`; `non_silent=0` remains visible. `A26_MATRIX_AUDIO_REQUIRE_NONSILENT=1` rejects silent PSG/PCM preflight output. A silent OFF run is expected. On the bundled Flappy TV10→41 synchronized gate, PSG can have `audio_active=1` with `peak=0 rms_squared=0`; use a workload with known game audio or require non-silent output only when the selected window contains it.
 
@@ -82,7 +82,7 @@ Path('work/synth/tone4.a26').write_bytes(rom)
 PY
 ```
 
-Stage this ROM as `flappy.a26` using `PLUGIN_ROM` and `PLUGIN_ROM_NAME` with `scripts/make-sd-image.sh` and a fresh 64 MiB FAT32 image. For the sustain A/B, use PSG-default test builds and the existing Chis runner with `600:0x1,1200:0x1,1800:0x80,1900:0x1`, `A26_CAPTURE_AUDIO` and `A26_REQUIRE_NONSILENT_AUDIO=1`. Compare the consecutive nonzero blocks after launch; a peak over the whole run alone would miss the cutoff.
+Stage this ROM as `flappy.a26` using `PLUGIN_ROM` and `PLUGIN_ROM_NAME` with `scripts/make-sd-image.sh` and a fresh 64 MiB FAT32 image. For the sustain A/B, use PSG-default test builds and the existing Chis runner with `600:0x1,1200:0x1,1800:0x80,1900:0x1`, `POGO_CAPTURE_AUDIO` and `POGO_REQUIRE_NONSILENT_AUDIO=1`. Compare the consecutive nonzero blocks after launch; a peak over the whole run alone would miss the cutoff.
 
 ## PSG pure-tone pitch and mute
 
@@ -166,4 +166,4 @@ ticking and synchronization remain open (see above).
 
 ## Reproduction
 
-Build the plugin and runner using `WORKSPACE.md`, create the shared image, and run the Chis profile with the environment expected by `scripts/verify-six-profile-image.sh`. Set `A26_CAPTURE_AUDIO=work/audio.wav`; use `A26_TRACE_ATARI_GLOBALS=1` and `A26_STOP_ATARI_TV_COUNTER=41` for the stop-boundary trace. Keep WAVs and other generated captures under ignored `work/`.
+Build the plugin and runner using `WORKSPACE.md`, create the shared image, and run the Chis profile with the environment expected by `scripts/verify-six-profile-image.sh`. Set `POGO_CAPTURE_AUDIO=work/audio.wav`; use `POGO_TRACE_ATARI_GLOBALS=1` and `POGO_STOP_ATARI_TV_COUNTER=41` for the stop-boundary trace. Keep WAVs and other generated captures under ignored `work/`.

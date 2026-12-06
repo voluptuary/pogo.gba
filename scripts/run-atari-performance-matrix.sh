@@ -145,30 +145,30 @@ run_gate() {
 
   local -a env=(
     env
-    A26_SUPERCARD_BOARD=chis
-    A26_REQUIRE_AUDIO_ACTIVE="$require_active"
-    A26_REQUIRE_NONSILENT_AUDIO="$require_nonsilent"
-    A26_TRACE_ATARI_GLOBALS=1
-    A26_TRACE_ATARI_STATE=1
-    A26_START_ATARI_TV_COUNTER="$matrix_start_tv"
-    A26_STOP_ATARI_TV_COUNTER="$matrix_stop_tv"
-    A26_ATARI_PC_OFFSET="$pc"
-    A26_ATARI_CLK_OFFSET="$clk"
-    A26_ATARI_CLKCOUNT_OFFSET="$clkcount"
-    A26_ATARI_TV_COUNTER_OFFSET="$tv"
-    A26_ATARI_EBEAMY_OFFSET="$ebeamy"
-    A26_ATARI_HBEAM_OFFSET="$hbeam"
-    A26_ATARI_VBEAM_OFFSET="$vbeam"
-    A26_ATARI_RAM_OFFSET="$(offset theRam)"
-    A26_ATARI_TIA_READ_OFFSET="$(offset tiaRead)"
-    A26_ATARI_TIA_WRITE_OFFSET="$(offset tiaWrite)"
-    A26_ATARI_RIOT_READ_ADDR="$riot_read"
-    A26_ATARI_RIOT_WRITE_ADDR="$riot_write"
-    A26_ATARI_A_OFFSET="$(offset accumulator)"
-    A26_ATARI_X_OFFSET="$(offset x_register)"
-    A26_ATARI_Y_OFFSET="$(offset y_register)"
-    A26_ATARI_SP_OFFSET="$(offset stack_pointer)"
-    A26_ATARI_SR_OFFSET="$(offset status_register)"
+    POGO_SUPERCARD_BOARD=chis
+    POGO_REQUIRE_AUDIO_ACTIVE="$require_active"
+    POGO_REQUIRE_NONSILENT_AUDIO="$require_nonsilent"
+    POGO_TRACE_ATARI_GLOBALS=1
+    POGO_TRACE_ATARI_STATE=1
+    POGO_START_ATARI_TV_COUNTER="$matrix_start_tv"
+    POGO_STOP_ATARI_TV_COUNTER="$matrix_stop_tv"
+    POGO_ATARI_PC_OFFSET="$pc"
+    POGO_ATARI_CLK_OFFSET="$clk"
+    POGO_ATARI_CLKCOUNT_OFFSET="$clkcount"
+    POGO_ATARI_TV_COUNTER_OFFSET="$tv"
+    POGO_ATARI_EBEAMY_OFFSET="$ebeamy"
+    POGO_ATARI_HBEAM_OFFSET="$hbeam"
+    POGO_ATARI_VBEAM_OFFSET="$vbeam"
+    POGO_ATARI_RAM_OFFSET="$(offset theRam)"
+    POGO_ATARI_TIA_READ_OFFSET="$(offset tiaRead)"
+    POGO_ATARI_TIA_WRITE_OFFSET="$(offset tiaWrite)"
+    POGO_ATARI_RIOT_READ_ADDR="$riot_read"
+    POGO_ATARI_RIOT_WRITE_ADDR="$riot_write"
+    POGO_ATARI_A_OFFSET="$(offset accumulator)"
+    POGO_ATARI_X_OFFSET="$(offset x_register)"
+    POGO_ATARI_Y_OFFSET="$(offset y_register)"
+    POGO_ATARI_SP_OFFSET="$(offset stack_pointer)"
+    POGO_ATARI_SR_OFFSET="$(offset status_register)"
   )
   if [[ "${A26_MATRIX_BSCREEN_SYMBOL:-0}" == 1 ]]; then
     local bscreen
@@ -177,17 +177,17 @@ run_gate() {
       echo "expected bscreen in EWRAM" >&2
       return 1
     fi
-    env+=(A26_ATARI_BSCREEN_ADDR="$bscreen")
+    env+=(POGO_ATARI_BSCREEN_ADDR="$bscreen")
   fi
   [[ -z "${A26_MATRIX_START_PC:-}" ]] ||
-    env+=(A26_START_ATARI_CPU_PC="$A26_MATRIX_START_PC")
+    env+=(POGO_START_ATARI_CPU_PC="$A26_MATRIX_START_PC")
   [[ -z "${A26_MATRIX_START_CLK:-}" ]] ||
-    env+=(A26_START_ATARI_CLK="$A26_MATRIX_START_CLK")
+    env+=(POGO_START_ATARI_CLK="$A26_MATRIX_START_CLK")
   [[ -z "${A26_MATRIX_STOP_PC:-}" ]] ||
-    env+=(A26_STOP_ATARI_CPU_PC="$A26_MATRIX_STOP_PC")
+    env+=(POGO_STOP_ATARI_CPU_PC="$A26_MATRIX_STOP_PC")
   [[ -z "${A26_MATRIX_STOP_CLK:-}" ]] ||
-    env+=(A26_STOP_ATARI_CLK="$A26_MATRIX_STOP_CLK")
-  test -z "$wav" || env+=(A26_CAPTURE_AUDIO="$wav")
+    env+=(POGO_STOP_ATARI_CLK="$A26_MATRIX_STOP_CLK")
+  test -z "$wav" || env+=(POGO_CAPTURE_AUDIO="$wav")
 
   fresh_image
   "${env[@]}" "$runner" "$kernel" 3200 "$base/a26-sd.img" "$capture" "$taps" \

@@ -26,7 +26,7 @@ speed, input latency and audio remain `UNVERIFIED`.
 
 Chis mGBA, TV10 → TV41, renderer Normal, audio Off, scaling On, taps
 `600:0x1,1200:0x1,1800:0x80,1900:0x1`, 3 identical replays. Comparison uses
-`A26_STOP_ATARI_CLK=819583 GATE_STOP_CLK_MAX=820000` (same matched Atari
+`POGO_STOP_ATARI_CLK=819583 GATE_STOP_CLK_MAX=820000` (same matched Atari
 endpoint used for `0.2.0`).
 
 | Build | Cycles (3/3) |

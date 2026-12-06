@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-out="${1:-work/a26-sd.img}"
+out="${1:-work/plugin-sd.img}"
 size_mb="${2:-64}"
 filesystem="${3:-fat32}"
 PLUGIN_NAME="${PLUGIN_NAME:-a26}"
@@ -37,7 +37,7 @@ truncate -s "$((size_mb * 1024 * 1024))" "$out"
 if [[ "$filesystem" == fat32 ]]; then
   command -v mkfs.vfat >/dev/null
   command -v mcopy >/dev/null
-  mkfs.vfat -F 32 -n A26TEST "$out" >/dev/null
+  mkfs.vfat -F 32 -n POGOTEST "$out" >/dev/null
   export MTOOLS_SKIP_CHECK=1
   image_mkdir() { mmd -i "$out" "::$1"; }
   image_copy() { mcopy -i "$out" "$1" "::$2"; }
@@ -47,7 +47,7 @@ elif [[ "$filesystem" == exfat ]]; then
   command -v losetup >/dev/null
   command -v mount.exfat-fuse >/dev/null
   command -v fusermount3 >/dev/null
-  mount_dir="$(mktemp -d "${TMPDIR:-/tmp}/a26-exfat.XXXXXX")"
+  mount_dir="$(mktemp -d "${TMPDIR:-/tmp}/pogo-exfat.XXXXXX")"
   loop_dev=""
   cleanup_exfat() {
     if mountpoint -q "$mount_dir"; then sudo umount "$mount_dir" || true; fi
@@ -55,7 +55,7 @@ elif [[ "$filesystem" == exfat ]]; then
     rmdir "$mount_dir" 2>/dev/null || true
   }
   trap cleanup_exfat EXIT
-  mkfs.exfat -L A26TEST -c 32K "$out" >/dev/null
+  mkfs.exfat -L POGOTEST -c 32K "$out" >/dev/null
   loop_dev="$(sudo losetup --find --show "$out")"
   sudo mount.exfat-fuse "$loop_dev" "$mount_dir"
   image_mkdir() { mkdir -p "$mount_dir/$1"; }
@@ -86,7 +86,7 @@ if [[ -f "$folder_art_zip" ]]; then
   if [[ "$filesystem" == exfat ]]; then
     unzip -oq "$folder_art_zip" "SYSTEM/IMGS/*" "SYSTEM/IMGS2/*" "SYSTEM/NAME.TXT" -d "$mount_dir" 2>/dev/null || true
   else
-    folder_art_stage="$(mktemp -d "${TMPDIR:-/tmp}/a26-folder-art.XXXXXX")"
+    folder_art_stage="$(mktemp -d "${TMPDIR:-/tmp}/pogo-folder-art.XXXXXX")"
     unzip -oq "$folder_art_zip" "SYSTEM/IMGS/*" "SYSTEM/IMGS2/*" "SYSTEM/NAME.TXT" -d "$folder_art_stage"
     if [[ -d "$folder_art_stage/SYSTEM/IMGS" ]]; then
       (cd "$folder_art_stage" && mcopy -i "$out" -s SYSTEM/IMGS "::SYSTEM/")

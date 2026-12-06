@@ -13,7 +13,7 @@ static int synthetic_read(uint32_t address, unsigned width, uint32_t *value) {
     if (active_adapter && ezflash_sd_model_read(active_adapter->model,
                                                  address, width, value)) {
         ++active_adapter->synthetic_reads;
-        if (getenv("A26_EZ_TRACE_DATA") &&
+        if (getenv("POGO_EZ_TRACE_DATA") &&
             address >= 0x09E00000u && address < 0x09E00100u &&
             (active_adapter->model->last_command_sector == 2051u ||
              active_adapter->model->last_command_sector == 2052u ||

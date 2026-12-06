@@ -46,7 +46,7 @@ static void guest_pc_sample(uint32_t pc) {
 
 static void guest_pc_report(uint64_t total) {
     unsigned limit=24;
-    const char *top=getenv("A26_PROFILE_GUEST_TOP");
+    const char *top=getenv("POGO_PROFILE_GUEST_TOP");
     if(top) {
         char *end=NULL;
         unsigned long v=strtoul(top,&end,10);
@@ -279,7 +279,7 @@ int main(int argc, char **argv) {
         fprintf(stderr, "usage: %s <gba-image> [frames [sd-image [capture.ppm [key-events]]]]\n"
                         "  key-events: comma-separated frame:mask taps or first-last:mask holds\n"
                         "    e.g. 1800:0x1 or 1800-1810:0x1\n"
-                        "  A26_SUPERCARD_BOARD: lite (default), sd, or chis\n"
+                        "  POGO_SUPERCARD_BOARD: lite (default), sd, or chis\n"
                         "  Plugin checkpoints: PLUGIN_GATE_ADDR, PLUGIN_GATE_START, PLUGIN_GATE_STOP,\n"
                         "    PLUGIN_STATE_ADDR, PLUGIN_STATE_SIZE (see harnesses/README.md)\n", argv[0]);
         return 2;
@@ -300,15 +300,15 @@ int main(int argc, char **argv) {
     uint32_t plugin_state_size = env_u32("PLUGIN_STATE_SIZE", 0);
     if (plugin_gate && (!plugin_gate_start || !plugin_gate_stop ||
         plugin_gate_start == plugin_gate_stop || (plugin_gate_addr & 3u) ||
-        !plugin_state_size || getenv("A26_STOP_ATARI_TV_COUNTER"))) {
+        !plugin_state_size || getenv("POGO_STOP_ATARI_TV_COUNTER"))) {
         fputs("plugin gate requires an aligned address, distinct nonzero checkpoints, "
               "a state range, and no Atari gate\n", stderr);
         return 2;
     }
 
     SuperCardModel model = {0};
-    if (!parse_supercard_board(getenv("A26_SUPERCARD_BOARD"), &model.board)) {
-        fputs("A26_SUPERCARD_BOARD must be lite, sd, or chis\n", stderr);
+    if (!parse_supercard_board(getenv("POGO_SUPERCARD_BOARD"), &model.board)) {
+        fputs("POGO_SUPERCARD_BOARD must be lite, sd, or chis\n", stderr);
         return 2;
     }
     supercard_reset(&model);
@@ -335,9 +335,9 @@ int main(int argc, char **argv) {
     }
     mCoreInitConfig(core, NULL);
     config_initialized = 1;
-    const char *audio_capture_path = getenv("A26_CAPTURE_AUDIO");
-    int audio_require_active = env_u32("A26_REQUIRE_AUDIO_ACTIVE", 0) != 0;
-    int audio_require_nonsilent = env_u32("A26_REQUIRE_NONSILENT_AUDIO", 0) != 0;
+    const char *audio_capture_path = getenv("POGO_CAPTURE_AUDIO");
+    int audio_require_active = env_u32("POGO_REQUIRE_AUDIO_ACTIVE", 0) != 0;
+    int audio_require_nonsilent = env_u32("POGO_REQUIRE_NONSILENT_AUDIO", 0) != 0;
 
     if (!mCoreLoadFile(core, argv[1])) {
         fprintf(stderr, "mGBA could not load %s\n", argv[1]);
@@ -446,31 +446,31 @@ int main(int argc, char **argv) {
         free(event_list);
     }
     const char *previous_region = NULL;
-    int trace_first_bios = getenv("A26_TRACE_FIRST_BIOS") != NULL;
-    int trace_pc_frames = getenv("A26_TRACE_PC_FRAMES") != NULL;
-    int trace_reset_tail = getenv("A26_TRACE_RESET_TAIL") != NULL;
-    int trace_atari_globals = getenv("A26_TRACE_ATARI_GLOBALS") != NULL;
-    int trace_atari_start = getenv("A26_TRACE_ATARI_START") != NULL;
-    int profile_guest_pc = getenv("A26_PROFILE_GUEST_PC") != NULL;
-    int step_atari_gate = profile_guest_pc || env_u32("A26_STEP_ATARI_GATE", 0) != 0;
-    int profile_guest_pages = getenv("A26_PROFILE_GUEST_PAGES") != NULL;
-    int trace_atari_state = getenv("A26_TRACE_ATARI_STATE") != NULL;
+    int trace_first_bios = getenv("POGO_TRACE_FIRST_BIOS") != NULL;
+    int trace_pc_frames = getenv("POGO_TRACE_PC_FRAMES") != NULL;
+    int trace_reset_tail = getenv("POGO_TRACE_RESET_TAIL") != NULL;
+    int trace_atari_globals = getenv("POGO_TRACE_ATARI_GLOBALS") != NULL;
+    int trace_atari_start = getenv("POGO_TRACE_ATARI_START") != NULL;
+    int profile_guest_pc = getenv("POGO_PROFILE_GUEST_PC") != NULL;
+    int step_atari_gate = profile_guest_pc || env_u32("POGO_STEP_ATARI_GATE", 0) != 0;
+    int profile_guest_pages = getenv("POGO_PROFILE_GUEST_PAGES") != NULL;
+    int trace_atari_state = getenv("POGO_TRACE_ATARI_STATE") != NULL;
     int trace_atari_tia_registers =
-        getenv("A26_TRACE_ATARI_TIA_REGISTERS") != NULL;
-    int trace_indexed_video = getenv("A26_TRACE_ATARI_INDEXED_VIDEO") != NULL;
-    unsigned atari_ram_offset=env_offset("A26_ATARI_RAM_OFFSET",0x65B0u);
-    unsigned atari_tia_read_offset=env_offset("A26_ATARI_TIA_READ_OFFSET",0x64A0u);
-    unsigned atari_tia_write_offset=env_offset("A26_ATARI_TIA_WRITE_OFFSET",0x6938u);
-    uint32_t atari_riot_read_addr=env_u32("A26_ATARI_RIOT_READ_ADDR",0);
-    uint32_t atari_riot_write_addr=env_u32("A26_ATARI_RIOT_WRITE_ADDR",0);
-    uint32_t atari_bscreen_addr=env_u32("A26_ATARI_BSCREEN_ADDR",0x02000000u);
-    unsigned atari_a_offset=env_offset("A26_ATARI_A_OFFSET",0x5F4Cu);
-    unsigned atari_x_offset=env_offset("A26_ATARI_X_OFFSET",0x5F62u);
-    unsigned atari_y_offset=env_offset("A26_ATARI_Y_OFFSET",0x5F40u);
-    unsigned atari_sp_offset=env_offset("A26_ATARI_SP_OFFSET",0x5F64u);
-    unsigned atari_sr_offset=env_offset("A26_ATARI_SR_OFFSET",0x5F63u);
+        getenv("POGO_TRACE_ATARI_TIA_REGISTERS") != NULL;
+    int trace_indexed_video = getenv("POGO_TRACE_ATARI_INDEXED_VIDEO") != NULL;
+    unsigned atari_ram_offset=env_offset("POGO_ATARI_RAM_OFFSET",0x65B0u);
+    unsigned atari_tia_read_offset=env_offset("POGO_ATARI_TIA_READ_OFFSET",0x64A0u);
+    unsigned atari_tia_write_offset=env_offset("POGO_ATARI_TIA_WRITE_OFFSET",0x6938u);
+    uint32_t atari_riot_read_addr=env_u32("POGO_ATARI_RIOT_READ_ADDR",0);
+    uint32_t atari_riot_write_addr=env_u32("POGO_ATARI_RIOT_WRITE_ADDR",0);
+    uint32_t atari_bscreen_addr=env_u32("POGO_ATARI_BSCREEN_ADDR",0x02000000u);
+    unsigned atari_a_offset=env_offset("POGO_ATARI_A_OFFSET",0x5F4Cu);
+    unsigned atari_x_offset=env_offset("POGO_ATARI_X_OFFSET",0x5F62u);
+    unsigned atari_y_offset=env_offset("POGO_ATARI_Y_OFFSET",0x5F40u);
+    unsigned atari_sp_offset=env_offset("POGO_ATARI_SP_OFFSET",0x5F64u);
+    unsigned atari_sr_offset=env_offset("POGO_ATARI_SR_OFFSET",0x5F63u);
     unsigned long atari_trace_interval = 0;
-    const char *atari_interval_text = getenv("A26_TRACE_ATARI_INTERVAL");
+    const char *atari_interval_text = getenv("POGO_TRACE_ATARI_INTERVAL");
     if (trace_atari_globals) {
         atari_trace_interval = atari_interval_text ?
             strtoul(atari_interval_text, NULL, 10) : 1ul;
@@ -478,18 +478,18 @@ int main(int argc, char **argv) {
             atari_trace_interval = 1ul;
         }
     }
-    unsigned atari_pc_offset = env_offset("A26_ATARI_PC_OFFSET", 0x6220u);
-    unsigned atari_clk_offset = env_offset("A26_ATARI_CLK_OFFSET", 0x6214u);
-    unsigned atari_clkcount_offset = env_offset("A26_ATARI_CLKCOUNT_OFFSET", 0x608Cu);
-    unsigned atari_tv_counter_offset = env_offset("A26_ATARI_TV_COUNTER_OFFSET", 0x609Cu);
-    unsigned atari_ebeamy_offset = env_offset("A26_ATARI_EBEAMY_OFFSET", 0x6C2Cu);
-    unsigned atari_hbeam_offset = env_offset("A26_ATARI_HBEAM_OFFSET", 0x68F8u);
-    unsigned atari_vbeam_offset = env_offset("A26_ATARI_VBEAM_OFFSET", 0x6904u);
-    unsigned atari_pace_offset = env_offset("A26_ATARI_PACE_OFFSET", 0x7EE0u);
+    unsigned atari_pc_offset = env_offset("POGO_ATARI_PC_OFFSET", 0x6220u);
+    unsigned atari_clk_offset = env_offset("POGO_ATARI_CLK_OFFSET", 0x6214u);
+    unsigned atari_clkcount_offset = env_offset("POGO_ATARI_CLKCOUNT_OFFSET", 0x608Cu);
+    unsigned atari_tv_counter_offset = env_offset("POGO_ATARI_TV_COUNTER_OFFSET", 0x609Cu);
+    unsigned atari_ebeamy_offset = env_offset("POGO_ATARI_EBEAMY_OFFSET", 0x6C2Cu);
+    unsigned atari_hbeam_offset = env_offset("POGO_ATARI_HBEAM_OFFSET", 0x68F8u);
+    unsigned atari_vbeam_offset = env_offset("POGO_ATARI_VBEAM_OFFSET", 0x6904u);
+    unsigned atari_pace_offset = env_offset("POGO_ATARI_PACE_OFFSET", 0x7EE0u);
     unsigned long stop_atari_tv_counter = 0;
-    uint32_t stop_atari_cpu_pc=env_u32("A26_STOP_ATARI_CPU_PC",0);
-    uint32_t stop_atari_clk=env_u32("A26_STOP_ATARI_CLK",0);
-    const char *stop_tv_text = getenv("A26_STOP_ATARI_TV_COUNTER");
+    uint32_t stop_atari_cpu_pc=env_u32("POGO_STOP_ATARI_CPU_PC",0);
+    uint32_t stop_atari_clk=env_u32("POGO_STOP_ATARI_CLK",0);
+    const char *stop_tv_text = getenv("POGO_STOP_ATARI_TV_COUNTER");
     if (stop_tv_text && *stop_tv_text) {
         char *end = NULL;
         unsigned long value = strtoul(stop_tv_text, &end, 0);
@@ -498,9 +498,9 @@ int main(int argc, char **argv) {
         }
     }
     unsigned long start_atari_tv_counter = 0;
-    const char *start_tv_text = getenv("A26_START_ATARI_TV_COUNTER");
-    uint32_t start_atari_cpu_pc=env_u32("A26_START_ATARI_CPU_PC",0);
-    uint32_t start_atari_clk=env_u32("A26_START_ATARI_CLK",0);
+    const char *start_tv_text = getenv("POGO_START_ATARI_TV_COUNTER");
+    uint32_t start_atari_cpu_pc=env_u32("POGO_START_ATARI_CPU_PC",0);
+    uint32_t start_atari_clk=env_u32("POGO_START_ATARI_CLK",0);
     if (start_tv_text && *start_tv_text) {
         char *end = NULL;
         unsigned long value = strtoul(start_tv_text, &end, 0);
@@ -922,7 +922,7 @@ int main(int argc, char **argv) {
     }
     const uint8_t *ewram = (const uint8_t *)gba->memory.wram;
     const uint8_t *iwram = (const uint8_t *)gba->memory.iwram;
-    if (!plugin_gate && getenv("A26_TRACE_SOFTRESET")) {
+    if (!plugin_gate && getenv("POGO_TRACE_SOFTRESET")) {
         for (unsigned step = 0; step < 24; ++step) {
             int32_t trace_pc = -1, trace_lr = 0, trace_r0 = 0, trace_r1 = 0;
             int32_t trace_sp = 0;

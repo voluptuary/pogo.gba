@@ -25,7 +25,7 @@ Use an aligned, volatile 32-bit word in the plugin's GBA EWRAM or IWRAM. Write d
 PLUGIN_GATE_ADDR="$checkpoint_address" \
 PLUGIN_GATE_START=0x4E455301 PLUGIN_GATE_STOP=0x4E455302 \
 PLUGIN_STATE_ADDR="$snapshot_address" PLUGIN_STATE_SIZE="$snapshot_bytes" \
-A26_SUPERCARD_BOARD=chis \
+POGO_SUPERCARD_BOARD=chis \
   build/harness-cmake/supercard-mgba-runner \
   vendor/offline/kernels/superfw-chis-v8.4.3-superfw.fw \
   3200 work/nes-replay.img work/nes-replay.ppm "$key_events"
@@ -61,25 +61,25 @@ Use this before calling a new plugin build good or measuring a change. Setup det
    ```
 5. **Make a fresh SD image from the exact plugin under test.** Kernels are runner inputs, never SD contents. Use the bundled DSSMM 8.4.3 assets (SuperFW Build 1096); `scripts/verify-ezflash-mgba.sh` selects the three EZ kernels by default. Optionally copy `vendor/offline/kernels/dssmm-folder-art-v8.4.3.zip` to `work/folder-art.zip` (or set `FOLDER_ART_ZIP`) to stage `SYSTEM/IMGS*`/`NAME.TXT`.
    ```sh
-   PLUGIN_GBA=a26/prototype.gba bash scripts/make-sd-image.sh work/a26-sd.img 64
-   fsck.fat -n work/a26-sd.img >/dev/null
+   PLUGIN_GBA=a26/prototype.gba bash scripts/make-sd-image.sh work/plugin-sd.img 64
+   fsck.fat -n work/plugin-sd.img >/dev/null
    ```
 6. **Pick the right run type.** A fixed-frame run (`supercard-mgba-runner <kernel> 3200 <img> <ppm> <events>`) is a smoke/capture only: fixed-total-frame images are not synchronized game-state comparisons. Performance claims need a precise window:
    ```sh
-   A26_SUPERCARD_BOARD=chis \
-   A26_TRACE_ATARI_GLOBALS=1 \
-   A26_START_ATARI_TV_COUNTER=10 \
-   A26_STOP_ATARI_TV_COUNTER=41 \
-   A26_ATARI_PC_OFFSET=... A26_ATARI_CLK_OFFSET=... A26_ATARI_CLKCOUNT_OFFSET=... \
-   A26_ATARI_TV_COUNTER_OFFSET=... A26_ATARI_EBEAMY_OFFSET=... \
-   A26_ATARI_HBEAM_OFFSET=... A26_ATARI_VBEAM_OFFSET=... \
+   POGO_SUPERCARD_BOARD=chis \
+   POGO_TRACE_ATARI_GLOBALS=1 \
+   POGO_START_ATARI_TV_COUNTER=10 \
+   POGO_STOP_ATARI_TV_COUNTER=41 \
+   POGO_ATARI_PC_OFFSET=... POGO_ATARI_CLK_OFFSET=... POGO_ATARI_CLKCOUNT_OFFSET=... \
+   POGO_ATARI_TV_COUNTER_OFFSET=... POGO_ATARI_EBEAMY_OFFSET=... \
+   POGO_ATARI_HBEAM_OFFSET=... POGO_ATARI_VBEAM_OFFSET=... \
    build/harness-cmake/supercard-mgba-runner \
      vendor/offline/kernels/superfw-chis-v8.4.3-superfw.fw \
-     3200 work/a26-sd.img work/run.ppm \
+     3200 work/plugin-sd.img work/run.ppm \
      '600:0x1,1200:0x1,1800:0x80,1900:0x1'
    ```
    The bundled prebuilt firmware above is the qualification baseline; `harnesses/third_party/dssmm/superfw/build/chis/superfw.fw` remains available for source-era comparisons and must be identified as such. Input taps must happen **before** the start gate. Accept the run only with `atari_start precise=1`, `atari_stop precise=1`, cartridge-range PC, plausible `clk`, and `load_failures=0`. The reported `gba_cycles` is the interval from start to stop; `atari_probe` globals without a precise gate are not a timing result.
-7. **Re-read observer offsets after every relink; this is the biggest time sink.** `arm-none-eabi-nm` addresses are full IWRAM addresses, but the runner's `A26_ATARI_*_OFFSET` environment variables accept only 15-bit offsets (`<= 0x7FFC`). Mask the symbol address, e.g. `0x03006154` → `0x6154`; passing the full address silently falls back to stale defaults and yields zero/garbage globals with no `atari_start`/`atari_stop` lines.
+7. **Re-read observer offsets after every relink; this is the biggest time sink.** `arm-none-eabi-nm` addresses are full IWRAM addresses, but the runner's `POGO_ATARI_*_OFFSET` environment variables accept only 15-bit offsets (`<= 0x7FFC`). Mask the symbol address, e.g. `0x03006154` → `0x6154`; passing the full address silently falls back to stale defaults and yields zero/garbage globals with no `atari_start`/`atari_stop` lines.
    ```sh
    syms=$(arm-none-eabi-nm a26/prototype.elf)
    off() {
@@ -97,12 +97,12 @@ Use this before calling a new plugin build good or measuring a change. Setup det
 
    New matrix CSVs compare `start_tv` and `stop_tv` directly. `display_calls` remains an after-frame diagnostic: it can vary with the sampled GBA PC before or after the measured interval. Comparisons against older CSVs without TV-edge fields still check their legacy display count; regenerate such baselines for the TV-edge comparison.
 
-   For EWRAM placement work, rebuild `supercard-mgba-runner` and set `A26_MATRIX_BSCREEN_SYMBOL=1` on both sides. This resolves `bscreen` from each ELF and passes its full EWRAM address as `A26_ATARI_BSCREEN_ADDR`; the runner hashes that buffer rather than the historical range at the EWRAM base. Regenerate the baseline when switching modes. The final PPM is read at the end of the GBA frame, after the precise Atari video snapshot; synchronize an alternate guest edge when scanout differs between runs.
+   For EWRAM placement work, rebuild `supercard-mgba-runner` and set `A26_MATRIX_BSCREEN_SYMBOL=1` on both sides. This resolves `bscreen` from each ELF and passes its full EWRAM address as `POGO_ATARI_BSCREEN_ADDR`; the runner hashes that buffer rather than the historical range at the EWRAM base. Regenerate the baseline when switching modes. The final PPM is read at the end of the GBA frame, after the precise Atari video snapshot; synchronize an alternate guest edge when scanout differs between runs.
 
    If the default scheduler-boundary snapshots disagree, step the GBA core without collecting a PC profile. For the bundled Flappy workload, this command reproduces the synchronized `0.2.11` Normal/Off gate on Build 1096:
    ```sh
    cmake --build build/harness-cmake --target supercard-mgba-runner -j2
-   A26_STEP_ATARI_GATE=1 \
+   POGO_STEP_ATARI_GATE=1 \
    A26_MATRIX_START_PC=0xF9F9 A26_MATRIX_START_CLK=182308 \
    A26_MATRIX_STOP_PC=0xF9F9 A26_MATRIX_STOP_CLK=799673 \
    ONLY=normal-off-scaling-on \
@@ -112,7 +112,7 @@ Use this before calling a new plugin build good or measuring a change. Setup det
 
    For another local Atari workload, stage it with `PLUGIN_ROM` (and `PLUGIN_ROM_NAME=flappy.a26` to preserve the menu replay), and derive its own start/stop PC and clock thresholds. The runner and matrix accept cartridge PCs in `0xF000`–`0xFFFF`. Use the same ROM and observer settings for both builds.
 9. **Six-profile qualification is a separate gate.** The default 4 GiB exFAT run uses the PocketNES control and Snail Maze alongside Atari; `SIX_PROFILE_IMAGE_MIB=64` is debug only. Both runners must be built. The default kernels are the bundled 8.4.3/Build 1096 assets; overrides are `EZ_DE_KERNEL_GBA`/`EZ_OMEGA_KERNEL_GBA`/`EZ_BLUE_KERNEL_GBA` and `SUPERFW_SD_FW`/`SUPERFW_LITE_FW`/`SUPERFW_CHIS_FW`. The script prints the actual `kernel_sha256`, restores one pristine image before each run, and checks `fsck.exfat -n` pre/post. Keep GBA, card/kernel, and SD-image evidence separate. `make clean` before switching SuperFW `BOARD` for source builds.
-10. **UI/audio/visual checks use their own diagnostics.** `scripts/capture-menu.sh` for menu text, `A26_CAPTURE_AUDIO=work/audio.wav` with either mGBA runner for WAV output plus GBA Sound 1/2 register diagnostics (including PSG/Direct Sound), and `scripts/capture-stella-reference.sh` for scaled visual comparison. These are mGBA-model evidence, not physical audio/timing proof; `../docs/provenance/tia-audio.md` and `../docs/provenance/display-scaling.md` own the caveats.
+10. **UI/audio/visual checks use their own diagnostics.** `scripts/capture-menu.sh` for menu text, `POGO_CAPTURE_AUDIO=work/audio.wav` with either mGBA runner for WAV output plus GBA Sound 1/2 register diagnostics (including PSG/Direct Sound), and `scripts/capture-stella-reference.sh` for scaled visual comparison. These are mGBA-model evidence, not physical audio/timing proof; `../docs/provenance/tia-audio.md` and `../docs/provenance/display-scaling.md` own the caveats.
 11. **Publishing.** After the gates and measurements pass, upload the built asset and re-download it to compare SHA-256 against `candidate/a26.gba`. Release notes contain only user-visible features, fixes, and performance gains (a measured speedup is a feature): no hashes, asset/tag/source bookkeeping, harness/card/kernel/SD details, test status, or diagnostic logs. Keep measurement and gate evidence in `PROGRESS.md` and the provenance docs.
 
 ### Symptoms and first fixes
@@ -139,7 +139,7 @@ Pinned EZ kernels share an SD transaction shape: command halfwords at `0x09FE000
 - `ezflash-sd-model-test` multi-sector/byte-order/write-commit/image bounds; `ezflash-mgba-sd-smoke` transcripts via bus callbacks plus ARM LDM/STM and ROM-page remap.
 - `ezflash-mgba-runner` runs matching DE/OMEGA/BLUE kernels with separate FAT images. 300-frame baselines: DE/BLUE 154 sectors read/30 written; OMEGA 100/30; zero failures, same initial menu framebuffer. Earlier PocketNES/Snail Maze scenario in `../docs/provenance/pocketnes-control.md`; current shared-image run ends in save-error dialog, but a separate 2,600-frame Atari + `flappy.a26` scenario reaches plugin/ROM handoff on all three lanes in the software model (`../docs/provenance/atari-firmware-lane-verification.md`). Physical handoff `UNVERIFIED`.
 
-Synthetic response = status zero, no latency. PSRAM/SD blocks and S71 NOR commands are modeled separately; at the source-observed `0x0200` ROM-page commit, PSRAM is mirrored into `GBAMemory.rom` because mGBA instruction fetches bypass wrapped callbacks (host adaptation, not physical wiring). Env: `A26_EZ_TRACE_PC=1`, `A26_EZ_TRACE_EWRAM=<aligned>`, `A26_EZ_TRACE_REGS=1`. Physical PSRAM/NOR/card behavior, timing, shell return, reliable handoff `UNVERIFIED`. Source details: `../docs/provenance/ezflash-source-audit.md`.
+Synthetic response = status zero, no latency. PSRAM/SD blocks and S71 NOR commands are modeled separately; at the source-observed `0x0200` ROM-page commit, PSRAM is mirrored into `GBAMemory.rom` because mGBA instruction fetches bypass wrapped callbacks (host adaptation, not physical wiring). Env: `POGO_EZ_TRACE_PC=1`, `POGO_EZ_TRACE_EWRAM=<aligned>`, `POGO_EZ_TRACE_REGS=1`. Physical PSRAM/NOR/card behavior, timing, shell return, reliable handoff `UNVERIFIED`. Source details: `../docs/provenance/ezflash-source-audit.md`.
 
 ## SuperCard source boundary
 
@@ -163,13 +163,13 @@ bash scripts/verify-ezflash-mgba.sh
 
 Use `EZFLASH_SOURCE_BUILD=1` for the pinned source-build lane and native launch fixtures. Those fixtures exercise launch UI/path/metadata code with mocked save/FAT/patch/card boot. SuperFW native menu/renderer tests in `harnesses/third_party/dssmm/` also skip physical SD/NOR/SDRAM init. DSSMM fixtures need devkitARM (see `WORKSPACE.md`). Keep generated binaries and images ignored.
 
-`supercard-mgba-runner <kernel.fw|kernel.gba> [frames [sd-image [capture.ppm [key-events]]]]` — key events `frame:mask` taps or `first-last:mask` holds (A `0x1`, B `0x2`, Up `0x40`, Down `0x80`); board via `A26_SUPERCARD_BOARD=lite|sd|chis` (default `lite`). Use a fresh image per profile (`scripts/make-sd-image.sh work/a26-sd-<board>.img 64`), and pass the matching SuperFW firmware as the first argument (e.g. `vendor/offline/kernels/superfw-chis-v8.4.3-superfw.fw`). ARM block transfers go through `loadMultiple`/`storeMultiple` — hooks must preserve upstream behavior; `struct mCore` needs inherited `$<TARGET_PROPERTY:mgba,COMPILE_DEFINITIONS>`.
+`supercard-mgba-runner <kernel.fw|kernel.gba> [frames [sd-image [capture.ppm [key-events]]]]` — key events `frame:mask` taps or `first-last:mask` holds (A `0x1`, B `0x2`, Up `0x40`, Down `0x80`); board via `POGO_SUPERCARD_BOARD=lite|sd|chis` (default `lite`). Use a fresh image per profile (`scripts/make-sd-image.sh work/a26-sd-<board>.img 64`), and pass the matching SuperFW firmware as the first argument (e.g. `vendor/offline/kernels/superfw-chis-v8.4.3-superfw.fw`). ARM block transfers go through `loadMultiple`/`storeMultiple` — hooks must preserve upstream behavior; `struct mCore` needs inherited `$<TARGET_PROPERTY:mgba,COMPILE_DEFINITIONS>`.
 
 ## Atari diagnostics (read-only mGBA observations)
 
-`A26_TRACE_ATARI_GLOBALS=1` reads plugin IWRAM clocks/PC/TIA counter/beam/pacing after frames; `A26_TRACE_ATARI_INTERVAL=60` throttles output. Offsets come from the current `prototype.elf` — recheck after relink; overrides: `A26_ATARI_PC_OFFSET`, `_CLK_OFFSET`, `_CLKCOUNT_OFFSET`, `_TV_COUNTER_OFFSET`, `_EBEAMY_OFFSET`, `_HBEAM_OFFSET`, `_VBEAM_OFFSET`, `_PACE_OFFSET` plus RAM/TIA/CPU register offsets. `A26_STOP_ATARI_TV_COUNTER=N` enables precise cycle windows (start/stop gated optionally by `A26_STOP_ATARI_CPU_PC`/`_CLK`, `A26_START_ATARI_TV_COUNTER`/`_CPU_PC`/`_CLK`); requires cartridge-range PC and plausible clock. `A26_TRACE_ATARI_START=1` prints first start candidate; `A26_TRACE_ATARI_STATE=1` prints hashes of RAM/TIA/RIOT/pixel-cache/VRAM and the CPU registers. `A26_TRACE_ATARI_TIA_REGISTERS=1` prints the 45-byte TIA write-register shadow at precise edges. Runner reports lowest sampled IWRAM SP (once per frame, not worst-case) and WAITCNT. `A26_PROFILE_GUEST_PC=1` uses `mCore::step`, samples guest PCs every 32 instructions in-window, and prints the top 24 for attribution (raise with `A26_PROFILE_GUEST_TOP=N`, up to 4096; each line also prints its `share=` of total samples). Add `A26_PROFILE_GUEST_PAGES=1` to bucket those samples by 256-byte page. Stepping also samples the performance gate after every GBA instruction; combine it with explicit Atari PC and clock constraints when the default `mCore::runLoop` samples different Atari phases. Still require matching sampled state and output. `gba_cycles` measures emulated cycles rather than host runtime. Symbolic addresses: `arm-none-eabi-addr2line`. In the published `0.2.4` ELF, `pace_frame` has no symbol; the default pace offset and `rendered_calls=0` are not evidence that raster rendering was skipped. None of this measures physical ARM7 time; baselines: `../docs/provenance/atari-performance-baseline.md`.
+`POGO_TRACE_ATARI_GLOBALS=1` reads plugin IWRAM clocks/PC/TIA counter/beam/pacing after frames; `POGO_TRACE_ATARI_INTERVAL=60` throttles output. Offsets come from the current `prototype.elf` — recheck after relink; overrides: `POGO_ATARI_PC_OFFSET`, `_CLK_OFFSET`, `_CLKCOUNT_OFFSET`, `_TV_COUNTER_OFFSET`, `_EBEAMY_OFFSET`, `_HBEAM_OFFSET`, `_VBEAM_OFFSET`, `_PACE_OFFSET` plus RAM/TIA/CPU register offsets. `POGO_STOP_ATARI_TV_COUNTER=N` enables precise cycle windows (start/stop gated optionally by `POGO_STOP_ATARI_CPU_PC`/`_CLK`, `POGO_START_ATARI_TV_COUNTER`/`_CPU_PC`/`_CLK`); requires cartridge-range PC and plausible clock. `POGO_TRACE_ATARI_START=1` prints first start candidate; `POGO_TRACE_ATARI_STATE=1` prints hashes of RAM/TIA/RIOT/pixel-cache/VRAM and the CPU registers. `POGO_TRACE_ATARI_TIA_REGISTERS=1` prints the 45-byte TIA write-register shadow at precise edges. Runner reports lowest sampled IWRAM SP (once per frame, not worst-case) and WAITCNT. `POGO_PROFILE_GUEST_PC=1` uses `mCore::step`, samples guest PCs every 32 instructions in-window, and prints the top 24 for attribution (raise with `POGO_PROFILE_GUEST_TOP=N`, up to 4096; each line also prints its `share=` of total samples). Add `POGO_PROFILE_GUEST_PAGES=1` to bucket those samples by 256-byte page. Stepping also samples the performance gate after every GBA instruction; combine it with explicit Atari PC and clock constraints when the default `mCore::runLoop` samples different Atari phases. Still require matching sampled state and output. `gba_cycles` measures emulated cycles rather than host runtime. Symbolic addresses: `arm-none-eabi-addr2line`. In the published `0.2.4` ELF, `pace_frame` has no symbol; the default pace offset and `rendered_calls=0` are not evidence that raster rendering was skipped. None of this measures physical ARM7 time; baselines: `../docs/provenance/atari-performance-baseline.md`.
 
-The RIOT overrides are the full EWRAM addresses `A26_ATARI_RIOT_READ_ADDR` and `A26_ATARI_RIOT_WRITE_ADDR`, unlike the 15-bit IWRAM offsets. An absent or invalid address yields an unavailable hash (`0000000000000000`).
-Use `A26_STEP_ATARI_GATE=1` for per-instruction gating without the PC profile. `A26_PROFILE_GUEST_PC=1` still enables both stepping and profiling.
+The RIOT overrides are the full EWRAM addresses `POGO_ATARI_RIOT_READ_ADDR` and `POGO_ATARI_RIOT_WRITE_ADDR`, unlike the 15-bit IWRAM offsets. An absent or invalid address yields an unavailable hash (`0000000000000000`).
+Use `POGO_STEP_ATARI_GATE=1` for per-instruction gating without the PC profile. `POGO_PROFILE_GUEST_PC=1` still enables both stepping and profiling.
 
-`A26_CAPTURE_AUDIO=work/audio.wav` streams mGBA PCM with rate/peak/RMS; `supercard-mgba-runner` and `ezflash-mgba-runner` share this path. `A26_CAPTURE_AUDIO` alone does not require nonzero audio. `A26_REQUIRE_AUDIO_ACTIVE=1` rejects a run unless mGBA sound is enabled and a GBA sound route is configured; `A26_REQUIRE_NONSILENT_AUDIO=1` rejects zero peak/RMS output. The two checks are independent; nonzero samples prove only that mGBA rendered output from its sound paths, not sync, TIA fidelity, or physical audio. `audio_active`, `non_silent`, `audio_verification`, and the full `audio_state` diagnostics are printed. `a26` defaults to PSG; select alternatives with `A26_MATRIX_AUDIO_MODES` on `scripts/run-atari-performance-matrix.sh` or set `app_data.audio` in a test build. `A26_TRACE_ATARI_INDEXED_VIDEO=1` (Mode 4 builds only) compares 38,400 VRAM indices with the EWRAM pixel cache and decoded scanout RGB; scanout can precede final VRAM writes at the state gate, so it is a diagnostic, not parity proof (`../docs/provenance/stellads-architecture-audit.md`). See `../docs/provenance/tia-audio.md`.
+`POGO_CAPTURE_AUDIO=work/audio.wav` streams mGBA PCM with rate/peak/RMS; `supercard-mgba-runner` and `ezflash-mgba-runner` share this path. `POGO_CAPTURE_AUDIO` alone does not require nonzero audio. `POGO_REQUIRE_AUDIO_ACTIVE=1` rejects a run unless mGBA sound is enabled and a GBA sound route is configured; `POGO_REQUIRE_NONSILENT_AUDIO=1` rejects zero peak/RMS output. The two checks are independent; nonzero samples prove only that mGBA rendered output from its sound paths, not sync, TIA fidelity, or physical audio. `audio_active`, `non_silent`, `audio_verification`, and the full `audio_state` diagnostics are printed. `a26` defaults to PSG; select alternatives with `A26_MATRIX_AUDIO_MODES` on `scripts/run-atari-performance-matrix.sh` or set `app_data.audio` in a test build. `POGO_TRACE_ATARI_INDEXED_VIDEO=1` (Mode 4 builds only) compares 38,400 VRAM indices with the EWRAM pixel cache and decoded scanout RGB; scanout can precede final VRAM writes at the state gate, so it is a diagnostic, not parity proof (`../docs/provenance/stellads-architecture-audit.md`). See `../docs/provenance/tia-audio.md`.

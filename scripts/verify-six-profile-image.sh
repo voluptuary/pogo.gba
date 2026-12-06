@@ -64,12 +64,12 @@ run_profile() {
   test "$before" = "$base_hash"
   fsck.exfat -n "$run_image" >/dev/null
   if [[ "$kind" == ez ]]; then
-    A26_EZ_TRACE_PC=1 build/harness-cmake/ezflash-mgba-runner \
+    POGO_EZ_TRACE_PC=1 build/harness-cmake/ezflash-mgba-runner \
       "$kernel" "$frames" "$run_image" "$capture" "$events" >"$log"
     grep -qE 'failures=0' "$log"
     grep -qE 'psram_reads=[1-9][0-9]*([[:space:]]|$)' "$log"
   else
-    A26_SUPERCARD_BOARD="$board" build/harness-cmake/supercard-mgba-runner \
+    POGO_SUPERCARD_BOARD="$board" build/harness-cmake/supercard-mgba-runner \
       "$kernel" "$frames" "$run_image" "$capture" "$events" >"$log"
     grep -qE 'region=cartridge' "$log"
     grep -qE 'load_failures=0' "$log"

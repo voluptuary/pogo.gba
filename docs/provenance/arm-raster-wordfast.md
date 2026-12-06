@@ -426,7 +426,7 @@ Every case preserved its frozen capture FNV64 and `bscreen`/VRAM hash with `load
 
 ### Rejection sweep after the reused-mask change (2026-11-29)
 
-A fresh `A26_PROFILE_GUEST_PC=1` sample still ranked the aligned-word check (`0x0300577C`–`0x030057B4`) alongside the 6507 dispatch loop. Each variant below was built from `06a14474…`, re-read with `arm-none-eabi-nm`, and measured with the same forced gate (3/3 identical replays, capture FNV64 `367C55793E5697C4`, exact forced-phase state/video parity); none was accepted, and the source and artifact were restored to `06a14474…`.
+A fresh `POGO_PROFILE_GUEST_PC=1` sample still ranked the aligned-word check (`0x0300577C`–`0x030057B4`) alongside the 6507 dispatch loop. Each variant below was built from `06a14474…`, re-read with `arm-none-eabi-nm`, and measured with the same forced gate (3/3 identical replays, capture FNV64 `367C55793E5697C4`, exact forced-phase state/video parity); none was accepted, and the source and artifact were restored to `06a14474…`.
 
 | Variant | Default TV10→41 cycles | Result |
 |---|---:|---|

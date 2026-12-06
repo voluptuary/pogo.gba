@@ -4,7 +4,7 @@ Method and measured results for Atari optimizations. All numbers are **mGBA soft
 
 ## Method
 
-- Runner `build/harness-cmake/supercard-mgba-runner` (source `harnesses/src/mgba_supercard_runner.c`), SuperFW Build769 Chis fixture, fresh SD image per run. Exact Atari gate: TV counter 10 (`PC=0xF9F9`, `clk≈182308`) → TV 41 (`PC=0xF9F9`, `clk=799673`, `clkcount=2`), identical input taps **before** the start gate (`600:0x1,1200:0x1,1800:0x80,1900:0x1`); output/state hashes must match. Precise window runs whenever `A26_STOP_ATARI_TV_COUNTER` is set; periodic global tracing (`A26_TRACE_ATARI_GLOBALS`) is optional.
+- Runner `build/harness-cmake/supercard-mgba-runner` (source `harnesses/src/mgba_supercard_runner.c`), SuperFW Build769 Chis fixture, fresh SD image per run. Exact Atari gate: TV counter 10 (`PC=0xF9F9`, `clk≈182308`) → TV 41 (`PC=0xF9F9`, `clk=799673`, `clkcount=2`), identical input taps **before** the start gate (`600:0x1,1200:0x1,1800:0x80,1900:0x1`); output/state hashes must match. Precise window runs whenever `POGO_STOP_ATARI_TV_COUNTER` is set; periodic global tracing (`POGO_TRACE_ATARI_GLOBALS`) is optional.
 - Observer offsets are read from the linked ELF with `arm-none-eabi-nm` after **every relink** (defaults drift: e.g. `clk 0x60D8`, `clkcount 0x5F4C`, `tv_counter 0x5F5C`, `PC 0x60E4`, `ebeamy 0x68F0`, `pace_frame 0x7BA0`). Runner reads IWRAM only after `runFrame`.
 - Three replays per build; accept only identical start/stop CPU/RAM/TIA/RIOT, pixel-cache, VRAM, framebuffer and capture hashes plus `load_failures=0`. An input tap inside the window diverged state and its comparison was discarded. Sampling SP is a sampled margin, not a worst-case stack bound (~44–68 bytes margins seen).
 - Original baseline: exFAT 4 GiB image, SHA `b237c4c1…`, 2.71 Atari fps on mGBA's ~59.7 fps timeline (38 rendered frames / 840 GBA frames), ~6.21M model cycles per Atari frame vs a 30 fps budget of ~559k (≈11× gap). FAT32 Chis images later reached ~4.5–4.55 fps in the same model; comparisons across storage images are indicative, not strict.
@@ -110,7 +110,7 @@ A published release `0.1.15` (`c29ea18dfd6cd7c90aa699689aeeb34f0cb71ee22999a9e1e
 
 ## Host-only diagnostics
 
-Valgrind Callgrind on the 3,200-frame replay: 99.94% host time in `_GBACoreRunFrame`, 44.27% in `GBAProcessEvents`. This is desktop harness overhead — never optimize mGBA to make Atari appear faster. Guest-PC sampling (`A26_PROFILE_GUEST_PC=1`) placed the hot samples inside `draw_vector1()`; attribution only, not before/after timing.
+Valgrind Callgrind on the 3,200-frame replay: 99.94% host time in `_GBACoreRunFrame`, 44.27% in `GBAProcessEvents`. This is desktop harness overhead — never optimize mGBA to make Atari appear faster. Guest-PC sampling (`POGO_PROFILE_GUEST_PC=1`) placed the hot samples inside `draw_vector1()`; attribution only, not before/after timing.
 
 ## Interpretation
 
@@ -422,7 +422,7 @@ of each playfield segment and into separate dispatch paths. To measure it,
 the matrix runner now accepts `A26_MATRIX_START_TV`/`A26_MATRIX_STOP_TV`
 (defaults 10/41). The runner reports the legacy 45-byte `tia_write` hash,
 the non-audio TIA-write hash, and a separate hash for AUDC/AUDF/AUDV bytes;
-`A26_TRACE_ATARI_TIA_REGISTERS=1` also prints the raw register bytes at each
+`POGO_TRACE_ATARI_TIA_REGISTERS=1` also prints the raw register bytes at each
 precise edge. The comparator checks non-audio TIA state, checks the audio
 register hash for PCM/PSG, and ignores it only in Off mode, where the candidate
 intentionally retains sound registers while muted. Old CSVs without the split
@@ -524,7 +524,7 @@ cycle counts are attribution only, not acceptance evidence):
 | `draw_vector1` | — | 18.6% |
 
 So the 6507 interpreter plus beam/line machinery dominates; per-line playfield
-expansion and pixel composition are secondary. `A26_PROFILE_GUEST_PAGES=1` (new)
+expansion and pixel composition are secondary. `POGO_PROFILE_GUEST_PAGES=1` (new)
 aggregates the existing sampler by 256-byte page and confirms the spread:
 `mainloop()` pages ≈45%, `draw_vector1()` pages ≈22%, `decWrite()` ≈4%,
 `pl_draw1()` ≈2.5%, and the compose helpers ≈4%.
@@ -556,7 +556,7 @@ Rejected probes (none copied into the shared source):
 
 Harness additions for this work: `A26_MATRIX_START_CLK_MIN/_MAX` and
 `A26_MATRIX_STOP_CLK_MIN/_MAX` let the matrix validate wider TV windows, and
-`A26_PROFILE_GUEST_PAGES=1` buckets the guest-PC sampler by page. Both are
+`POGO_PROFILE_GUEST_PAGES=1` buckets the guest-PC sampler by page. Both are
 diagnostic only and do not change the default qualification gate.
 
 ## Per-instruction paddle accounting removal (2026-12-03, mGBA only)
@@ -570,7 +570,7 @@ probe omitted these adjustments; its cycle results do not qualify the change.
 An isolated host check linking the actual `decRead`, `decWrite` and `init_cpu`
 handlers covered the threshold, discharge, `WSYNC`, restart and clock wrap.
 
-The comparison used `A26_PROFILE_GUEST_PC=1` with explicit Atari PC/clock
+The comparison used `POGO_PROFILE_GUEST_PC=1` with explicit Atari PC/clock
 constraints. This evaluates the existing gate after each GBA instruction,
 reducing phase mismatch between builds. The reported figure is
 `mTimingCurrentTime` (emulated GBA cycles).
@@ -683,7 +683,7 @@ The matrix now defaults to `vendor/offline/kernels/superfw-chis-v8.4.3-superfw.f
 (SHA-256 `324e4d96f2a0e46380bd100be07d4135049cabcb5f8c106be8870aa89051f319`).
 The unchanged `0.2.11` source was rebuilt for all four renderer modes, all
 three audio modes and both scaling settings. All 24 cells passed three
-deterministic TV10→41 replays with `A26_STEP_ATARI_GATE=1`, Atari PC `0xF9F9`
+deterministic TV10→41 replays with `POGO_STEP_ATARI_GATE=1`, Atari PC `0xF9F9`
 at both edges, and clocks `182308` and `799673`. All runs reported zero SD
 load failures.
 
@@ -830,5 +830,5 @@ After `0.3.2`, static IWRAM end `0x030079B0`, observed min-SP `0x03007DC8`,
   **SRAM (`0x0E000000`) usability for SuperCard-Lite/SD/EZ-Flash and physical
   hardware as `UNVERIFIED`**; mGBA passing does not prove physical SRAM.
 - Moving `draw_playfield` to IWRAM: no free space (`0x03007E78`), rejected.
-- Harness diagnostic: `A26_PROFILE_GUEST_TOP=N` (default 24, ≤4096) and
+- Harness diagnostic: `POGO_PROFILE_GUEST_TOP=N` (default 24, ≤4096) and
   `share=%` added to `guest_pc_sample`.

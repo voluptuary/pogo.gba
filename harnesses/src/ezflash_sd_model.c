@@ -32,7 +32,7 @@ static int start_command(EZFlashSDModel *model) {
         model->failed = 1;
         ++model->failures;
     }
-    if (getenv("A26_EZ_TRACE_SD")) {
+    if (getenv("POGO_EZ_TRACE_SD")) {
         fprintf(stderr,
                 "ez_sd_command index=%llu op=%s lba=%u blocks=%u control=%u active=%u failed=%u\n",
                 (unsigned long long)model->commands,

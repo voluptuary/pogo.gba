@@ -1,5 +1,5 @@
-#ifndef A26_AUDIO_CAPTURE_H
-#define A26_AUDIO_CAPTURE_H
+#ifndef POGO_AUDIO_CAPTURE_H
+#define POGO_AUDIO_CAPTURE_H
 
 #include <stdint.h>
 #include <stdio.h>

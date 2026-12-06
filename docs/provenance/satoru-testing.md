@@ -55,7 +55,7 @@ works as the test ROM; the repro used `dmg-acid2.gb` (extracted from
 ## Harness run (verified)
 
 ```sh
-A26_SUPERCARD_BOARD=chis \
+POGO_SUPERCARD_BOARD=chis \
 build/harness-cmake/supercard-mgba-runner \
   vendor/offline/kernels/superfw-chis-v8.4.3-superfw.fw \
   4200 work/satoru-test.img work/satoru-test.ppm \

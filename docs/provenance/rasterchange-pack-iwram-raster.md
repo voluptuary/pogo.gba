@@ -32,7 +32,7 @@ Chis mGBA, TV10 → TV41, renderer Normal, audio Off, scaling On, taps
 `600:0x1,1200:0x1,1800:0x80,1900:0x1`, 3 identical replays. The candidate
 reaches the same Atari endpoint at `stop clk=819583` (not the default
 `799671` sampled phase), so comparison uses
-`A26_STOP_ATARI_CLK=819583 GATE_STOP_CLK_MAX=820000`.
+`POGO_STOP_ATARI_CLK=819583 GATE_STOP_CLK_MAX=820000`.
 
 | Build | Cycles (3/3) |
 |---|---:|

@@ -22,7 +22,7 @@ The same frame-indexed key taps were used for each matching kernel and fresh ima
 
 ```sh
 events='600:0x1,1200:0x1,1800:0x80,1900:0x1'
-A26_SUPERCARD_BOARD=lite build/harness-cmake/supercard-mgba-runner \
+POGO_SUPERCARD_BOARD=lite build/harness-cmake/supercard-mgba-runner \
   harnesses/third_party/dssmm/superfw/build/lite/superfw.fw 2200 \
   work/sc-lite-pocketnes-clean.img work/sc-lite-pocketnes-clean-2200.ppm "$events"
 ```

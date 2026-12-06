@@ -52,7 +52,7 @@ Direct EZ runner examples (kernel is the runner cartridge input, not on the SD i
     build/harness-cmake/ezflash-mgba-runner vendor/offline/kernels/ezkernelnew-v8.4.3.bin 300 work/ez-de-sd.img work/ez-de.ppm
     fsck.fat -n work/ez-de-sd.img
 
-`make-sd-image.sh` creates `SYSTEM/PLUG`, `SYSTEM/SAVER`, `ROMS` + plugin/test ROM and may stage `SYSTEM/IMGS*`/`NAME.TXT` from `work/folder-art.zip` (or `FOLDER_ART_ZIP`). `SYSTEM/KERNELS` is for optional theme-style `.bin` (`EZ_THEME_STYLE_BIN`), not the active kernel. Control plugin/ROM: `CONTROL_PLUGIN_GBA`, `CONTROL_PLUGIN_EXT`, `CONTROL_ROM`, `CONTROL_ROM_NAME`. Runner events: comma-separated `frame:mask` tap or `first-last:mask` hold (GBA button bits); `A26_EZ_TRACE_PC=1`, `A26_EZ_TRACE_EWRAM=<aligned>`. Model uses synthetic ready status/no card latency but upstream mGBA callbacks retain GBA-side costs. SuperCard: pass a prebuilt `work/kernels/superfw-*.fw` (or `vendor/offline/kernels/*`) directly to `supercard-mgba-runner` with `A26_SUPERCARD_BOARD=lite|sd|chis`; firmware is not on the SD image. Record provenance/hash/result in `harnesses/cards.json` for any re-qualification.
+`make-sd-image.sh` creates `SYSTEM/PLUG`, `SYSTEM/SAVER`, `ROMS` + plugin/test ROM and may stage `SYSTEM/IMGS*`/`NAME.TXT` from `work/folder-art.zip` (or `FOLDER_ART_ZIP`). `SYSTEM/KERNELS` is for optional theme-style `.bin` (`EZ_THEME_STYLE_BIN`), not the active kernel. Control plugin/ROM: `CONTROL_PLUGIN_GBA`, `CONTROL_PLUGIN_EXT`, `CONTROL_ROM`, `CONTROL_ROM_NAME`. Runner events: comma-separated `frame:mask` tap or `first-last:mask` hold (GBA button bits); `POGO_EZ_TRACE_PC=1`, `POGO_EZ_TRACE_EWRAM=<aligned>`. Model uses synthetic ready status/no card latency but upstream mGBA callbacks retain GBA-side costs. SuperCard: pass a prebuilt `work/kernels/superfw-*.fw` (or `vendor/offline/kernels/*`) directly to `supercard-mgba-runner` with `POGO_SUPERCARD_BOARD=lite|sd|chis`; firmware is not on the SD image. Record provenance/hash/result in `harnesses/cards.json` for any re-qualification.
 
 ## Six-profile shared exFAT image
 
@@ -123,7 +123,7 @@ tests cannot catch that white-screen bug.
 
 ## Recovery
 
-- Regenerate ignored `a26/prototype.gba`: `bash scripts/build-plugin.sh`; `work/a26-sd.img`: `bash scripts/verify-harness.sh`.
+- Regenerate ignored `a26/prototype.gba`: `bash scripts/build-plugin.sh`; `work/plugin-sd.img`: `bash scripts/verify-harness.sh`.
 - Missing mGBA source after checkout: `python3 scripts/setup-offline-workspace.py`.
 - Build scripts call host devkitARM directly; no Docker. No `.devcontainer`/Docker-in-Docker.
 - New-build test sequence (including the observer-offset trap): `harnesses/README.md` → **New-build test playbook (first-try checklist)**.

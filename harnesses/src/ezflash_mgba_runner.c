@@ -52,9 +52,9 @@ int main(int argc, char **argv) {
     mColor *video = NULL;
     int config_ready = 0;
     AudioWavCapture audio_capture = {0};
-    const char *audio_capture_path = getenv("A26_CAPTURE_AUDIO");
-    int audio_require_active = env_flag("A26_REQUIRE_AUDIO_ACTIVE");
-    int audio_require_nonsilent = env_flag("A26_REQUIRE_NONSILENT_AUDIO");
+    const char *audio_capture_path = getenv("POGO_CAPTURE_AUDIO");
+    int audio_require_active = env_flag("POGO_REQUIRE_AUDIO_ACTIVE");
+    int audio_require_nonsilent = env_flag("POGO_REQUIRE_NONSILENT_AUDIO");
     int result = 1;
     if (!core || !core->init(core)) goto cleanup;
     mCoreInitConfig(core, NULL);
@@ -129,7 +129,7 @@ int main(int argc, char **argv) {
         free(events);
     }
     uint32_t frame_start = core->frameCounter(core);
-    int trace_pc = getenv("A26_EZ_TRACE_PC") != NULL;
+    int trace_pc = getenv("POGO_EZ_TRACE_PC") != NULL;
     for (unsigned long frame = 0; frame < frames; ++frame) {
         uint32_t keys = 0;
         for (size_t i = 0; i < key_count; ++i)
@@ -246,19 +246,19 @@ int main(int argc, char **argv) {
            gba->memory.io[GBA_REG_VCOUNT / 2u], gba->memory.io[GBA_REG_KEYCNT / 2u],
            gba->keysActive, gba->cpu->halted,
            argv[3]);
-    if (getenv("A26_EZ_TRACE_REGS")) {
+    if (getenv("POGO_EZ_TRACE_REGS")) {
         fprintf(stderr, "final_cpu cpsr=0x%08" PRIX32, gba->cpu->cpsr.packed);
         for (unsigned reg = 0; reg < 16; ++reg)
             fprintf(stderr, " r%u=0x%08" PRIX32, reg, gba->cpu->gprs[reg]);
         fputc('\n', stderr);
     }
-    const char *trace_word = getenv("A26_EZ_TRACE_EWRAM");
+    const char *trace_word = getenv("POGO_EZ_TRACE_EWRAM");
     if (trace_word) {
         char *address_end = NULL;
         unsigned long address = strtoul(trace_word, &address_end, 0);
         if (!address_end || *address_end || address < 0x02000000u ||
             address > 0x02040000u - 8u || (address & 3u)) {
-            fprintf(stderr, "invalid A26_EZ_TRACE_EWRAM address\n");
+            fprintf(stderr, "invalid POGO_EZ_TRACE_EWRAM address\n");
             goto cleanup;
         }
         size_t offset = (address - 0x02000000u) / 4u;
