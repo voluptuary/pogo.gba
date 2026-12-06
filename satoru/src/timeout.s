@@ -859,7 +859,7 @@ frame_work:	@from line0, once per frame while autoborderstate is 1 or autosave_w
 	bne 0f
 	ldrb_ r0,dontstop_		@the game runs (not the ROM menu's preview):
 	cmp r0,#0
-	blxne_long autoborder_frame	@dry run: blanked, no sound, unthrottled (main.c)
+	blxne_long autoborder_frame	@dry run: no sound, unthrottled (main.c)
 	ldr_ r0,frame
 	ldr_ r1,auto_border_reboot_frame
 	cmp r0,r1

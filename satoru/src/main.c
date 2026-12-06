@@ -795,7 +795,7 @@ void rommenu(void)
 		} while(romz>1 && !(key&(A_BTN+B_BTN+START)));
 		for(i=1;i<9;i++)
 		{
-			setdarkness(_autoborderstate == 1 ? 16 : 8-i);	//Lighten screen (not for the dry run)
+			setdarkness(8-i);	//Lighten screen
 			ui_x=i*32;
 			move_ui_scroll();
 			run(0);
@@ -814,11 +814,11 @@ void rommenu(void)
 	stretchmode = 0;
 	full_leave();
 	setdarkness(0);
-	loadfont();	//the glyphs the ROM menu's logo took
+	loadfont();	//known-good font state for the game
 	cls(3);	//no menu text left in the UI map: started as a plugin (Pogoshell path), the SRAM and
 		//load messages stayed there and showed as marks on the top lines (EZ-Flash Omega DE, SuperChis)
 	make_ui_invisible();
-	if (_autoborderstate == 1)	//the SGB border dry run: blanked from the start (autoborder_frame)
+	if (_autoborderstate == 1)	//the SGB border dry run: muted/unthrottled from the start (autoborder_frame)
 		autoborder_frame();
 	
 	//run(1);
@@ -1183,16 +1183,14 @@ static const struct { u8 title[4]; u8 hc; u8 wait; u16 gc; } autoborder_table[] 
 	{{0x5A,0x4F,0x43,0x4B}, 0xC0,   0, 0xE11B},	// Rockman DX3 (Unl) (C)
 };
 
-// The dry run's picture and sound are thrown away at the reboot: run it without sound,
-// unthrottled (#175), and blanked instead of showing a splash screen. frame_work calls
-// autoborder_frame every frame of the dry run while the game runs (not in the ROM menu's
-// preview); loadcart calls autoborder_end.
+// The dry run's picture and sound are thrown away at the reboot: run it without sound and
+// unthrottled (#175), showing the frames as they come. frame_work calls autoborder_frame
+// every frame of the dry run while the game runs (not in the ROM menu's preview); loadcart
+// calls autoborder_end.
 void autoborder_frame(void)
 {
 	*(vu16*)0x4000084 = 0;			// sound off (SOUNDCNT_X; a game's NR52 write turns it on)
 	novblankwait = 1;			// no wait for VBlank (run() sets it back to 0, as after the menu)
-	if (darkness != 16)			// first frame, or back from the menu
-		setdarkness(16);		// blank while the dry run plays out
 }
 void autoborder_end(int reboot)		// reboot: the dry run got its border, else another game loads
 {
