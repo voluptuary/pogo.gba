@@ -90,7 +90,10 @@ LDFLAGS	=	-g $(ARCH) -Wl,-Map,$(notdir $@).map -Wl,--no-warn-rwx-segments
 ifeq ($(VARIANT),ezflash)
 VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD -DEZFLASH_DE_BUILD=1 -DRUMBLE_GPIO_BUILD=1
 else ifeq ($(VARIANT),supercard)
-VARIANTDEFS	:=
+# SuperCard SDRAM cannot run at the fast ROM wait states rom_speed() (main.c)
+# tests for; upstream's superchis variant sets the same define. Without it the
+# build white-screen-hangs on SuperChis hardware.
+VARIANTDEFS	:=	-DSLOW_ROM_CART=1
 else ifeq ($(VARIANT),ezo)
 VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD
 else ifeq ($(VARIANT),ezode)

@@ -112,6 +112,15 @@ Native Chis Pogo loader/FatFs/ABI fixture (system Python Unicorn + pinned `firmw
 
 See `docs/provenance/pocketnes-control.md`; physical card behavior remains `UNVERIFIED`.
 
+Satoru (GBC emulator plugin in `satoru/`): build with
+`make -C satoru VARIANT=supercard` (SuperCard) or `VARIANT=ezflash`
+(EZ-Flash) after sourcing devkitARM. For the SD plugin staging
+(`SYSTEM\PLUG\gb.gba` + `gbc.gba` copies + ROM selection) and the
+verified harness run that launches a test ROM, see
+`docs/provenance/satoru-testing.md` — including why the `supercard`
+variant must define `SLOW_ROM_CART=1` and why appended-ROM mGBA smoke
+tests cannot catch that white-screen bug.
+
 ## Recovery
 
 - Regenerate ignored `a26/prototype.gba`: `bash scripts/build-plugin.sh`; `work/a26-sd.img`: `bash scripts/verify-harness.sh`.
