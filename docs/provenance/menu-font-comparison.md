@@ -5,8 +5,9 @@
 
 ## Font asset
 
-`work/PocketNES/src/font2.lz77` at pinned PocketNES commit
-`9c07f3d1d2a26b957769c5cde942060cc9ea6e64` is byte-identical to the plugin's
+`PocketNES/src/font2.lz77` (Dwedit/PocketNES commit
+`9c07f3d1d2a26b957769c5cde942060cc9ea6e64`, now vendored at the repository
+root with the GamingFanboy365 port on top — the font asset is unchanged) is byte-identical to the plugin's
 `a26/font/goomba-font.lz77`:
 
     SHA-256 b510f543304002598c8d7b29f6588b9f599fb36a32ba91f0eb8547ddbf794a12
@@ -28,8 +29,8 @@ Both captures are 240x160 RGB PNGs produced by stock mGBA 0.10.2 under Xvfb.
 
 - Atari plugin fixture menu: `a26/fixture-0.png` (ignored), built
   with `bash scripts/build-fixture.sh`, opened with mGBA keyboard L+R (`a`+`s`).
-- PocketNES menu: `work/PocketNES/pocketnes-test-1.png` (ignored), built at the
-  pinned PocketNES commit, with a locally generated 24,592-byte mapper-0 NES ROM
+- PocketNES menu: `work/PocketNES/pocketnes-test-1.png` (ignored; pre-move bundle
+  build capture), built at the pinned PocketNES commit, with a locally generated 24,592-byte mapper-0 NES ROM
   appended behind a 48-byte PocketNES `romheader`. It was opened with the same
   L+R input while the key pair was held.
 

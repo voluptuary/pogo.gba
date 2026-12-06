@@ -18,7 +18,6 @@ VENDOR = ROOT / "vendor" / "offline"
 WORK = ROOT / "work" / "offline"
 MGBA_COMMIT = "431935616c0e216d650b25b2ea0c0acccd359038"
 DSSMM_COMMIT = "37c9e069c1f44c2d53ea633fa1bdcf97e788dcd4"
-POCKETNES_COMMIT = "9c07f3d1d2a26b957769c5cde942060cc9ea6e64"
 LIBGBA_COMMIT = "b8fa7f9c5c47289ec2e1e199d970042315bc1900"
 MAXMOD_COMMIT = "ce8adb2a6bf1f29ec203b6c3410c1ddf8e270811"
 
@@ -123,11 +122,6 @@ def main() -> None:
         VENDOR / "sources" / f"dssmm-{DSSMM_COMMIT}.bundle",
         ROOT / "harnesses" / "third_party" / "dssmm",
         DSSMM_COMMIT,
-    )
-    restore_bundle(
-        VENDOR / "sources" / f"pocketnes-{POCKETNES_COMMIT}.bundle",
-        ROOT / "work" / "PocketNES",
-        POCKETNES_COMMIT,
     )
     env_script = restore_toolchain()
     restore_bundle(

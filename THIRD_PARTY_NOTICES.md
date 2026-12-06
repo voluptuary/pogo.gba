@@ -132,6 +132,45 @@ source, comply with all applicable licenses.
   (upstream issue FluBBaOfWard/NGPGBA#2), uploaded by the repository
   owner as the known-working MB reference.
 
+## PocketNES (NES emulator for GBA, PogoShell control plugin)
+
+- **Path:** `PocketNES/`
+- **Upstream:** <https://github.com/Dwedit/PocketNES> at `9c07f3d1d2a26b957769c5cde942060cc9ea6e64`
+  (2025-07-19), imported as a history-preserving subtree (upstream commits
+  remain reachable ancestors). Previously this source lived only as a git
+  bundle in `vendor/offline/sources/`; it moved to the repository root on
+  2026-12-06 (bundle removed).
+- **License:** no license file or license statement in the upstream repository
+  as of this import. Per repository policy the owner authorizes GitHub source
+  use under GPL-2.0 (the same handling previously recorded for the bundle in
+  `vendor/offline/README.md`); built PocketNES binaries are not published
+  from this project. `PocketNES/CLAUDE.md` and `PocketNES/AI_Instructions.md`
+  are the fork's contributor guides, carried with the port; `AGENTS.md` in
+  this repository governs local work (including committing no generated
+  binaries, which deviates from the fork's rebuild-and-commit rule).
+- **GamingFanboy365 port:** <https://github.com/GamingFanboy365/pocketnes>
+  changes were ported on top of the Dwedit tree as 44 cherry-pick-equivalent
+  commits with original authors/dates preserved (new mappers 28/37/38/41/82/
+  89/113/114/211/225 + aliases, MMC5 CHR/ExRAM/battery-RAM rework, MMC2/MMC4
+  $FD/$FE latches, banked CHR-RAM and >256K CHR, direct $4011 raw-PCM playback
+  (`dac.s`), scaled-rendering BG reload machinery (`bg_reload_*`), SuperCard-
+  safe WAITCNT probing (`waitcnt.s` + build guard), unofficial-opcode fixes,
+  NES 2.0 header parsing, `builder.py`; see `PocketNES/README.md` Additions).
+  Binary-only rebuild commits and PR screenshot binaries from the fork were
+  not ported (binaries are rebuilt here). The fork's initial-import commit is
+  superseded by the Dwedit-HEAD base (its mapper-30 and modern-toolchain
+  fixes are already upstream; its CRLF/`src/Mappers/` layout was normalized
+  to this tree's LF/`src/mappers/`). Fixes that merely backported Dwedit's own
+  2025 changes into the fork (Konami VRC IRQs, MMC5 sprite list, mapper 118,
+  mapper 218 boot mirroring) needed no porting — they are already in the base.
+- **Local integration fixes:** `_sprite_chr_map` exported for `bigchr.c`;
+  `rom_is_compressed` restored (commented out upstream) for
+  `bg_reload_prepare_vblank`; `map19.s` `m5_ntmapping` call guarded for
+  `LESSMAPPERS` (MB) builds; `pcm_mix` exit branch uses `b_long2` for the MB
+  layout's branch range. Modified third-party files carry the usual
+  top-of-file notice where the upstream file format allows; otherwise this
+  section and Git history record the changes.
+
 ## ngpcdev sample ROM (test fixture)
 
 - **Path:** `test-roms/ngpcdev-sample.ngc`

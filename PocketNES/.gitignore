@@ -14,3 +14,9 @@ play_me.gba
 # NESdev wiki exports (internal reference only)
 NESdevWiki*.xml
 reference/
+
+# Build outputs (this repository does not commit generated binaries)
+build/
+build_mb/
+*.elf
+pocketnes_mb.gba
