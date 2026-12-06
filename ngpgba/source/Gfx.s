@@ -372,15 +372,11 @@ vblIrqHandler:
 	mov r0,r0,lsr#16
 	strh r0,[r5,#REG_WIN0V]
 
-	ldrb r0,frameDone
-	cmp r0,#0
-	beq nothingNew
-	bl k2GEConvertTiles
-	mov r0,#BG_GFX
-	bl k2GEConvertTileMaps
-	mov r0,#0
-	strb r0,frameDone
-nothingNew:
+	;@ Modified in this repository: tile/tilemap conversion moved to
+	;@ endFrameGfx (guest frame-sync point). Converting here in the IRQ
+	;@ handler could preempt the guest mid-tile-write on slow hardware
+	;@ and convert a half-written tile with its dirty bits cleared,
+	;@ leaving sprites persistently garbled.
 
 	bl scanKeys
 	bl soundRender
@@ -424,8 +420,13 @@ endFrameGfx:				;@ Called just before screen end (~line 152)	(r0-r3 safe to use)
 	str r0,tmpScroll
 	str r1,dmaScroll
 
-	mov r0,#1
-	strb r0,frameDone
+	;@ Modified in this repository: convert tiles/tilemaps at the guest
+	;@ frame-sync point instead of in the VBlank IRQ handler (see
+	;@ vblIrqHandler). Guest VRAM writes for this frame are complete
+	;@ here, so conversion can never tear a half-written tile.
+	bl k2GEConvertTiles
+	mov r0,#BG_GFX
+	bl k2GEConvertTileMaps
 
 	ldmfd sp!,{lr}
 	bx lr
