@@ -903,11 +903,8 @@ setSR:
 ;@----------------------------------------------------------------------------
 encode_r0_pc:
 ;@----------------------------------------------------------------------------
-	;@ Modified in this repository: fast path replicating t9LoadB's
-	;@ address decode (pointer arithmetic only, no call/load) for the
-	;@ regions guest code actually executes from. Low (<0x100), IO
-	;@ (0x8000-0x8FFF) and unmapped targets fall back to the original
-	;@ t9LoadB-based re-encode below.
+	;@ Modified in this repository: fast decode replicating t9LoadB (no call/load);
+	;@ Low/IO/unmapped targets fall back to reencode_pc below.
 	bic r0,r0,#0xFF000000		;@ guest target address
 	movs r2,r0,lsr#8
 	beq encodeSlow

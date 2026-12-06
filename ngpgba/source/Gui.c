@@ -205,8 +205,7 @@ void nullUIDebug(int key) {
 void resetConsole() {
 	checkMachine();
 	loadCart();
-	closeMenu();	// Resume emulation instead of staying paused in the
-					// menu with reset graphics state (scrolling/freeze).
+	closeMenu();	// Resume emulation (was: paused in menu, scrolling freeze).
 }
 
 void updateGameInfo() {

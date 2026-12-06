@@ -1,7 +1,4 @@
-;@ Modified in this repository: double OAM shadow buffer restored to the
-;@ upstream layout below (see .sbss layout). The single-buffer alias used
-;@ for the MB fit let VBlank OAM DMA read the buffer being written when
-;@ emulation slipped past VBlank on hardware, tearing sprites.
+;@ Modified in this repository: double OAM shadow buffer (upstream layout).
 #ifdef __arm__
 
 #include "Shared/gba_asm.h"
@@ -372,11 +369,8 @@ vblIrqHandler:
 	mov r0,r0,lsr#16
 	strh r0,[r5,#REG_WIN0V]
 
-	;@ Modified in this repository: tile/tilemap conversion moved to
-	;@ endFrameGfx (guest frame-sync point). Converting here in the IRQ
-	;@ handler could preempt the guest mid-tile-write on slow hardware
-	;@ and convert a half-written tile with its dirty bits cleared,
-	;@ leaving sprites persistently garbled.
+	;@ Modified in this repository: conversion moved to endFrameGfx (guest
+	;@ frame-sync point); converting here could tear half-written tiles.
 
 	bl scanKeys
 	bl soundRender
@@ -420,10 +414,8 @@ endFrameGfx:				;@ Called just before screen end (~line 152)	(r0-r3 safe to use)
 	str r0,tmpScroll
 	str r1,dmaScroll
 
-	;@ Modified in this repository: convert tiles/tilemaps at the guest
-	;@ frame-sync point instead of in the VBlank IRQ handler (see
-	;@ vblIrqHandler). Guest VRAM writes for this frame are complete
-	;@ here, so conversion can never tear a half-written tile.
+	;@ Modified in this repository: convert here, at the guest frame-sync
+	;@ point, not in the VBlank IRQ handler (see vblIrqHandler).
 	bl k2GEConvertTiles
 	mov r0,#BG_GFX
 	bl k2GEConvertTileMaps

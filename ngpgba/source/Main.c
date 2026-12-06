@@ -67,10 +67,8 @@ int main(int argc, char **argv) {
 		loadBioses();
 	}
 	else {
-		// No appended ROM headers (e.g. DSSMM PogoShell plugin launch):
-		// still install the HLE BIOS. Without this biosSpace stays zero
-		// and the guest executes the empty BIOS bank. (Pre-d16a9f2 Main
-		// installed HLE unconditionally when no real BIOS was loaded.)
+		// No appended ROM headers (e.g. plugin launch): still install
+		// the HLE BIOS, otherwise biosSpace stays zero (empty BIOS bank).
 		installBIOS(biosSpace);
 	}
 	checkMachine();

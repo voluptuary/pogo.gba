@@ -119,10 +119,9 @@ const char *romNameFromPos(int pos) {
 }
 
 const PogoFile *getPogoFile() {
-	// Modified in this repository: DSSMM PogoShell ABI first. The DSSMM
-	// kernels (SuperFW/EZ-FLASH) leave {filesize, addr, 0xFAB0BABE, 2} at
-	// 0x0203FBF8 and "/plugin\0/file\0" at 0x0203FC08; the legacy scan below
-	// does not match their filesystem table layout and finds nothing.
+	// Modified in this repository: DSSMM PogoShell ABI first ({filesize, addr,
+	// 0xFAB0BABE, 2} at 0x0203FBF8, cmdline at 0x0203FC08); the legacy scan
+	// below finds nothing on DSSMM kernels.
 	{
 		const volatile u32 *abi = (const volatile u32 *)0x0203FBF8;
 		if (abi[2] == 0xFAB0BABE && abi[3] == 2 && abi[0] != 0 &&
