@@ -15,6 +15,8 @@
 	.global ngpFlashReset
 	.global FlashWriteLO
 	.global FlashWriteHI
+	.global FlashWriteWordLO
+	.global FlashWriteWordHI
 	.global FlashReadByteLo
 	.global FlashReadByteHi
 	.global FlashReadWordLo
@@ -424,6 +426,14 @@ FlashWrite:					;@ F_ID_READ
 	ldrh r3,[r1]
 	and r3,r3,r4
 	strh r3,[r1]
+	ldr r3,=flashWordContinue	;@ Modified in this repository: keep the
+	ldrb r2,[r3]				;@ program state for the second byte of a
+	cmp r2,#0					;@ word store (FlashWriteWordLO below).
+	beq FlashSetRead
+	mov r2,#0
+	strb r2,[r3]
+	mov r2,#6
+	b FlashCycEnd
 
 FlashSetRead:
 	mov r0,#CMD_READ
@@ -440,6 +450,50 @@ FlashWriteHI:
 ;@----------------------------------------------------------------------------
 	bx lr
 
+;@ Modified in this repository: word program path. The AMD program state
+;@ (6) must persist between the two bytes of a word store, otherwise the
+;@ high byte is decoded as a fresh command and lost.
+FlashWriteWordLO:				;@ r0=word value, t9Mem=guest address.
+;@----------------------------------------------------------------------------
+	stmfd sp!,{r4-r5,lr}
+	mov r5,t9Mem
+	ldrb r2,currentWriteCycle
+	and r2,r2,#7
+	cmp r2,#6
+	bne fwWordFallback
+	ldr r1,=flashWordContinue
+	mov r2,#1
+	strb r2,[r1]
+	stmfd sp!,{r0}
+	and r0,r0,#0xFF
+	mov t9Mem,r5
+	bl FlashWriteLO
+	ldmfd sp!,{r0}
+	mov t9Mem,r5
+	add t9Mem,t9Mem,#1
+	mov r0,r0,lsr#8
+	bl FlashWriteLO
+	b fwWordDone
+fwWordFallback:
+	stmfd sp!,{r0}
+	and r0,r0,#0xFF
+	mov t9Mem,r5
+	bl FlashWriteLO
+	ldmfd sp!,{r0}
+	mov t9Mem,r5
+	add t9Mem,t9Mem,#1
+	mov r0,r0,lsr#8
+	bl FlashWriteLO
+fwWordDone:
+	ldmfd sp!,{r4-r5,lr}
+	bx lr
+
+FlashWriteWordHI:
+	bx lr
+
+flashWordContinue:
+	.byte 0						;@ Modified in this repository.
+	.align 2
 flashMemory:
 	.long 0
 #ifndef FLASH_OVERLAY_OFF
@@ -489,9 +543,10 @@ FlashReadByteLo:			;@ Read ROM byte (0x200000-0x3FFFFF)
 	bx lr
 flashReadOverlayB:
 	sub r0,r0,r2
-	ldr r1,flashOverlayPtr
-	ldr r1,[r1]
-	ldrb r0,[r1,r0]
+	ldr r1,flashOverlayPtr		;@ Modified in this repository: pointer
+	ldrb r0,[r1,r0]				;@ variable holds the address itself; do
+							;@ not dereference it again (was loading
+							;@ overlay[0] as a pointer -> 0x00??1FFF).
 	bx lr
 #else
 	ldrb r1,infoMode
@@ -534,9 +589,8 @@ flashWordNormal:
 	bx lr
 flashWordOverlay:
 	sub r0,r0,r2
-	ldr r1,flashOverlayPtr
-	ldr r1,[r1]
-	ldrh r0,[r1,r0]
+	ldr r1,flashOverlayPtr		;@ Modified in this repository: see
+	ldrh r0,[r1,r0]				;@ flashReadOverlayB (no extra deref).
 	bx lr
 #else
 	ldr r1,[t9ptr,#romBaseLo]
