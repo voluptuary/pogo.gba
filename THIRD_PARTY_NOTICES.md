@@ -104,7 +104,10 @@ source, comply with all applicable licenses.
   device/manufacturer IDs at `0x6E86`–`0x6E88` like the real BIOS;
   `NGPFlash/NGPFlash.s` word loads honor flash ID-read mode;
   `TLCS900H/TLCS900H_int.s` timers keep running while the CPU is halted;
-  `FileHandling.c` Autosave Settings defaults On.
+  `FileHandling.c` Autosave Settings defaults On; `Gui.c`
+  `resetConsole()` closes the menu after `loadCart()` (matching
+  `loadROM()`), instead of staying paused in the menu over reset
+  graphics state.
 
 ## a26 / Atari 2600 GBA plugin
 

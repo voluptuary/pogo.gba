@@ -1,3 +1,5 @@
+// Modified in this repository: resetConsole() closes the menu after
+// loadCart() (see below), matching loadROM()'s ending.
 #include <gba.h>
 #include <string.h>
 
@@ -203,6 +205,8 @@ void nullUIDebug(int key) {
 void resetConsole() {
 	checkMachine();
 	loadCart();
+	closeMenu();	// Resume emulation instead of staying paused in the
+					// menu with reset graphics state (scrolling/freeze).
 }
 
 void updateGameInfo() {
