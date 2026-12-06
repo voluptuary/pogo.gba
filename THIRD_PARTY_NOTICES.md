@@ -92,10 +92,11 @@ source, comply with all applicable licenses.
   match the preceding code sections (current GNU as rejects mid-file
   `.iwram` attribute changes, which broke the build); both files carry a
   top-of-file modification notice. Post-import fixes (each file carries a
-  top-of-file notice; Git history has details): `Shared/SRAMHandler.c`
-  lazy `GBA_SRAM_SIZE` initialization (the mutable `.data` initializer is
-  not applied under PogoShell plugin launch, leaving size 0 and hanging
-  `bytecopy_`); `Shared/FileHelper.c` DSSMM PogoShell ABI in
+  top-of-file notice; Git history has details):
+  `ngpgba/source/Shared/SRAMHandler.c` lazy `GBA_SRAM_SIZE` initialization
+  (the mutable `.data` initializer is not applied under PogoShell plugin
+  launch, leaving size 0 and hanging `bytecopy_`);
+  `ngpgba/source/Shared/FileHelper.c` DSSMM PogoShell ABI in
   `getPogoFile()` (filesize/addr/magic/argc block at `0x0203FBF8`, legacy
   filesystem scan kept as fallback); `Makefile` + `patch-crt0.py` skip
   devkitARM crt0's whole-EWRAM clear so the kernel ABI block survives
@@ -105,19 +106,25 @@ source, comply with all applicable licenses.
   the `0x3015` flash-check patch inside `installHleBios`; `Main.c`
   installs the HLE BIOS even when `initFileHelper()` finds no appended
   ROMs (DSSMM plugin launches), restoring the pre-d16a9f2 fallback;
-  `NGPFlash/NGPFlash.s` word loads honor flash ID-read mode, autoselect
-  byte 2 returns `0x00`, and the top-32K save region is redirected to an
-  EWRAM overlay (`flashOverlay` in `Cart.s`; excluded from MB builds via
-  `FLASH_OVERLAY_OFF` until EWRAM reclaims land); `biosHLE.c`
-  `VECT_FLASHWRITE` source pointer is absolute (no bank add, per SDK);
-  `TLCS900H/TLCS900H_int.s` timers keep running while the CPU is halted;
-  `FileHandling.c` Autosave Settings defaults On; `Gui.c`
+  `ngpgba/source/NGPFlash/NGPFlash.s` word loads honor flash ID-read
+  mode, autoselect byte 2 returns `0x00`, word stores to flash program
+  both bytes (`FlashWriteWordLO`, routed from `Memory.s`), and the
+  top-32K save region is redirected to an EWRAM overlay (`flashOverlay`
+  in `Cart.s`; MB builds alias it onto `SCRATCH_BUFF` under
+  `FLASH_OVERLAY_SCRATCH` with the SRAM save-state paths hard-disabled);
+  `biosHLE.c` `VECT_FLASHWRITE` source pointer is absolute (no bank
+  add, per SDK); `ngpgba/source/TLCS900H/TLCS900H_int.s` timers keep
+  running while the CPU is halted and divide by power-of-two rates via
+  shifts; `TLCS900H.s` `encode_r0_pc` fast-path bank decode;
+  `FileHandling.c` Autosave Settings and Swap A-B default On; `Gui.c`
   `resetConsole()` closes the menu after `loadCart()` (matching
   `loadROM()`), instead of staying paused in the menu over reset
-  graphics state; `Cart.s`/`Cart.h` `SCRATCH_BUFF` allocation reduced
-  to the 32 KiB SRAM copy (BUFFER2 still aliases `biosSpace`) and
-  `Gfx.s` single OAM shadow buffer with `EMUPALBUFF` in the freed slot,
-  so the multiboot build fits EWRAM; `ngpgba/gba_mb.ld` and
+  graphics state; `Gfx.s` tile/tilemap conversion moved from the
+  VBlank IRQ handler to `endFrameGfx` (guest frame-sync point);
+  `Cart.s`/`Cart.h` `SCRATCH_BUFF` allocation reduced to the 32 KiB
+  SRAM copy (BUFFER2 still aliases `biosSpace`) so the multiboot build
+  fits EWRAM (the earlier single-OAM-buffer alias there was reverted to
+  the upstream double-buffer layout); `ngpgba/gba_mb.ld` and
   `ngpgba/gba_mb.specs` are derived from the devkitARM `gba_cart.ld` /
   `gba_mb.specs` toolchain scripts (devkitPro license in the pinned
   toolchain) with the MB layout changes noted in `gba_mb.ld`. The
@@ -180,20 +187,18 @@ source, comply with all applicable licenses.
 ## Test ROMs / assets
 
 - **Path:** `test-roms/`
-- **flappy.a26:** test ROM used for harness validation. Provenance/license must
+- **flappy.a26:** test ROM used for harness validation, staged from the
+  RetroBrew 2600 catalog (`flappy_the_duck`; see
+  `docs/provenance/atari2600-homebrew-roms.md`). Provenance/license must
   be verified before redistribution outside the established project workflow;
   if license is not stated, treat as GPL-2.0 for repository handling until
   verified and recorded here.
-- **Path:** `test-roms/gameboy/`
-- **Game Boy display/PPU tests:** CGB Acid Hell, CGB Acid2, DMG Acid2, and a
-  selected Mealybug Tearoom PPU subset, authored by Matt Currie
-  (`mattcurrie`). The Acid Hell and Mealybug files were sourced from
-  [`c-sp/gameboy-test-roms` v7.0](https://github.com/c-sp/gameboy-test-roms/releases/tag/v7.0);
-  Acid2 binaries were sourced from the upstream `mattcurrie/cgb-acid2` v1.1
-  and `mattcurrie/dmg-acid2` v1.0 releases. Each test project is MIT-licensed;
-  its license text is retained under `test-roms/gameboy/licenses/`. ROM
-  provenance, expected-image notes, and SHA-256 checksums are in
-  `test-roms/gameboy/README.md`.
+- **Path:** `harnesses/third_party/mgba/cinema/gb/acid/` (part of the
+  vendored mGBA tree above)
+- **Game Boy Acid2 display tests:** DMG Acid2 and CGB Acid2 by Matt Currie
+  (`mattcurrie`), MIT-licensed, from the upstream `mattcurrie/dmg-acid2`
+  v1.0 and `mattcurrie/cgb-acid2` v1.1 releases (`test.gb`/`test.gbc` with
+  reference captures). No other Game Boy test ROMs are currently in tree.
 
 ## Vendor offline binaries
 

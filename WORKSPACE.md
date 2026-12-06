@@ -1,6 +1,6 @@
 # Offline workspace: setup, build, checks
 
-Repository-owned toolchain and pinned sources for the **current** PogoShell plugin (currently the Atari 2600 plugin, `a26`) plus the six DSSMM SuperCard/EZ-FLASH profiles (`harnesses/cards.json`). The setup below is plugin-agnostic: build/test scripts honor `PLUGIN_NAME` (default `a26`) and `PLUGIN_SOURCE_DIR` (default `a26`) so another plugin can be selected without editing the scripts. `vendor/offline/README.md` owns revisions/licenses/hashes. No network, pip, external git clone, or container pull for offline qualification. Host: x86_64 Ubuntu 24.04 (apt/dpkg/sudo/kernel supplied by the OS; this repo supplies the workspace software, not an OS). Generated binaries/images/build dirs stay ignored; physical cards unavailable in Codespaces.
+Repository-owned toolchain and pinned sources for the PogoShell plugins in this repo (Atari 2600 `a26/` — the primary focus — plus Satoru `satoru/` and NGPGBA `ngpgba/`) plus the six DSSMM SuperCard/EZ-FLASH profiles (`harnesses/cards.json`). The setup below is plugin-agnostic: build/test scripts honor `PLUGIN_NAME` (default `a26`) and `PLUGIN_SOURCE_DIR` (default `a26`) so another plugin can be selected without editing the scripts. `vendor/offline/README.md` owns revisions/licenses/hashes. No network, pip, external git clone, or container pull for offline qualification. Host: x86_64 Ubuntu 24.04 (apt/dpkg/sudo/kernel supplied by the OS; this repo supplies the workspace software, not an OS). Generated binaries/images/build dirs stay ignored; physical cards unavailable in Codespaces.
 
 ## Bootstrap (run once)
 
@@ -124,6 +124,19 @@ verified harness run that launches a test ROM, see
 `docs/provenance/satoru-testing.md` — including why the `supercard`
 variant must define `SLOW_ROM_CART=1` and why appended-ROM mGBA smoke
 tests cannot catch that white-screen bug.
+
+## NGPGBA (Neo Geo Pocket plugin in `ngpgba/`)
+
+Build and test (toolchain sourced first):
+
+    source work/offline/devkitpro/devkitarm.sh
+    make -C ngpgba -j4                                              # cartridge build -> ngpgba/ngpgba.gba
+    make -C ngpgba TARGET=ngpgba_mb BUILD=build_mb -j4               # multiboot build -> ngpgba/ngpgba_mb.gba (frozen lane; see PROGRESS.md)
+    bash scripts/test-ngpgba.sh                                     # Sonic (owner ROM) via the generic harness
+    NGPGBA_PLUGIN_SUFFIX=mb bash scripts/test-ngpgba.sh             # multiboot staging variant
+    NGPGBA_ROM=test-roms/ngpcdev-sample.ngc bash scripts/test-ngpgba.sh  # open-source sample ROM, no private ROM needed
+
+`scripts/test-ngpgba.sh` is a thin wrapper over the generic `scripts/test-plugin.sh` (see `harnesses/README.md` → **Bringing up another emulator plugin**). Overrides: `NGPGBA_ROM`, `NGPGBA_GBA`, `NGPGBA_FRAMES`, `NGPGBA_TAPS`, `NGPGBA_OUT`, `NGPGBA_SKIP_BUILD=1`, `NGPGBA_PLUGIN_SUFFIX=mb`, plus `PLUGIN_DUMP_ADDR/SIZE/FILE` pass-through. The Sonic test ROM is owner-provided (`test-roms/ngpc.zip`, password `pocket`); extracted copies live only under ignored `work/` and are never committed. Stage plugins as `SYSTEM\PLUG\ngc.gba`/`ngp.gba` (kernel loader prefers `.gba` over `.mb` when both are present). Desktop reference: `scripts/capture-ngpcraft-reference.sh` (see `docs/provenance/ngpcraft-reference.md`). Current state, acceptance gate, and hardware results: `PROGRESS.md` §1.
 
 ## Recovery
 
