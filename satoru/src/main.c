@@ -818,7 +818,7 @@ void rommenu(void)
 	cls(3);	//no menu text left in the UI map: started as a plugin (Pogoshell path), the SRAM and
 		//load messages stayed there and showed as marks on the top lines (EZ-Flash Omega DE, SuperChis)
 	make_ui_invisible();
-	if (_autoborderstate == 1)	//the SGB border dry run: its loading screen from the start
+	if (_autoborderstate == 1)	//the SGB border dry run: blanked from the start (autoborder_frame)
 		autoborder_frame();
 	
 	//run(1);
@@ -1183,42 +1183,16 @@ static const struct { u8 title[4]; u8 hc; u8 wait; u16 gc; } autoborder_table[] 
 	{{0x5A,0x4F,0x43,0x4B}, 0xC0,   0, 0xE11B},	// Rockman DX3 (Unl) (C)
 };
 
-// The dry run's picture and sound are thrown away at the reboot: show a loading screen instead,
-// without sound, and run it unthrottled (#175). frame_work calls autoborder_frame every frame of
-// the dry run while the game runs (not in the ROM menu's preview); loadcart calls autoborder_end.
-#include "satorulogo.h"
-//The logo's tiles go into font glyphs that no loading text uses (loadfont() brings them back)
-static const char logo_glyphs[] = "0123456789ABDEFGHIJKMNOPQRTUVWXYZ";
-static void loading_logo(int row0)
-{
-	int i, r, c, col0 = (30 - LOGO_COLS) / 2, page = ui_x & 0x100 ? 0x20 : 0;
-	for (i = 0; i < LOGO_TILES; i++)
-		memcpy32((u32*)FONT_MEM + lookup_character(logo_glyphs[i]) * 8, logo_tiles[i], 32);
-	for (r = 0; r < LOGO_ROWS; r++)
-		for (c = 0; c < LOGO_COLS; c++)
-			if (logo_map[r * LOGO_COLS + c] != 0xFF)
-				drawtile((row0 + r) | page, col0 + c, logo_glyphs[logo_map[r * LOGO_COLS + c]], 0);
-}
-
+// The dry run's picture and sound are thrown away at the reboot: run it without sound,
+// unthrottled (#175), and blanked instead of showing a splash screen. frame_work calls
+// autoborder_frame every frame of the dry run while the game runs (not in the ROM menu's
+// preview); loadcart calls autoborder_end.
 void autoborder_frame(void)
 {
 	*(vu16*)0x4000084 = 0;			// sound off (SOUNDCNT_X; a game's NR52 write turns it on)
 	novblankwait = 1;			// no wait for VBlank (run() sets it back to 0, as after the menu)
 	if (darkness != 16)			// first frame, or back from the menu
-	{
-		char line[32];
-		const char *t = LANG->loading;
-		int n = strlen(t), pad = (30 - n) / 2, i;
-		if (pad < 0) pad = 0;
-		for (i = 0; i < pad; i++) line[i] = ' ';
-		for (i = 0; i < n && pad + i < 31; i++) line[pad + i] = t[i];
-		line[pad + i] = 0;
-		setdarkness(16);
-		make_ui_visible();
-		cls(3);
-		loading_logo(4);		// the Satoru logo in the middle, the text under it
-		drawtext_primary(15, line, -1);	// on the page ui_x shows (the menu expects it unchanged)
-	}
+		setdarkness(16);		// blank while the dry run plays out
 }
 void autoborder_end(int reboot)		// reboot: the dry run got its border, else another game loads
 {
@@ -1230,7 +1204,7 @@ void autoborder_end(int reboot)		// reboot: the dry run got its border, else ano
 		*(vu16*)0x4000084 = 0x80;	// sound on before Sound_reset writes the mixer
 		setdarkness(0);
 		cls(3);
-		loadfont();			// the glyphs the logo took
+		loadfont();			// known-good font state for the game
 		make_ui_invisible();
 	}
 }
