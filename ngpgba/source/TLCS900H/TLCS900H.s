@@ -903,7 +903,49 @@ setSR:
 ;@----------------------------------------------------------------------------
 encode_r0_pc:
 ;@----------------------------------------------------------------------------
-	bic t9pc,r0,#0xFF000000		;@ use t9pc as garbage register.
+	;@ Modified in this repository: fast path replicating t9LoadB's
+	;@ address decode (pointer arithmetic only, no call/load) for the
+	;@ regions guest code actually executes from. Low (<0x100), IO
+	;@ (0x8000-0x8FFF) and unmapped targets fall back to the original
+	;@ t9LoadB-based re-encode below.
+	bic r0,r0,#0xFF000000		;@ guest target address
+	movs r2,r0,lsr#8
+	beq encodeSlow
+	movs r2,r2,lsr#6
+	cmp r2,#1
+	beq encodeRam
+	cmp r2,#2
+	beq encodeVram
+	mov r2,r2,lsr#7
+	cmp r2,#1
+	beq encodeRomLo
+	cmp r2,#4
+	beq encodeRomHi
+	cmp r2,#7
+	beq encodeBios
+	b encodeSlow
+encodeRam:
+	ldr r1,=ngpRAM-0x4000
+	b encodeDone
+encodeVram:
+	tst r0,#0x007000
+	beq encodeSlow			;@ 0x8000-0x8FFF is IO space
+	ldr r1,=k2geRAM-0x9000
+	b encodeDone
+encodeRomLo:
+	ldr r1,[t9ptr,#romBaseLo]
+	b encodeDone
+encodeRomHi:
+	ldr r1,[t9ptr,#romBaseHi]
+	b encodeDone
+encodeBios:
+	ldr r1,[t9ptr,#biosBase]
+encodeDone:
+	add t9pc,r1,r0			;@ host PC
+	str r1,[t9ptr,#tlcsLastBank]
+	bx lr
+encodeSlow:
+	mov t9pc,r0				;@ use t9pc as garbage register.
 ;@----------------------------------------------------------------------------
 reencode_pc:
 ;@----------------------------------------------------------------------------
