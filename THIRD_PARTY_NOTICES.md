@@ -105,7 +105,11 @@ source, comply with all applicable licenses.
   the `0x3015` flash-check patch inside `installHleBios`; `Main.c`
   installs the HLE BIOS even when `initFileHelper()` finds no appended
   ROMs (DSSMM plugin launches), restoring the pre-d16a9f2 fallback;
-  `NGPFlash/NGPFlash.s` word loads honor flash ID-read mode;
+  `NGPFlash/NGPFlash.s` word loads honor flash ID-read mode, autoselect
+  byte 2 returns `0x00`, and the top-32K save region is redirected to an
+  EWRAM overlay (`flashOverlay` in `Cart.s`; excluded from MB builds via
+  `FLASH_OVERLAY_OFF` until EWRAM reclaims land); `biosHLE.c`
+  `VECT_FLASHWRITE` source pointer is absolute (no bank add, per SDK);
   `TLCS900H/TLCS900H_int.s` timers keep running while the CPU is halted;
   `FileHandling.c` Autosave Settings defaults On; `Gui.c`
   `resetConsole()` closes the menu after `loadCart()` (matching

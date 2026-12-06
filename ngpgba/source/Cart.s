@@ -20,6 +20,9 @@
 
 	.global ngpRAM
 	.global biosSpace
+#ifndef FLASH_OVERLAY_OFF
+	.global flashOverlay
+#endif
 	.global SCRATCH_BUFF
 	.global romSpacePtr
 	.global ngpHeader
@@ -256,6 +259,11 @@ SCRATCH_BUFF:
 	.space 0x8000	;@ Modified in this repository: 32K SRAM copy (see Cart.h).
 biosSpace:
 	.space 0x10000
+#ifndef FLASH_OVERLAY_OFF
+flashOverlay:	;@ Writable EWRAM copy of the cart's top 32K (save blocks);
+	.space 0x8000	;@ ROM space may be read-only (mGBA) or byte-store
+#endif
+					;@ restricted (SuperCard SDRAM) for flash writes.
 ;@----------------------------------------------------------------------------
 	.end
 #endif // __arm__

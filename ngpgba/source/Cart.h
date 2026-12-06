@@ -20,6 +20,7 @@ extern u8 isRealBios;
 
 extern u8 ngpRAM[0x4000];
 extern u8 biosSpace[0x10000];
+extern u8 flashOverlay[0x8000];	/* Writable copy of cart top 32K (save blocks). */
 /* Modified in this repository: SCRATCH_BUFF is 0x8000 of SRAM copy
    (BUFFER1) plus the 0x10000 BUFFER2 alias over biosSpace, matching the
    Cart.s allocation; the old 0x20000 declaration overstated it. The

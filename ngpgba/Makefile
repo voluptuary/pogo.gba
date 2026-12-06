@@ -59,6 +59,12 @@ CFLAGS	+=	$(INCLUDE) $(FLAGS)
 CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions
 
 ASFLAGS	:=	-g $(ARCH) $(INCLUDE) $(FLAGS)
+
+# The MB RAM layout has no room for the 32K EWRAM flash overlay yet
+# (see docs/provenance notes in PROGRESS.md); cart builds keep it.
+ifneq ($(filter %_mb,$(OUTPUT)),)
+ASFLAGS	+=	-DFLASH_OVERLAY_OFF
+endif
 LDFLAGS	=	-g $(ARCH) -Wl,-Map,$(notdir $@).map
 
 #---------------------------------------------------------------------------------

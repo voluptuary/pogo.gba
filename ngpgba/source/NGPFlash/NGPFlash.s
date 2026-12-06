@@ -83,6 +83,32 @@ ngpFlashReset:				;@ r0=flash size in bytes, r1 = flash mem ptr, r12=fptr
 	moveq r1,#2					;@ Write enabled
 	strbeq r1,[r0,#34]			;@ Only last block is write enabled on second chip.
 
+#ifndef FLASH_OVERLAY_OFF
+	;@ Modified in this repository: copy the top 32K save region into the
+	;@ EWRAM flashOverlay and reset the command state. Flash writes there
+	;@ must persist for read-back verify; ROM space may be read-only.
+	ldr r0,flashSize
+	cmp r0,#0x8000
+	subge r0,r0,#0x8000
+	movlt r0,#0
+	str r0,flashOverlayBase		;@ Bank offset where the overlay begins.
+	ldr r2,flashSize
+	sub r2,r2,r0				;@ Copy length (<= 0x8000).
+	ldr r1,flashMemory
+	add r1,r1,r0				;@ src = rom + threshold
+	ldr r0,=flashOverlay		;@ dst
+	bl memcpy
+	ldr r1,=infoMode
+	mov r2,#CMD_READ
+	strb r2,[r1]
+	ldr r1,=currentWriteCycle
+	mov r2,#0
+	strb r2,[r1]
+	ldr r1,=currentCommand
+	mov r2,#CMD_READ
+	strb r2,[r1]
+#endif
+
 	ldmfd sp!,{r4,lr}
 	bx lr
 
@@ -332,8 +358,18 @@ FlashEraseBlock:
 	mov r0,r4
 	bl markBlockModifiedFromAddress
 	bl getBlockInfoFromAddress
+#ifndef FLASH_OVERLAY_OFF
+	ldr r3,flashOverlayBase		;@ Modified in this repository: erase in
+	cmp r0,r3					;@ the EWRAM overlay when in the top 32K.
+	ldr r2,flashMemory
+	addlt r0,r0,r2
+	ldrge r2,=flashOverlay
+	subge r0,r0,r3
+	addge r0,r0,r2
+#else
 	ldr r2,flashMemory
 	add r0,r0,r2
+#endif
 	mov r2,r1					;@ Length
 	mov r1,#-1
 	bl memset
@@ -372,11 +408,22 @@ FlashWrite:					;@ F_ID_READ
 	bic r1,r5,#0xFE00000
 	tst r1,#1
 	movne r4,r4,ror#24
-	ldr r2,flashMemory
 	bic r1,r1,#1
-	ldrh r3,[r2,r1]
+#ifndef FLASH_OVERLAY_OFF
+	ldr r3,flashOverlayBase		;@ Modified in this repository: program
+	cmp r1,r3					;@ into the EWRAM overlay in the top 32K.
+	ldr r2,flashMemory
+	addlt r1,r1,r2
+	ldrge r2,=flashOverlay
+	subge r1,r1,r3
+	addge r1,r1,r2
+#else
+	ldr r2,flashMemory
+	add r1,r1,r2
+#endif
+	ldrh r3,[r1]
 	and r3,r3,r4
-	strh r3,[r2,r1]
+	strh r3,[r1]
 
 FlashSetRead:
 	mov r0,#CMD_READ
@@ -395,6 +442,10 @@ FlashWriteHI:
 
 flashMemory:
 	.long 0
+#ifndef FLASH_OVERLAY_OFF
+flashOverlayBase:				;@ Modified in this repository.
+	.long 0
+#endif
 flashSize:
 	.long 0
 flashSizeMask:
@@ -424,12 +475,32 @@ flashBlocks2:					;@ Bit 1=write enabled, bit 7=modified.
 ;@----------------------------------------------------------------------------
 FlashReadByteLo:			;@ Read ROM byte (0x200000-0x3FFFFF)
 ;@----------------------------------------------------------------------------
+#ifndef FLASH_OVERLAY_OFF
+	ldrb r1,infoMode
+	cmp r1,#CMD_ID_READ
+	beq ReadFlashInfo
+	ldr r2,flashOverlayBasePtr	;@ Modified in this repository: reads in
+	ldr r2,[r2]					;@ the top 32K come from the EWRAM overlay.
+	add r2,r2,#0x200000
+	cmp r0,r2
+	bge flashReadOverlayB
+	ldr r1,[t9ptr,#romBaseLo]
+	ldrb r0,[r1,r0]!
+	bx lr
+flashReadOverlayB:
+	sub r0,r0,r2
+	ldr r1,flashOverlayPtr
+	ldr r1,[r1]
+	ldrb r0,[r1,r0]
+	bx lr
+#else
 	ldrb r1,infoMode
 	cmp r1,#CMD_ID_READ
 	ldrne r1,[t9ptr,#romBaseLo]
 	ldrbne r0,[r1,r0]!
 	bxne lr
 	b ReadFlashInfo
+#endif
 ;@----------------------------------------------------------------------------
 FlashReadByteHi:			;@ Read ROM byte (0x800000-0x9FFFFF)
 ;@----------------------------------------------------------------------------
@@ -452,9 +523,26 @@ FlashReadWordLo:			;@ Read ROM word (0x200000-0x3FFFFF)
 	orr r0,r2,r0,lsl#8
 	ldmfd sp!,{r4,pc}
 flashWordNormal:
+#ifndef FLASH_OVERLAY_OFF
+	ldr r2,flashOverlayBasePtr	;@ Modified in this repository: word reads
+	ldr r2,[r2]					;@ in the top 32K come from the overlay.
+	add r2,r2,#0x200000
+	cmp r0,r2
+	bge flashWordOverlay
 	ldr r1,[t9ptr,#romBaseLo]
 	ldrh r0,[r1,r0]
 	bx lr
+flashWordOverlay:
+	sub r0,r0,r2
+	ldr r1,flashOverlayPtr
+	ldr r1,[r1]
+	ldrh r0,[r1,r0]
+	bx lr
+#else
+	ldr r1,[t9ptr,#romBaseLo]
+	ldrh r0,[r1,r0]
+	bx lr
+#endif
 ;@----------------------------------------------------------------------------
 FlashReadWordHi:			;@ Read ROM word (0x800000-0x9FFFFF)
 ;@----------------------------------------------------------------------------
@@ -466,5 +554,11 @@ FlashReadWordHi:			;@ Read ROM word (0x800000-0x9FFFFF)
 infoMode:
 	.byte 0						;@ CMD_ID_READ, or memory.
 	.align 2
+#ifndef FLASH_OVERLAY_OFF
+flashOverlayBasePtr:			;@ Modified in this repository: IWRAM-section
+	.long flashOverlayBase		;@ pointers for the overlay readers above.
+flashOverlayPtr:
+	.long flashOverlay
+#endif
 ;@----------------------------------------------------------------------------
 #endif // #ifdef __arm__

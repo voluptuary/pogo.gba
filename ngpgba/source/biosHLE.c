@@ -138,7 +138,9 @@ void iBIOSHLE(int vector) {
 			bank = 0x800000;
 		}
 		int destination = rCodeL(0x38) + bank;
-		int source = rCodeL(0x3C) + bank;
+		int source = rCodeL(0x3C);	// Absolute guest address (SDK: XHL3 = source,
+									// XDE3 = offset_in_card). Adding bank here
+									// read the payload from ROM instead of WRAM.
 
 		int count = rCodeW(0x34) * 256;
 		for (i = 0; i < count; i++) {
