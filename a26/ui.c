@@ -159,7 +159,11 @@ static void wait_frame(void) {
 }
 static void release_keys(void) {while((KEYS&0x30f)!=0x30f)wait_frame();}
 static void footer(void) {
-    text("2600 GBA - Merkin's Mix",28,120,0);
+    /* Centered build credit; bump the version with each a26.gba release (AGENTS.md). */
+    const char *s = "Merkin's Mix - v0.3.10";
+    unsigned len = 0;
+    while (s[len]) ++len;
+    text(s, (240 - (len * 8)) / 2, 120, 0);
 }
 static void title(const char *s) {
     unsigned len=0;while(s[len])++len;
