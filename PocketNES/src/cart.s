@@ -32,6 +32,7 @@
 	.global _fourscreen
 	.global _singlescreen
 	.global _nes_chr_map
+	.global _sprite_chr_map
 	.global _agb_real_bg_map
 	global_func loadcart_asm
 	global_func hardreset

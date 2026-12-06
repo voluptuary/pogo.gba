@@ -83,7 +83,7 @@ pcm_mix:	@r2 = sample byte, r0 = level<<24: 8 samples into 2 words at r12
 	subs r7,r7,#1
 	bne 0b
 
-	b_long endmix
+	b_long2 endmix
 @----------------------------------------------------------------------------
 
  .align

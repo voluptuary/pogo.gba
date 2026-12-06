@@ -2,7 +2,7 @@
 
 extern u64 simpleswap32(u32 *A, u32 *B, u32 sizeInBytes);
 
-//EWRAM_BSS char rom_is_compressed=0;	//The loaded rom is compressed
+EWRAM_BSS char rom_is_compressed=0;	//The loaded rom is compressed
 EWRAM_BSS char ewram_owner_is_sram = 0;	//After reading SRAM to the buffer, rom needs to be re-decompressed
 //char sprite_vram_in_use=0;	//this forbids using the cheat finder (disabled because cheat finder no longer uses VRAM)
 EWRAM_BSS char do_not_decompress = 0;	//while loading state, do not decompress rom, just build tables
@@ -908,7 +908,7 @@ APPEND static u8* deferred_decompress_rom(u8 *nes_header, u8 *cachebase, int pag
 		do_vram_copy = 2;
 	}
 	
-	//rom_is_compressed=1;
+	rom_is_compressed=1;
 	ewram_owner_is_sram=0;
 
 	//move to the end of EWRAM
@@ -1260,7 +1260,7 @@ static u8* decompress_rom(u8 *nes_header, u8 *cachebase, int page_size, int comp
 	
 	u32 prg_pos=*(u32*)(&nes_header[8]) >> 8;
 	
-	//rom_is_compressed=1;
+	rom_is_compressed=1;
 	ewram_owner_is_sram=0;
 
 	//move to the end of EWRAM
@@ -1904,7 +1904,7 @@ void init_cache(u8* nes_header, int do_reset)
 		}
 		else
 		{
-			//rom_is_compressed=1;
+			rom_is_compressed=1;
 			_rombase=cachebase;
 		}
 		assign_pages(comptype, _rombase, page_size);
@@ -1928,7 +1928,7 @@ void init_cache(u8* nes_header, int do_reset)
 		}
 		else
 		{
-			//rom_is_compressed=1;
+			rom_is_compressed=1;
 //			ewram_owner_is_sram=1;
 			_rombase=cachebase;
 		}
@@ -2007,7 +2007,7 @@ void init_cache(u8* nes_header, int do_reset)
 			filesize=((filesize-1)|3)+1;
 			filesize-=16;
 
-			//rom_is_compressed=1;
+			rom_is_compressed=1;
 			ewram_owner_is_sram=0;
 
 			//move to the end of EWRAM
