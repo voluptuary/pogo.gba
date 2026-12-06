@@ -52,7 +52,7 @@ endif
 # MB builds run entirely from EWRAM, so size matters more than the last
 # bit of speed: optimize for size and let --gc-sections drop dead code.
 ifneq ($(filter %_mb,$(OUTPUT)),)
-	CFLAGS	:=	-g -Wall -Os -fomit-frame-pointer -ffunction-sections -fdata-sections $(ARCH)
+	CFLAGS	:=	-g -Wall -Os -fomit-frame-pointer -ffunction-sections -fdata-sections -DFLASH_OVERLAY_SCRATCH $(ARCH)
 endif
 
 CFLAGS	+=	$(INCLUDE) $(FLAGS)
@@ -60,10 +60,15 @@ CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions
 
 ASFLAGS	:=	-g $(ARCH) $(INCLUDE) $(FLAGS)
 
-# The MB RAM layout has no room for the 32K EWRAM flash overlay yet
-# (see docs/provenance notes in PROGRESS.md); cart builds keep it.
+# The MB RAM layout has no room for a separate 32K flash overlay, so MB
+# builds alias the overlay onto SCRATCH_BUFF (BUFFER1) instead: the SRAM
+# save-state paths that use BUFFER1 are inert in MB plugin mode and are
+# hard-disabled under FLASH_OVERLAY_SCRATCH (see SRAMHandler.c, Cart.s).
+# Cart builds keep a dedicated overlay allocation. (Hardware: the MB
+# build without any overlay still failed Sonic's save check, so the
+# overlay is required in both layouts.)
 ifneq ($(filter %_mb,$(OUTPUT)),)
-ASFLAGS	+=	-DFLASH_OVERLAY_OFF
+ASFLAGS	+=	-DFLASH_OVERLAY_SCRATCH
 endif
 LDFLAGS	=	-g $(ARCH) -Wl,-Map,$(notdir $@).map
 

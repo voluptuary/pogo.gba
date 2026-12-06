@@ -31,7 +31,15 @@ extern u32 frameTotal;						// from Gfx.s
 //-------------------
 
 int usingFlashCart() {
+#ifdef FLASH_OVERLAY_SCRATCH
+	// Modified in this repository: MB builds alias the flash overlay onto
+	// SCRATCH_BUFF (BUFFER1). The SRAM save-state paths below read/write
+	// BUFFER1 and would clobber guest flash save data, so they stay
+	// disabled in this layout (they are inert in MB plugin mode anyway).
+	return 0;
+#else
 	return (u32)romSpacePtr & 0x8000000;
+#endif
 }
 
 void getSram() {		// Copy GBA SRAM to BUFFER1
@@ -324,6 +332,9 @@ int uncompressState(const StateHeader *sh, u8 *dest) {
 void saveStateMenu() {
 	int menuItems;
 
+	if (!usingFlashCart()) return;	// Modified in this repository: never
+									// touch BUFFER1 when it aliases the
+									// flash overlay (see usingFlashCart).
 	int i = packState(BUFFER1);
 	compressGameState((StateHeader *)BUFFER2, BUFFER1, i, STATE_SAVE);
 
@@ -353,6 +364,9 @@ void saveStateMenu() {
 void loadStateMenu() {
 	int menuItems;
 
+	if (!usingFlashCart()) return;	// Modified in this repository: see
+									// saveStateMenu (getSram copies SRAM
+									// into BUFFER1).
 	getSram();
 
 //	selected = 0;
@@ -423,6 +437,8 @@ int quickLoad() {
 void manageNVRAM() {
 	int menuItems;
 
+	if (!usingFlashCart()) return;	// Modified in this repository: see
+									// saveStateMenu.
 	getSram();
 
 	drawStates(NVRAM_MENU, &menuItems);
