@@ -107,7 +107,24 @@ source, comply with all applicable licenses.
   `FileHandling.c` Autosave Settings defaults On; `Gui.c`
   `resetConsole()` closes the menu after `loadCart()` (matching
   `loadROM()`), instead of staying paused in the menu over reset
-  graphics state.
+  graphics state; `Cart.s`/`Cart.h` `SCRATCH_BUFF` allocation reduced
+  to the 32 KiB SRAM copy (BUFFER2 still aliases `biosSpace`) and
+  `Gfx.s` single OAM shadow buffer with `EMUPALBUFF` in the freed slot,
+  so the multiboot build fits EWRAM; `ngpgba/gba_mb.ld` and
+  `ngpgba/gba_mb.specs` are derived from the devkitARM `gba_cart.ld` /
+  `gba_mb.specs` toolchain scripts (devkitPro license in the pinned
+  toolchain) with the MB layout changes noted in `gba_mb.ld`. The
+  tracked `ngpgba/ngc.mb` is FluBBa's v0.5.9 PogoShell multiboot build
+  (upstream issue FluBBaOfWard/NGPGBA#2), uploaded by the repository
+  owner as the known-working MB reference.
+
+## ngpcdev sample ROM (test fixture)
+
+- **Path:** `test-roms/ngpcdev-sample.ngc`
+- **Source:** <https://github.com/sodthor/ngpcdev> `2585b8ab933f11246bcb00bf45c6b1d7d8f12d0f`,
+  `SAMPLE_2/SAMPLE_NGPCRAFT.ngc` (Neo Geo Pocket graphics sample).
+- **License:** MIT (sodthor, 2024); full text in `test-roms/NGPCDEV-LICENSE.txt`.
+  Used only as an open-source NGPGBA plugin test fixture.
 
 ## a26 / Atari 2600 GBA plugin
 
