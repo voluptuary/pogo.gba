@@ -171,6 +171,35 @@ source, comply with all applicable licenses.
   top-of-file notice where the upstream file format allows; otherwise this
   section and Git history record the changes.
 
+## gbaSD (SD card access for GBA flashcarts)
+
+- **Path:** `gbavid/gbaSD/` (history-preserving subtree import; upstream
+  commits remain reachable ancestors of `main`)
+- **Upstream:** <https://github.com/Xinon232/gbaSD> at
+  `c8a850f743dc4372ef899c9da4f8e52bccf5a2b7`
+- **License:** GPL-3.0-or-later (see `gbavid/gbaSD/LICENSE`). Components:
+  SuperCard SD driver from SuperFW by David Guillen Fandos (GPL-3.0-or-later),
+  changed by Halim Jarrar; EZ-Flash Omega driver by Halim Jarrar
+  (GPL-3.0-or-later, written after the Apache-2.0 kernel sources and
+  ezfo-disc_io — no file of those projects is included); EverDrive GBA
+  driver ported from krikzz's edio-gba (MIT, notice kept in the file);
+  FatFs R0.15 w/patch1 by ChaN (see `gbavid/gbaSD/CREDITS.md`).
+
+## argie EZ-FLASH .AGV player/encoder sources
+
+- **Path:** `gbavid/upstream-player/` (pristine copies for reference;
+  `gbavid/plugin/` contains this repository's adapted implementation)
+- **Upstream:** <https://gbavideo.github.io/> site repository
+  `gbavideo/gbavideo.github.io` at `325dbdbd82923db93c1f22075ab2a9a1a77fb1af`
+  (`gbc/player_sd.c`, `gbc/diskio.c`, `gbc/agv_batch_encode.py`,
+  `gbc/agv_encode_template.bat`, `gbc/gba.ld`); format documentation at
+  <https://gbavideo.github.io/gbc/ezflash-agv-docs.html>.
+- **License:** no license file or statement in the upstream repository as
+  of this import. Per repository policy, treat as GPL-2.0 until verified,
+  then update this entry. The AGV stream format itself is documented by
+  the source decoder; `gbavid/encoder/make_sample_agv.py` is an original
+  encoder written against that documented format.
+
 ## ngpcdev sample ROM (test fixture)
 
 - **Path:** `test-roms/ngpcdev-sample.ngc`
