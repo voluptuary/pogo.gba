@@ -629,6 +629,20 @@ int main(int argc, char **argv) {
                 }
                 int32_t atari_pc = (int32_t)(read_le32(
                     iwram, atari_pc_offset) & 0xFFFFu);
+                { static uint32_t trace_guest_n;
+                  uint32_t period = env_u32("POGO_TRACE_GUEST_PC_PERIOD", 0);
+                  uint32_t tclk = read_le32(iwram, atari_clk_offset);
+                  if (period && tclk >= env_u32("POGO_TRACE_GUEST_CLK_MIN", 0) &&
+                      tclk <= env_u32("POGO_TRACE_GUEST_CLK_MAX", 0xFFFFFFFFu) &&
+                      (++trace_guest_n % period) == 0) {
+                      int32_t gba_pc = -1;
+                      core->readRegister(core, "pc", &gba_pc);
+                      printf("guest_trace pc=0x%04" PRIX32 " clk=%" PRIu32
+                             " gba_pc=0x%08" PRIX32 "\n",
+                             (uint32_t)atari_pc,
+                             read_le32(iwram, atari_clk_offset),
+                             (uint32_t)gba_pc);
+                  } }
                 if (profile_guest_pairs && atari_measurement_started &&
                     (uint32_t)atari_pc != guest_pair_prev_pc) {
                     if ((atari_pc & 0x1000) && guest_pair_prev_valid) {
