@@ -125,7 +125,7 @@ const PogoFile *getPogoFile() {
 	{
 		const volatile u32 *abi = (const volatile u32 *)0x0203FBF8;
 		if (abi[2] == 0xFAB0BABE && abi[3] == 2 && abi[0] != 0 &&
-		    (abi[1] & 3) == 0 && abi[1] >= 0x08000000 && abi[1] <= 0x08E00000 - abi[0]) {
+		    (abi[1] & 3) == 0 && abi[1] >= 0x08000000 && abi[0] <= 0x08E00000 && abi[1] <= 0x08E00000 - abi[0]) {
 			const char *s = (const char *)0x0203FC08;
 			pogoFile.romPtr = (u8 *)abi[1];
 			pogoFile.size = abi[0];

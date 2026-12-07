@@ -91,6 +91,7 @@ int updateStates(int index, int erase, int type) {
 	u8 *src = BUFFER1+4; // Skip STATEID
 	u8 *dst = BUFFER1+4;
 	const u8 *limit = BUFFER1 + BUFFER1_SIZE;
+	const u8 *srcLimit = BUFFER1 + BUFFER1_SIZE;	// erase: trailing stays in BUFFER1
 	StateHeader *newData = (StateHeader *)BUFFER2;
 
 	// Skip ahead to where we want to write
@@ -99,8 +100,9 @@ int updateStates(int index, int erase, int type) {
 	int i = (type == ((StateHeader *)dst)->type)?0:-1;
 	while (i < index && srcSize >= (int)sizeof(StateHeader) && dst + srcSize <= limit) {	// While (looking for state) && (not out of data)
 		dst += srcSize;
-		srcSize = (dst + sizeof(StateHeader) <= limit) ? ((StateHeader *)dst)->size : 0;
-		if (((StateHeader *)dst)->type == type)
+		if (dst + sizeof(StateHeader) > limit) break;	// never dereference past the copy
+		srcSize = ((StateHeader *)dst)->size;
+		if (srcSize >= (int)sizeof(StateHeader) && ((StateHeader *)dst)->type == type)
 			i++;
 	}
 	src = dst+srcSize;
@@ -114,6 +116,7 @@ int updateStates(int index, int erase, int type) {
 		if (total > GBA_SRAM_SIZE) // **OUT OF MEMORY**
 			return 0;
 		src = (u8 *)newData + newData->size;
+		srcLimit = BUFFER2 + BUFFER2_SIZE;	// trailing data is staged in BUFFER2 (HIGH-2)
 		// Copy trailing data to 2nd buffer
 		memcpy(src, dst+((StateHeader *)dst)->size, total-i);
 		// Overwrite
@@ -125,11 +128,11 @@ int updateStates(int index, int erase, int type) {
 
 	// Get trailing data
 
-	while (srcSize >= (int)sizeof(StateHeader) && src + srcSize <= limit) {
+	while (srcSize >= (int)sizeof(StateHeader) && src + srcSize <= srcLimit) {
 		memcpy(dst, src, srcSize);
 		src += srcSize;
 		dst += srcSize;
-		srcSize = (src + sizeof(StateHeader) <= limit) ? ((StateHeader *)src)->size : 0;
+		srcSize = (src + sizeof(StateHeader) <= srcLimit) ? ((StateHeader *)src)->size : 0;
 	}
 	*(u32 *)dst = 0; // Terminate
 	*(u32 *)(dst+4) = 0xffffffff; // Terminate
@@ -263,13 +266,21 @@ const StateHeader *drawStates(int menuType, int *menuItems) {
 	return sh;
 }
 
+// ECL workspace: static in EWRAM, not a 513-byte stack frame. The menu
+// save chain runs on the small IWRAM stack whose top sits below the
+// .data tail in the toolchain layout (CRITICAL-1 audit fix).
+__attribute__((section(".ewram"))) static uint8_t compressStateBuf[513];
+
 // Compress src into StateHeader (BUFFER2), adding sizes to header.
 void compressState(StateHeader *sh, const u8 *src, u32 size) {
-	uint8_t buf[513];
-	u32 compressedSize = ECL_NanoLZ_Compress_mid2min(ECL_NANOLZ_SCHEME1, src, size, sh->data, BUFFER2_SIZE-sizeof(StateHeader), buf);
+	u32 compressedSize = ECL_NanoLZ_Compress_mid2min(ECL_NANOLZ_SCHEME1, src, size, sh->data, BUFFER2_SIZE-sizeof(StateHeader), compressStateBuf);
 
+	if (compressedSize == 0 || compressedSize > BUFFER2_SIZE-sizeof(StateHeader)) {
+		compressedSize = 0;	// ECL failure: store an empty block, not a bogus size
+	}
 	// Setup header:
 	sh->size = (compressedSize+sizeof(StateHeader)+3)&~3; // Size of compressed state+header, word aligned
+	if (sh->size > BUFFER2_SIZE) sh->size = BUFFER2_SIZE;
 	sh->dataSize = compressedSize; // Size of compressed state
 }
 
@@ -290,7 +301,7 @@ void compressGameState(StateHeader *sh, const u8 *src, u32 size, u16 type) {
 //		name = pogoshell_romname;
 //	}
 //	else {
-		name = findRom(romNum)->name;
+		name = findRom(romNum) ? findRom(romNum)->name : "NGP"; // NULL in plugin mode (LOW-12)
 //	}
 	compressFileState(sh, src, size, type, checksum(romSpacePtr), name);
 
@@ -328,6 +339,10 @@ int findState(u32 checksum, int type, const StateHeader **statePtr) {
 }
 
 int uncompressState(const StateHeader *sh, u8 *dest) {
+	if (sh->dataSize > BUFFER1_SIZE ||
+	    (const u8 *)sh + sizeof(StateHeader) + sh->dataSize > BUFFER1 + BUFFER1_SIZE) {
+		return 0;	// corrupt block: compressed length escapes its copy (LOW-13)
+	}
 	int stateSize = getStateSize();
 	ECL_usize result = ECL_NanoLZ_Decompress(ECL_NANOLZ_SCHEME1, sh->data, sh->dataSize, dest, stateSize);
 	if (result == stateSize) {
@@ -360,14 +375,14 @@ void saveStateMenu() {
 		}
 		if (i & KEY_SELECT) {
 			updateStates(selected, 1, STATE_SAVE);
-			if (selected == menuItems-1) {
+			if (selected == menuItems-1 && selected > 0) {
 				selected--;	// Deleted last entry? Move up one
 			}
 		}
 		if (i & (KEY_SELECT+KEY_UP+KEY_DOWN+KEY_LEFT+KEY_RIGHT)) {
 			drawStates(SAVE_MENU, &menuItems);
 		}
-	} while (!(i & (KEY_A+KEY_B)));
+	} while (menuItems && !(i & (KEY_A+KEY_B)));
 }
 
 void loadStateMenu() {
@@ -404,7 +419,7 @@ void loadStateMenu() {
 		}
 		else if (key & KEY_SELECT) {
 			updateStates(selected, 1, STATE_SAVE);
-			if (selected == menuItems-1) {
+			if (selected == menuItems-1 && selected > 0) {
 				selected--;	// Deleted last entry? Move up one
 			}
 		}
@@ -459,7 +474,7 @@ void manageNVRAM() {
 		key = getMenuInput(menuItems);
 		if (key & KEY_SELECT) {
 			updateStates(selected, 1, SRAM_SAVE);
-			if (selected == menuItems-1) {
+			if (selected == menuItems-1 && selected > 0) {
 				selected--; // Deleted last entry.. move up one
 			}
 		}
@@ -537,7 +552,8 @@ int readFile(u8 *dst, int size, int checksum) {
 	if (usingFlashCart()) {
 		const StateHeader *sh;
 		int i = findState(checksum, CONFIG_SAVE, &sh);
-		if (i >= 0) {
+		if (i >= 0 && sh->dataSize <= BUFFER1_SIZE &&
+		    (const u8 *)sh + sizeof(StateHeader) + sh->dataSize <= BUFFER1 + BUFFER1_SIZE) {
 			ECL_usize result = ECL_NanoLZ_Decompress(ECL_NANOLZ_SCHEME1, sh->data, sh->dataSize, dst, size);
 			if (result == size) {
 				return 1;

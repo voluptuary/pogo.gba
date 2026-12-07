@@ -102,7 +102,7 @@ bool updateSettingsFromNGP() {
 		val = t9LoadBX(0x6F94) & 7;
 		if (cfg.palette != val) {
 			cfg.palette = val;
-			gPaletteBank = val;
+			gPaletteBank = val > 4 ? 0 : val;	// palTxt[] has 5 entries (LOW-14)
 			changed = true;
 		}
 	}

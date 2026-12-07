@@ -101,7 +101,11 @@ ngpFlashReset:				;@ r0=flash size in bytes, r1 = flash mem ptr, r12=fptr
 	;@ the SCRATCH_BUFF alias from the initialiser instead.
 	ldr r0,flashOverlayPtr
 	cmp r0,#0
-	blne free
+	beq flashOverlayNoFree
+	ldr r1,=SCRATCH_BUFF
+	cmp r0,r1
+	blne free		;@ never free the static SCRATCH fallback (HIGH-4)
+flashOverlayNoFree:
 	ldr r3,flashSize
 	cmp r3,#0x200000
 	movhi r0,#0xC000
@@ -165,6 +169,9 @@ flashOverlayInitDone:
 	strb r2,[r1]
 	ldr r1,=currentCommand
 	mov r2,#CMD_READ
+	strb r2,[r1]
+	ldr r1,=flashWordContinue
+	mov r2,#0
 	strb r2,[r1]
 #endif
 
@@ -495,24 +502,35 @@ FlashEraseChip:
 	cmp r4,r3
 	bne FlashSetRead			;@ Or just end?
 #ifndef FLASH_OVERLAY_OFF
+	;@ Chip-aware erase (MEDIUM-7): only the selected chip's overlay half
+	;@ and modified-bits table are cleared, not both chips'.
+	ldrb r3,flashCurrentChip
+	cmp r3,#1
+	bne flashEraseChipLO
+	ldr r0,flashOverlayPtr
+	ldr r2,flashOverlaySize
+	cmp r2,#0x8000
+	ble flashEraseChipTblHI	;@ no HI overlay half allocated
+	mov r1,#0xFF
+	sub r2,r2,#0x8000
+	add r0,r0,#0x8000
+	bl memset
+flashEraseChipTblHI:
+	ldr r3,=flashBlocks2
+	b flashEraseChipTbl
+flashEraseChipLO:
 	ldr r0,flashOverlayPtr
 	mov r1,#0xFF
-	ldr r2,flashOverlaySize
+	mov r2,#0x8000
 	bl memset
 	ldr r3,=flashBlocks
+flashEraseChipTbl:
 	ldr r2,=MAX_BLOCKS
 1:	ldrb r1,[r3],#1
 	bic r1,r1,#0x80
 	strb r1,[r3,#-1]
 	subs r2,r2,#1
 	bne 1b
-	ldr r3,=flashBlocks2
-	ldr r2,=MAX_BLOCKS
-2:	ldrb r1,[r3],#1
-	bic r1,r1,#0x80
-	strb r1,[r3,#-1]
-	subs r2,r2,#1
-	bne 2b
 #endif
 	b FlashSetRead
 
@@ -539,7 +557,7 @@ FlashWrite:					;@ F_ID_READ
 	mov r0,r5
 	bl checkProtectFromAdr
 	tst r0,#2
-	beq FlashSetRead
+	beq flashWriteProtectExit
 	mov r0,r5
 	bl markBlockModifiedFromAddress
 	bic r1,r5,#0xFE00000
@@ -561,6 +579,10 @@ FlashWrite:					;@ F_ID_READ
 	ldr r3,flashOverlaySize
 	cmp r3,#0x8000
 	ble flashProgDrop
+	ldr r3,flashSize
+	sub r3,r3,#0x200000
+	cmp r1,r3
+	bhs flashProgDrop		;@ past the HI chip's real end (MEDIUM-9)
 	ldr r3,flashOverlayBaseHI
 	cmp r1,r3
 	blt flashProgHIRom
@@ -578,6 +600,11 @@ flashProgDrop:
 	ldr r1,=flashDropHalfword
 	b flashProgDone
 flashProgLO:
+	ldr r3,flashSize
+	cmp r3,#0x200000
+	movhi r3,#0x200000
+	cmp r1,r3
+	bhs flashProgDropLO		;@ past the LO chip's real end (MEDIUM-9)
 	ldr r3,flashOverlayBase
 	cmp r1,r3
 	ldr r2,flashMemory
@@ -588,6 +615,9 @@ flashProgLOverlay:
 	sub r1,r1,r3
 	ldr r2,flashOverlayPtr
 	add r1,r1,r2
+	b flashProgDone
+flashProgDropLO:
+	ldr r1,=flashDropHalfword
 flashProgDone:
 #else
 	ldr r2,flashMemory
@@ -604,6 +634,12 @@ flashProgDone:
 	strb r2,[r3]
 	mov r2,#6
 	b FlashCycEnd
+
+flashWriteProtectExit:
+	ldr r1,=flashWordContinue
+	mov r2,#0
+	strb r2,[r1]
+	b FlashSetRead
 
 FlashSetRead:
 	mov r0,#CMD_READ

@@ -164,7 +164,8 @@ DEPENDS	:=	$(OFILES:.o=.d)
 # main targets
 #---------------------------------------------------------------------------------
 # Multiboot (MB) builds (TARGET ending _mb) link with the repository
-# gba_mb.ld; cartridge builds use the toolchain gba_cart.ld via gba.specs.
+# gba_mb.ld; cartridge builds link with the repository gba_cart.ld via
+# gba_cart.specs (newlib malloc/reent data in EWRAM; stack assert).
 $(OUTPUT).gba	:	$(OUTPUT).elf
 	$(SILENTCMD)$(OBJCOPY) -O binary $< $@
 	@echo built ... $(notdir $@)
@@ -178,6 +179,12 @@ $(OUTPUT).elf	:	$(OFILES)
 	$(SILENTMSG) linking multiboot
 	$(ADD_COMPILE_COMMAND) end
 	$(SILENTCMD)$(LD) -specs=../gba_mb.specs $(LDFLAGS) $(OFILES) $(LIBPATHS) $(LIBS) -o $@
+endif
+ifeq ($(filter %_mb,$(OUTPUT)),)
+$(OUTPUT).elf	:	$(OFILES)
+	$(SILENTMSG) linking cartridge
+	$(ADD_COMPILE_COMMAND) end
+	$(SILENTCMD)$(LD) -specs=../gba_cart.specs $(LDFLAGS) $(OFILES) $(LIBPATHS) $(LIBS) -o $@
 endif
 
 

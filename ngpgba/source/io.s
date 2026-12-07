@@ -312,10 +312,15 @@ updateSlowIO:				;@ Call once every frame, updates rtc and battery levels.
 	mov r1,#31
 	cmp r3,#0x02
 	beq febDays
+	;@ 30-day months (BCD 04/06/09/12): separate compares - a cmpeq chain
+	;@ skips every test after the first unequal one (LOW-10 audit fix).
 	cmp r3,#0x04
-	cmpeq r3,#0x06
-	cmpeq r3,#0x09
-	cmpeq r3,#0x12
+	moveq r1,#30
+	cmp r3,#0x06
+	moveq r1,#30
+	cmp r3,#0x09
+	moveq r1,#30
+	cmp r3,#0x12
 	moveq r1,#30
 	b monthDaysDone
 febDays:

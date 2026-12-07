@@ -187,7 +187,9 @@ SECTIONS
 	.data ALIGN(4) : AT (__data_lma)
 	{
 		__data_start__ = ABSOLUTE(.);
-		*(.data*)
+		/* Modified in this repository: newlib malloc/reent data goes to
+		 * .ewram instead (CRITICAL-1 stack/.data overlap fix). */
+		*(EXCLUDE_FILE (*libc_a-malloc*.o *libc_a-impure.o *getreent.o) .data*)
 		*(.gnu.linkonce.d*)
 		CONSTRUCTORS
 		. = ALIGN(4);
@@ -226,6 +228,7 @@ SECTIONS
 	.jcr        ALIGN(4)    : AT (__jcr_lma) { KEEP (*(.jcr)) } >iwram
 
 	__data_end__  =  ABSOLUTE(.);
+	ASSERT(__data_end__ + 0x400 <= __sp_usr, "IWRAM .data/.bss leaves < 0x400 bytes for the user stack")
 	__iwram_overlay_lma = __jcr_lma + SIZEOF(.jcr);
 
 	__iwram_overlay_start = . ;
@@ -252,6 +255,13 @@ SECTIONS
 	__ewram_start = __ewram_lma;
 	.ewram __ewram_start : AT (__ewram_lma)
 	{
+		/* Modified in this repository: newlib malloc arena + reent data
+		 * live in EWRAM so the IWRAM .data tail cannot overlap the user
+		 * stack (CRITICAL-1 audit fix). */
+		*libc_a-malloc*.o(.data*)
+		*libc_a-impure.o(.data*)
+		*getreent.o(.data*)
+		*(.data.__malloc_av_ .data._impure_data .data._impure_ptr)
 		*(.ewram*)
 		. = ALIGN(4);  /* REQUIRED. LD is flaky without it. */
 		__ewram_end = ABSOLUTE(.);
