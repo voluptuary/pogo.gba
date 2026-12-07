@@ -359,7 +359,8 @@ void __attribute__((noinline, section(".iwram"))) pl_normal( struct Player *p, i
 		/* Reflected: start with D0 of GRP on left */
 		for(mask=0x01;mask>0;mask<<=1) {
 			if(gr & mask) {
-				*(ptr++)|=pm;
+				if (ptr>=colvect) *ptr|=pm;	/* left-edge clip (L7) */
+				ptr++;
 			} else
 				ptr++;
 		}
@@ -368,7 +369,8 @@ void __attribute__((noinline, section(".iwram"))) pl_normal( struct Player *p, i
 		/* Unreflected: start with D7 of GRP on left */
 		for(mask=0x80;mask>0;mask>>=1){
 			if(gr & mask){
-				*(ptr++)|=pm;
+				if (ptr>=colvect) *ptr|=pm;	/* left-edge clip (L7) */
+				ptr++;
 			} else
 				ptr++;
 		}
@@ -376,7 +378,7 @@ void __attribute__((noinline, section(".iwram"))) pl_normal( struct Player *p, i
 }
 
 /* Draws a double width ( 16 clocks ) player */
-void __attribute__((section(".iwram"))) pl_double(struct Player *p, int x)
+void pl_double(struct Player *p, int x)	/* ROM-resident: IWRAM is full (L7 clip guards) */
 {
 	/* Set pointer to start of player graphic */
 	BYTE *ptr;
@@ -397,7 +399,8 @@ void __attribute__((section(".iwram"))) pl_double(struct Player *p, int x)
 	if(p->reflect) {
 	for(mask=0x01;mask>0;mask<<=1){
 		if(gr & mask){
-		*(ptr++)|=pm;	  *(ptr++)|=pm;
+		if (ptr>=colvect) *ptr|=pm;	  ptr++;	/* left-edge clip (L7) */
+		if (ptr>=colvect) *ptr|=pm;	  ptr++;
 		} else
 		ptr+=2;
 	}
@@ -405,7 +408,8 @@ void __attribute__((section(".iwram"))) pl_double(struct Player *p, int x)
 	else {
 	for(mask=0x80;mask>0;mask>>=1){
 		if(gr & mask){
-		*(ptr++)|=pm;	  *(ptr++)|=pm;
+		if (ptr>=colvect) *ptr|=pm;	  ptr++;	/* left-edge clip (L7) */
+		if (ptr>=colvect) *ptr|=pm;	  ptr++;
 		} else
 		ptr+=2;
 	}
@@ -413,7 +417,7 @@ void __attribute__((section(".iwram"))) pl_double(struct Player *p, int x)
 }
 
 /* Draws a quad sized ( 32 clocks) player */
-void __attribute__((section(".iwram"))) pl_quad(struct Player *p, int x)
+void pl_quad(struct Player *p, int x)	/* ROM-resident: IWRAM is full (L7 clip guards) */
 {
 	/* Set pointer to start of player graphic */
 	BYTE *ptr;
@@ -433,8 +437,10 @@ void __attribute__((section(".iwram"))) pl_quad(struct Player *p, int x)
 	if(p->reflect) {
 	for(mask=0x01;mask>0;mask<<=1){
 		if(gr & mask){
-		*(ptr++)|=pm;	  *(ptr++)|=pm;
-		*(ptr++)|=pm;	  *(ptr++)|=pm;
+		if (ptr>=colvect) *ptr|=pm;	  ptr++;	/* left-edge clip (L7) */
+		if (ptr>=colvect) *ptr|=pm;	  ptr++;
+		if (ptr>=colvect) *ptr|=pm;	  ptr++;
+		if (ptr>=colvect) *ptr|=pm;	  ptr++;
 		} else
 		ptr+=4;
 	}
@@ -442,8 +448,10 @@ void __attribute__((section(".iwram"))) pl_quad(struct Player *p, int x)
 	else {
 	for(mask=0x80;mask>0;mask>>=1){
 		if(gr & mask){
-		*(ptr++)|=pm;	  *(ptr++)|=pm;
-		*(ptr++)|=pm;	  *(ptr++)|=pm;
+		if (ptr>=colvect) *ptr|=pm;	  ptr++;	/* left-edge clip (L7) */
+		if (ptr>=colvect) *ptr|=pm;	  ptr++;
+		if (ptr>=colvect) *ptr|=pm;	  ptr++;
+		if (ptr>=colvect) *ptr|=pm;	  ptr++;
 		} else
 		ptr+=4;
 	}
@@ -468,7 +476,7 @@ void __attribute__((section(".iwram"))) pl_draw1(int line,int num)
 	int nextx;
 
 		pl_update(num, pl[num].x, &plc , pl_max);
-	if(pl[num].x>=0 ) {
+	/* Negative x is clipped inside the pl_* primitives (L7). */
 
 	/*if(pl_max > plc)
 		use_plraster_change( &pl[num], &pl_change[num][plc++]);*/
@@ -531,7 +539,6 @@ void __attribute__((section(".iwram"))) pl_draw1(int line,int num)
 		pl_quad(&pl[num], pl[num].x);
 		break;
 	}
-	}
 
 	/* Use last changes */
 	for( ; plc < pl_max; plc++)
@@ -547,6 +554,13 @@ static void __attribute__((noinline, section(".iwram"))) draw_mask_run(BYTE *pix
 	if (width >= 4)
 		return;
 	count = 1u << width;
+	if (pixels < colvect) {	/* partially off the left edge (L7) */
+		unsigned skip = (unsigned)(colvect - pixels);
+		if (skip >= count)
+			return;
+		pixels += skip;
+		count -= skip;
+	}
 	do {
 		*pixels++ |= mask;
 	} while (--count);
@@ -556,7 +570,7 @@ static void __attribute__((noinline, section(".iwram"))) draw_mask_run(BYTE *pix
 static void __attribute__((section(".iwram"))) draw_ball(int line)
 {
 	BYTE enabled = ml[2].vdel_flag ? ml[2].vdel : ml[2].enabled;
-	if (enabled && ml[2].x >= 0)
+	if (enabled)
 		draw_mask_run(colvect + ml[2].x, tiaWrite[CTRLPF] >> 4, BL_MASK);
 }
 
@@ -570,7 +584,7 @@ static void __attribute__((section(".iwram"))) draw_missile(int line, int num){
 	int i;
 	BYTE *misptr;
 
-	if(ml[num].enabled && ml[num].x>=0){
+	if(ml[num].enabled){
 		switch(pl[num].nusize){
 		case 0:
 			misptr=colvect+(ml[num].x);
@@ -955,12 +969,41 @@ static void __attribute__((always_inline)) update_registers(void)
 
 
 
+/* Collision-only pass for lines that are composed but not rendered
+ * (scaled-out rows, frame-skip frames, overscan): OR the same mask
+ * tables draw_vector1 uses, over every pixel (idempotent, so the
+ * per-run change guard there is not needed) and publish identically.
+ * colvect must already be composed by tv_raster1(). */
+static void __attribute__((target("arm"))) collide_only(void)
+{
+	unsigned int lo=0, hi=0;
+	int i;
+	for (i=0; i<tv_width; i++) {
+		BYTE mask = colvect[i];
+		lo |= a26_coll_lo[mask];
+		hi |= a26_coll_hi[mask];
+	}
+	*(unsigned int *)tiaRead |= lo;
+	*(unsigned int *)(tiaRead+4) |= hi;
+}
+
+/* Compose + collide a line without rendering it (ROM-resident: the
+ * IWRAM tv_raster path stays small). */
+static void __attribute__((target("arm"))) compose_collide_line(int line)
+{
+	reset_vector();
+	tv_raster1(line);
+	collide_only();
+	update_registers();
+}
+
 /* Main raster function, will have switches for different magsteps */
 /* ARM: the hot caller is do_screen() (ARM); avoids an ARM->Thumb veneer per
  * raster line. Called rarely from the Thumb decWrite() on WSYNC only. */
 void __attribute__((target("arm"),section(".iwram"))) tv_raster( int line ){
 	if(!atari_render_frame) {
-		update_registers();
+		/* Frame-skip renderer: no pixels, but collisions still latch. */
+		compose_collide_line(line);
 		return;
 	}
 
@@ -976,14 +1019,16 @@ void __attribute__((target("arm"),section(".iwram"))) tv_raster( int line ){
 			/* Original 0.2.14 k=5->4 NTSC scaling. */
 			line_table = a26_line_ptr; line_max = 195;
 		}
-		if (line < 0 || line >= line_max) return;
+		if (line < 0 || line >= line_max) {
+			compose_collide_line(line);
+			return;
+		}
 		scaled_ptr=line_table[line];
-		/* A skipped row has no VRAM output and no collision pass. Consume its
-		   shape and color events so persistent register state stays correct,
-		   but do not compose pixels. Row 157 (source line 193) is encoded as
-		   skipped. */
+		/* A skipped row has no VRAM output, but compose it anyway so
+		   collisions latch and register state stays correct. Row 157
+		   (source line 193) is encoded as skipped. */
 		if (scaled_ptr == 0xFFFFu) {
-			update_registers();
+			compose_collide_line(line);
 		} else {
 			reset_vector();
 			tv_raster1(line);
@@ -993,6 +1038,9 @@ void __attribute__((target("arm"),section(".iwram"))) tv_raster( int line ){
 		reset_vector();
 		tv_raster1(line);
 		draw_vector1(line_ptr);
+	} else {
+		/* Overscan/non-visible lines still compose and collide. */
+		compose_collide_line(line);
 	}
 }
 

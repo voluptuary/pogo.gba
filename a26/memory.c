@@ -205,6 +205,12 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 		sbeamx=0;
 		break;
 	case RSYNC:
+		/* Hardware resets the horizontal beam to the start of the line
+		 * (no clock skip, unlike WSYNC). */
+		hbeam_state=HSYNCSTATE;
+		update_beam_edge();
+		set_beam_x(-tv_hsync);
+		sbeamx=0;
 		break;
 	case NUSIZ0:
 		pl[0].nusize= b & 0x07;
