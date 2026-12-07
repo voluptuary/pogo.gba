@@ -1,4 +1,7 @@
-;@ Modified in this repository: double OAM shadow buffer (upstream layout).
+;@ Modified in this repository: double OAM shadow buffer restored to the
+;@ upstream layout below (see .sbss layout). The single-buffer alias used
+;@ for the MB fit let VBlank OAM DMA read the buffer being written when
+;@ emulation slipped past VBlank on hardware, tearing sprites.
 #ifdef __arm__
 
 #include "Shared/gba_asm.h"
@@ -154,10 +157,30 @@ paletteInit:		;@ r0-r3 modified.
 	.type paletteInit STT_FUNC
 ;@ Called by ui.c:  void paletteInit(gammaVal);
 ;@----------------------------------------------------------------------------
-	;@ Modified in this repository: the 4096-entry MAPPED_RGB table is gone
-	;@ (EWRAM headroom for the two-chip flash overlay); paletteTxAll now
-	;@ expands colors on the fly with mapRGB below.  Kept as a no-op entry
-	;@ point for the ui.c callers.
+	stmfd sp!,{r4-r7,lr}
+	mov r1,r0					;@ Gamma value = 0 -> 4
+	mov r7,#0xF					;@ mask
+	ldr r6,=MAPPED_RGB
+	mov r4,#4096*2
+	sub r4,r4,#2
+noMap:							;@ Map 0000bbbbggggrrrr  ->  0bbbbbgggggrrrrr
+	and r0,r7,r4,lsr#9			;@ Blue ready
+	bl gPrefix
+	mov r5,r0
+
+	and r0,r7,r4,lsr#5			;@ Green ready
+	bl gPrefix
+	orr r5,r0,r5,lsl#5
+
+	and r0,r7,r4,lsr#1			;@ Red ready
+	bl gPrefix
+	orr r5,r0,r5,lsl#5
+
+	strh r5,[r6,r4]
+	subs r4,r4,#2
+	bpl noMap
+
+	ldmfd sp!,{r4-r7,lr}
 	bx lr
 
 ;@----------------------------------------------------------------------------
@@ -179,26 +202,6 @@ gammaConvert:	;@ Takes value in r0(0-0xFF), gamma in r1(0-4),returns new value i
 
 	.section .ewram, "ax", %progbits
 ;@----------------------------------------------------------------------------
-mapRGB:			;@ In r0 = byte offset (color12*2), out r0 = mapped16.
-	.type mapRGB STT_FUNC	;@ Clobbers r0, r12 (preserves r1-r11).
-;@----------------------------------------------------------------------------
-	stmfd sp!,{r1,lr}
-	mov r1,r0,lsr#1
-	and r1,r1,#0xF
-	orr r1,r1,r1,lsl#4		;@ Red ready (low bits, as the old table)
-	mov r12,r0,lsr#5
-	and r12,r12,#0xF
-	orr r12,r12,r12,lsl#4		;@ Green ready
-	orr r1,r1,r12,lsl#5
-	mov r12,r0,lsr#9
-	and r12,r12,#0xF
-	orr r12,r12,r12,lsl#4		;@ Blue ready
-	orr r1,r1,r12,lsl#10
-	mov r0,r1,lsl#16
-	mov r0,r0,lsr#16
-	ldmfd sp!,{r1,pc}
-
-;@----------------------------------------------------------------------------
 paletteTxAll:				;@ Called from ui.c
 	.type paletteTxAll STT_FUNC
 ;@----------------------------------------------------------------------------
@@ -207,6 +210,7 @@ paletteTxAll:				;@ Called from ui.c
 	ldr r2,=0x1FFE
 	ldr r3,[geptr,#paletteRAM]	;@ Colour palette
 	ldr r7,[geptr,#paletteMonoRAM]	;@ Mono palette
+	ldr r4,=MAPPED_RGB
 	ldr r5,=EMUPALBUFF
 	add r6,r5,#0x200			;@ Sprite palette
 
@@ -224,20 +228,16 @@ txLoop0:						;@ Transfer starts with spr and continues with bgr0.
 	ldrh r0,[r3,r1]				;@ NGP palette
 	eor r0,r9,r0,lsl#1
 	and r0,r2,r0
-	bl mapRGB				;@ expand color (was Pal lut)
+	ldrh r0,[r4,r0]				;@ Pal lut
 	strhne r0,[r6,r1]			;@ GBA/NDS palette
 	add r1,r1,#2
 
 	ldr r0,[r3,r1]				;@ NGP palette
 	eor r0,r9,r0,lsl#1
 	and r11,r2,r0
-	stmfd sp!,{r0}
-	mov r0,r11
-	bl mapRGB
-	mov r11,r0
-	ldmfd sp!,{r0}
+	ldrh r11,[r4,r11]			;@ Pal lut
 	and r0,r2,r0,lsr#16
-	bl mapRGB				;@ expand color (was Pal lut)
+	ldrh r0,[r4,r0]				;@ Pal lut
 	orr r0,r11,r0,lsl#16
 	strne r0,[r6,r1]			;@ GBA/NDS palette
 
@@ -262,7 +262,7 @@ TxBackground:
 	ldrh r0,[r3,r0]
 	eor r0,r9,r0,lsl#1
 	and r0,r2,r0
-	bl mapRGB
+	ldrh r0,[r4,r0]
 	strh r0,[r5]
 	mov r0,#0
 	strh r0,[r5,#0x20]			;@ Border color (internal)
@@ -277,7 +277,7 @@ TxBackground:
 //	movne r0,#0					;@ Black background if not 0x80
 	eor r0,r9,r0,lsl#1
 	and r0,r2,r0
-	bl mapRGB
+	ldrh r0,[r4,r0]
 	strh r0,[r5,#0x40]
 
 	ldmfd sp!,{r4-r11,lr}
@@ -294,7 +294,7 @@ txLoop1:
 	andne r0,r0,#0x0E
 	ldrhne r0,[r8,r0]			;@ NGP palette
 	andne r0,r2,r0,lsl#1
-	blne mapRGB			;@ expand color (was Pal lut)
+	ldrhne r0,[r4,r0]			;@ Pal lut
 	strhne r0,[r6,r1]			;@ GBA/NDS palette
 
 	add r1,r1,#2
@@ -372,8 +372,11 @@ vblIrqHandler:
 	mov r0,r0,lsr#16
 	strh r0,[r5,#REG_WIN0V]
 
-	;@ Modified in this repository: conversion moved to endFrameGfx (guest
-	;@ frame-sync point); converting here could tear half-written tiles.
+	;@ Modified in this repository: tile/tilemap conversion moved to
+	;@ endFrameGfx (guest frame-sync point). Converting here in the IRQ
+	;@ handler could preempt the guest mid-tile-write on slow hardware
+	;@ and convert a half-written tile with its dirty bits cleared,
+	;@ leaving sprites persistently garbled.
 
 	bl scanKeys
 	bl soundRender
@@ -417,8 +420,10 @@ endFrameGfx:				;@ Called just before screen end (~line 152)	(r0-r3 safe to use)
 	str r0,tmpScroll
 	str r1,dmaScroll
 
-	;@ Modified in this repository: convert here, at the guest frame-sync
-	;@ point, not in the VBlank IRQ handler (see vblIrqHandler).
+	;@ Modified in this repository: convert tiles/tilemaps at the guest
+	;@ frame-sync point instead of in the VBlank IRQ handler (see
+	;@ vblIrqHandler). Guest VRAM writes for this frame are complete
+	;@ here, so conversion can never tear a half-written tile.
 	bl k2GEConvertTiles
 	mov r0,#BG_GFX
 	bl k2GEConvertTileMaps
@@ -489,6 +494,8 @@ SCROLLBUFF1:
 	.space 0x100*8				;@ Scrollbuffer.
 SCROLLBUFF2:
 	.space 0x100*8				;@ Scrollbuffer.
+MAPPED_RGB:
+	.space 0x2000				;@ 4096*2
 EMUPALBUFF:
 	.space 0x400
 k2geRAM:

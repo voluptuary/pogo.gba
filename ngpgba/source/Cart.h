@@ -20,11 +20,7 @@ extern u8 isRealBios;
 
 extern u8 ngpRAM[0x4000];
 extern u8 biosSpace[0x10000];
-#ifdef FLASH_OVERLAY_SCRATCH
-extern u8 flashOverlay[0x8000];	/* MB: aliased onto SCRATCH_BUFF (32K). */
-#else
-extern u8 flashOverlay[0x10000];	/* Writable copy of both chips' top 32K save blocks. */
-#endif
+extern u8 *flashOverlayPtr;	/* Writable copy of both chips' top 32K save blocks (malloc'd at reset; MB builds point it at SCRATCH_BUFF). */
 /* Modified in this repository: SCRATCH_BUFF is 0x8000 of SRAM copy
    (BUFFER1) plus the 0x10000 BUFFER2 alias over biosSpace, matching the
    Cart.s allocation; the old 0x20000 declaration overstated it. The

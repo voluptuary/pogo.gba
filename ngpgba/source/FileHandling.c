@@ -144,13 +144,15 @@ void saveSettings() {
 // overlay onto the SRAM copy buffer, so they keep the old no-op behavior.
 #ifndef FLASH_OVERLAY_SCRATCH
 static int nvramOverlaySize(void) {
-	return gRomSize > 0x200000 ? 0x10000 : 0x8000;
+	// Matches the overlay allocation in ngpFlashReset: LO top 32K plus
+	// HI top 16K on 4MB carts.
+	return gRomSize > 0x200000 ? 0xC000 : 0x8000;
 }
 
 int loadNVRAM() {
 	if (!gameInserted) return 0;
 	{
-		int loaded = loadEmuSram(flashOverlay, nvramOverlaySize());
+		int loaded = loadEmuSram(flashOverlayPtr, nvramOverlaySize());
 		// Staging decompresses through BUFFER2 (biosSpace alias):
 		// restore the HLE BIOS copy before emulation resumes.
 		installBIOS(biosSpace);
@@ -160,7 +162,7 @@ int loadNVRAM() {
 
 void saveNVRAM() {
 	if (!gameInserted) return;	// menu can open before any ROM is inserted
-	saveEmuSram(flashOverlay, nvramOverlaySize());
+	saveEmuSram(flashOverlayPtr, nvramOverlaySize());
 	// Compression stages through BUFFER2, which aliases biosSpace: the
 	// HLE BIOS copy must be restored before emulation resumes.
 	installBIOS(biosSpace);

@@ -21,7 +21,6 @@
 	.global ngpRAM
 	.global biosSpace
 #ifndef FLASH_OVERLAY_OFF
-	.global flashOverlay
 #endif
 	.global SCRATCH_BUFF
 	.global romSpacePtr
@@ -255,23 +254,12 @@ maxRomSize:
 #endif
 ngpRAM:
 	.space 0x4000
-#ifdef FLASH_OVERLAY_SCRATCH
-flashOverlay:	;@ Modified in this repository: MB builds alias the flash
-				;@ overlay onto SCRATCH_BUFF (see Makefile), so this
-				;@ label must coincide with SCRATCH_BUFF below and
-				;@ no separate allocation happens in that layout.
-#endif
 SCRATCH_BUFF:
 	.space 0x8000	;@ Modified in this repository: 32K SRAM copy (see Cart.h).
 biosSpace:
 	.space 0x10000
-#ifndef FLASH_OVERLAY_OFF
-#ifndef FLASH_OVERLAY_SCRATCH
-flashOverlay:	;@ Writable EWRAM copy of both chips' top 32K (save blocks):
-				;@ [0]=LO chip end, [0x8000]=HI chip end (4MB carts).
-	.space 0x10000	;@ ROM space may be read-only (mGBA) or byte-store
-#endif
-#endif
+;@ The flash overlay itself is malloc'd by ngpFlashReset (NGPFlash.s)
+;@ via flashOverlayPtr, so it does not consume static EWRAM here.
 					;@ restricted (SuperCard SDRAM) for flash writes.
 ;@----------------------------------------------------------------------------
 	.end
