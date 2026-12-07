@@ -203,6 +203,9 @@ void nullUIDebug(int key) {
 }
 
 void resetConsole() {
+	if (emuSettings & AUTOSAVE_NVRAM) {
+		saveNVRAM();	// loadCart() re-initializes the overlay from ROM.
+	}
 	checkMachine();
 	loadCart();
 	closeMenu();	// Resume emulation (was: paused in menu, scrolling freeze).

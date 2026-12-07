@@ -86,20 +86,50 @@ ngpFlashReset:				;@ r0=flash size in bytes, r1 = flash mem ptr, r12=fptr
 	strbeq r1,[r0,#34]			;@ Only last block is write enabled on second chip.
 
 #ifndef FLASH_OVERLAY_OFF
-	;@ Modified in this repository: copy the top 32K save region into the
-	;@ EWRAM flashOverlay and reset the command state. Flash writes there
-	;@ must persist for read-back verify; ROM space may be read-only.
-	ldr r0,flashSize
-	cmp r0,#0x8000
-	subge r0,r0,#0x8000
+	;@ Modified in this repository: copy each chip's top 32K save region
+	;@ into the EWRAM flashOverlay ([LO end][HI end]) and reset the command
+	;@ state. Flash writes there must persist for read-back verify; ROM
+	;@ space may be read-only.  MB builds alias a 32K buffer, so they only
+	;@ ever get the LO half (flashOverlaySize stays 0x8000 there).
+	ldr r3,flashSize
+	cmp r3,#0x200000
+	movhi r4,#0x200000			;@ r4 = LO chip size (<= 2MB)
+	movls r4,r3
+	cmp r4,#0x8000
+	subge r0,r4,#0x8000			;@ LO overlay base (chip-relative)
 	movlt r0,#0
-	str r0,flashOverlayBase		;@ Bank offset where the overlay begins.
-	ldr r2,flashSize
-	sub r2,r2,r0				;@ Copy length (<= 0x8000).
+	str r0,flashOverlayBase
+	mov r2,r4
+	sub r2,r2,r0				;@ copy length (<= 0x8000)
 	ldr r1,flashMemory
-	add r1,r1,r0				;@ src = rom + threshold
+	add r1,r1,r0				;@ src = rom + LO base
 	ldr r0,=flashOverlay		;@ dst
 	bl memcpy
+	mov r2,#0x8000
+	str r2,flashOverlaySize
+	mov r2,#0
+	strb r2,flashCurrentChip
+#ifndef FLASH_OVERLAY_SCRATCH
+	ldr r3,flashSize			;@ (memcpy clobbered r3)
+	cmp r3,#0x200000
+	bls flashOverlayInitDone	;@ single-chip cart: no HI half
+	sub r4,r3,#0x200000			;@ r4 = HI chip size
+	cmp r4,#0x8000
+	subge r0,r4,#0x8000			;@ HI overlay base (chip-relative)
+	movlt r0,#0
+	str r0,flashOverlayBaseHI
+	mov r2,r4
+	sub r2,r2,r0				;@ copy length (<= 0x8000)
+	ldr r1,flashMemory
+	add r1,r1,#0x200000
+	add r1,r1,r0				;@ src = rom + 2MB + HI base
+	ldr r0,=flashOverlay
+	add r0,r0,#0x8000			;@ dst = HI half
+	bl memcpy
+	mov r2,#0x10000
+	str r2,flashOverlaySize
+#endif
+flashOverlayInitDone:
 	ldr r1,=infoMode
 	mov r2,#CMD_READ
 	strb r2,[r1]
@@ -200,7 +230,10 @@ markBlockModifiedFromAddress:	;@ In r0=address, out r0=address
 ;@----------------------------------------------------------------------------
 	stmfd sp!,{r0-r2,lr}
 	bl getBlockFromAddress
-	ldr r2,=flashBlocks
+	ldrb r2,flashCurrentChip
+	cmp r2,#1
+	ldreq r2,=flashBlocks2
+	ldrne r2,=flashBlocks
 	ldrb r1,[r2,r0]
 	orr r1,r1,#0x80				;@ Modified.
 	strb r1,[r2,r0]
@@ -281,13 +314,33 @@ checkProtectFromAdr:		;@ In r0=address, out r0=block protect; 0=read only 2=writ
 ;@----------------------------------------------------------------------------
 	stmfd sp!,{lr}
 	bl getBlockFromAddress
-	ldr r1,=flashBlocks
+	ldrb r1,flashCurrentChip
+	cmp r1,#1
+	ldreq r1,=flashBlocks2
+	ldrne r1,=flashBlocks
 	ldrb r0,[r1,r0]
 	and r0,r0,#2				;@ Protected?
 	ldmfd sp!,{pc}
 ;@----------------------------------------------------------------------------
 FlashWriteLO:				;@ In r0=value, r1=address.
 ;@----------------------------------------------------------------------------
+#ifndef FLASH_OVERLAY_OFF
+	ldr r3,=flashCurrentChip
+	mov r2,#0
+	strb r2,[r3]
+#endif
+	b flashWriteCycle
+;@----------------------------------------------------------------------------
+FlashWriteHI:				;@ In r0=value, r1=address.  Modified in this
+;@--------------------------  ;@ repository: shared state machine, chip=1.
+#ifndef FLASH_OVERLAY_OFF
+	ldr r3,=flashCurrentChip
+	mov r2,#1
+	strb r2,[r3]
+#else
+	bx lr
+#endif
+flashWriteCycle:
 	bic r1,t9Mem,#0xFF000000
 	stmfd sp!,{r4-r5,lr}
 	and r0,r0,#0xFF
@@ -367,13 +420,40 @@ FlashEraseBlock:
 	bl markBlockModifiedFromAddress
 	bl getBlockInfoFromAddress
 #ifndef FLASH_OVERLAY_OFF
-	ldr r3,flashOverlayBase		;@ Modified in this repository: erase in
-	cmp r0,r3					;@ the EWRAM overlay when in the top 32K.
+	;@ Modified in this repository: erase in the EWRAM overlay half for
+	;@ the current chip when in its top 32K; HI erase with no HI overlay
+	;@ (MB build) is skipped.
+	ldrb r2,flashCurrentChip
+	cmp r2,#1
+	bne flashEraseLO
+	ldr r3,flashOverlaySize
+	cmp r3,#0x8000
+	ble FlashSetRead
+	ldr r3,flashOverlayBaseHI
+	cmp r0,r3
+	blt flashEraseHIRom
+	sub r0,r0,r3
+	ldr r2,=flashOverlay
+	add r0,r0,r2
+	add r0,r0,#0x8000
+	b flashEraseDo
+flashEraseHIRom:
+	ldr r2,flashMemory
+	add r0,r0,r2
+	add r0,r0,#0x200000
+	b flashEraseDo
+flashEraseLO:
+	ldr r3,flashOverlayBase
+	cmp r0,r3
 	ldr r2,flashMemory
 	addlt r0,r0,r2
-	ldrge r2,=flashOverlay
-	subge r0,r0,r3
-	addge r0,r0,r2
+	bge flashEraseLOverlay
+	b flashEraseDo
+flashEraseLOverlay:
+	sub r0,r0,r3
+	ldr r2,=flashOverlay
+	add r0,r0,r2
+flashEraseDo:
 #else
 	ldr r2,flashMemory
 	add r0,r0,r2
@@ -390,7 +470,7 @@ FlashEraseChip:
 #ifndef FLASH_OVERLAY_OFF
 	ldr r0,=flashOverlay
 	mov r1,#0xFF
-	ldr r2,=0x8000
+	ldr r2,flashOverlaySize
 	bl memset
 	ldr r3,=flashBlocks
 	ldr r2,=MAX_BLOCKS
@@ -414,7 +494,10 @@ FlashProtect:
 ;@----------------------------------------------------------------------------
 	mov r0,r1
 	bl getBlockFromAddress
-	ldr r3,=flashBlocks
+	ldrb r3,flashCurrentChip
+	cmp r3,#1
+	ldreq r3,=flashBlocks2
+	ldrne r3,=flashBlocks
 	ldrb r1,[r3,r0]
 	bic r1,r1,#0x02				;@ Protect bit
 	strb r1,[r3,r0]
@@ -442,13 +525,43 @@ FlashWrite:					;@ F_ID_READ
 	movne r4,r4,ror#24
 	bic r1,r1,#1
 #ifndef FLASH_OVERLAY_OFF
-	ldr r3,flashOverlayBase		;@ Modified in this repository: program
-	cmp r1,r3					;@ into the EWRAM overlay in the top 32K.
+	;@ Modified in this repository: program into the EWRAM overlay half
+	;@ for the current chip (top 32K), else into the ROM image; HI writes
+	;@ with no HI overlay (MB build / single-chip cart) are dropped.
+	ldrb r2,flashCurrentChip
+	cmp r2,#1
+	bne flashProgLO
+	ldr r3,flashOverlaySize
+	cmp r3,#0x8000
+	ble flashProgDrop
+	ldr r3,flashOverlayBaseHI
+	cmp r1,r3
+	blt flashProgHIRom
+	sub r1,r1,r3
+	ldr r2,=flashOverlay
+	add r1,r1,r2
+	add r1,r1,#0x8000
+	b flashProgDone
+flashProgHIRom:
+	ldr r2,flashMemory
+	add r1,r1,r2
+	add r1,r1,#0x200000
+	b flashProgDone
+flashProgDrop:
+	ldr r1,=flashDropHalfword
+	b flashProgDone
+flashProgLO:
+	ldr r3,flashOverlayBase
+	cmp r1,r3
 	ldr r2,flashMemory
 	addlt r1,r1,r2
-	ldrge r2,=flashOverlay
-	subge r1,r1,r3
-	addge r1,r1,r2
+	bge flashProgLOverlay
+	b flashProgDone
+flashProgLOverlay:
+	sub r1,r1,r3
+	ldr r2,=flashOverlay
+	add r1,r1,r2
+flashProgDone:
 #else
 	ldr r2,flashMemory
 	add r1,r1,r2
@@ -476,9 +589,7 @@ FlashCycEnd:
 	ldmfd sp!,{r4-r5,lr}
 	bx lr
 ;@----------------------------------------------------------------------------
-FlashWriteHI:
-;@----------------------------------------------------------------------------
-	bx lr
+;@ FlashWriteHI is defined with FlashWriteLO above (shared state machine).
 
 ;@ Modified in this repository: word program path. The AMD program state
 ;@ (6) must persist between the two bytes of a word store, otherwise the
@@ -518,7 +629,41 @@ fwWordDone:
 	ldmfd sp!,{r4-r5,lr}
 	bx lr
 
-FlashWriteWordHI:
+FlashWriteWordHI:			;@ r0=word value, t9Mem=guest address.
+;@----------------------------------------------------------------------------
+#ifndef FLASH_OVERLAY_OFF
+	stmfd sp!,{r4-r5,lr}
+	mov r5,t9Mem
+	ldrb r2,currentWriteCycle
+	and r2,r2,#7
+	cmp r2,#6
+	bne fwWordHIFallback
+	ldr r1,=flashWordContinue
+	mov r2,#1
+	strb r2,[r1]
+	stmfd sp!,{r0}
+	and r0,r0,#0xFF
+	mov t9Mem,r5
+	bl FlashWriteHI
+	ldmfd sp!,{r0}
+	mov t9Mem,r5
+	add t9Mem,t9Mem,#1
+	mov r0,r0,lsr#8
+	bl FlashWriteHI
+	b fwWordHIDone
+fwWordHIFallback:
+	stmfd sp!,{r0}
+	and r0,r0,#0xFF
+	mov t9Mem,r5
+	bl FlashWriteHI
+	ldmfd sp!,{r0}
+	mov t9Mem,r5
+	add t9Mem,t9Mem,#1
+	mov r0,r0,lsr#8
+	bl FlashWriteHI
+fwWordHIDone:
+	ldmfd sp!,{r4-r5,lr}
+#endif
 	bx lr
 
 flashWordContinue:
@@ -527,8 +672,16 @@ flashWordContinue:
 flashMemory:
 	.long 0
 #ifndef FLASH_OVERLAY_OFF
-flashOverlayBase:				;@ Modified in this repository.
+flashOverlayBase:				;@ Modified in this repository: LO chip overlay base.
 	.long 0
+flashOverlayBaseHI:			;@ HI chip overlay base (chip-relative).
+	.long 0
+flashOverlaySize:			;@ 0x8000, or 0x10000 when a HI half exists.
+	.long 0x8000
+flashCurrentChip:			;@ 0=LO, 1=HI (set by FlashWriteLO/HI entry).
+	.byte 0
+flashDropHalfword:			;@ HI writes land here when no HI overlay exists (MB).
+	.hword 0
 #endif
 flashSize:
 	.long 0
@@ -594,9 +747,29 @@ flashReadOverlayB:
 ;@----------------------------------------------------------------------------
 FlashReadByteHi:			;@ Read ROM byte (0x800000-0x9FFFFF)
 ;@----------------------------------------------------------------------------
+#ifndef FLASH_OVERLAY_OFF
 	ldrb r1,infoMode
 	cmp r1,#CMD_ID_READ
 	beq ReadFlashInfo
+	ldr r2,flashOverlaySizePtr
+	ldr r2,[r2]
+	cmp r2,#0x8000
+	ble flashHiReadRomB
+	ldr r2,flashOverlayBaseHIPtr
+	ldr r2,[r2]	;@ Modified in this repository: reads in
+	add r2,r2,#0x800000			;@ the HI top 32K come from overlay half 1.
+	cmp r0,r2
+	blt flashHiReadRomB
+	add r3,r2,#0x8000
+	cmp r0,r3
+	bge flashHiReadRomB
+	sub r1,r0,r2
+	ldr r0,flashOverlayPtr
+	add r0,r0,#0x8000
+	ldrb r0,[r0,r1]
+	bx lr
+flashHiReadRomB:
+#endif
 	ldr r1,[t9ptr,#romBaseHi]
 	ldrb r0,[r1,r0]!
 	bx lr
@@ -656,6 +829,26 @@ FlashReadWordHi:			;@ Read ROM word (0x800000-0x9FFFFF)
 	orr r0,r2,r0,lsl#8
 	ldmfd sp!,{r4,pc}
 flashWordHiNormal:
+#ifndef FLASH_OVERLAY_OFF
+	ldr r2,flashOverlaySizePtr
+	ldr r2,[r2]
+	cmp r2,#0x8000
+	ble flashWordHiRom
+	ldr r2,flashOverlayBaseHIPtr
+	ldr r2,[r2]	;@ Modified in this repository: word
+	add r2,r2,#0x800000			;@ reads in the HI top 32K use overlay half 1.
+	cmp r0,r2
+	blt flashWordHiRom
+	add r3,r2,#0x8000
+	cmp r0,r3
+	bge flashWordHiRom
+	sub r1,r0,r2
+	ldr r0,flashOverlayPtr
+	add r0,r0,#0x8000
+	ldrh r0,[r0,r1]
+	bx lr
+flashWordHiRom:
+#endif
 	ldr r1,[t9ptr,#romBaseHi]
 	ldrh r0,[r1,r0]
 	bx lr
@@ -668,6 +861,10 @@ flashOverlayBasePtr:			;@ Modified in this repository: IWRAM-section
 	.long flashOverlayBase		;@ pointers for the overlay readers above.
 flashOverlayPtr:
 	.long flashOverlay
+flashOverlaySizePtr:
+	.long flashOverlaySize
+flashOverlayBaseHIPtr:
+	.long flashOverlayBaseHI
 #endif
 ;@----------------------------------------------------------------------------
 #endif // #ifdef __arm__

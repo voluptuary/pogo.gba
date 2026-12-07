@@ -50,7 +50,7 @@ void updateConfigData(void) {
 
 void initSettings(void) {
 	memset(&cfg, 0, sizeof(ConfigData));
-	cfg.emuSettings = AUTOPAUSE_EMULATION | AUTOLOAD_NVRAM | AUTOSAVE_SETTINGS | AUTOSLEEP_OFF | ALLOW_SPEED_HACKS;
+	cfg.emuSettings = AUTOPAUSE_EMULATION | AUTOLOAD_NVRAM | AUTOSAVE_NVRAM | AUTOSAVE_SETTINGS | AUTOSLEEP_OFF | ALLOW_SPEED_HACKS;
 	cfg.birthYear = 99;
 	cfg.language = 1;
 	cfg.controller = 1;	// Swap A-B defaults On (owner request).
@@ -138,12 +138,32 @@ void saveSettings() {
 	installBIOS(biosSpace);
 }
 
+// Modified in this repository: persist the flash overlay save blocks in
+// GBA SRAM (packed SRAM_SAVE blocks keyed by ROM checksum).  The overlay
+// holds both chips' top 32K on 4MB carts (64K total).  MB builds alias the
+// overlay onto the SRAM copy buffer, so they keep the old no-op behavior.
+#ifndef FLASH_OVERLAY_SCRATCH
+static int nvramOverlaySize(void) {
+	return gRomSize > 0x200000 ? 0x10000 : 0x8000;
+}
+
+int loadNVRAM() {
+	if (!gameInserted) return 0;
+	return loadEmuSram(flashOverlay, nvramOverlaySize());
+}
+
+void saveNVRAM() {
+	if (!gameInserted) return;	// menu can open before any ROM is inserted
+	saveEmuSram(flashOverlay, nvramOverlaySize());
+}
+#else
 int loadNVRAM() {
 	return 0;
 }
 
 void saveNVRAM() {
 }
+#endif
 
 int loadStateChk() {
 	if (getStateSize() < 0x10000

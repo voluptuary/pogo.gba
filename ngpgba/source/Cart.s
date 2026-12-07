@@ -267,8 +267,9 @@ biosSpace:
 	.space 0x10000
 #ifndef FLASH_OVERLAY_OFF
 #ifndef FLASH_OVERLAY_SCRATCH
-flashOverlay:	;@ Writable EWRAM copy of the cart's top 32K (save blocks);
-	.space 0x8000	;@ ROM space may be read-only (mGBA) or byte-store
+flashOverlay:	;@ Writable EWRAM copy of both chips' top 32K (save blocks):
+				;@ [0]=LO chip end, [0x8000]=HI chip end (4MB carts).
+	.space 0x10000	;@ ROM space may be read-only (mGBA) or byte-store
 #endif
 #endif
 					;@ restricted (SuperCard SDRAM) for flash writes.

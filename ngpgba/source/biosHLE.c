@@ -141,17 +141,19 @@ void iBIOSHLE(int vector) {
 		int source = rCodeL(0x3C);	// Absolute guest address (SDK XHL3); adding bank read ROM, not WRAM.
 		int count = rCodeW(0x34) * 256;
 
-		if (rCodeB(0x30) == 1) {	// HI chip: no overlay RAM behind this build's write path
-			rCodeB(0x30) = 1;		// RA3 = error, not SYS_SUCCESS
-			break;
-		}
 		{
+			// Bound to the selected chip's size (LO/HI are 2MB each on
+			// 4MB carts; HI writes go through the second overlay half
+			// in NGPFlash, and are dropped on single-chip/MB builds).
 			unsigned int off = (unsigned int)(destination - bank);
-			if (off >= flashSize) {
+			unsigned int limit = (bank == 0x800000)
+				? (flashSize > 0x200000 ? flashSize - 0x200000 : 0)
+				: (flashSize > 0x200000 ? 0x200000 : flashSize);
+			if (off >= limit) {
 				rCodeB(0x30) = 1;
 				break;
 			}
-			if (count > (int)(flashSize - off)) count = (int)(flashSize - off);
+			if (count > (int)(limit - off)) count = (int)(limit - off);
 		}
 		for (i = 0; i < count; i++) {
 			t9StoreBX(0xAA, bank + 0x5555);
@@ -169,28 +171,20 @@ void iBIOSHLE(int vector) {
 	// VECT_FLASHALLERS (0xFF7042)
 	case 0x07:
 	{
-		if (rCodeB(0x30) == 1) {	// HI chip: writes are dropped by this build
-			rCodeB(0x30) = 1;
-			break;
-		}
-		t9StoreBX(0xAA, 0x200000 + 0x5555);
-		t9StoreBX(0x55, 0x200000 + 0x2AAA);
-		t9StoreBX(0x80, 0x200000 + 0x5555);
-		t9StoreBX(0xAA, 0x200000 + 0x5555);
-		t9StoreBX(0x55, 0x200000 + 0x2AAA);
-		t9StoreBX(0x10, 0x200000 + 0x5555);	// chip erase (FlashEraseChip)
+		u32 sel = (rCodeB(0x30) == 1) ? 0x800000 : 0x200000;
+		t9StoreBX(0xAA, sel + 0x5555);
+		t9StoreBX(0x55, sel + 0x2AAA);
+		t9StoreBX(0x80, sel + 0x5555);
+		t9StoreBX(0xAA, sel + 0x5555);
+		t9StoreBX(0x55, sel + 0x2AAA);
+		t9StoreBX(0x10, sel + 0x5555);	// chip erase (FlashEraseChip)
 		rCodeB(0x30) = 0;	// RA3 = SYS_SUCCESS
 	}
 		break;
 	// VECT_FLASHERS (0xFF7082)
 	case 0x08:
 	{
-		u32 address = 0x200000;
-		// Select HI rom?
-		if (rCodeB(0x30) == 1) {
-			rCodeB(0x30) = 1;	// HI chip erase is dropped by this build: fail honestly
-			break;
-		}
+		u32 address = (rCodeB(0x30) == 1) ? 0x800000 : 0x200000;
 		address += getBlockOffset(rCodeB(0x34));
 
 		t9StoreBX(0xAA, address + 0x5555);
