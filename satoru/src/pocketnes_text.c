@@ -269,7 +269,8 @@ void drawtext_secondary(int row, const char *str, int hilite)
 }
 
 //In-game menu (ui.c) tiles: VRAM has no free tiles, so while that menu is open the glyphs of six
-//characters its texts never use are solid squares in palette colours 10-15 (fontpal.bin), with a
+//characters its texts never use are solid squares in palette colours 10-15 (the design's
+//font palette in designs.bin, via loadfontpal()), with a
 //1-pixel gap right and below. The S logo and the menu icons are made of them. loadfont() brings the
 //glyphs back, and the ROM menu (main_ui_selection -1) never gets them. A seventh, '&', becomes a
 //black space: drawtextl() uses it for spaces inside a text, so the text has one black background.

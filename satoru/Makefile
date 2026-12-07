@@ -152,7 +152,7 @@ endif
 CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
 SFILES		:=	all.s
 DATA1		:=	font.lz77
-DATA2		:=	fontpal.bin designs.bin
+DATA2		:=	designs.bin
 DATA3		:=	#../satoru_mb.gba
 
 #---------------------------------------------------------------------------------
