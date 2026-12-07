@@ -30,7 +30,18 @@ On FAT32 `f_getcwd` returns the real `/SYSTEM/SAVER`, so launches work.
 This affects every plugin/game launch that creates a save on exFAT with
 the bundled v8.4.3 kernels — including on hardware with those builds.
 
-## Fix (local DSSMM mirrors; needs upstream pickup)
+## Fix (upstreamed: DSSMM PR #32, merged `d410af6`)
+
+Submitted to DSSMM as branch `fix/ez-exfat-filetxn` (commit `096f0c0`),
+merged into `dssmm` on 2026-12-07:
+<https://github.com/voluptuary/dssmm/pull/32>. Re-verified on current
+upstream HEAD before merging: all three kernels rebuild with the fix
+(DE 2042280 B `dc682270…`, Omega 2066888 B `73c0872c…`, Blue 2063048 B
+`ec54ff59…`, all under the 2 MiB limit), and the rebuilt DE kernel plays
+gbavid on the exFAT image in the harness. The pinned prebuilt kernels in
+`vendor/offline/kernels/` are unchanged (still abort exFAT launches)
+until the offline bundle is refreshed from a post-fix DSSMM release;
+the git-ignored local mirrors carry the same fix for harness builds.
 
 In `FileTxn_ResolveTarget` (relative-path branch), when the
 getcwd-resolved path is not an allowed FileTxn target, retry with the
