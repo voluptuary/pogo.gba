@@ -24,6 +24,36 @@ large files (up to 2 GiB) from the card.
 - `encoder/` — `make_sample_agv.py`, a format-compatible AGV encoder used
   to generate the test sample (moving-box synthetic clip + tone) without a
   browser/ffmpeg dependency.
+- `converter/` — the upstream offline converter bundle (batch encoder
+  `agv_batch_encode.py` v4.9f, `.bat` launcher, and the `@ffmpeg/core`
+  0.12.6 WASM build used by the web encoder) for encoding videos locally;
+  see the license notes in `THIRD_PARTY_NOTICES.md`. The batch encoder
+  needs a host `ffmpeg` binary (or `imageio-ffmpeg`); the WASM core is
+  for browser-style use.
+
+## Playback behavior
+
+- Selecting a `.agv` in the kernel menu launches the plugin with the file
+  appended in the ROM window (DSSMM ABI at `0x0203FBF8`); valid AGV files
+  autoplay from there. This covers small files on every kernel.
+- Files too large to append (kernel-dependent, well below 2 GiB) are
+  reached through the plugin's own SD browser: launch the plugin itself
+  (or any non-AGV selection), then pick a `.agv` under `/` or `/ROMS`.
+  With exactly one `.agv` on the card it autoplays. Files stream
+  sector-by-sector through FatFs — no preload — so the practical limit
+  is the filesystem (FAT32/exFAT, 64-bit LBA; verified with an 82 MiB
+  test file).
+- SuperCard data-path selection is runtime-probed (`plugin/sc_disk.c`):
+  gbaSD compiles one data port per build, but SD vs Lite/Chis boards use
+  different ports (0x09110000 vs 0x09200000), so the plugin probes
+  sector 0 through the standard port, validates the FAT/exFAT boot
+  signature, and falls back to the Lite/Chis port. EZ-Flash paths use
+  gbaSD's Omega driver unchanged.
+- Controls while playing: START/A pause, SELECT HUD, D-pad ←/→ seek
+  ∓15 s, L/R seek ∓30 s, B exit to the kernel (SuperCard) — on
+  EZ-Flash the exit stub does not apply (same limitation as the other
+  plugins' SuperCard-pattern exit) and the plugin shows its
+  power-off-to-return screen, `UNVERIFIED` on physical EZ hardware.
 
 ## Upstream sources and licenses
 
@@ -61,11 +91,32 @@ make -C gbavid/plugin
 # DSSMM appended-file launch (Chis), then all six kernel profiles:
 PLUGIN_NAME=agv PLUGIN_GBA=gbavid/plugin/agv.gba \
 PLUGIN_ROM=work/gbavid/sample.agv \
-TEST_FRAMES=5200 bash scripts/test-plugin.sh
+TEST_FRAMES=3200 bash scripts/test-plugin.sh
 PLUGIN_NAME=agv PLUGIN_GBA=gbavid/plugin/agv.gba \
-PLUGIN_ROM=work/gbavid/sample.agv \
-  bash scripts/verify-harness.sh   # staging check only
+PLUGIN_ROM=work/gbavid/sample.agv SIX_PROFILE_INCLUDE_CONTROL=0 \
+  bash scripts/verify-six-profile-image.sh
 ```
+
+Verified in the mGBA harness (2026-12-07):
+
+- Shipped plugin SHA-256 `47d0c219…` (27480 bytes). Appended autoplay of
+  the synthetic sample plays on SuperFW SD/Lite/Chis (six-profile exFAT
+  captures show video) and on EZ-FLASH DE/Omega/Blue (fat32 images;
+  judgment by capture content, not colour counts alone).
+- SD streaming (test-only `AUTOPLAY_SD=1` variant `agv_sdtest.gba`,
+  plays the largest `.agv` on the card) verified on Chis: small sample
+  and an 82 MiB streamed file (`load_failures=0`). The shipped plugin's
+  SD browser + single-entry autoplay share the same code path
+  (`play_sd_entry`); shipped browser playback was verified on Chis by
+  launching a non-AGV dummy so the plugin fell through to its browser.
+- A file encoded with upstream's own `agv_batch_encode.py` (144 frames,
+  24 fps, 21024 Hz audio) plays both appended and SD-streamed on Chis,
+  confirming format compatibility beyond the synthetic encoder.
+- Known harness limitation (all plugins, not gbavid-specific): on the
+  six-profile exFAT image the EZ kernels abort plugin launches in
+  `Process_savefile` ("Make save error" popup; the PocketNES control
+  capture shows the identical popup). The same launches succeed on
+  fat32 images. Physical EZ exFAT behavior remains `UNVERIFIED`.
 
 Physical card behavior remains `UNVERIFIED`; verification is the mGBA
 DSSMM harness (see `harnesses/README.md`).

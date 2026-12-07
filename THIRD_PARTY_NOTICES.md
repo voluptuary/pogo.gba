@@ -184,6 +184,10 @@ source, comply with all applicable licenses.
   ezfo-disc_io — no file of those projects is included); EverDrive GBA
   driver ported from krikzz's edio-gba (MIT, notice kept in the file);
   FatFs R0.15 w/patch1 by ChaN (see `gbavid/gbaSD/CREDITS.md`).
+  `gbavid/plugin/sc_disk.c` is this repository's adaptation of gbaSD's
+  FatFs diskio glue plus the SuperCard CMD/data-port protocol (GPL-3.0-or-later,
+  headers kept in the file): one binary runtime-probes the standard vs
+  Lite/Chis SuperCard data port instead of a compile-time board define.
 
 ## argie EZ-FLASH .AGV player/encoder sources
 
@@ -199,6 +203,22 @@ source, comply with all applicable licenses.
   then update this entry. The AGV stream format itself is documented by
   the source decoder; `gbavid/encoder/make_sample_agv.py` is an original
   encoder written against that documented format.
+
+## AGV offline converter bundle (gbavid/converter)
+
+- **Path:** `gbavid/converter/` (`agv_batch_encode.py`,
+  `agv_encode_template.bat`, `ffmpeg.js`, `814.ffmpeg.js`,
+  `ffmpeg-core/ffmpeg-core.{js,wasm}`) — vendored from the same upstream
+  site repository/sections as the argie player above for offline/local
+  encoding use. The batch encoder header states CC0 / Public Domain
+  (created by Gemini 4 Argon (argie) for Kestrel (@OkLynx) & #aivillage).
+- **FFmpeg WASM core:** `@ffmpeg/core` 0.12.6 (FFmpeg project,
+  LGPL-2.1-or-later as built for ffmpeg.wasm) and the `@ffmpeg/ffmpeg`
+  JS glue (MIT, ffmpeg.wasm project). Converter tooling only; none of
+  it is linked into the plugin binary. The upstream `gbavid/converter/`
+  copies of the batch encoder/template duplicate the pristine reference
+  copies in `gbavid/upstream-player/` (kept there for provenance) so the
+  converter can be used in place.
 
 ## ngpcdev sample ROM (test fixture)
 
