@@ -14,6 +14,11 @@ CFLAGS	:= -mcpu=arm7tdmi -mthumb -mthumb-interwork -O2 -std=gnu99 -Wall -fno-bui
 			-Wno-unused-parameter -ffunction-sections -fdata-sections \
 			-I. -I../gbaSD/include -I../gbaSD/fatfs
 ASFLAGS	:= -mcpu=arm7tdmi -mthumb -mthumb-interwork -I. -I../gbaSD/include -I../gbaSD/fatfs
+BUILD_NUMBER := $(shell git -C ../.. rev-list --count HEAD 2>/dev/null)
+ifeq ($(strip $(BUILD_NUMBER)),)
+BUILD_NUMBER := 0
+endif
+CFLAGS	+= -DGBAVID_BUILD_NUMBER=$(BUILD_NUMBER)
 ifdef AUTOPLAY_SD
 CFLAGS	+= -DGBAVID_SD_AUTOPLAY_LARGEST
 OUT	:= agv_sdtest

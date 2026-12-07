@@ -50,10 +50,13 @@ large files (up to 2 GiB) from the card.
   signature, and falls back to the Lite/Chis port. EZ-Flash paths use
   gbaSD's Omega driver unchanged.
 - Controls while playing: START/A pause, SELECT HUD, D-pad ←/→ seek
-  ∓15 s, L/R seek ∓30 s, B exit to the kernel (SuperCard) — on
-  EZ-Flash the exit stub does not apply (same limitation as the other
-  plugins' SuperCard-pattern exit) and the plugin shows its
-  power-off-to-return screen, `UNVERIFIED` on physical EZ hardware.
+  ∓15 s, L/R seek ∓30 s, B exit, and L+R opens a PocketNES-style text
+  menu (Resume / Controls / About / Exit; Controls is a 3-page list of
+  the playback, browser and menu keys). Exit returns to the kernel:
+  SuperCard via the firmware return stub, EZ-Flash via an IWRAM
+  trampoline that pages the kernel back in (`ez_return_to_kernel`);
+  the kernel's save prompt may follow on EZ. Physical behavior
+  remains `UNVERIFIED`.
 
 ## Upstream sources and licenses
 
@@ -99,7 +102,9 @@ PLUGIN_ROM=work/gbavid/sample.agv SIX_PROFILE_INCLUDE_CONTROL=0 \
 
 Verified in the mGBA harness (2026-12-07):
 
-- Shipped plugin SHA-256 `47d0c219…` (27480 bytes). Appended autoplay of
+- Shipped plugin SHA-256 `e19fb96d…` (28680 bytes, build 1323; the
+  build number is the repo commit count at build time, so the SHA
+  changes per commit). Appended autoplay of
   the synthetic sample plays on SuperFW SD/Lite/Chis (six-profile exFAT
   captures show video) and on EZ-FLASH DE/Omega/Blue (fat32 images;
   judgment by capture content, not colour counts alone).
@@ -112,11 +117,13 @@ Verified in the mGBA harness (2026-12-07):
 - A file encoded with upstream's own `agv_batch_encode.py` (144 frames,
   24 fps, 21024 Hz audio) plays both appended and SD-streamed on Chis,
   confirming format compatibility beyond the synthetic encoder.
-- Known harness limitation (all plugins, not gbavid-specific): on the
-  six-profile exFAT image the EZ kernels abort plugin launches in
-  `Process_savefile` ("Make save error" popup; the PocketNES control
-  capture shows the identical popup). The same launches succeed on
-  fat32 images. Physical EZ exFAT behavior remains `UNVERIFIED`.
+- EZ exFAT launch abort fixed in the kernel source: the bundled
+  v8.4.3 EZ kernels abort launches on exFAT in `Process_savefile`
+  because FatFs `f_getcwd` returns `/` on exFAT and the save-file
+  transaction target then fails its allow-list (all plugins affected;
+  root cause and patch in `docs/provenance/ez-exfat-filetxn.md`).
+  With source-built patched kernels selected, all six profiles play
+  video on the exFAT image. Physical behavior remains `UNVERIFIED`.
 
 Physical card behavior remains `UNVERIFIED`; verification is the mGBA
 DSSMM harness (see `harnesses/README.md`).

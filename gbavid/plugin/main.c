@@ -14,6 +14,13 @@
 #include "diskio.h"
 #include "cart_io.h"
 
+#ifndef GBAVID_VERSION_STRING
+#define GBAVID_VERSION_STRING "1.0"
+#endif
+#ifndef GBAVID_BUILD_NUMBER
+#define GBAVID_BUILD_NUMBER 0
+#endif
+
 
 #define REG_DISPCNT   (*(volatile uint16_t *)0x04000000)
 #define REG_DISPSTAT  (*(volatile uint16_t *)0x04000004)
@@ -443,6 +450,177 @@ static uint32_t keyframe_at_or_before(Player *p, uint32_t target)
     return 0;
 }
 
+static void gbavid_exit(void);
+
+/* ---------------- PocketNES-style text menu (L+R) ---------------- */
+static int menu_lr_combo(uint16_t keys, uint16_t prev)
+{
+    return ((keys & (KEY_L | KEY_R)) == (KEY_L | KEY_R)) &&
+           ((prev & (KEY_L | KEY_R)) != (KEY_L | KEY_R));
+}
+
+static void menu_draw_u32(int x, int y, uint32_t v, uint16_t fg)
+{
+    char tmp[11];
+    char rev[11];
+    int n = 0, i;
+    if (v == 0) rev[n++] = '0';
+    while (v) { rev[n++] = (char)('0' + v % 10); v /= 10; }
+    for (i = 0; i < n; i++) tmp[i] = rev[n - 1 - i];
+    tmp[n] = 0;
+    draw_str(x, y, tmp, fg, 1);
+}
+
+static void menu_frame(const char *title)
+{
+    fill_rect(0, 0, 240, 160, RGB15(1, 2, 6));
+    draw_str(8, 6, "GBAVID", RGB15(31, 28, 10), 2);
+    draw_str(8, 26, title, RGB15(18, 24, 24), 1);
+}
+
+static void menu_footer(const char *s)
+{
+    draw_str(8, 150, s, RGB15(14, 14, 14), 1);
+}
+
+static void draw_controls_page(int page)
+{
+    static const char *const cp1[] = {
+        "START/A  PAUSE / RESUME",
+        "SELECT   HUD ON/OFF",
+        "LEFT     SEEK -15 SEC",
+        "RIGHT    SEEK +15 SEC",
+        "L        SEEK -30 SEC",
+        "R        SEEK +30 SEC",
+        "B        EXIT PLAYER",
+        "L+R      OPEN MENU",
+    };
+    static const char *const cp2[] = {
+        "UP/DOWN  SELECT VIDEO",
+        "L/R      PAGE BY 11",
+        "A        PLAY",
+        "B        EXIT",
+        "",
+        "ONE .AGV ON CARD AUTO-PLAYS",
+        "LARGE FILES STREAM FROM SD",
+    };
+    static const char *const cp3[] = {
+        "UP/DOWN  SELECT",
+        "A        CONFIRM",
+        "B OR L+R BACK / CLOSE",
+        "",
+        "WHILE PAUSED:",
+        "LEFT/RIGHT SEEK -/+15 SEC",
+        "L/R        SEEK -/+30 SEC",
+    };
+    static const char *const *const pages[3] = { cp1, cp2, cp3 };
+    static const int counts[3] = { 8, 7, 7 };
+    char pb[9];
+    int i;
+    menu_frame("CONTROLS");
+    pb[0] = 'P'; pb[1] = 'A'; pb[2] = 'G'; pb[3] = 'E'; pb[4] = ' ';
+    pb[5] = (char)('1' + page); pb[6] = '/'; pb[7] = '3'; pb[8] = 0;
+    draw_str(186, 26, pb, RGB15(14, 14, 14), 1);
+    for (i = 0; i < counts[page]; i++)
+        draw_str(16, 48 + i * 11, pages[page][i], RGB15(22, 22, 22), 1);
+    menu_footer("L/R/A NEXT  B BACK");
+}
+
+static void run_controls_menu(void)
+{
+    int page = 0;
+    uint16_t prev = keys_now();
+    draw_controls_page(page);
+    for (;;) {
+        uint16_t keys, pressed;
+        wait_vblank();
+        keys = keys_now();
+        if (menu_lr_combo(keys, prev)) return;
+        pressed = (uint16_t)(keys & ~(uint16_t)prev);
+        prev = keys;
+        if (pressed & KEY_B) return;
+        if (pressed & (KEY_RIGHT | KEY_DOWN | KEY_A)) {
+            page = (page + 1) % 3;
+            draw_controls_page(page);
+        } else if (pressed & (KEY_LEFT | KEY_UP)) {
+            page = (page + 2) % 3;
+            draw_controls_page(page);
+        }
+    }
+}
+
+static void run_about_menu(void)
+{
+    int y = 48;
+    uint16_t prev;
+    menu_frame("ABOUT");
+    draw_str(16, y, "VERSION ", RGB15(22, 22, 22), 1);
+    draw_str(16 + 8 * 6, y, GBAVID_VERSION_STRING, RGB15(31, 31, 31), 1);
+    y += 11;
+    draw_str(16, y, "BUILD ", RGB15(22, 22, 22), 1);
+    menu_draw_u32(16 + 6 * 6, y, (uint32_t)GBAVID_BUILD_NUMBER, RGB15(31, 31, 31));
+    y += 22;
+    draw_str(16, y, "AGV PLAYER FOR DSSMM KERNELS", RGB15(22, 22, 22), 1); y += 11;
+    draw_str(16, y, "PLAYER BASE: ARGIE EZ-FLASH", RGB15(22, 22, 22), 1); y += 11;
+    draw_str(16, y, "AGV SOURCES (GBAVIDEO)", RGB15(22, 22, 22), 1); y += 11;
+    draw_str(16, y, "SD CORE: GBASD BY XINON232", RGB15(22, 22, 22), 1); y += 11;
+    draw_str(16, y, "EZ DRIVER: JARRAR", RGB15(22, 22, 22), 1); y += 11;
+    draw_str(16, y, "SC DRIVER: GUILLEN FANDOS", RGB15(22, 22, 22), 1); y += 11;
+    draw_str(16, y, "FATFS: CHAN", RGB15(22, 22, 22), 1); y += 11;
+    draw_str(16, y, "PLUGIN PORT: THIS REPO", RGB15(22, 22, 22), 1); y += 11;
+    menu_footer("B OR L+R BACK");
+    prev = keys_now();
+    for (;;) {
+        uint16_t keys, pressed;
+        wait_vblank();
+        keys = keys_now();
+        if (menu_lr_combo(keys, prev)) return;
+        pressed = (uint16_t)(keys & ~(uint16_t)prev);
+        prev = keys;
+        if (pressed & KEY_B) return;
+    }
+}
+
+/* Returns 1 if EXIT was selected, 0 to resume playback/browser. */
+static int run_gbavid_menu(void)
+{
+    static const char *const items[] = { "RESUME", "CONTROLS", "ABOUT", "EXIT" };
+    int sel = 0;
+    uint16_t prev = keys_now();
+    for (;;) {
+        int i, chosen = 0, done = 0;
+        menu_frame("MENU");
+        for (i = 0; i < 4; i++) {
+            int y = 54 + i * 16;
+            if (i == sel) {
+                fill_rect(50, y - 2, 140, 11, RGB15(10, 16, 28));
+                draw_str(52, y, ">", RGB15(31, 31, 10), 1);
+            }
+            draw_str(64, y, items[i],
+                     (i == sel) ? RGB15(31, 31, 10) : RGB15(22, 22, 22), 1);
+        }
+        menu_footer("UP/DN SELECT  A OK  B BACK");
+        while (!done) {
+            uint16_t keys, pressed;
+            wait_vblank();
+            keys = keys_now();
+            if (menu_lr_combo(keys, prev)) return 0;
+            pressed = (uint16_t)(keys & ~(uint16_t)prev);
+            prev = keys;
+            if (pressed & KEY_B) return 0;
+            if (pressed & KEY_UP) { sel = (sel + 3) & 3; done = 1; }
+            else if (pressed & KEY_DOWN) { sel = (sel + 1) & 3; done = 1; }
+            else if (pressed & KEY_A) { chosen = 1; done = 1; }
+        }
+        if (!chosen) continue;
+        if (sel == 0) return 0;
+        if (sel == 1) { run_controls_menu(); prev = keys_now(); continue; }
+        if (sel == 2) { run_about_menu(); prev = keys_now(); continue; }
+        return 1;
+    }
+}
+
+
 /* ---------------- playback loop ---------------- */
 /* Returns on B (exit plugin) — caller decides browser vs kernel exit. */
 static void play_stream(Player *p, uint32_t init_frame)
@@ -508,6 +686,7 @@ static void play_stream(Player *p, uint32_t init_frame)
             prev_tm1 = cur_tm1;
             uint16_t keys = keys_now();
             uint16_t pressed = keys & ~(uint16_t)prev_keys;
+            if (menu_lr_combo(keys, prev_keys)) goto menu_now;
             prev_keys = keys;
             if (pressed & KEY_B) { stop_audio(); return; }
             if (pressed & KEY_SELECT) show_hud = !show_hud;
@@ -522,18 +701,33 @@ static void play_stream(Player *p, uint32_t init_frame)
             stop_audio();
             fill_rect(64, 66, 112, 26, RGB15(3, 3, 4));
             draw_str(70, 71, "PAUSED (A:PLAY)", RGB15(30, 30, 28), 1);
-            draw_str(70, 81, "B:EXIT", RGB15(18, 28, 18), 1);
+            draw_str(70, 81, "B:EXIT  L+R:MENU", RGB15(18, 28, 18), 1);
             for (;;) {
                 wait_vblank();
                 uint16_t pk = keys_now();
                 uint16_t pn = pk & ~(uint16_t)prev_keys;
+                if (menu_lr_combo(pk, prev_keys)) goto menu_now;
                 prev_keys = pk;
                 if (pn & KEY_B) { return; }
-                if (pn & (KEY_RIGHT | KEY_L)) { seek_delta = (int)((pn & KEY_RIGHT) ? p->seek15 : p->seek30); break; }
+                if (pn & (KEY_RIGHT | KEY_R)) { seek_delta = (int)((pn & KEY_RIGHT) ? p->seek15 : p->seek30); break; }
                 if (pn & (KEY_LEFT | KEY_L)) { seek_delta = -(int)((pn & KEY_LEFT) ? p->seek15 : p->seek30); break; }
                 if (pn & (KEY_START | KEY_A)) break;
             }
             if (seek_delta == 0) {
+                uint32_t kf = keyframe_at_or_before(p, cur_frame);
+                if (kf < cur_frame) silent_decode(p, kf, cur_frame);
+            }
+            samples_played = start_ring_audio(p, cur_frame,
+                                              &audio_stream_start,
+                                              &audio_write_head,
+                                              &audio_dma_base);
+            prev_tm1 = REG_TM1CNT_L;
+            break;
+        menu_now:
+            stop_audio();
+            if (run_gbavid_menu()) gbavid_exit();
+            prev_keys = keys_now();
+            {
                 uint32_t kf = keyframe_at_or_before(p, cur_frame);
                 if (kf < cur_frame) silent_decode(p, kf, cur_frame);
             }
@@ -606,16 +800,44 @@ static int player_init(Player *p, Stream *st, const char *title)
     return 0;
 }
 
-/* ---------------- kernel exit (pattern from a26/ui.c) ---------------- */
+/* ---------------- kernel exit ---------------- */
+/* EZ-Flash: map the kernel NOR page back at 0x08000000 (unlock sequence
+ * and page value from gbaSD's ezfo driver) and jump to its entry. Runs
+ * from IWRAM because the PSRAM mapping changes underneath the PC. */
+__attribute__((section(".iwram"), target("arm"), noinline))
+static void ez_return_to_kernel(void)
+{
+    volatile uint16_t *reg16;
+    reg16 = (volatile uint16_t *)0x04000208; *reg16 = 0;      /* IME */
+    reg16 = (volatile uint16_t *)0x04000200; *reg16 = 0;      /* IE */
+    reg16 = (volatile uint16_t *)0x040000BA; *reg16 = 0;      /* DMA0CNT_H */
+    reg16 = (volatile uint16_t *)0x040000C6; *reg16 = 0;      /* DMA1CNT_H */
+    reg16 = (volatile uint16_t *)0x040000D2; *reg16 = 0;      /* DMA2CNT_H */
+    reg16 = (volatile uint16_t *)0x040000DE; *reg16 = 0;      /* DMA3CNT_H */
+    reg16 = (volatile uint16_t *)0x09FE0000; *reg16 = 0xD200;
+    reg16 = (volatile uint16_t *)0x08000000; *reg16 = 0x1500;
+    reg16 = (volatile uint16_t *)0x08020000; *reg16 = 0xD200;
+    reg16 = (volatile uint16_t *)0x08040000; *reg16 = 0x1500;
+    reg16 = (volatile uint16_t *)0x09880000; *reg16 = 0x8002; /* kernel page */
+    reg16 = (volatile uint16_t *)0x09FC0000; *reg16 = 0x1500;
+    ((void (*)(void))0x08000000)();
+    for (;;) {}
+}
+
 static void gbavid_exit(void)
 {
     stop_audio();
+    /* SuperCard kernels: firmware return stub (pattern from a26/ui.c). */
     const volatile uint32_t *image = (const volatile uint32_t *)0x09800000;
     const volatile uint32_t *stub = (const volatile uint32_t *)0x09a00000;
     uint32_t size = image[0xcc / 4];
     if (image[0xa0 / 4] == 0x45505553 && image[0xa4 / 4] == 0x00574652 &&
         size >= 256 && size <= 0x200000 && !(size & 511) && stub[1] == 0x54525344)
         ((void (*)(void))0x09a00000)();
+    /* EZ-Flash kernels: page the kernel back in and jump to its entry. */
+    if (cart_kind == CART_EZFO ||
+        (cart_kind == CART_UNKNOWN && cart_detect() == CART_EZFO))
+        ez_return_to_kernel();
     fill_rect(0, 0, 240, 160, RGB15(0, 0, 0));
     draw_str(44, 76, "POWER OFF TO RETURN", RGB15(31, 31, 31), 1);
     for (;;) wait_vblank();
@@ -695,7 +917,7 @@ static void draw_browser(int sel, int top)
                  idx == sel ? RGB15(31, 31, 31) : RGB15(20, 22, 20), 1);
         if (idx == sel) draw_str(6, y, ">", RGB15(31, 31, 10), 1);
     }
-    draw_str(8, 150, "A PLAY   B EXIT", RGB15(16, 16, 16), 1);
+    draw_str(8, 150, "A PLAY  B EXIT  L+R MENU", RGB15(16, 16, 16), 1);
 }
 
 /* Play one SD file through the streaming backend (FatFs + gbaSD). */
@@ -728,6 +950,12 @@ static void run_browser(void)
         wait_vblank();
         uint16_t keys = keys_now();
         uint16_t pressed = keys & ~(uint16_t)prev;
+        if (menu_lr_combo(keys, prev)) {
+            if (run_gbavid_menu()) gbavid_exit();
+            prev = keys_now();
+            draw_browser(sel, top);
+            continue;
+        }
         prev = keys;
         if (pressed & KEY_B) gbavid_exit();
         if (pressed & KEY_UP) { if (sel > 0) sel--; }
