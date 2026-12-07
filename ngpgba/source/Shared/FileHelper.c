@@ -162,18 +162,22 @@ const PogoFile *getPogoFile() {
 			if (!*s)
 				break;
 			*s = 0;									// Terminate directory name.
-			while (strcmp((char *)magPtr, d)) {		// Find directory
+			while (magPtr < (u32 *)0x0A000000 - 10 && strcmp((char *)magPtr, d)) {		// Find directory
 				magPtr += 10;
 			}
+			if (magPtr >= (u32 *)0x0A000000 - 10) return NULL;
 			magPtr = (u32 *)((u8 *)filePtr + magPtr[9]);
+			if (magPtr >= (u32 *)0x0A000000) return NULL;
 		}
-		while (strcmp((char *)magPtr, d)) {			// Find file
+		while (magPtr < (u32 *)0x0A000000 - 10 && strcmp((char *)magPtr, d)) {			// Find file
 			magPtr += 10;
 		}
+		if (magPtr >= (u32 *)0x0A000000 - 10) return NULL;
 		pogoFile.size = magPtr[8];					// File size
 
 		pogoFile.romPtr = (*(u8 **)0x0203FBFC);
-		memcpy(&pogoFile.name, d, 32);
+		memset(pogoFile.name, 0, sizeof(pogoFile.name));
+		strncpy(pogoFile.name, d, sizeof(pogoFile.name) - 1);
 		return &pogoFile;
 	}
 	return NULL;

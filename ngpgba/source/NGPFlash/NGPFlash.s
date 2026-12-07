@@ -181,6 +181,9 @@ getBlockOffset:				;@ In r0=blockNr. Out r0=offset
 	.type   getBlockOffset STT_FUNC
 ;@----------------------------------------------------------------------------
 	ldrb r2,flashSizeMask
+	add r3,r2,#3				;@ Clamp to the chip's last block.
+	cmp r0,r3
+	movhi r0,r3
 	subs r1,r0,r2				;@ Over the last 64kB block?
 	mov r0,r0,lsl#16
 	ble adrDone
@@ -207,6 +210,9 @@ getBlockSize:				;@ In r0=blockNr, out r0=size
 	.type   getBlockSize STT_FUNC
 ;@----------------------------------------------------------------------------
 	ldrb r2,flashSizeMask
+	add r3,r2,#3				;@ Clamp to the chip's last block.
+	cmp r0,r3
+	movhi r0,r3
 	subs r1,r0,r2				;@ Over the last 64kB block?
 	mov r0,#0x10000				;@ Block size
 	bmi sizeDone
@@ -381,8 +387,27 @@ FlashEraseChip:
 	ldr r3,=0x5555
 	cmp r4,r3
 	bne FlashSetRead			;@ Or just end?
-	mov r11,r11
-	b FlashCycEnd
+#ifndef FLASH_OVERLAY_OFF
+	ldr r0,=flashOverlay
+	mov r1,#0xFF
+	ldr r2,=0x8000
+	bl memset
+	ldr r3,=flashBlocks
+	ldr r2,=MAX_BLOCKS
+1:	ldrb r1,[r3],#1
+	bic r1,r1,#0x80
+	strb r1,[r3,#-1]
+	subs r2,r2,#1
+	bne 1b
+	ldr r3,=flashBlocks2
+	ldr r2,=MAX_BLOCKS
+2:	ldrb r1,[r3],#1
+	bic r1,r1,#0x80
+	strb r1,[r3,#-1]
+	subs r2,r2,#1
+	bne 2b
+#endif
+	b FlashSetRead
 
 ;@----------------------------------------------------------------------------
 FlashProtect:
@@ -408,6 +433,11 @@ FlashWrite:					;@ F_ID_READ
 	mov r0,r5
 	bl markBlockModifiedFromAddress
 	bic r1,r5,#0xFE00000
+	ldrb r3,flashSizeMask
+	add r3,r3,#1
+	mov r3,r3,lsl#16
+	sub r3,r3,#1
+	and r1,r1,r3
 	tst r1,#1
 	movne r4,r4,ror#24
 	bic r1,r1,#1
@@ -537,7 +567,12 @@ FlashReadByteLo:			;@ Read ROM byte (0x200000-0x3FFFFF)
 	ldr r2,[r2]					;@ the top 32K come from the EWRAM overlay.
 	add r2,r2,#0x200000
 	cmp r0,r2
-	bge flashReadOverlayB
+	blt flashReadRomB
+	add r3,r2,#0x8000
+	cmp r0,r3
+	bge flashReadRomB
+	b flashReadOverlayB
+flashReadRomB:
 	ldr r1,[t9ptr,#romBaseLo]
 	ldrb r0,[r1,r0]!
 	bx lr
@@ -559,6 +594,9 @@ flashReadOverlayB:
 ;@----------------------------------------------------------------------------
 FlashReadByteHi:			;@ Read ROM byte (0x800000-0x9FFFFF)
 ;@----------------------------------------------------------------------------
+	ldrb r1,infoMode
+	cmp r1,#CMD_ID_READ
+	beq ReadFlashInfo
 	ldr r1,[t9ptr,#romBaseHi]
 	ldrb r0,[r1,r0]!
 	bx lr
@@ -583,7 +621,12 @@ flashWordNormal:
 	ldr r2,[r2]					;@ in the top 32K come from the overlay.
 	add r2,r2,#0x200000
 	cmp r0,r2
-	bge flashWordOverlay
+	blt flashWordRom
+	add r3,r2,#0x8000
+	cmp r0,r3
+	bge flashWordRom
+	b flashWordOverlay
+flashWordRom:
 	ldr r1,[t9ptr,#romBaseLo]
 	ldrh r0,[r1,r0]
 	bx lr
@@ -601,6 +644,18 @@ flashWordOverlay:
 FlashReadWordHi:			;@ Read ROM word (0x800000-0x9FFFFF)
 ;@----------------------------------------------------------------------------
 	t9eatcycles 1
+	ldrb r1,infoMode
+	cmp r1,#CMD_ID_READ
+	bne flashWordHiNormal
+	stmfd sp!,{r4,lr}
+	mov r4,r0
+	bl ReadFlashInfo
+	mov r2,r0
+	add r0,r4,#1
+	bl ReadFlashInfo
+	orr r0,r2,r0,lsl#8
+	ldmfd sp!,{r4,pc}
+flashWordHiNormal:
 	ldr r1,[t9ptr,#romBaseHi]
 	ldrh r0,[r1,r0]
 	bx lr

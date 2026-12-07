@@ -28,9 +28,9 @@ EWRAM_BSS ConfigData cfg;
 //---------------------------------------------------------------------------------
 void applyConfigData(void) {
 	emuSettings  = cfg.emuSettings & ~EMUSPEED_MASK; // Clear speed setting.
-	gGammaValue  = cfg.gammaValue;
-	gLang        = cfg.language;
-	gPaletteBank = cfg.palette;
+	gGammaValue  = (unsigned)cfg.gammaValue > 4 ? 4 : cfg.gammaValue;
+	gLang        = (unsigned)cfg.language > 1 ? 1 : cfg.language;
+	gPaletteBank = (unsigned)cfg.palette > 4 ? 0 : cfg.palette;
 	gConfig      = cfg.config;
 	int mach     = gConfig & 3;
 	if (mach == 3) mach = 0;

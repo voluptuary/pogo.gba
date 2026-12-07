@@ -90,15 +90,16 @@ int updateStates(int index, int erase, int type) {
 	int total = totalStateSize;
 	u8 *src = BUFFER1+4; // Skip STATEID
 	u8 *dst = BUFFER1+4;
+	const u8 *limit = BUFFER1 + BUFFER1_SIZE;
 	StateHeader *newData = (StateHeader *)BUFFER2;
 
 	// Skip ahead to where we want to write
 
 	int srcSize = ((StateHeader *)dst)->size;
 	int i = (type == ((StateHeader *)dst)->type)?0:-1;
-	while (i < index && srcSize) {	// While (looking for state) && (not out of data)
+	while (i < index && srcSize >= (int)sizeof(StateHeader) && dst + srcSize <= limit) {	// While (looking for state) && (not out of data)
 		dst += srcSize;
-		srcSize = ((StateHeader *)dst)->size;
+		srcSize = (dst + sizeof(StateHeader) <= limit) ? ((StateHeader *)dst)->size : 0;
 		if (((StateHeader *)dst)->type == type)
 			i++;
 	}
@@ -124,11 +125,11 @@ int updateStates(int index, int erase, int type) {
 
 	// Get trailing data
 
-	while (srcSize) {
+	while (srcSize >= (int)sizeof(StateHeader) && src + srcSize <= limit) {
 		memcpy(dst, src, srcSize);
 		src += srcSize;
 		dst += srcSize;
-		srcSize = ((StateHeader *)src)->size;
+		srcSize = (src + sizeof(StateHeader) <= limit) ? ((StateHeader *)src)->size : 0;
 	}
 	*(u32 *)dst = 0; // Terminate
 	*(u32 *)(dst+4) = 0xffffffff; // Terminate
@@ -173,7 +174,9 @@ void getStateTimeAndSize(char *s, int time, u32 size, u32 totalsize) {
 int countSaves(const StateHeader *sh, int type) {
 	int total = 8; // Header+null terminator
 	int saveCount = 0;
-	while (sh->size) {
+	const u8 *limit = BUFFER1 + BUFFER1_SIZE;
+	while (sh->size && (const u8 *)sh + sizeof(StateHeader) <= limit &&
+	       sh->size >= sizeof(StateHeader) && (const u8 *)sh + sh->size <= limit) {
 		if (sh->type == type) {
 			saveCount++;
 		}
@@ -187,7 +190,9 @@ int countSaves(const StateHeader *sh, int type) {
 // Gets the StateHeader of type at index, returns NULL if not found.
 const StateHeader *getSaveHeader(const StateHeader *sh, int type, int index) {
 	int saveCount = 0;
-	while (sh->size) {
+	const u8 *limit = BUFFER1 + BUFFER1_SIZE;
+	while (sh->size && (const u8 *)sh + sizeof(StateHeader) <= limit &&
+	       sh->size >= sizeof(StateHeader) && (const u8 *)sh + sh->size <= limit) {
 		if (sh->type == type) {
 			if (index == saveCount) {
 				return sh;
@@ -200,11 +205,13 @@ const StateHeader *getSaveHeader(const StateHeader *sh, int type, int index) {
 }
 
 const char *getSRamName(int index) {
-	return getSaveHeader((StateHeader *)(BUFFER1+4), SRAM_SAVE, index)->title;
+	const StateHeader *h = getSaveHeader((StateHeader *)(BUFFER1+4), SRAM_SAVE, index);
+	return h ? h->title : "";
 }
 
 const char *getStateName(int index) {
-	return getSaveHeader((StateHeader *)(BUFFER1+4), STATE_SAVE, index)->title;
+	const StateHeader *h = getSaveHeader((StateHeader *)(BUFFER1+4), STATE_SAVE, index);
+	return h ? h->title : "";
 }
 
 #define LOAD_MENU 0
@@ -235,7 +242,7 @@ const StateHeader *drawStates(int menuType, int *menuItems) {
 		drawItemList(sel, saveCount, FIRSTLINE, LASTLINE, getStateName);
 	}
 
-	if (sel != saveCount) { // Not <NEW>
+	if (sh && sel != saveCount) { // Not <NEW>
 		getStateTimeAndSize(s, sh->frameCount, sh->size, totalStateSize);
 		drawText(s, 18);
 	}
@@ -301,8 +308,10 @@ int findState(u32 checksum, int type, const StateHeader **statePtr) {
 	int state = -1;
 	int foundstate = -1;
 	int total = 8; // Header+null terminator
-	int size = sh->size;
+	const u8 *limit = BUFFER1 + BUFFER1_SIZE;
+	int size = ((const u8 *)sh + sizeof(StateHeader) <= limit) ? sh->size : 0;
 	while (size) {
+		if (size < (int)sizeof(StateHeader) || (const u8 *)sh + size > limit) break;
 		if (sh->type == type) {
 			state++;
 			if (sh->checksum == checksum) {
@@ -312,7 +321,7 @@ int findState(u32 checksum, int type, const StateHeader **statePtr) {
 		}
 		total += size;
 		sh = (StateHeader *)(((u8 *)sh)+size);
-		size = sh->size;
+		size = ((const u8 *)sh + sizeof(StateHeader) <= limit) ? sh->size : 0;
 	}
 	totalStateSize = total;
 	return foundstate;

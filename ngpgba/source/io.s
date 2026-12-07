@@ -305,10 +305,42 @@ updateSlowIO:				;@ Call once every frame, updates rtc and battery levels.
 	and r1,r0,#0x0F
 	cmp r1,#0x0A
 	addpl r0,r0,#0x06
+	stmfd sp!,{r4}
 	cmp r0,#0x32
-	movpl r0,#0
+	bhi dayOverflow
+	ldrb r3,[r2,#0x92]			;@ Month (BCD): days in r1
+	mov r1,#31
+	cmp r3,#0x02
+	beq febDays
+	cmp r3,#0x04
+	cmpeq r3,#0x06
+	cmpeq r3,#0x09
+	cmpeq r3,#0x12
+	moveq r1,#30
+	b monthDaysDone
+febDays:
+	mov r1,#28
+	ldrb r3,[r2,#0x91]			;@ Year (BCD): leap iff year % 4 == 0
+	mov r4,r3,lsr#4
+	add r4,r4,r4
+	and r3,r3,#0x0F
+	add r3,r3,r4
+	tst r3,#3
+	addeq r1,r1,#1
+monthDaysDone:
+	mov r4,r0,lsr#4
+	add r4,r4,r4,lsl#2
+	add r4,r4,r4,lsl#1
+	and r3,r0,#0x0F
+	add r4,r4,r3
+	cmp r4,r1
+	bls daysOk
+dayOverflow:
+	mov r0,#1
+daysOk:
+	ldmfd sp!,{r4}
 	strb r0,[r2,#0x93]			;@ Days
-	bmi checkForAlarm
+	bls checkForAlarm
 
 	ldrb r0,[r2,#0x92]			;@ Months
 	add r0,r0,#0x01
@@ -318,6 +350,15 @@ updateSlowIO:				;@ Call once every frame, updates rtc and battery levels.
 	cmp r0,#0x13
 	movpl r0,#1
 	strb r0,[r2,#0x92]			;@ Months
+	bmi checkForAlarm
+	ldrb r0,[r2,#0x91]			;@ Year rolls over at 99 -> 00
+	add r0,r0,#0x01
+	and r1,r0,#0x0F
+	cmp r1,#0x0A
+	addpl r0,r0,#0x06
+	cmp r0,#0xA0
+	movhs r0,#0
+	strb r0,[r2,#0x91]			;@ Year
 
 checkForAlarm:
 	ldrb r0,[r2,#0x96]			;@ Seconds

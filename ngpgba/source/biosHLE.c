@@ -139,8 +139,20 @@ void iBIOSHLE(int vector) {
 		}
 		int destination = rCodeL(0x38) + bank;
 		int source = rCodeL(0x3C);	// Absolute guest address (SDK XHL3); adding bank read ROM, not WRAM.
-
 		int count = rCodeW(0x34) * 256;
+
+		if (rCodeB(0x30) == 1) {	// HI chip: no overlay RAM behind this build's write path
+			rCodeB(0x30) = 1;		// RA3 = error, not SYS_SUCCESS
+			break;
+		}
+		{
+			unsigned int off = (unsigned int)(destination - bank);
+			if (off >= flashSize) {
+				rCodeB(0x30) = 1;
+				break;
+			}
+			if (count > (int)(flashSize - off)) count = (int)(flashSize - off);
+		}
 		for (i = 0; i < count; i++) {
 			t9StoreBX(0xAA, bank + 0x5555);
 			t9StoreBX(0x55, bank + 0x2AAA);
@@ -156,8 +168,19 @@ void iBIOSHLE(int vector) {
 
 	// VECT_FLASHALLERS (0xFF7042)
 	case 0x07:
-		// TODO
+	{
+		if (rCodeB(0x30) == 1) {	// HI chip: writes are dropped by this build
+			rCodeB(0x30) = 1;
+			break;
+		}
+		t9StoreBX(0xAA, 0x200000 + 0x5555);
+		t9StoreBX(0x55, 0x200000 + 0x2AAA);
+		t9StoreBX(0x80, 0x200000 + 0x5555);
+		t9StoreBX(0xAA, 0x200000 + 0x5555);
+		t9StoreBX(0x55, 0x200000 + 0x2AAA);
+		t9StoreBX(0x10, 0x200000 + 0x5555);	// chip erase (FlashEraseChip)
 		rCodeB(0x30) = 0;	// RA3 = SYS_SUCCESS
+	}
 		break;
 	// VECT_FLASHERS (0xFF7082)
 	case 0x08:
@@ -165,7 +188,8 @@ void iBIOSHLE(int vector) {
 		u32 address = 0x200000;
 		// Select HI rom?
 		if (rCodeB(0x30) == 1) {
-			address = 0x800000;
+			rCodeB(0x30) = 1;	// HI chip erase is dropped by this build: fail honestly
+			break;
 		}
 		address += getBlockOffset(rCodeB(0x34));
 
