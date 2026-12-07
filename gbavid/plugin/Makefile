@@ -10,7 +10,7 @@ OBJCOPY	:= $(CROSS)objcopy
 GBAFIX	:= gbafix
 
 OUT	:= agv
-CFLAGS	:= -mcpu=arm7tdmi -mthumb -mthumb-interwork -O2 -std=gnu99 -Wall -fno-builtin \
+CFLAGS	:= -mcpu=arm7tdmi -mthumb -mthumb-interwork -O2 -std=gnu99 -Wall -fno-builtin -fno-strict-aliasing \
 			-Wno-unused-parameter -ffunction-sections -fdata-sections \
 			-I. -I../gbaSD/include -I../gbaSD/fatfs
 ASFLAGS	:= -mcpu=arm7tdmi -mthumb -mthumb-interwork -I. -I../gbaSD/include -I../gbaSD/fatfs
@@ -44,10 +44,10 @@ $(BUILD):
 $(BUILD)/startup.o: startup.S | $(BUILD)
 	$(CC) $(ASFLAGS) -c $< -o $@
 
-$(BUILD)/main.o: main.c ffconf.h | $(BUILD)
+$(BUILD)/main.o: main.c ffconf.h $(wildcard ../gbaSD/include/*.h) $(wildcard ../gbaSD/fatfs/*.h) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/sc_disk.o: sc_disk.c ffconf.h | $(BUILD)
+$(BUILD)/sc_disk.o: sc_disk.c ffconf.h $(wildcard ../gbaSD/include/*.h) $(wildcard ../gbaSD/fatfs/*.h) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/gbasd-%.o: ../gbaSD/src/%.c | $(BUILD)

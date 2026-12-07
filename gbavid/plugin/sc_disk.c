@@ -137,12 +137,28 @@ static int sc_read_blocks_mode(void *buffer, uint64_t lba, unsigned count, int m
 {
     uint8_t resp[6];
     uint32_t arg = sc_issdhc() ? (uint32_t)lba : (uint32_t)(lba * 512u);
-    if (!sc_send_command(count == 1 ? 17 : 18, arg)) return -1;
-    if (!sc_receive_response(resp, sizeof(resp))) return -1;
+    int cmd = (count == 1) ? 17 : 18;
+    if (!sc_send_command((uint8_t)cmd, arg)) return -1;
+    if (!sc_receive_response(resp, sizeof(resp)) || resp[0] != (uint8_t)cmd) {
+        /* CMD18 must be stopped even after a failed start (gbaSD note). */
+        if (cmd == 18) {
+            (void)sc_send_command(12, 0);
+            (void)sc_receive_response(resp, sizeof(resp));
+            sc_empty_clocks(32);
+        }
+        return -1;
+    }
     uint8_t *dst = (uint8_t *)buffer;
     for (unsigned i = 0; i < count; i++) {
         int err = (mode == 1) ? sc_read_block_lite(sc_tmp) : sc_read_block_std(sc_tmp);
-        if (err != 0) return -1;
+        if (err != 0) {
+            if (cmd == 18) {
+                (void)sc_send_command(12, 0);
+                (void)sc_receive_response(resp, sizeof(resp));
+                sc_empty_clocks(32);
+            }
+            return -1;
+        }
         memcpy(dst, sc_tmp, 512);
         dst += 512;
     }
@@ -163,6 +179,17 @@ static int looks_like_boot_sector(const uint8_t *b)
     if (memcmp(b + 54, "FAT12   ", 8) == 0) return 1;
     if (memcmp(b + 54, "FAT16   ", 8) == 0) return 1;
     if (memcmp(b + 3, "EXFAT   ", 8) == 0) return 1;
+    /* MBR/GPT-partitioned cards: sector 0 is an MBR whose partition
+     * table holds at least one typed, non-empty partition entry. */
+    for (unsigned i = 0; i < 4; i++) {
+        const uint8_t *e = b + 0x1BE + i * 16;
+        uint32_t lba = (uint32_t)e[8] | ((uint32_t)e[9] << 8) |
+                       ((uint32_t)e[10] << 16) | ((uint32_t)e[11] << 24);
+        uint32_t sectors = (uint32_t)e[12] | ((uint32_t)e[13] << 8) |
+                           ((uint32_t)e[14] << 16) | ((uint32_t)e[15] << 24);
+        if (e[4] != 0 && lba != 0 && sectors != 0 &&
+            (e[0] == 0x00 || e[0] == 0x80)) return 1;
+    }
     return 0;
 }
 

@@ -102,7 +102,7 @@ PLUGIN_ROM=work/gbavid/sample.agv SIX_PROFILE_INCLUDE_CONTROL=0 \
 
 Verified in the mGBA harness (2026-12-07):
 
-- Shipped plugin SHA-256 `e19fb96d…` (28680 bytes, build 1323; the
+- Shipped plugin SHA-256 `7a762479…` (29816 bytes, build 1327; the
   build number is the repo commit count at build time, so the SHA
   changes per commit). Appended autoplay of
   the synthetic sample plays on SuperFW SD/Lite/Chis (six-profile exFAT

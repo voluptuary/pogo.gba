@@ -117,11 +117,11 @@ typedef struct {
     uint64_t file_size;
 } Stream;
 
-static int stream_read(Stream *s, uint32_t off, void *dst, uint32_t len)
+static int stream_read(Stream *s, uint64_t off, void *dst, uint32_t len)
 {
     if (!s->is_sd) {
-        if (off > s->base_size || len > s->base_size - off) return -1;
-        memcpy(dst, s->base + off, len);
+        if (off > s->base_size || len > s->base_size - (uint32_t)off) return -1;
+        memcpy(dst, s->base + (size_t)off, len);
         return 0;
     }
     if (f_lseek(&s->fil, (FSIZE_t)off) != FR_OK) return -1;
@@ -193,11 +193,23 @@ static void draw_str(int x, int y, const char *s, uint16_t fg, int scale)
 }
 
 /* ---------------- AGV frame decoder (adapted from upstream) ---------------- */
+/* Payload reads are bounds-checked byte reads: frame_len is validated by
+ * fetch_frame, but a mode map claiming more payload than the frame holds
+ * must degrade to zeroes instead of reading past the frame/stream. */
+static inline uint16_t agv_rd16(const uint8_t *p, uint32_t len, uint32_t *pos)
+{
+    uint16_t v = 0;
+    if (*pos + 1 < len)
+        v = (uint16_t)(p[*pos] | ((uint16_t)p[*pos + 1] << 8));
+    *pos += 2;
+    return v;
+}
+
 __attribute__((section(".iwram"), noinline))
-static void decode_agv_frame(const uint8_t *frame_ptr, int is_keyframe)
+static void decode_agv_frame(const uint8_t *frame_ptr, uint32_t frame_len, int is_keyframe)
 {
     const uint8_t *modes = frame_ptr;
-    const uint16_t *payload = (const uint16_t *)(frame_ptr + 600);
+    uint32_t pos = 600;
     uint16_t last_color = 0;
     int mode_idx = 0;
     for (int cy = 0; cy < 160; cy += 4) {
@@ -215,7 +227,7 @@ static void decode_agv_frame(const uint8_t *frame_ptr, int is_keyframe)
                 }
                 continue;
             } else if (m == 1) {
-                uint16_t c = *payload++;
+                uint16_t c = agv_rd16(frame_ptr, frame_len, &pos);
                 last_color = c;
                 uint32_t pair = (uint32_t)c | ((uint32_t)c << 16);
                 dst32[0] = pair; dst32[1] = pair;
@@ -223,10 +235,9 @@ static void decode_agv_frame(const uint8_t *frame_ptr, int is_keyframe)
                 dst32[240] = pair; dst32[241] = pair;
                 dst32[360] = pair; dst32[361] = pair;
             } else if (m == 2) {
-                uint32_t c0 = payload[0];
-                uint32_t c1 = payload[1];
-                uint32_t mask = payload[2];
-                payload += 3;
+                uint32_t c0 = agv_rd16(frame_ptr, frame_len, &pos);
+                uint32_t c1 = agv_rd16(frame_ptr, frame_len, &pos);
+                uint32_t mask = agv_rd16(frame_ptr, frame_len, &pos);
                 last_color = (uint16_t)c0;
                 uint32_t lut[4] = {
                     c0 | (c0 << 16),
@@ -240,13 +251,12 @@ static void decode_agv_frame(const uint8_t *frame_ptr, int is_keyframe)
                 dst32[360] = lut[(mask >> 12) & 3]; dst32[361] = lut[(mask >> 14) & 3];
             } else {
                 uint32_t c4[4];
-                c4[0] = payload[0];
-                c4[1] = payload[1];
-                c4[2] = payload[2];
-                c4[3] = payload[3];
-                uint32_t m0 = payload[4];
-                uint32_t m1 = payload[5];
-                payload += 6;
+                c4[0] = agv_rd16(frame_ptr, frame_len, &pos);
+                c4[1] = agv_rd16(frame_ptr, frame_len, &pos);
+                c4[2] = agv_rd16(frame_ptr, frame_len, &pos);
+                c4[3] = agv_rd16(frame_ptr, frame_len, &pos);
+                uint32_t m0 = agv_rd16(frame_ptr, frame_len, &pos);
+                uint32_t m1 = agv_rd16(frame_ptr, frame_len, &pos);
                 last_color = (uint16_t)c4[3];
                 dst32[0] = c4[m0 & 3] | (c4[(m0 >> 2) & 3] << 16);
                 dst32[1] = c4[(m0 >> 4) & 3] | (c4[(m0 >> 6) & 3] << 16);
@@ -286,10 +296,11 @@ typedef struct {
     uint16_t tm0_reload;
     uint32_t audio_base;
     uint32_t total_audio;
+    uint32_t frame_len;
     const char *title;
 } Player;
 
-static uint32_t frame_index(Player *p, uint32_t idx)
+static int frame_index_ex(Player *p, uint32_t idx, uint32_t *out)
 {
     if (idx >= p->total_frames) idx = p->total_frames - 1;
     if (idx_cache_base == 0xFFFFFFFFu || idx < idx_cache_base ||
@@ -297,31 +308,47 @@ static uint32_t frame_index(Player *p, uint32_t idx)
         uint32_t new_base = idx & ~511u;
         uint32_t count = p->total_frames - new_base;
         if (count > IDX_CACHE_SIZE) count = IDX_CACHE_SIZE;
-        if (stream_read(p->st, 40 + new_base * 4, idx_cache, count * 4) != 0)
-            return 0x80000000u;
+        if (stream_read(p->st, 40 + (uint64_t)new_base * 4, idx_cache, count * 4) != 0)
+            return -1;
         idx_cache_base = new_base;
     }
-    return idx_cache[idx - idx_cache_base];
+    *out = idx_cache[idx - idx_cache_base];
+    return 0;
+}
+
+static uint32_t frame_index(Player *p, uint32_t idx)
+{
+    uint32_t v;
+    return frame_index_ex(p, idx, &v) == 0 ? v : 0x80000000u;
 }
 
 /* Fetch frame bytes; returns pointer (appended: window ptr; SD: frame_buf)
  * and keyframe flag, or NULL on error. */
 static const uint8_t *fetch_frame(Player *p, uint32_t fidx, int *out_kf)
 {
-    uint32_t raw = frame_index(p, fidx);
+    uint32_t raw, next_raw = 0;
+    if (frame_index_ex(p, fidx, &raw) != 0) return NULL;
     *out_kf = (raw & 0x80000000u) ? 1 : 0;
     uint32_t f_start = raw & 0x7FFFFFFFu;
     uint32_t f_end;
-    if (fidx + 1 < p->total_frames)
-        f_end = frame_index(p, fidx + 1) & 0x7FFFFFFFu;
-    else
+    if (fidx + 1 < p->total_frames) {
+        if (frame_index_ex(p, fidx + 1, &next_raw) != 0) return NULL;
+        f_end = next_raw & 0x7FFFFFFFu;
+    } else
         f_end = p->audio_base;
-    uint32_t f_len = (f_end > f_start) ? (f_end - f_start) : 8192;
-    if (f_len < 600) f_len = 600;
-    if (!p->st->is_sd)
+    /* Frame data sits after header+index and before the audio region;
+     * every frame holds at least the 600-byte mode map. */
+    if ((uint64_t)f_start < 40 + (uint64_t)p->total_frames * 4 ||
+        f_end < f_start || f_end > p->audio_base) return NULL;
+    uint32_t f_len = f_end - f_start;
+    if (f_len < 600) return NULL;
+    if (!p->st->is_sd) {
+        p->frame_len = f_len;
         return p->st->base + f_start;
-    if (f_len > FRAME_BUF_SIZE) f_len = FRAME_BUF_SIZE;
+    }
+    if (f_len > FRAME_BUF_SIZE) return NULL;
     if (stream_read(p->st, f_start, frame_buf, f_len) != 0) return NULL;
+    p->frame_len = f_len;
     return frame_buf;
 }
 
@@ -433,7 +460,7 @@ static void silent_decode(Player *p, uint32_t from, uint32_t to)
         int kf;
         const uint8_t *fp = fetch_frame(p, f, &kf);
         if (!fp) break;
-        decode_agv_frame(fp, kf);
+        decode_agv_frame(fp, p->frame_len, kf);
     }
 }
 
@@ -654,7 +681,7 @@ static void play_stream(Player *p, uint32_t init_frame)
         samples_played += (uint16_t)(now_tm1 - prev_tm1);
         prev_tm1 = now_tm1;
         uint32_t samples_since_start = samples_played - audio_stream_start;
-        if (audio_write_head - samples_since_start < 16384) {
+        if ((int32_t)(audio_write_head - samples_since_start) < 16384) {
             fill_ring_chunk(p, audio_write_head,
                             audio_stream_start + audio_write_head, 32768);
             audio_write_head += 32768;
@@ -679,6 +706,7 @@ static void play_stream(Player *p, uint32_t init_frame)
         uint32_t next_frame_sample =
             (uint32_t)(((uint64_t)(cur_frame + 1) * p->hdr.audio_rate) / p->fps);
         int seek_delta = 0;
+        int menu_was_paused = 0;
         for (;;) {
             wait_vblank();
             uint16_t cur_tm1 = REG_TM1CNT_L;
@@ -686,7 +714,7 @@ static void play_stream(Player *p, uint32_t init_frame)
             prev_tm1 = cur_tm1;
             uint16_t keys = keys_now();
             uint16_t pressed = keys & ~(uint16_t)prev_keys;
-            if (menu_lr_combo(keys, prev_keys)) goto menu_now;
+            if (menu_lr_combo(keys, prev_keys)) { menu_was_paused = 0; goto menu_now; }
             prev_keys = keys;
             if (pressed & KEY_B) { stop_audio(); return; }
             if (pressed & KEY_SELECT) show_hud = !show_hud;
@@ -706,7 +734,7 @@ static void play_stream(Player *p, uint32_t init_frame)
                 wait_vblank();
                 uint16_t pk = keys_now();
                 uint16_t pn = pk & ~(uint16_t)prev_keys;
-                if (menu_lr_combo(pk, prev_keys)) goto menu_now;
+                if (menu_lr_combo(pk, prev_keys)) { menu_was_paused = 1; goto menu_now; }
                 prev_keys = pk;
                 if (pn & KEY_B) { return; }
                 if (pn & (KEY_RIGHT | KEY_R)) { seek_delta = (int)((pn & KEY_RIGHT) ? p->seek15 : p->seek30); break; }
@@ -716,21 +744,27 @@ static void play_stream(Player *p, uint32_t init_frame)
             if (seek_delta == 0) {
                 uint32_t kf = keyframe_at_or_before(p, cur_frame);
                 if (kf < cur_frame) silent_decode(p, kf, cur_frame);
+                /* silent_decode overwrote frame_buf (SD): refetch current. */
+                fp = fetch_frame(p, cur_frame, &is_kf);
+                if (!fp) { stop_audio(); return; }
+                samples_played = start_ring_audio(p, cur_frame,
+                                                  &audio_stream_start,
+                                                  &audio_write_head,
+                                                  &audio_dma_base);
+                prev_tm1 = REG_TM1CNT_L;
             }
-            samples_played = start_ring_audio(p, cur_frame,
-                                              &audio_stream_start,
-                                              &audio_write_head,
-                                              &audio_dma_base);
-            prev_tm1 = REG_TM1CNT_L;
             break;
         menu_now:
             stop_audio();
             if (run_gbavid_menu()) gbavid_exit();
             prev_keys = keys_now();
+            if (menu_was_paused) { menu_was_paused = 0; goto pause_now; }
             {
                 uint32_t kf = keyframe_at_or_before(p, cur_frame);
                 if (kf < cur_frame) silent_decode(p, kf, cur_frame);
             }
+            fp = fetch_frame(p, cur_frame, &is_kf);
+            if (!fp) { stop_audio(); return; }
             samples_played = start_ring_audio(p, cur_frame,
                                               &audio_stream_start,
                                               &audio_write_head,
@@ -755,7 +789,7 @@ static void play_stream(Player *p, uint32_t init_frame)
             continue;
         }
 
-        decode_agv_frame(fp, is_kf);
+        decode_agv_frame(fp, p->frame_len, is_kf);
         if (show_hud) draw_hud(p, cur_frame);
 
         cur_frame++;
@@ -777,14 +811,37 @@ static int player_init(Player *p, Stream *st, const char *title)
     p->title = title;
     if (stream_read(st, 0, &p->hdr, sizeof(p->hdr)) != 0) return -1;
     if (p->hdr.magic != 0x31564741u || p->hdr.total_frames == 0) return -1;
-    p->total_frames = p->hdr.total_frames;
-    p->vpf = p->hdr.vblanks_per_frame ? p->hdr.vblanks_per_frame : 3;
-    p->kf_int = p->hdr.keyframe_interval ? p->hdr.keyframe_interval : 20;
-    p->seek15 = p->hdr.seek_15s_frames ? p->hdr.seek_15s_frames : 300;
-    p->seek30 = p->hdr.seek_30s_frames ? p->hdr.seek_30s_frames : p->seek15 * 2;
-    p->fps = (p->seek15 >= 75) ? (p->seek15 / 15) : (60 / p->vpf);
-    if (p->fps == 0) p->fps = 20;
-    p->tm0_reload = (uint16_t)(p->hdr.timer0_reload ? p->hdr.timer0_reload : 0xF9C4);
+    {
+        /* Structural validation: every field below is file-controlled. */
+        uint64_t stream_size = st->is_sd ? st->file_size : st->base_size;
+        uint64_t index_end = 40 + (uint64_t)p->hdr.total_frames * 4;
+        uint32_t seek15_raw, derived_reload;
+        uint64_t seek30_raw;
+        if (index_end > stream_size) return -1;
+        if ((uint64_t)p->hdr.audio_offset < index_end) return -1;
+        if ((uint64_t)p->hdr.audio_offset > stream_size) return -1;
+        if (p->hdr.audio_rate < 1000 || p->hdr.audio_rate > 48000) return -1;
+        if (p->hdr.vblanks_per_frame > 60) return -1;
+        p->total_frames = p->hdr.total_frames;
+        p->vpf = p->hdr.vblanks_per_frame ? p->hdr.vblanks_per_frame : 3;
+        p->kf_int = p->hdr.keyframe_interval ? p->hdr.keyframe_interval : 20;
+        seek15_raw = p->hdr.seek_15s_frames ? p->hdr.seek_15s_frames : 300;
+        seek30_raw = p->hdr.seek_30s_frames ? p->hdr.seek_30s_frames
+                                            : (uint64_t)seek15_raw * 2;
+        p->seek15 = seek15_raw > p->total_frames ? p->total_frames : seek15_raw;
+        p->seek30 = seek30_raw > p->total_frames ? p->total_frames : (uint32_t)seek30_raw;
+        p->fps = (seek15_raw >= 75) ? (seek15_raw / 15) : (60 / p->vpf);
+        if (p->fps == 0 || p->fps > 60) return -1;
+        /* Timer-0 reload derived from the audio rate; accept the header
+         * value only when its implied rate is within 25% of audio_rate. */
+        derived_reload = 65536u - (16777216u + p->hdr.audio_rate / 2) / p->hdr.audio_rate;
+        p->tm0_reload = (uint16_t)derived_reload;
+        if (p->hdr.timer0_reload != 0 && p->hdr.timer0_reload <= 0xFFFFu) {
+            uint64_t prod = (uint64_t)(65536u - p->hdr.timer0_reload) * p->hdr.audio_rate;
+            if (prod * 4 >= 16777216ULL * 3 && prod * 4 <= 16777216ULL * 5)
+                p->tm0_reload = (uint16_t)p->hdr.timer0_reload;
+        }
+    }
     p->audio_base = p->hdr.audio_offset;
     uint64_t computed_audio = ((uint64_t)p->total_frames * p->hdr.audio_rate) / p->fps + 4096;
     uint64_t avail = 0;
@@ -795,6 +852,7 @@ static int player_init(Player *p, Stream *st, const char *title)
         if (p->audio_base < st->base_size) avail = st->base_size - p->audio_base;
     }
     if (computed_audio > avail) computed_audio = avail;
+    if (computed_audio > 0xFFFFFFFFu) computed_audio = 0xFFFFFFFFu;
     p->total_audio = (uint32_t)computed_audio;
     idx_cache_base = 0xFFFFFFFFu;
     return 0;
@@ -880,6 +938,11 @@ static void scan_dir(const char *dir)
         if (fno.fattrib & AM_DIR) continue;
         const char *name = fno.fname;
         if (!ends_with_ci(name, ".agv")) continue;
+        {
+            size_t dirlen = strlen(dir);
+            size_t need = dirlen + ((dirlen && dir[dirlen - 1] != '/') ? 1u : 0u) + strlen(name);
+            if (need >= 126) continue; /* would truncate path[128] */
+        }
         if (entry_count >= MAX_ENTRIES) break;
         BrowserEntry *e = &entries[entry_count++];
         int o = 0;
@@ -964,6 +1027,7 @@ static void run_browser(void)
         else if (pressed & KEY_R) { sel += 11; if (sel >= entry_count) sel = entry_count - 1; if (sel < 0) sel = 0; }
         else if ((pressed & KEY_A) && entry_count > 0) {
             play_sd_entry(entries[sel].path, entries[sel].name);
+            prev = keys_now();
             draw_browser(sel, top);
             continue;
         } else {
