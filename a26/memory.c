@@ -119,14 +119,16 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 
 	int i;
 
-	/* RAM, mapped to page 0 and 1*/
-	if ((a & 0x280) == 0x80) {
+	/* RAM, mapped to page 0 and 1 (A12 clear, as in decRead) */
+	if (!(a & 0x1000) && (a & 0x280) == 0x80) {
 		theRam[a & 0x7f]=b;
 		return;
 	}
 
-	if (!(a & 0x80)) {
-	switch(a & 0x7f){
+	/* TIA writes decode 6 bits ($00-$2F, mirrored at $40-$7F) and only
+	   with A12 clear; $1000+ is cartridge space (bankswitch hotspots). */
+	if (!(a & 0x1080)) {
+	switch(a & 0x3f){
 	/* TIA */
 	case VSYNC:
 	if(b & 0x02) {
@@ -165,6 +167,9 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 		}
 		if(b & 0x80) {
 			tiaRead[INPT0]=0x00;
+			tiaRead[INPT1]=0x00;
+			tiaRead[INPT2]=0x00;
+			tiaRead[INPT3]=0x00;
 			paddle_clock_base=a26_cpu_state.clock;
 			if (app_data.left != KEYPAD)
 				mouse_paddle_poll();
@@ -243,7 +248,7 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 	case AUDV1:
 		/* Writing the same byte leaves the tone and divider untouched. */
 		{
-			unsigned index = (a & 0x7f) - AUDC0;
+			unsigned index = (a & 0x3f) - AUDC0;
 			if (tiaAudioLast[index] == b)
 				break;
 			tiaAudioLast[index] = b;
@@ -342,23 +347,24 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 			pl[0].x+= ((pl[0].hmm ^ 0x0f) +1);
 		else
 			pl[0].x-=pl[0].hmm;
-		if (pl[0].x > 160) pl[0].x=-68;
-		if (pl[0].x < -68) pl[0].x=160;
+		/* Wrap around the 228-pixel line, keeping the overshoot. */
+		if (pl[0].x > 160) pl[0].x-=228;
+		if (pl[0].x < -68) pl[0].x+=228;
 
 		if(pl[1].hmm & 0x08)
 			pl[1].x+= ((pl[1].hmm ^ 0x0f) +1);
 		else
 			pl[1].x-=pl[1].hmm;
-		if (pl[1].x > 160) pl[1].x=-68;
-		if (pl[1].x < -68) pl[1].x=160;
+		if (pl[1].x > 160) pl[1].x-=228;
+		if (pl[1].x < -68) pl[1].x+=228;
 
 		for(i=0; i<3; i++){
 			if(ml[i].hmm & 0x08)
 				ml[i].x+= ((ml[i].hmm ^ 0x0f)+1);
 			else
 				ml[i].x-=ml[i].hmm;
-			if (ml[i].x > 160) ml[i].x=-68;
-			if (ml[i].x < -68) ml[i].x=160;
+			if (ml[i].x > 160) ml[i].x-=228;
+			if (ml[i].x < -68) ml[i].x+=228;
 		}
 
 		break;
@@ -555,11 +561,26 @@ BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 			if (app_data.left == KEYPAD) {
 				read_keypad(INPT1, 4, 1);
 			}
+			else if ((tiaWrite[VBLANK] & 0x80) == 0) {
+				/* Paddle 2 discharge timing, as INPT0 above. */
+				x=640-mouse_position();
+				x=x*20;
+				if ((long)(a26_cpu_state.clock - paddle_clock_base) > x) {
+					tiaRead[INPT1]=0x80;
+				}
+			}
 			res=tiaRead[INPT1];
 			break;
 		case INPT2:
 			if (app_data.right == KEYPAD) {
 				read_keypad(INPT2, 0, 0);
+			}
+			else if ((tiaWrite[VBLANK] & 0x80) == 0) {
+				x=640-mouse_position();
+				x=x*20;
+				if ((long)(a26_cpu_state.clock - paddle_clock_base) > x) {
+					tiaRead[INPT2]=0x80;
+				}
 			}
 
 			res=tiaRead[INPT2];
@@ -567,6 +588,13 @@ BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 		case INPT3:
 			if (app_data.right == KEYPAD) {
 				read_keypad(INPT3, 0, 1);
+			}
+			else if ((tiaWrite[VBLANK] & 0x80) == 0) {
+				x=640-mouse_position();
+				x=x*20;
+				if ((long)(a26_cpu_state.clock - paddle_clock_base) > x) {
+					tiaRead[INPT3]=0x80;
+				}
 			}
 
 			res=tiaRead[INPT3];
@@ -591,6 +619,11 @@ BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 			}
 
 			res=tiaRead[INPT5];
+			break;
+		case 0x0e:
+			/* No readable register at $xE; return the same open-bus
+			   value as reg 15 instead of uninitialized res. */
+			res=0x0f;
 			break;
 		case 0x0f:
 			res=0x0f;

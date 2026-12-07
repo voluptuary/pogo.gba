@@ -637,9 +637,11 @@ static inline void draw_player(int line, int num)
 void __attribute__((section(".iwram"))) tv_raster1( int line )
 {
 	if (!app_data.scaling && line>=16 && line<176) {
-		/* Native 1:1 pixels, centered horizontally, with a 16-line crop. */
-		if (line==16) line_ptr=40u;
-		else line_ptr+=240u;
+		/* Native 1:1 pixels, centered horizontally, with a 16-line crop.
+		   Derive absolutely from the line number: an incremental counter
+		   goes stale when scaling is toggled mid-frame (or a savestate
+		   load starts mid-frame) and can overrun bscreen. */
+		line_ptr=40u + (unsigned int)(line-16)*240u;
 	}
 	bkc=tiaWrite[COLUBK];
 

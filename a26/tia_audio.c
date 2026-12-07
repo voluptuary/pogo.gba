@@ -457,7 +457,7 @@ static unsigned __attribute__((section(".iwram"))) channel_mix(TiaTone *t) {
         clocked = (t->control & poly5_bit(channel)) != 0;
 
     if (!clocked)
-        return t->volume ? t->phase : 0;
+        return t->phase ? t->volume : 0;
 
     if (t->control & 4u) {
         t->phase ^= 1;
