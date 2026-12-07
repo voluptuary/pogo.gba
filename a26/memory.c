@@ -32,9 +32,77 @@
 #include "collisio.h"
 #include "resource.h"
 #include "mouse.h"
+typedef unsigned long u32;
+typedef unsigned short u16;
+#include "keypad.h"
 #include "extern.h"
 
 extern int beamadj;
+
+/* Joystick/switch/fire-button decodes, inlined at their decRead call
+ * sites (formerly ROM-resident calls in keyboard.c, paid on every
+ * SWCHA/SWCHB/INPT4/INPT5 poll). Bodies unchanged. */
+static __attribute__((always_inline)) inline void keyjoy(void) {
+	BYTE v1, v2;
+	u32 keys = *KEYS;
+
+	v1 = v2 = 0x0f;
+	if(!(keys & KEY_UP)) v1 &= 0x0E;
+	if(!(keys & KEY_DOWN)) v1 &= 0x0D;
+	if(!(keys & KEY_LEFT)) v1 &= 0x0B;
+	if(!(keys & KEY_RIGHT)) v1 &= 0x07;
+	if (app_data.swap)
+		riotRead[0x280] = (v2 << 4) | v1;
+	else
+		riotRead[0x280] = (v1 << 4) | v2;
+}
+
+static __attribute__((always_inline)) inline void keycons(void) {
+	u32 keys = *KEYS;
+	riotRead[0x282] |= 0x03;
+	if(!(keys & KEY_START)) riotRead[0x282] &= 0xFE;
+	if(!(keys & KEY_SELECT)) riotRead[0x282] &= 0xFD;
+}
+
+static __attribute__((always_inline)) inline void keytrig(void) {
+	int kr;
+	int kl;
+	/* KEYINPUT is active-low; either A or B alone means fired. */
+	int fire = ((*KEYS) & (KEY_A | KEY_B)) != (KEY_A | KEY_B);
+
+	if (app_data.left == PADDLE || app_data.right == PADDLE) {
+		/* One GBA pad drives the paddle; both paddle inputs share its
+		   button so single-paddle games work in either Player setting. */
+		kr = fire;
+		kl = fire;
+	}
+	else if (app_data.swap) {
+		kl = fire;
+		kr = 0;
+	}
+	else
+	{
+		kr = fire;
+		kl = 0;
+	}
+
+	if (!(tiaWrite[VBLANK] & 0x40)) {
+		if (kr)
+			tiaRead[INPT4] = 0x00;
+		else
+			tiaRead[INPT4] = 0x80;
+		if (kl)
+			tiaRead[INPT5] = 0x00;
+		else
+			tiaRead[INPT5] = 0x80;
+	}
+	else
+	{
+		if (kr)  tiaRead[INPT4] = 0x00;
+		if (kl) tiaRead[INPT5] = 0x00;
+	}
+}
+
 
 /* UnDecoded Read */
 BYTE undecRead (ADDRESS a) {

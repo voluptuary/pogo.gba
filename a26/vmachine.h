@@ -98,8 +98,7 @@ extern void do_pfraster_change(int i, int type, int val);
 extern void use_pfraster_change( struct PlayField *pf, struct RasterChange *rc);
 
 extern void init_hardware(void);
-extern void set_timer(int res, int count, int clkadj);
-extern BYTE do_timer(int clkadj);
+/* set_timer/do_timer are static inlines in timer.h (decRead/decWrite sites). */
 extern void do_screen(int clks);
 
 #endif
