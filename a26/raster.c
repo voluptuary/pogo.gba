@@ -978,23 +978,75 @@ static void __attribute__((target("arm"))) collide_only(void)
 {
 	unsigned int lo=0, hi=0;
 	int i;
-	for (i=0; i<tv_width; i++) {
+	BYTE last=0xFF;
+	const unsigned int *cw=(const unsigned int *)colvect;
+	for (i=0; i<(tv_width>>2); i++) {
+		unsigned int w = cw[i];
+		if (w==0) {
+			last = 0;
+			continue;
+		}
+		if (w==0x20202020u) {	/* PF_MASK in every byte */
+			if (last != PF_MASK) {
+				last = PF_MASK;
+				lo |= a26_coll_lo[PF_MASK];
+				hi |= a26_coll_hi[PF_MASK];
+			}
+			continue;
+		}
+		{
+			int k;
+			for (k=0; k<4; k++) {
+				BYTE mask = (BYTE)(w >> (k*8));
+				if (mask != last) {
+					last = mask;
+					lo |= a26_coll_lo[mask];
+					hi |= a26_coll_hi[mask];
+				}
+			}
+		}
+	}
+	for (i=(tv_width&~3); i<tv_width; i++) {
 		BYTE mask = colvect[i];
-		lo |= a26_coll_lo[mask];
-		hi |= a26_coll_hi[mask];
+		if (mask != last) {
+			last = mask;
+			lo |= a26_coll_lo[mask];
+			hi |= a26_coll_hi[mask];
+		}
 	}
 	*(unsigned int *)tiaRead |= lo;
 	*(unsigned int *)(tiaRead+4) |= hi;
 }
 
+/* The PF bits in colvect are current when no PF register change has
+ * been queued since the last compose (rendered or not). Cleared by
+ * init_tia (vmachine.c) on hardware/ROM reset. */
+int pf_mask_valid;
+unsigned int a26_mask_dirty;
+static unsigned int mask_composed_seq;
+
 /* Compose + collide a line without rendering it (ROM-resident: the
- * IWRAM tv_raster path stays small). */
+ * IWRAM tv_raster path stays small). If nothing mask-relevant changed
+ * since the last compose (no queued PF/PL changes and no direct
+ * mask-register writes), the collisions from that line already
+ * latched identically, so the compose is skipped entirely. */
 static void __attribute__((target("arm"))) compose_collide_line(int line)
 {
+	if (pf_mask_valid && pf_change_count[0]==0 && pl_change_count[0]==0 &&
+	    pl_change_count[1]==0 && a26_mask_dirty==mask_composed_seq) {
+		/* Nothing mask-relevant changed since the last compose (color
+		 * unified changes do not affect masks): the collisions from
+		 * that line already latched identically. Still drain queues
+		 * for the next rendered line. */
+		update_registers();
+		return;
+	}
 	reset_vector();
 	tv_raster1(line);
 	collide_only();
 	update_registers();
+	pf_mask_valid=1;
+	mask_composed_seq=a26_mask_dirty;
 }
 
 /* Main raster function, will have switches for different magsteps */
@@ -1032,11 +1084,15 @@ void __attribute__((target("arm"),section(".iwram"))) tv_raster( int line ){
 		} else {
 			reset_vector();
 			tv_raster1(line);
+			pf_mask_valid=1;
+			mask_composed_seq=a26_mask_dirty;
 			draw_vector1(scaled_ptr);
 		}
 	} else if (line>=16 && line<176) {
 		reset_vector();
 		tv_raster1(line);
+		pf_mask_valid=1;
+		mask_composed_seq=a26_mask_dirty;
 		draw_vector1(line_ptr);
 	} else {
 		/* Overscan/non-visible lines still compose and collide. */

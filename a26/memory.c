@@ -128,6 +128,18 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 	/* TIA writes decode 6 bits ($00-$2F, mirrored at $40-$7F) and only
 	   with A12 clear; $1000+ is cartridge space (bankswitch hotspots). */
 	if (!(a & 0x1080)) {
+	/* Direct-writing mask registers (not via the raster-change queues):
+	 * NUSIZ, REFP, RESP/RESM/RESBL family, ENAM/ENABL, HMP/HMM/HMBL,
+	 * VDEL family, RESMP family, HMOVE, HMCLR. Color/audio/queued
+	 * GRP+PF writes do not change masks beyond the queues. Count them
+	 * so tv_raster can skip recomposing unrendered lines whose masks
+	 * are provably identical to the last composed line. */
+	{
+		BYTE reg = (BYTE)(a & 0x3f);
+		if ((reg >= 0x04 && reg <= 0x05) || (reg >= 0x0B && reg <= 0x0C) ||
+		    (reg >= 0x10 && reg <= 0x14) || (reg >= 0x1D && reg <= 0x2B))
+			a26_mask_dirty++;
+	}
 	switch(a & 0x3f){
 	/* TIA */
 	case VSYNC:

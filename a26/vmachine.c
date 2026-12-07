@@ -210,6 +210,7 @@ void init_tia(void)
 	reset_collisions();
 
 	pf_change_count[0]=0;
+	pf_mask_valid=0;	/* colvect PF bits are stale after a TIA reset */
 	unified_count=0;
 	for(i=0;i<3;i++){
 	ml[i].enabled=0;

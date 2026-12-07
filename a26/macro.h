@@ -34,9 +34,9 @@ static inline BYTE fast_exec_read(ADDRESS a) {
  * from the newly selected bank. Only the PC fetch sites use this, so
  * the IWRAM mainloop does not grow a check at every LOADEXEC site. */
 static inline BYTE fetch_exec_byte(ADDRESS a) {
-	if ((a & 0x1000) && (a & 0x0fe0) == 0x0fe0)
+	if ((a & 0x1FE0) == 0x1FE0)	/* ROM bit set and slot >= $FE0, one compare */
 		return hotspot_fetch(a & 0x0fff);
-	return fast_exec_read(a);
+	return (a & 0x1000) ? theRom[a & 0xfff] : theRam[a & 0x7f];
 }
 #define LOADEXEC(a)      	fast_exec_read(a)
 #define DLOAD(a)                dbgRead(a)
