@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Local modification (pogo.gba): added --vertical (90-degree CCW TATE
+# rotation, matching the web encoder's Vertical Video option) for the
+# bundled desktop GUI in ../../exe/. Everything else is upstream argie
+# v4.9f (CC0 / Public Domain), vendored in gbavid/converter/.
 r"""
 GBA Video Studio & Overnight Batch Encoder v4.9f (agv_batch_encode.py / gba_video_studio.py)
 ===========================================================================================
@@ -1693,14 +1697,20 @@ def assemble_playable_gba_rom(encoded_blobs, is_kf_arr, pcm_bytes, fps, title_st
     return rom
 
 
-def build_video_filter(staged_sub_name, letterbox=False, contrast=1.10, saturation=1.25, disp_w=None, disp_h=None):
+def build_video_filter(staged_sub_name, letterbox=False, contrast=1.10, saturation=1.25, disp_w=None, disp_h=None, vertical=False):
+    if vertical:
+        # 90-degree CCW rotation first; display dims swap to match.
+        disp_w, disp_h = disp_h, disp_w
+        vf_parts = ["transpose=2"]
+    else:
+        vf_parts = []
     if disp_w and disp_h:
-        vf_parts = [
+        vf_parts += [
             f"scale={int(disp_w)}:{int(disp_h)}:flags=lanczos",
             "setsar=1"
         ]
     else:
-        vf_parts = [
+        vf_parts += [
             "scale='trunc(iw*max(1,if(gt(sar,0.01),sar,1))/2)*2':'trunc(ih/min(1,if(gt(sar,0.01),sar,1))/2)*2'",
             "setsar=1"
         ]
@@ -1903,7 +1913,7 @@ def encode_single_video_file(video_path, out_dir, args, stem_group=None):
         solid_t = 2 if user_kbps >= 1200 else (4 if user_kbps >= 75 else (5 if user_kbps >= 52 else 6))
         m2_t = 5 if user_kbps >= 1200 else (9 if user_kbps >= 75 else (11 if user_kbps >= 52 else (13 if user_kbps >= 38 else 15)))
 
-        vf_str = build_video_filter(staged_sub_name, letterbox=args.letterbox, contrast=args.contrast, saturation=args.saturation, disp_w=info['disp_w'], disp_h=info['disp_h'])
+        vf_str = build_video_filter(staged_sub_name, letterbox=args.letterbox, contrast=args.contrast, saturation=args.saturation, disp_w=info['disp_w'], disp_h=info['disp_h'], vertical=getattr(args, 'vertical', False))
         ext_low = os.path.splitext(abs_video)[1].lower()
         fflags_val = '+genpts+igndts' if ext_low in ('.mpg', '.mpeg', '.mpe', '.mpv', '.m2v', '.m1v', '.mp2v', '.vob', '.evo', '.ts', '.mts', '.m2ts', '.avi') else '+genpts'
         cmd = [
@@ -1924,7 +1934,7 @@ def encode_single_video_file(video_path, out_dir, args, stem_group=None):
 
         if len(encoded_blobs) == 0 and staged_sub_name:
             print("\n  [INFO] Subtitle filter could not render track; retrying video stream without subtitle burn-in...")
-            vf_str_nosub = build_video_filter(None, letterbox=args.letterbox, contrast=args.contrast, saturation=args.saturation)
+            vf_str_nosub = build_video_filter(None, letterbox=args.letterbox, contrast=args.contrast, saturation=args.saturation, vertical=getattr(args, 'vertical', False))
             cmd[cmd.index('-vf') + 1] = vf_str_nosub
             encoded_blobs, is_kf_arr, used_video_bytes, err_txt = stream_and_encode_frames(
                 cmd, video_dir, n_frames_est, fps, target_bpf, max_rom_video_bytes, skip_t, solid_t, m2_t, t0, part_audio_bytes
@@ -2255,6 +2265,7 @@ def main():
     parser.add_argument('--contrast', type=float, default=CONTRAST, help=f"GBA LCD contrast boost (default: {CONTRAST})")
     parser.add_argument('--saturation', type=float, default=SATURATION, help=f"GBA LCD saturation boost (default: {SATURATION})")
     parser.add_argument('--letterbox', action='store_true', help="Preserve full 16:9 / 4:3 frame with black bars instead of 3:2 center-crop")
+    parser.add_argument('--vertical', action='store_true', help="Rotate vertical video 90 degrees CCW into 2:3 portrait (TATE, for sideways GBA viewing)")
     parser.add_argument('--ar', '--aspect', dest='ar', type=str, default='auto', help="Display aspect ratio: auto (default, uses container DAR), 16:9, 4:3, 3:2, or square")
     parser.add_argument('--subs', type=str, default=None, help="Explicit external .ass / .srt / .vtt subtitle file")
     parser.add_argument('--no-subs', action='store_true', default=not BURN_SUBTITLES, help="Disable automatic subtitle burn-in")

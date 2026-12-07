@@ -1,0 +1,33 @@
+{
+  "name": "agv-encoder-gui",
+  "version": "1.0.0",
+  "description": "Offline desktop GUI for the EZ-FLASH .AGV encoder (wraps upstream agv_batch_encode.py v4.9f)",
+  "main": "main.js",
+  "scripts": {
+    "build:win": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.pogo.agvencoder",
+    "productName": "AGV Encoder",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**"
+    ],
+    "extraResources": [
+      { "from": "resources/python", "to": "python" },
+      { "from": "resources/encoder", "to": "encoder" }
+    ],
+    "win": {
+      "target": "portable",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "AGV-Encoder.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  }
+}
