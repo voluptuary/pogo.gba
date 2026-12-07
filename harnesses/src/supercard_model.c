@@ -260,7 +260,13 @@ int supercard_store_memory(SuperCardModel *model, uint32_t address,
         (width != 8 && width != 16 && width != 32)) {
         return 0;
     }
-    if (is_sd_interface_address(model, address)) return 0;
+    /* Exact SD command/write-register addresses decode as registers on
+     * every board; do not dual-write them into SDRAM. The wider port
+     * ranges are legitimate SDRAM scratch on non-Lite boards (kernel
+     * artwork cache), so they are not excluded here. */
+    if (model->sd_interface &&
+        (address == SC_RDWR_COMMAND || address == SC_WRITE_REGISTER_8 ||
+         address == SC_WRITE_REGISTER_A)) return 0;
     size_t offset = address - 0x08000000u;
     size_t bytes = width / 8u;
     if (offset > model->sdram_size || bytes > model->sdram_size - offset) {
