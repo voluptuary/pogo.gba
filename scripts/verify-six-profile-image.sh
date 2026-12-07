@@ -68,13 +68,12 @@ run_profile() {
   if [[ "$kind" == ez ]]; then
     POGO_EZ_TRACE_PC=1 build/harness-cmake/ezflash-mgba-runner \
       "$kernel" "$frames" "$run_image" "$capture" "$events" >"$log" || true
-    grep -qE 'failures=0' "$log"
-    grep -qE 'psram_reads=[1-9][0-9]*([[:space:]]|$)' "$log"
+    awk '/^profile_kernel=/ && /[[:space:]]failures=0([[:space:]]|$)/ && /[[:space:]]commands=[1-9]/ && /[[:space:]]blocks_read=[1-9]/ && /[[:space:]]psram_reads=[1-9]/ {ok=1} END {exit !ok}' "$log"
   else
     POGO_SUPERCARD_BOARD="$board" build/harness-cmake/supercard-mgba-runner \
       "$kernel" "$frames" "$run_image" "$capture" "$events" >"$log" || true
     grep -qE 'region=cartridge' "$log"
-    grep -qE 'load_failures=0' "$log"
+    awk '/^sd_protocol / && /decoded_commands=[1-9]/ && /block_loads=[1-9]/ && /load_failures=0([[:space:]]|$)/ {ok=1} END {exit !ok}' "$log"
     grep -qE 'write_failures=0' "$log"
   fi
   fsck.exfat -n "$run_image" >/dev/null

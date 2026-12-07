@@ -14,6 +14,15 @@
 
 static int advance_block(EZFlashSDModel *model);
 
+static int ez_payload_fully_filled(const EZFlashSDModel *model) {
+    uint32_t i;
+    if (!model->buffer_bytes) return 0;
+    for (i = 0; i < model->buffer_bytes; ++i) {
+        if (!model->payload_filled[i]) return 0;
+    }
+    return 1;
+}
+
 static int start_command(EZFlashSDModel *model) {
     uint32_t count = model->count_word & 0x7FFFu;
     model->write_command = (model->count_word & 0x8000u) != 0;
@@ -40,10 +49,9 @@ static int start_command(EZFlashSDModel *model) {
     }
     {
         int payload_complete = model->write_command && model->payload_dirty &&
-            model->payload_min == 0 && model->payload_max >= model->buffer_bytes;
+            ez_payload_fully_filled(model);
         model->payload_dirty = 0;
-        model->payload_min = 0;
-        model->payload_max = 0;
+        memset(model->payload_filled, 0, sizeof(model->payload_filled));
         if (model->command_active && model->write_command) {
             if (payload_complete) {
                 if (fseek(model->image, (long)((uint64_t)model->sector * 512u), SEEK_SET) ||
@@ -132,7 +140,7 @@ int ezflash_sd_model_read(EZFlashSDModel *model, uint32_t address,
     }
     uint16_t offset = (uint16_t)(address - EZ_STATUS_DATA);
     unsigned bytes = width / 8u;
-    if (offset + bytes > model->buffer_bytes) return 0;
+    if (offset + bytes > model->buffer_bytes) { ++model->failures; return 0; }
     *value = (uint32_t)model->buffer[offset] |
              ((uint32_t)model->buffer[offset + 1u] << 8);
     if (width == 32) *value |= (uint32_t)model->buffer[offset + 2u] << 16 |
@@ -206,7 +214,7 @@ int ezflash_sd_model_write(EZFlashSDModel *model, uint32_t address,
     if (model->command_active && !model->write_command) return 1;
     uint16_t offset = (uint16_t)(address - EZ_STATUS_DATA);
     unsigned bytes = width / 8u;
-    if (offset + bytes > sizeof(model->buffer)) return 0;
+    if (offset + bytes > sizeof(model->buffer)) { ++model->failures; return 0; }
     model->buffer[offset] = (uint8_t)value;
     model->buffer[offset + 1u] = (uint8_t)(value >> 8);
     if (width == 32) {
@@ -214,18 +222,11 @@ int ezflash_sd_model_write(EZFlashSDModel *model, uint32_t address,
         model->buffer[offset + 3u] = (uint8_t)(value >> 24);
     }
     model->buffer_offset = (uint16_t)(offset + bytes);
-    if (!model->payload_dirty) {
-        model->payload_dirty = 1;
-        model->payload_min = offset;
-        model->payload_max = offset + bytes;
-    } else {
-        if (offset < model->payload_min) model->payload_min = offset;
-        if (offset + bytes > model->payload_max) model->payload_max = offset + bytes;
-    }
+    model->payload_dirty = 1;
+    for (unsigned k = 0; k < bytes; ++k) model->payload_filled[offset + k] = 1;
     if (model->command_active && model->write_command &&
         model->buffer_offset == model->buffer_bytes) {
-        if (!(model->payload_dirty && model->payload_min == 0 &&
-              model->payload_max >= model->buffer_bytes)) {
+        if (!(model->payload_dirty && ez_payload_fully_filled(model))) {
             model->failed = 1;
             ++model->failures;
             model->command_active = 0;

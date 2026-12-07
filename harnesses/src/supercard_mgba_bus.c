@@ -236,7 +236,8 @@ static void supercard_store8(struct ARMCore *cpu, uint32_t address,
                                                (uint8_t)value)) {
         return;
     }
-    if (active_bus && supercard_store_memory(active_bus->model, address, 8,
+    if (active_bus && !is_lite_data_address(active_bus->model, address) &&
+        supercard_store_memory(active_bus->model, address, 8,
                                               (uint8_t)value)) {
         return;
     }
@@ -272,7 +273,8 @@ static void supercard_store16(struct ARMCore *cpu, uint32_t address,
                                                (uint16_t)value)) {
         return;
     }
-    if (active_bus && supercard_store_memory(active_bus->model, address, 16,
+    if (active_bus && !is_lite_data_address(active_bus->model, address) &&
+        supercard_store_memory(active_bus->model, address, 16,
                                               (uint16_t)value)) {
         return;
     }

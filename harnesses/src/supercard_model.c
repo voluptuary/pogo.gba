@@ -161,6 +161,7 @@ int supercard_read(SuperCardModel *model, uint32_t address, uint32_t width,
             *value = 0;
             if (phase & 1u) {
                 if (model->sd_data_offset + 2u > sizeof(model->sd_data_buffer)) {
+                    ++model->sd_data_load_failures;
                     return 0;
                 }
                 *value = ((uint32_t)model->sd_data_buffer[model->sd_data_offset] << 16) |
@@ -169,6 +170,7 @@ int supercard_read(SuperCardModel *model, uint32_t address, uint32_t width,
             }
         } else {
             if (model->sd_data_offset + 4u > sizeof(model->sd_data_buffer)) {
+                ++model->sd_data_load_failures;
                 return 0;
             }
             *value = (uint32_t)model->sd_data_buffer[model->sd_data_offset] |
@@ -266,7 +268,12 @@ int supercard_store_memory(SuperCardModel *model, uint32_t address,
      * artwork cache), so they are not excluded here. */
     if (model->sd_interface &&
         (address == SC_RDWR_COMMAND || address == SC_WRITE_REGISTER_8 ||
-         address == SC_WRITE_REGISTER_A)) return 0;
+         address == SC_WRITE_REGISTER_A ||
+         (model->board == SUPERCARD_BOARD_SD &&
+          ((address >= SC_READ_REGISTER_8 &&
+            address <= SC_READ_REGISTER_8 + 0x1Cu) ||
+           (address >= SC_READ_REGISTER_A &&
+            address <= SC_READ_REGISTER_A + 0x1Cu))))) return 0;
     size_t offset = address - 0x08000000u;
     size_t bytes = width / 8u;
     if (offset > model->sdram_size || bytes > model->sdram_size - offset) {

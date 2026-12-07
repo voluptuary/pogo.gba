@@ -117,7 +117,7 @@ run_gate() {
   local log="$1" capture="$2" wav="${3:-}"
   local require_active="${4:-0}" require_nonsilent="${5:-0}"
   local syms pc clk clkcount tv ebeamy hbeam vbeam riot_read riot_write
-  syms="$(arm-none-eabi-nm "$plugin_source/prototype.elf")"
+  syms="$(arm-none-eabi-nm "$plugin_source/prototype.elf")" || return 1
   address() {
     local addr
     addr="$(printf '%s\n' "$syms" | awk -v n="$1" '$3==n {print $1; exit}')"
@@ -138,6 +138,13 @@ run_gate() {
   vbeam="$(offset vbeam_state)"
   riot_read="$(address riotRead)"
   riot_write="$(address riotWrite)"
+  # run_gate is also called under `if !` (audio preflight), which disables
+  # set -e inside this function; validate every resolved offset explicitly
+  # so a missing symbol cannot silently fall back to runner defaults.
+  local _symval
+  for _symval in "$pc" "$clk" "$clkcount" "$tv" "$ebeamy" "$hbeam" "$vbeam" "$riot_read" "$riot_write"; do
+    [[ -n "$_symval" ]] || { echo "run_gate: unresolved observer symbol offset" >&2; return 1; }
+  done
   if ! (( riot_read >= 0x02000000 && riot_read <= 0x02040000 - 0x298 &&
           riot_write >= 0x02000000 && riot_write <= 0x02040000 - 0x298 )); then
     echo "expected both RIOT shadows in EWRAM" >&2

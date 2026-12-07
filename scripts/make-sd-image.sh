@@ -29,12 +29,13 @@ if [[ -n "${CONTROL_PLUGIN_EXT:-}" && "${CONTROL_PLUGIN_EXT,,}" == "${PLUGIN_NAM
   echo "control extension would overwrite the primary plugin" >&2
   exit 2
 fi
-if [[ ! "$size_mb" =~ ^[0-9]+$ || "$size_mb" -lt 1 ]]; then
+if [[ ! "$size_mb" =~ ^[0-9]+$ || "10#$size_mb" -lt 1 ]]; then
   echo "invalid image size (MiB): $size_mb" >&2
   exit 2
 fi
 if [[ "$out" != /* ]]; then out="$(pwd)/$out"; fi
-for _guard in "$plugin" "$rom"; do
+for _guard in "$plugin" "$rom" "${CONTROL_PLUGIN_GBA:-}" "${CONTROL_ROM:-}" "${EZ_THEME_STYLE_BIN:-}"; do
+  [[ -n "$_guard" ]] || continue
   if [[ "$(realpath -m "$out")" == "$(realpath -m "$_guard")" ]]; then
     echo "refusing to overwrite input file with SD image: $out" >&2
     exit 2
@@ -43,7 +44,7 @@ done
 mkdir -p "$(dirname "$out")"
 
 rm -f "$out"
-truncate -s "$((size_mb * 1024 * 1024))" "$out"
+truncate -s "$((10#$size_mb * 1024 * 1024))" "$out"
 if [[ "$filesystem" == fat32 ]]; then
   command -v mkfs.vfat >/dev/null
   command -v mcopy >/dev/null

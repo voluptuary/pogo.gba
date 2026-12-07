@@ -10,16 +10,33 @@
 #include <mgba/internal/gba/input.h>
 #include <mgba-util/image.h>
 
+#include <errno.h>
 #include <inttypes.h>
+#include <limits.h>
 #include <stdint.h>
 #include <stdarg.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
 
+/* Numeric-only flag parsing, matching the SuperCard runner's env_u32:
+ * unset/empty/"0" is off, any fully-parsed nonzero number is on, and
+ * anything else (e.g. "true") is off with a warning. */
 static int env_flag(const char *name) {
     const char *value = getenv(name);
-    return value && *value && strcmp(value, "0") != 0;
+    if (!value || !*value) return 0;
+    char *end = NULL;
+    unsigned long parsed = strtoul(value, &end, 0);
+    if (end && !*end) return parsed != 0;
+    fprintf(stderr, "warning: ignoring malformed %s=%s (treating as off)\n", name, value);
+    return 0;
+}
+
+static int same_file_path(const char *a, const char *b) {
+    if (!a || !b) return 0;
+    if (strcmp(a, b) == 0) return 1;
+    char ra[PATH_MAX], rb[PATH_MAX];
+    return realpath(a, ra) && realpath(b, rb) && strcmp(ra, rb) == 0;
 }
 
 static void quiet_log(struct mLogger *logger, int category,
@@ -86,8 +103,43 @@ int main(int argc, char **argv) {
         goto cleanup;
     core->setVideoBuffer(core, video, width);
     core->reset(core);
+    const char *sram_seed = getenv("POGO_SRAM_SEED");
+    if (sram_seed && *sram_seed) {
+        struct GBA *seed_gba = core->board;
+        GBASavedataForceType(&seed_gba->memory.savedata, GBA_SAVEDATA_SRAM);
+        if (!seed_gba->memory.savedata.data) {
+            fprintf(stderr, "could not allocate SRAM backing store for seed %s\n", sram_seed);
+            result = 2;
+            goto cleanup;
+        }
+        FILE *sf = fopen(sram_seed, "rb");
+        if (!sf) {
+            fprintf(stderr, "could not open SRAM seed %s\n", sram_seed);
+            result = 2;
+            goto cleanup;
+        }
+        size_t got = fread(seed_gba->memory.savedata.data, 1, 0x8000, sf);
+        int oversized = got == 0x8000 && fgetc(sf) != EOF;
+        int read_error = ferror(sf);
+        int close_error = fclose(sf) != 0;
+        if (read_error || close_error || oversized) {
+            fprintf(stderr, "SRAM seed %s: %s\n", sram_seed,
+                    oversized ? "seed exceeds the 0x8000-byte SRAM store"
+                              : "read/close failed");
+            result = 2;
+            goto cleanup;
+        }
+        fprintf(stderr, "SRAM seed %s: %zu bytes\n", sram_seed, got);
+    }
     int audio_recording = (audio_capture_path && *audio_capture_path) ||
                           audio_require_active || audio_require_nonsilent;
+    if (audio_capture_path && *audio_capture_path &&
+        (same_file_path(audio_capture_path, argv[1]) ||
+         same_file_path(audio_capture_path, argv[3]))) {
+        fputs("audio capture path matches kernel/SD image path; refusing to truncate it\n", stderr);
+        result = 2;
+        goto cleanup;
+    }
     if (audio_recording &&
         !audio_capture_begin(core, audio_capture_path, &audio_capture)) goto cleanup;
     if (!ezflash_mgba_sd_attach(&adapter, core, &model, &psram, &nor,
@@ -98,6 +150,14 @@ int main(int argc, char **argv) {
         char *events = strdup(argv[5]);
         if (!events) goto cleanup;
         char *save = NULL;
+        size_t events_len = strlen(events);
+        if (!events_len || events[0] == ',' || events[events_len - 1] == ',' ||
+            strstr(events, ",,")) {
+            fputs("key-event list is empty or has empty entries\n", stderr);
+            free(events);
+            result = 2;
+            goto cleanup;
+        }
         for (char *event = strtok_r(events, ",", &save); event;
              event = strtok_r(NULL, ",", &save)) {
             char *colon = strchr(event, ':');
@@ -192,8 +252,9 @@ int main(int argc, char **argv) {
         if (!audio_capture_verify(core, &audio_capture, audio_require_active,
                                   audio_require_nonsilent)) goto cleanup;
     }
-    if (argc >= 5 && (strcmp(argv[4], argv[1]) == 0 || strcmp(argv[4], argv[3]) == 0)) {
+    if (argc >= 5 && (same_file_path(argv[4], argv[1]) || same_file_path(argv[4], argv[3]))) {
         fprintf(stderr, "capture path matches kernel/image path; refusing to truncate it\n");
+        result = 2;
         goto cleanup;
     }
     if (argc >= 5) {

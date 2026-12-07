@@ -12,11 +12,22 @@
 #include <mgba-util/image.h>
 
 #include <errno.h>
+#include <limits.h>
 #include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
 #include <string.h>
+
+/* True when two paths name the same file (string-equal, or both resolve
+ * via realpath). Used to refuse output paths that would truncate the
+ * kernel or SD image inputs. */
+static int same_file_path(const char *a, const char *b) {
+    if (!a || !b) return 0;
+    if (strcmp(a, b) == 0) return 1;
+    char ra[PATH_MAX], rb[PATH_MAX];
+    return realpath(a, ra) && realpath(b, rb) && strcmp(ra, rb) == 0;
+}
 
 typedef struct SuperCardKeyEvent {
     unsigned long first_frame;
@@ -201,7 +212,9 @@ static unsigned env_offset(const char *name, unsigned fallback) {
     }
     char *end = NULL;
     unsigned long value = strtoul(text, &end, 0);
-    return end && !*end && value <= 0x7FFCu ? (unsigned)value : fallback;
+    if (end && !*end && value <= 0x7FFCu) return (unsigned)value;
+    fprintf(stderr, "warning: ignoring malformed %s=%s (using default)\n", name, text);
+    return fallback;
 }
 
 static uint32_t env_u32(const char *name, uint32_t fallback) {
@@ -209,7 +222,9 @@ static uint32_t env_u32(const char *name, uint32_t fallback) {
     if(!text || !*text) return fallback;
     char *end=NULL;
     unsigned long value=strtoul(text,&end,0);
-    return end && !*end && value<=UINT32_MAX ? (uint32_t)value : fallback;
+    if (end && !*end && value<=UINT32_MAX) return (uint32_t)value;
+    fprintf(stderr, "warning: ignoring malformed %s=%s (using default %u)\n", name, text, fallback);
+    return fallback;
 }
 
 static uint8_t *plugin_ram_span(struct GBA *gba, uint32_t address, uint32_t size) {
@@ -423,6 +438,14 @@ int main(int argc, char **argv) {
     AudioWavCapture audio_capture = {0};
     int audio_recording = (audio_capture_path && *audio_capture_path) ||
                           audio_require_active || audio_require_nonsilent;
+    if (audio_capture_path && *audio_capture_path &&
+        (same_file_path(audio_capture_path, argv[1]) ||
+         same_file_path(audio_capture_path, model.sd_path))) {
+        fputs("audio capture path matches kernel/SD image path; refusing to truncate it\n", stderr);
+        free(video_buffer);
+        cleanup(core, &bus, &model, config_initialized);
+        return 2;
+    }
     if (audio_recording &&
         !audio_capture_begin(core, audio_capture_path, &audio_capture)) {
         free(video_buffer);
@@ -435,9 +458,14 @@ int main(int argc, char **argv) {
        paths can be exercised with prepared save data. */
     const char *sram_seed = getenv("POGO_SRAM_SEED");
     if (sram_seed && *sram_seed) {
+        /* Short seeds keep mGBA's 0xFF fill above the copied prefix. */
         GBASavedataForceType(&gba->memory.savedata, GBA_SAVEDATA_SRAM);
-    }
-    if (sram_seed && *sram_seed && gba->memory.savedata.data) {
+        if (!gba->memory.savedata.data) {
+            fprintf(stderr, "could not allocate SRAM backing store for seed %s\n", sram_seed);
+            free(video_buffer);
+            cleanup(core, &bus, &model, config_initialized);
+            return 2;
+        }
         FILE *sf = fopen(sram_seed, "rb");
         if (!sf) {
             fprintf(stderr, "could not open SRAM seed %s\n", sram_seed);
@@ -447,7 +475,17 @@ int main(int argc, char **argv) {
         }
         size_t want = 0x8000;
         size_t got = fread(gba->memory.savedata.data, 1, want, sf);
-        fclose(sf);
+        int oversized = got == want && fgetc(sf) != EOF;
+        int read_error = ferror(sf);
+        int close_error = fclose(sf) != 0;
+        if (read_error || close_error || oversized) {
+            fprintf(stderr, "SRAM seed %s: %s\n", sram_seed,
+                    oversized ? "seed exceeds the 0x8000-byte SRAM store"
+                              : "read/close failed");
+            free(video_buffer);
+            cleanup(core, &bus, &model, config_initialized);
+            return 2;
+        }
         fprintf(stderr, "SRAM seed %s: %zu bytes\n", sram_seed, got);
     }
     SuperCardKeyEvent events[64];
@@ -461,6 +499,15 @@ int main(int argc, char **argv) {
             return 1;
         }
         char *save = NULL;
+        size_t event_list_len = strlen(event_list);
+        if (!event_list_len || event_list[0] == ',' ||
+            event_list[event_list_len - 1] == ',' || strstr(event_list, ",,")) {
+            free(event_list);
+            fputs("key-event list is empty or has empty entries\n", stderr);
+            free(video_buffer);
+            cleanup(core, &bus, &model, config_initialized);
+            return 2;
+        }
         for (char *event = strtok_r(event_list, ",", &save); event;
              event = strtok_r(NULL, ",", &save)) {
             char *colon = strchr(event, ':');
@@ -1051,8 +1098,10 @@ int main(int argc, char **argv) {
     uint64_t frame_hash = 0;
     unsigned video_width = 0, video_height = 0;
     const char *capture_path = argc >= 5 ? argv[4] : NULL;
-    if (capture_path && model.sd_path && strcmp(capture_path, model.sd_path) == 0) {
-        fputs("capture path matches SD image path; refusing to truncate it\n", stderr);
+    if (capture_path &&
+        (same_file_path(capture_path, argv[1]) ||
+         same_file_path(capture_path, model.sd_path))) {
+        fputs("capture path matches kernel/SD image path; refusing to truncate it\n", stderr);
         free(video_buffer);
         cleanup(core, &bus, &model, config_initialized);
         return 2;
@@ -1068,6 +1117,14 @@ int main(int argc, char **argv) {
         uint32_t dump_addr = env_u32("PLUGIN_DUMP_ADDR", 0);
         uint32_t dump_size = env_u32("PLUGIN_DUMP_SIZE", 0);
         const char *dump_path = getenv("PLUGIN_DUMP_FILE");
+        if (dump_path && dump_addr && dump_size &&
+            (same_file_path(dump_path, argv[1]) ||
+             same_file_path(dump_path, model.sd_path))) {
+            fputs("plugin dump path matches kernel/SD image path; refusing to truncate it\n", stderr);
+            free(video_buffer);
+            cleanup(core, &bus, &model, config_initialized);
+            return 2;
+        }
         if (dump_path && dump_addr && dump_size) {
             const uint8_t *span = plugin_ram_span(gba, dump_addr, dump_size);
             FILE *dump_file = span ? fopen(dump_path, "wb") : NULL;
