@@ -22,10 +22,21 @@
 #include "cpu.h"
 extern BYTE theRom[4096];
 extern BYTE theRam[128];
+BYTE hotspot_fetch(ADDRESS a);	/* memory.c: rare path for fetches at $FE0-$FFF */
 
 #define LOAD(a)      		decRead(a)
 static inline BYTE fast_exec_read(ADDRESS a) {
 	return (a & 0x1000) ? theRom[a & 0xfff] : theRam[a & 0x7f];
+}
+
+/* Opcode fetch: fetches at bankswitch hotspots switch banks first (the
+ * canonical JMP $FFF9 trampoline relies on this); the byte then comes
+ * from the newly selected bank. Only the PC fetch sites use this, so
+ * the IWRAM mainloop does not grow a check at every LOADEXEC site. */
+static inline BYTE fetch_exec_byte(ADDRESS a) {
+	if ((a & 0x1000) && (a & 0x0fe0) == 0x0fe0)
+		return hotspot_fetch(a & 0x0fff);
+	return fast_exec_read(a);
 }
 #define LOADEXEC(a)      	fast_exec_read(a)
 #define DLOAD(a)                dbgRead(a)

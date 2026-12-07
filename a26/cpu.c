@@ -100,7 +100,7 @@ static void (*const undocumented_opcode[256])(void) = {
 ADDRESS __attribute__((noinline, section(".iwram"))) load_exec_operand(ADDRESS address)
 {
     unsigned slot = address & 0x1fffu;
-    if (__builtin_expect(slot - 0x1000u < 0xfffu, 1)) {
+    if (__builtin_expect(slot - 0x1000u < 0xfffu && (address & 0x0fffu) < 0x0fe0u, 1)) {
         const BYTE *operand = theRom + (slot & 0xfffu);
         return LOHI(operand[0], operand[1]);
     }
@@ -135,7 +135,7 @@ void __attribute__((section(".iwram"))) mainloop()
 	    do_screen(clkcount);
 	  }
 	//  if (app_data.debug) x_loop();
-	  b=LOADEXEC(PC);
+	  b=fetch_exec_byte(PC);	/* opcode fetch can trigger a bankswitch */
 
 switch (b) {
 case 0:
@@ -201,7 +201,7 @@ break;
 
 case 8:
 {
-    register unsigned src=GET_SR();
+    register unsigned src=GET_SR() & ~S_BREAK;	/* PHP always pushes B=0 */
 	PC++;
 
 	PUSH(src);
@@ -1253,7 +1253,8 @@ break;
 case 108:
 {
 	register p2 = load_abs_addr;
-    register unsigned src=LOAD_ADDR(p2);
+    /* NMOS 6507 page-wrap bug: the high byte comes from the same page. */
+    register unsigned src=LOADEXEC(p2) | (LOADEXEC((p2 & 0xff00) | ((p2 + 1) & 0xff)) << 8);
     PC += 3;
 
 
@@ -2631,6 +2632,11 @@ case 233:
       int C = IF_CARRY() ? 1 : 0;
 
       old_A = AC;
+      /* N/Z/V come from the binary intermediate, exactly as in the
+       * non-decimal path above and every other SBC mode. */
+      SET_SIGN(temp);
+      SET_ZERO(temp & 0xff);
+      SET_OVERFLOW(((old_A ^ temp) & 0x80) && ((old_A ^ src) & 0x80));
 
 	  bcd1= fromBCD(AC);
       bcd2 = fromBCD(src);
@@ -2641,7 +2647,6 @@ case 233:
 	  AC = toBCD(bcd1);
 
       SET_CARRY( (old_A < (src + !C)) ? 0 : 1);
-      SET_OVERFLOW((old_A ^ AC) & 0x80);
     }
     clkcount = 2;
 }

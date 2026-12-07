@@ -149,6 +149,10 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 		}
 	}
 		else {
+			/* Only on the 1->0 transition: repeated mid-frame writes with
+			 * bit 1 clear (input latch/paddle discharge) must not restart
+			 * the vertical beam early. */
+			if (tiaWrite[VBLANK] & 0x02) {
 			/* End vblank, and start first hsync drawing */
 			vbeam_state=DRAWSTATE;
 			hbeam_state=HSYNCSTATE;
@@ -158,6 +162,7 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 				/* Hope for a WSYNC, but just in case */
 				set_beam_x(-tv_hsync);
 				ebeamy=0;
+			}
 		}
 		/* Logic for dumped input ports */
 		if(b & 0x40){
@@ -292,10 +297,12 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 		ml[2].vdel = ml[2].enabled;
 		break;
 	case ENAM0:
+		tiaWrite[ENAM0]=b;	/* latch: enable = ENAM AND NOT RESMP */
 		ml[0].enabled= b & 0x02;
 		if (tiaWrite[RESMP0]) ml[0].enabled=0;
 		break;
 	case ENAM1:
+		tiaWrite[ENAM1]=b;
 		ml[1].enabled= b & 0x02;
 		if (tiaWrite[RESMP1]) ml[1].enabled=0;
 		break;
@@ -332,6 +339,8 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 			ml[0].x=pl[0].x+4;
 			ml[0].enabled=0;
 			if (ml[0].x > 160) ml[0].x=160;
+		} else {
+			ml[0].enabled=tiaWrite[ENAM0] & 0x02;
 		}
 		break;
 	case RESMP1:
@@ -340,6 +349,8 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 			ml[1].x=pl[1].x+4;
 			ml[1].enabled=0;
 			if (ml[1].x > 160) ml[1].x=160;
+		} else {
+			ml[1].enabled=tiaWrite[ENAM1] & 0x02;
 		}
 		break;
 	case HMOVE:
@@ -419,6 +430,15 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 	}
 }
 
+
+/* Fetch at a possible bankswitch hotspot: switch first, then the byte
+ * comes from the newly selected bank (see fast_exec_read in macro.h). */
+BYTE __attribute__((noinline)) hotspot_fetch(ADDRESS a)
+{
+	if (app_data.bank != 0)
+		switch_bank_hotspot(a);
+	return theRom[a];
+}
 
 /* Keep uncommon ROM bank-copy operations out of IWRAM. */
 static void __attribute__((noinline)) switch_bank_hotspot(ADDRESS a)
@@ -501,7 +521,9 @@ BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 		if (app_data.bank == 4 && a < 0xFE0) return res;
 		if (app_data.bank == 5 && a < 0xFF4) return res;
 		switch_bank_hotspot(a);
-		return res;
+		/* The read that triggers the switch returns the byte from the
+		 * newly selected bank (Stella peek semantics), not the stale one. */
+		return theRom[a];
 	}
 
 	if ((a & 0x280) == 0x80) {
