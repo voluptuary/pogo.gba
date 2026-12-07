@@ -279,12 +279,13 @@ void getsram()	//copy GBA sram to sram_copy
 			while ((u8*)sh + sizeof(stateheader) <= sramCopy + LIVE32_START)
 			{
 				int sz = sh->size;
-				if (!sz || sz < (int)sizeof(stateheader) ||
-				    (u8*)sh + sz > sramCopy + LIVE32_START) break;
+				if (!sz || (u8*)sh + sz > sramCopy + LIVE32_START) break;
 				if (sh->type == CONFIGSAVE)
 				{
-					if (sz >= (int)sizeof(configdata) &&
-					    ((configdata*)sh)->live_sram && ((configdata*)sh)->sram_checksum)
+					/* live_sram/sram_checksum are at offsets 7/8: readable
+					 * in any config entry that fits (sz>=12 for those
+					 * fields; older 48-byte configs included). */
+					if (sz >= 12 && ((configdata*)sh)->live_sram && ((configdata*)sh)->sram_checksum)
 					{
 						save_start = LIVE32_START;
 						sram_live32 = 1;
@@ -432,12 +433,10 @@ static u8 *cfg_find(u8 *base, u32 limit)	//the config in GBA SRAM or a copy of i
 	{
 		return NULL;
 	}
-	while (p + sizeof(stateheader) <= base + limit)
+	while (p + 4 <= base + limit)
 	{
 		u32 size = p[0] | p[1] << 8, type = p[2] | p[3] << 8;
-		/* The entry must fit inside the region: a claimed size alone must
-		 * never let a later write (cfg_rtc_bytes) run past save_start. */
-		if (size < sizeof(stateheader) || p + size > base + limit)
+		if (size == 0 || p + size > base + limit)
 		{
 			break;
 		}
