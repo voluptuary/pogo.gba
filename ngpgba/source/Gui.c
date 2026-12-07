@@ -19,7 +19,7 @@
 #include "K2GE/Version.h"
 #include "SN76496/Version.h"
 
-#define EMUVERSION "V0.6.1 2026-12-07"
+#define EMUVERSION "V0.6.2 2026-12-07"
 
 void hacksInit(void);
 
