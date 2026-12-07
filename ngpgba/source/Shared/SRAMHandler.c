@@ -500,10 +500,22 @@ int loadEmuSram(u8 *dst, int size) {
 		int i = findState(checksum(romSpacePtr), SRAM_SAVE, &sh); // See if packed SRAM exists
 
 		if (i >= 0) { // Packed SRAM exists: unpack into EMU_SRAM
-			infoOutputForce("Loading NVRAM.");
-			ECL_usize result = ECL_NanoLZ_Decompress(ECL_NANOLZ_SCHEME1, sh->data, sh->dataSize, dst, size);
-			if (result == size) {
-				return 1;
+			// Modified in this repository: validate the block, then
+			// decompress into the BUFFER2 staging area and only copy
+			// into the destination on full success.  Decompressing
+			// straight into the flash overlay left it half-overwritten
+			// with garbage when the block was corrupt/truncated, and
+			// the guest then looped on its invalid save.  (BUFFER2
+			// aliases biosSpace; callers reinstall the BIOS after.)
+			const u8 *limit = BUFFER1 + BUFFER1_SIZE;
+			if (sh->dataSize <= (u32)size + 1024 &&
+			    (const u8 *)sh + sizeof(StateHeader) + sh->dataSize <= limit) {
+				infoOutputForce("Loading NVRAM.");
+				ECL_usize result = ECL_NanoLZ_Decompress(ECL_NANOLZ_SCHEME1, sh->data, sh->dataSize, BUFFER2, size);
+				if (result == (ECL_usize)size) {
+					memcpy(dst, BUFFER2, size);
+					return 1;
+				}
 			}
 		}
 	}

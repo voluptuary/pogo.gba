@@ -430,6 +430,26 @@ int main(int argc, char **argv) {
         return 1;
     }
     uint32_t start_frame = core->frameCounter(core);
+    /* Optional GBA SRAM seed image (POGO_SRAM_SEED): copied into the
+       emulated SRAM backing store before the run so plugin save-load
+       paths can be exercised with prepared save data. */
+    const char *sram_seed = getenv("POGO_SRAM_SEED");
+    if (sram_seed && *sram_seed) {
+        GBASavedataForceType(&gba->memory.savedata, GBA_SAVEDATA_SRAM);
+    }
+    if (sram_seed && *sram_seed && gba->memory.savedata.data) {
+        FILE *sf = fopen(sram_seed, "rb");
+        if (!sf) {
+            fprintf(stderr, "could not open SRAM seed %s\n", sram_seed);
+            free(video_buffer);
+            cleanup(core, &bus, &model, config_initialized);
+            return 2;
+        }
+        size_t want = 0x8000;
+        size_t got = fread(gba->memory.savedata.data, 1, want, sf);
+        fclose(sf);
+        fprintf(stderr, "SRAM seed %s: %zu bytes\n", sram_seed, got);
+    }
     SuperCardKeyEvent events[64];
     size_t event_count = 0;
     if (argc == 6) {

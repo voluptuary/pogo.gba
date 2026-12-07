@@ -149,7 +149,13 @@ static int nvramOverlaySize(void) {
 
 int loadNVRAM() {
 	if (!gameInserted) return 0;
-	return loadEmuSram(flashOverlay, nvramOverlaySize());
+	{
+		int loaded = loadEmuSram(flashOverlay, nvramOverlaySize());
+		// Staging decompresses through BUFFER2 (biosSpace alias):
+		// restore the HLE BIOS copy before emulation resumes.
+		installBIOS(biosSpace);
+		return loaded;
+	}
 }
 
 void saveNVRAM() {
