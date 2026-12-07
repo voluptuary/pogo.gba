@@ -229,6 +229,14 @@ _4011w:	@Delta Counter load register.  r0 = value, changes r0-r2.
 	orr r0,r0,r1
 	ldr r2,=dac_state
 	str r1,[r2,#dac_widx]
+	@queue full?  Drop this write rather than overwrite an unread entry
+	@(only r0-r2 may be clobbered here, so reload head/base afterwards)
+	ldr r1,[r2,#dac_head]
+	ldr r2,[r2,#dac_tail]
+	sub r1,r1,r2
+	cmp r1,#DAC_QUEUE*4
+	bxhs lr
+	ldr r2,=dac_state
 	ldr r1,[r2,#dac_head]
 	add r2,r2,#DAC_STATE_SIZE
 	mov r1,r1,lsl#20

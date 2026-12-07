@@ -411,10 +411,10 @@ m5_r6:	@$6000-$7FFF read from chip 1
 	ldr_ r1,memmap_6
 	ldrb r0,[r1,addy]
 	bx lr
-m5_w6x:	@$6000-$7FFF write
+m5_w6x:	@$6000-$7FFF write (gated by $5102 == 2 only)
 	ldrb_ r1,m5_prot
-	and r1,r1,#0x0F
-	cmp r1,#6
+	and r1,r1,#0x03
+	cmp r1,#2
 	bxne lr			@write protected
 	ldrb_ r1,m5_ramslots
 	tst r1,#0x80
@@ -431,8 +431,8 @@ m5_w6x:	@$6000-$7FFF write
 	ldrb_ r2,m5_prot
 	tst r2,#0x80
 	beq 1f
-	and r2,r2,#0x0F
-	cmp r2,#6
+	and r2,r2,#0x0C
+	cmp r2,#4			@($5103 == 1 gates $8000-$FFFF, separately from $5102)
 	bxne lr			@write protected
 1:
 	tst r1,#\bit<<4

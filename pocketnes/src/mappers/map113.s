@@ -44,22 +44,27 @@ write113:
 	cmp r1,#0x4100
 	movne pc,lr
 
-	stmfd sp!,{r4,lr}
-	mov r4,r0
+	@ Stash the register value on the stack: r4 is m6502_mmap, which flush
+	@ (inside the bank-switch calls below) reads to translate the PC, so it
+	@ must not be used as scratch here even with a save/restore around it.
+	stmfd sp!,{r0,lr}
 
 	@ PRG 32KB bank from bits 3-5
-	mov r0,r4,lsr#3
+	ldr r0,[sp]
+	mov r0,r0,lsr#3
 	and r0,r0,#7
 	bl_long map89ABCDEF_
 
 	@ CHR 8KB bank from bits 0-2
-	and r0,r4,#7
+	ldr r0,[sp]
+	and r0,r0,#7
 	bl_long chr01234567_
 
 	@ Mirroring from bit 7 (0=H, 1=V)
 	@ OPUS BUG FIX: mirror2H_ correctly defaults to Horizontal on 0 (EQ)
-	tst r4,#0x80
+	ldr r0,[sp]
+	tst r0,#0x80
 	bl_long mirror2H_
 
-	ldmfd sp!,{r4,pc}
+	ldmfd sp!,{r1,pc}
 	@.end

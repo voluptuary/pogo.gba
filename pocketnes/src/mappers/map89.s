@@ -33,25 +33,30 @@ mapper89init:	@Sunsoft-2 IC02 -- "Tetsuwan Atom" (Astro Boy)
 @----------------------------------------------------------------------------
 write89:	@$8000-$FFFF
 @----------------------------------------------------------------------------
-	stmfd sp!,{r4,lr}
-	mov r4,r0
+	@ Stash the register value on the stack: r4 is m6502_mmap, which flush
+	@ (inside the bank-switch calls below) reads to translate the PC, so it
+	@ must not be used as scratch here even with a save/restore around it.
+	stmfd sp!,{r0,lr}
 
 	@ PRG bank from bits 4-6 (16 KB at $8000-$BFFF)
-	mov r0,r4,lsr#4
+	ldr r0,[sp]
+	mov r0,r0,lsr#4
 	and r0,r0,#7
 	bl_long map89AB_
 
 	@ CHR bank from bits 0-2 (low) and bit 7 (high)
-	and r0,r4,#7
-	tst r4,#0x80
+	ldr r0,[sp]
+	tst r0,#0x80
+	and r0,r0,#7
 	orrne r0,r0,#8
 	bl_long chr01234567_
 
 	@ 1-screen mirroring select (0 = NT0, 1 = NT1)
-	tst r4,#0x08
+	ldr r0,[sp]
+	tst r0,#0x08
 	moveq r0,#0
 	movne r0,#1
 	bl_long mirror1_
 
-	ldmfd sp!,{r4,pc}
+	ldmfd sp!,{r1,pc}
 	@.end

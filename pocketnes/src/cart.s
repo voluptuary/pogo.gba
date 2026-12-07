@@ -1710,7 +1710,8 @@ bg_reload_reset:
 	subs r2,r2,#4
 	bne 0b
 	mvn r1,#0
-	strb r1,[r0,#0x38]		@last_spr_scale_mode = 0xFF
+	ldr r0,=last_spr_scale_mode
+	strb r1,[r0]		@last_spr_scale_mode = 0xFF
 bg_victim_reset:
 	ldr r0,=bg_reload_state
 	mvn r1,#0
@@ -1744,13 +1745,13 @@ bg_reload_commit_frame:
 	stmia r0,{r2,r3,r7,r9}		@restore agb_bg_map to frame-start state
 	ldr r2,[r4,#24]			@bg_recent_init
 	str_ r2,bg_recent
-	@copy bg_reload_queue to dma_bg_reload_queue (2 entries per iteration)
+	@copy bg_reload_queue to dma_bg_reload_queue (1 entry per iteration)
 	add r6,r4,#0x27000
 	add r8,r6,#0x80
 2:
-	ldmia r6!,{r0,r1,r2,r3}
-	stmia r8!,{r0,r1,r2,r3}
-	subs r5,r5,#2
+	ldmia r6!,{r0,r1}
+	stmia r8!,{r0,r1}
+	subs r5,r5,#1
 	bgt 2b
 	b 1f
 0:
@@ -1801,7 +1802,8 @@ bg_reload_prepare_vblank:
 	adrl_ r7,agb_bg_map_requested
 	ldmia r6,{r0,r1,r2,r3}
 	stmia r7,{r0,r1,r2,r3}
-	ldr r7,=0x02028194		@active_bg_reloads_ext
+	add r7,r4,#0x27000		@active_bg_reloads_ext (bg_reload_state + 0x27100)
+	add r7,r7,#0x100
 	sub r6,r7,#0x80			@dma_bg_reload_queue_ext
 	ldrb_ r8,emuflags+1
 	ldrb_ r9,windowtop
@@ -1859,7 +1861,8 @@ bg_reload_arm_vcount:
 	bxne lr
 	mov r6,#1
 	strb r6,[r4,#99]
-	ldr r6,=0x02028194
+	add r6,r4,#0x27000		@active_bg_reloads_ext (bg_reload_state + 0x27100)
+	add r6,r6,#0x100
 	ldrb r2,[r6,#1]
 	orr r5,r5,#0x20
 	strb r5,[r3]
@@ -1880,7 +1883,8 @@ bg_vcount_handler:
 	stmfd sp!,{r3-r11,lr}
 	ldr globalptr,=GLOBAL_PTR_BASE
 	ldr r4,=bg_reload_state
-	ldr r7,=0x02028194
+	add r7,r4,#0x27000		@active_bg_reloads_ext (bg_reload_state + 0x27100)
+	add r7,r7,#0x100
 0:
 	ldrb r8,[r4,#98]		@active_bg_reload_idx
 	ldrb r9,[r4,#97]		@active_bg_reload_count
@@ -1902,7 +1906,8 @@ bg_vcount_handler:
 	add r5,r5,r0,lsl#14		@0x06000000 + slot * 0x4000
 	bl_long im_lazy
 	ldr r4,=bg_reload_state
-	ldr r7,=0x02028194
+	add r7,r4,#0x27000		@active_bg_reloads_ext (bg_reload_state + 0x27100)
+	add r7,r7,#0x100
 1:
 	ldrb r8,[r4,#98]
 	ldrb r9,[r4,#97]

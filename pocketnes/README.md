@@ -86,6 +86,17 @@ Additions:
 
 - Fixed a crash in the middle of play that the $4011 sample playback could cause (reported on the forum for The Lost Levels after a while of play, mostly from World 2 on; reproduced in World 3-2 of the mapper 40 version and in 1-2 of the All-Stars port). When the queue of $4011 writes ran empty, the refill marked the next write as far in the future, but tested whether a write was due with a signed compare that overflows for a quarter of the time the playback clock takes to wrap around. In that window the refill read on past the end of the queue for ever, and each sound timer interrupt started another refill on top of it until the stack ran into the emulator's variables and the GBA jumped to garbage. A savestate made after that point kept the damaged state. The refill now tests the sign of the difference, which works across the wrap, and the sound timer interrupt is masked while its own handler runs, so a refill that ever runs long can't stack up. Neither change takes any more IWRAM.
 
+- Fixed several bugs found by an adversarial audit:
+  - Savestates now actually save MMC5 PRG RAM banks 1-3 (the "SRMX" block was missing from the block tables, so it was never written, and loading a state that contained one could copy past the 24KB buffer). States containing unknown blocks are now skipped safely instead.
+  - Mappers 89 and 113 no longer use r4 (the CPU's memory-map base) as a scratch register across bank switches, which sent the PC through a bogus pointer on the first register write.
+  - CHR ROM over 256KB really works now: the virtual-page switching (src/bigchr.c) is set up when a game is loaded (it was only called from a commented-out block, so large CHR silently aliased to the first 256KB), and recycled virtual pages now invalidate the real BG victim cache.
+  - Banked CHR-RAM games (mappers 28/30 with over 8KB) no longer have their PRG copy in the same VRAM overwritten by CHR banks, and the multiboot build sets the CHR-RAM shadow up at all.
+  - Mapper 211's CHR registers are now in the savestate (they were in a side buffer, so loading a state garbled CHR until the game rewrote them).
+  - MMC5's $5102/$5103 write protection now gates $6000-$7FFF and $8000-$FFFF separately, as on the chip, instead of requiring both unlock values for either.
+  - Mapper 82: reads of the write-only registers (and of $7400-$7EEF, past its 5KB RAM) return open bus, and writes there are ignored instead of landing in battery SRAM.
+  - Direct $4011 playback drops excess writes when its queue is full instead of overwriting unread ones.
+  - builder.py reads and validates all ROMs (iNES magic, header-declared size, 32MB total) before writing anything, so a bad path no longer leaves a truncated multicart.
+
 To-do: mappers not implemented yet. Board names and example games come from each mapper's page on the NESdev wiki.
 
 | Mapper | Board / chip | Example games | Notes |

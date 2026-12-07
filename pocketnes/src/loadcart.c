@@ -672,6 +672,7 @@ APPEND static void assign_pages_deferred(int comptype, u8 *_rombase, int page_si
 		chr_entries=8;
 	}
 	DEFERRED_CALL(assign_chr_pages,_vrombase,0,chr_entries);
+	DEFERRED_CALL(bigchr_setup,_vrombase,chr_entries,0);	//more than 256K of CHR?
 	
 	u8 *const VRAM=(u8*)0x06000000; //VRAM macro is defined in Libgba, so we #undef-ed it to use it here
 	u8 *const vrom_bank_0=VRAM+0x0A000; //8k size
@@ -697,7 +698,10 @@ APPEND static void assign_pages_deferred(int comptype, u8 *_rombase, int page_si
 				firstPage = 0;
 				pagesToCopy = 2;
 			}
-			DEFERRED_CALL(assign_prg_pages2,novrom_bank, firstPage * PRG_16, pagesToCopy * PRG_16);
+			if (chr_ram_shadow==NULL)	//that VRAM holds the CHR-RAM banks instead
+			{
+				DEFERRED_CALL(assign_prg_pages2,novrom_bank, firstPage * PRG_16, pagesToCopy * PRG_16);
+			}
 			
 			if (page_size < 32)
 			{
@@ -801,6 +805,16 @@ static void assign_pages(int comptype, u8 *_rombase, int page_size)
 		chr_entries=8;
 	}
 	assign_chr_pages(_vrombase,0,chr_entries);
+	//more than 256K of CHR?  (installs virtual-page CHR switching; a no-op
+	//that unpatches the IWRAM chr*_ functions again for smaller CHR)
+	if (vrompages>0)
+	{
+		bigchr_setup(_vrombase,chr_entries);
+	}
+	else
+	{
+		bigchr_setup(NULL,0);
+	}
 	
 	u8 *const VRAM=(u8*)0x06000000; //VRAM macro is defined in Libgba, so we #undef-ed it to use it here
 	u8 *const vrom_bank_0=VRAM+0x0A000; //8k size
@@ -826,7 +840,10 @@ static void assign_pages(int comptype, u8 *_rombase, int page_size)
 				firstPage = 0;
 				pagesToCopy = 2;
 			}
-			assign_prg_pages2(novrom_bank, firstPage * PRG_16, pagesToCopy * PRG_16);
+			if (chr_ram_shadow==NULL)	//that VRAM holds the CHR-RAM banks instead
+			{
+				assign_prg_pages2(novrom_bank, firstPage * PRG_16, pagesToCopy * PRG_16);
+			}
 			
 			if (page_size < 32)
 			{
@@ -1033,7 +1050,10 @@ APPEND static u8* deferred_decompress_rom(u8 *nes_header, u8 *cachebase, int pag
 				firstPage = 0;
 				pagesToCopy = 2;
 			}
-			DEFERRED_CALL(memcpy32,novrom_bank,compdest + firstPage * 16384, pagesToCopy * 16384);
+			if (chr_ram_shadow==NULL)	//that VRAM holds the CHR-RAM banks instead
+			{
+				DEFERRED_CALL(memcpy32,novrom_bank,compdest + firstPage * 16384, pagesToCopy * 16384);
+			}
 			//assign_prg_pages2(novrom_bank, firstpage * PRG_16, pages_to_copy * PRG_16);
 			
 			if (page_size < 32)
@@ -1373,7 +1393,10 @@ static u8* decompress_rom(u8 *nes_header, u8 *cachebase, int page_size, int comp
 				firstPage = 0;
 				pagesToCopy = 2;
 			}
-			memcpy32(novrom_bank,compdest + firstPage * 16384, pagesToCopy * 16384);
+			if (chr_ram_shadow==NULL)	//that VRAM holds the CHR-RAM banks instead
+			{
+				memcpy32(novrom_bank,compdest + firstPage * 16384, pagesToCopy * 16384);
+			}
 			//assign_prg_pages2(novrom_bank, firstpage * PRG_16, pages_to_copy * PRG_16);
 			
 			if (page_size < 32)
@@ -1565,6 +1588,28 @@ APPEND static void init_cache_deferred(u8* nes_header)
 		suspend_hdma_and_hide_bg0();
 	}
 	
+	//Banked CHR-RAM shadow, as in init_cache below: the banks live in the
+	//VRAM that novrom_bank would otherwise use for a PRG speed copy.
+	chr_ram_shadow=NULL;
+	chr_ram_bank_mask=0;
+	if (vrompages==0 && comptype==0 && (mapper==28 || mapper==30))
+	{
+		int chr_ram_size=32768;
+		if ((nes_header[7]&0x0C)==0x08 && (nes_header[11]&0x0F)!=0)
+		{
+			chr_ram_size=64<<(nes_header[11]&0x0F);	//NES 2.0 CHR-RAM size
+		}
+		if (chr_ram_size>32768)
+		{
+			chr_ram_size=32768;
+		}
+		if (chr_ram_size>8192)
+		{
+			chr_ram_shadow=novrom_bank;
+			chr_ram_bank_mask=chr_ram_size/8192-1;
+		}
+	}
+	chr_ram_bank=0;
 	
 	cachebase = dest;
 	cache_end_of_rom=cachebase+192*1024;
