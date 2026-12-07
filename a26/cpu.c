@@ -107,13 +107,36 @@ ADDRESS __attribute__((noinline, section(".iwram"))) load_exec_operand(ADDRESS a
     return LOAD_ADDR(address);
 }
 
-/* Slow-path single-instruction execution for the assembly core in
- * mainloop.s. Opcodes without an assembly handler (and all undocumented
- * opcodes) run here with memory-resident state: the assembly core syncs
- * registers to a26_cpu_state before the call and reloads them after.
- * ROM-resident on purpose (cold path). */
-void exec_slow_op(BYTE b)
+void __attribute__((section(".iwram"))) mainloop()
 {
+  register BYTE b;
+  unsigned menu_poll = 0;
+
+	/* Initialise the 2600 hardware */
+	init_hardware();
+
+	/* Turn the virtual TV on. */
+	tv_on();
+	SET_SR(0x20);
+	SP = 0xFF;
+	while (1) {
+	  int next_beam_offset;
+//	  keyboard();
+	  next_beam_offset = beam_offset + (int)clkcount * 3;
+	  /* Most instructions finish before the next beam edge. */
+	  if (__builtin_expect(next_beam_offset < 0, 1)) {
+	    beam_offset = next_beam_offset;
+	  } else {
+	    /* Poll at beam edges. A stopped beam has no edges, so keep
+	       the instruction-based fallback for stalled or overscan code. */
+	    if (beam_origin >= 0 || (menu_poll++ & 63) == 0) {
+	      if (((~(*KEYS)) & 0x300) == 0x300 && atari_menu()) return;
+	    }
+	    do_screen(clkcount);
+	  }
+	//  if (app_data.debug) x_loop();
+	  b=LOADEXEC(PC);
+
 switch (b) {
 case 0:
 {
@@ -2906,8 +2929,10 @@ default:
 
 
 } /* switch */
-}
 
+clk+=clkcount;
+} /* while(!reset_flag) */
+} /* mainloop */
 
 static void __attribute__((noinline)) undoc_2(void) {
 
