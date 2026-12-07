@@ -113,12 +113,12 @@ source, comply with all applicable licenses.
   in `Cart.s`; MB builds alias it onto `SCRATCH_BUFF` under
   `FLASH_OVERLAY_SCRATCH` with the SRAM save-state paths hard-disabled).
   Later follow-ups: `NGPFlash.s` implements the HI chip through the shared
-  state machine (chip-aware protect/modified tables and a second 32K
-  overlay half; HLE `FLASHWRITE`/`FLASHERS`/`FLASHALLERS` route HI selects
-  instead of erroring), `FileHandling.c` wires `loadNVRAM`/`saveNVRAM` to
-  the packed SRAM save blocks (were stubs; autosave-on by default), and
-  `Gfx.s` expands palette colors on the fly instead of the 8K `MAPPED_RGB`
-  table to keep the enlarged overlay clear of the kernel ABI block;
+  state machine (chip-aware protect/modified tables and per-chip overlay
+  halves, heap-allocated at reset; HLE `FLASHWRITE`/`FLASHERS`/`FLASHALLERS`
+  route HI selects instead of erroring), `FileHandling.c` wires
+  `loadNVRAM`/`saveNVRAM` to the packed SRAM save blocks (were stubs;
+  autosave-on by default; staged decompress so a corrupt block cannot
+  poison the overlay);
   `biosHLE.c` `VECT_FLASHWRITE` source pointer is absolute (no bank
   add, per SDK); `ngpgba/source/TLCS900H/TLCS900H_int.s` timers keep
   running while the CPU is halted and divide by power-of-two rates via
