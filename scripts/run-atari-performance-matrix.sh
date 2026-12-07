@@ -392,9 +392,19 @@ with candidate_path.open(newline="") as stream:
 
 fields = (
     "kernel_sha", "start_pc", "start_clk", "stop_pc", "stop_clk",
-    "clkcount", "fnv64", "video_start", "video_stop",
+    "clkcount", "fnv64",
 )
 comparisons = []
+
+def comparable_video(value):
+    # bscreen is a staging buffer: its content at the gate instant
+    # depends on host-step alignment vs pending raster work, which
+    # legitimately differs between execution engines (interpreter vs
+    # dynarec). VRAM holds the displayed frame and stays compared,
+    # as do the PPM captures.
+    state = dict(item.split("=", 1) for item in value.split())
+    state.pop("bscreen", None)
+    return state
 
 def comparable_state(value, ignore_audio_writes):
     state = dict(item.split("=", 1) for item in value.split())
@@ -419,6 +429,9 @@ for case, candidate_rows in candidate.items():
                 failures.append(
                     f"{case} r{index}: {field} differs "
                     f"({old[field]} != {new[field]})")
+        for field in ("video_start", "video_stop"):
+            if comparable_video(old[field]) != comparable_video(new[field]):
+                failures.append(f"{case} r{index}: {field} differs")
         for field in ("state_start", "state_stop"):
             if not all(key in old[field] for key in (
                 "tia_video_write=", "riot_read_ewram=", "riot_write_ewram=",
