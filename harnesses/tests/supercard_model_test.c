@@ -146,6 +146,42 @@ int main(void) {
         assert(line_value == 1); /* Driver reads beyond the response; bus is idle. */
     }
 
+    const uint8_t cmd3[] = {0x43, 0, 0, 0, 0, 0};
+    send_command(&model, cmd3);
+    assert(supercard_read(&model, 0x09800000u, 16, &line_value));
+    assert(line_value == 0); /* Response start bit. */
+    response_index = 0;
+    for (size_t bit = 0; bit < 7; ++bit) {
+        assert(supercard_read(&model, 0x09800000u, 16, &line_value));
+        response_index = (response_index << 1) | line_value;
+    }
+    assert(response_index == 3);
+    response_payload = 0;
+    for (size_t bit = 0; bit < 32; ++bit) {
+        assert(supercard_read(&model, 0x09800000u, 16, &line_value));
+        response_payload = (response_payload << 1) | line_value;
+    }
+    /* RCA 0x1234, CURRENT_STATE=IDENT (2) in bits [12:9]. */
+    assert(response_payload == 0x12340400u);
+    assert(((response_payload >> 9) & 0xFu) == 2);
+
+    const uint8_t cmd9[] = {0x49, 0x12, 0x34, 0, 0, 0};
+    send_command(&model, cmd9);
+    assert(supercard_read(&model, 0x09800000u, 16, &line_value));
+    assert(line_value == 0); /* Response start bit. */
+    response_index = 0;
+    for (size_t bit = 0; bit < 7; ++bit) {
+        assert(supercard_read(&model, 0x09800000u, 16, &line_value));
+        response_index = (response_index << 1) | line_value;
+    }
+    assert(response_index == 0x3F); /* R2 index prefix resp[0]. */
+    response_payload = 0;
+    for (size_t bit = 0; bit < 8; ++bit) {
+        assert(supercard_read(&model, 0x09800000u, 16, &line_value));
+        response_payload = (response_payload << 1) | line_value;
+    }
+    assert(response_payload == 0x40); /* First CSD byte at resp[1]. */
+
     const uint8_t payload[] = {1, 2, 3, 4};
     supercard_set_payload(&model, 4096, payload, sizeof(payload));
     assert(memcmp(sdram + 4096, payload, sizeof(payload)) == 0);
@@ -196,6 +232,12 @@ int main(void) {
         }
         assert(line_value == expected);
     }
+    const uint8_t cmd17[] = {0x51, 0, 0, 0, 0, 0};
+    send_command(&model, cmd17);
+    assert(supercard_read(&model, 0x09100000u, 16, &line_value));
+    assert(line_value == 0); /* CMD17 data token is ready. */
+    assert(supercard_read(&model, 0x09200000u, 32, &line_value));
+    assert(line_value == 0x03020100u); /* First word of block 0. */
     model.board = SUPERCARD_BOARD_SD;
     supercard_reset(&model);
     model.board = SUPERCARD_BOARD_SD;

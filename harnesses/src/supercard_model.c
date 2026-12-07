@@ -273,7 +273,11 @@ static void queue_short_response(SuperCardModel *model, unsigned index,
 static void queue_long_response(SuperCardModel *model,
                                 const uint8_t payload[15]) {
     size_t out = 0;
-    for (unsigned bit = 0; bit < 7; ++bit) {
+    /* R2 prefix as the DSSMM/gbaSD receive routine reads it: start bit 0
+     * plus command index 0x3F, so resp[0] == 0x3F and the 15 payload
+     * bytes follow at resp[1..15]. */
+    model->sd_response[out++] = 0;
+    for (unsigned bit = 0; bit < 6; ++bit) {
         model->sd_response[out++] = 1;
     }
     for (size_t byte = 0; byte < 15; ++byte) {
@@ -335,13 +339,18 @@ int supercard_sd_command_write(SuperCardModel *model, uint32_t address,
                                      0x34, 0x56, 0x78};
             queue_long_response(model, cid);
         } else if (index == 3u) {
-            queue_short_response(model, index, 0x12340800u);
+            /* R6: RCA 0x1234 in bits [31:16]; CURRENT_STATE=IDENT (2) in
+             * bits [12:9] (the card is in IDENT when CMD3 arrives and
+             * moves to STBY; drivers accept state 2 or 3). */
+            queue_short_response(model, index, 0x12340400u);
         } else if (index == 9u) {
             const uint8_t csd[15] = {0x40, 0x0E, 0x00, 0x32, 0x5B,
                                      0x59, 0x00, 0x00, 0x00, 0x7F,
                                      0x00, 0x80, 0x0A, 0x40, 0x01};
             queue_long_response(model, csd);
-        } else if (index == 18u) {
+        } else if (index == 17u || index == 18u) {
+            /* CMD17 (single block) and CMD18 (multiple blocks) both start
+             * a data stream at the given block address. */
             ++model->sd_read_commands;
             model->sd_data_lba = argument;
             model->sd_data_active = load_sd_data_block(model);
