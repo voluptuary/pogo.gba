@@ -316,12 +316,6 @@ static int frame_index_ex(Player *p, uint32_t idx, uint32_t *out)
     return 0;
 }
 
-static uint32_t frame_index(Player *p, uint32_t idx)
-{
-    uint32_t v;
-    return frame_index_ex(p, idx, &v) == 0 ? v : 0x80000000u;
-}
-
 /* Fetch frame bytes; returns pointer (appended: window ptr; SD: frame_buf)
  * and keyframe flag, or NULL on error. */
 static const uint8_t *fetch_frame(Player *p, uint32_t fidx, int *out_kf)
@@ -466,15 +460,25 @@ static void silent_decode(Player *p, uint32_t from, uint32_t to)
 
 static uint32_t keyframe_at_or_before(Player *p, uint32_t target)
 {
-    uint32_t kf_step = (target / p->kf_int) * p->kf_int;
-    if (kf_step <= target && (frame_index(p, kf_step) & 0x80000000u))
-        return kf_step;
+    /* Header-controlled kf_int (and cleared keyframe bits) must not make
+     * this scan the whole index: reads go through frame_index_ex (an SD
+     * read error is "not a keyframe", never a synthetic keyframe), and
+     * the downward scan is bounded. Giving up returns the scan position;
+     * decoding from a non-keyframe can glitch the picture but the
+     * decoder stays in bounds (fetch_frame checks each frame). */
+    uint32_t raw;
+    uint32_t step = p->kf_int ? p->kf_int : 1;
+    uint32_t aligned = (target / step) * step;
     uint32_t f = target;
-    while (f > 0) {
+    uint32_t probes = 0;
+    if (frame_index_ex(p, aligned, &raw) == 0 && (raw & 0x80000000u))
+        return aligned;
+    while (f > 0 && probes < 65536u) {
         f--;
-        if (frame_index(p, f) & 0x80000000u) return f;
+        probes++;
+        if (frame_index_ex(p, f, &raw) == 0 && (raw & 0x80000000u)) return f;
     }
-    return 0;
+    return f;
 }
 
 static void gbavid_exit(void);
@@ -758,7 +762,17 @@ static void play_stream(Player *p, uint32_t init_frame)
             stop_audio();
             if (run_gbavid_menu()) gbavid_exit();
             prev_keys = keys_now();
-            if (menu_was_paused) { menu_was_paused = 0; goto pause_now; }
+            if (menu_was_paused) {
+                menu_was_paused = 0;
+                /* The menu drew over the paused frame; restore it before
+                 * pause_now redraws only the pause box. */
+                uint32_t kf = keyframe_at_or_before(p, cur_frame);
+                if (kf < cur_frame) silent_decode(p, kf, cur_frame);
+                fp = fetch_frame(p, cur_frame, &is_kf);
+                if (!fp) return;
+                decode_agv_frame(fp, p->frame_len, is_kf);
+                goto pause_now;
+            }
             {
                 uint32_t kf = keyframe_at_or_before(p, cur_frame);
                 if (kf < cur_frame) silent_decode(p, kf, cur_frame);
@@ -825,6 +839,7 @@ static int player_init(Player *p, Stream *st, const char *title)
         p->total_frames = p->hdr.total_frames;
         p->vpf = p->hdr.vblanks_per_frame ? p->hdr.vblanks_per_frame : 3;
         p->kf_int = p->hdr.keyframe_interval ? p->hdr.keyframe_interval : 20;
+        if (p->kf_int > p->total_frames) p->kf_int = p->total_frames;
         seek15_raw = p->hdr.seek_15s_frames ? p->hdr.seek_15s_frames : 300;
         seek30_raw = p->hdr.seek_30s_frames ? p->hdr.seek_30s_frames
                                             : (uint64_t)seek15_raw * 2;
@@ -885,16 +900,23 @@ static void ez_return_to_kernel(void)
 static void gbavid_exit(void)
 {
     stop_audio();
-    /* SuperCard kernels: firmware return stub (pattern from a26/ui.c). */
-    const volatile uint32_t *image = (const volatile uint32_t *)0x09800000;
-    const volatile uint32_t *stub = (const volatile uint32_t *)0x09a00000;
-    uint32_t size = image[0xcc / 4];
-    if (image[0xa0 / 4] == 0x45505553 && image[0xa4 / 4] == 0x00574652 &&
-        size >= 256 && size <= 0x200000 && !(size & 511) && stub[1] == 0x54525344)
-        ((void (*)(void))0x09a00000)();
-    /* EZ-Flash kernels: page the kernel back in and jump to its entry. */
-    if (cart_kind == CART_EZFO ||
-        (cart_kind == CART_UNKNOWN && cart_detect() == CART_EZFO))
+    /* SuperCard kernels: firmware return stub (pattern from a26/ui.c).
+     * Skipped entirely on known EZ-Flash carts: the probe reads the
+     * 0x09800000 window, which is PSRAM there, not an SC firmware image. */
+    if (cart_kind != CART_EZFO && cart_kind != CART_EZFO_NO_CARD) {
+        const volatile uint32_t *image = (const volatile uint32_t *)0x09800000;
+        const volatile uint32_t *stub = (const volatile uint32_t *)0x09a00000;
+        uint32_t size = image[0xcc / 4];
+        if (image[0xa0 / 4] == 0x45505553 && image[0xa4 / 4] == 0x00574652 &&
+            size >= 256 && size <= 0x200000 && !(size & 511) && stub[1] == 0x54525344)
+            ((void (*)(void))0x09a00000)();
+    }
+    /* EZ-Flash kernels: page the kernel back in and jump to its entry.
+     * The return never touches the SD card, so it also applies when the
+     * card is missing/failed (EZFO_NO_CARD) instead of trapping. */
+    if (cart_kind == CART_EZFO || cart_kind == CART_EZFO_NO_CARD ||
+        (cart_kind == CART_UNKNOWN &&
+         (cart_detect() == CART_EZFO || cart_detect() == CART_EZFO_NO_CARD)))
         ez_return_to_kernel();
     fill_rect(0, 0, 240, 160, RGB15(0, 0, 0));
     draw_str(44, 76, "POWER OFF TO RETURN", RGB15(31, 31, 31), 1);
@@ -906,7 +928,7 @@ static void gbavid_exit(void)
 typedef struct {
     char name[48];
     char path[128];
-    uint32_t size;
+    uint64_t size;
 } BrowserEntry;
 
 static FATFS g_fs;
@@ -953,7 +975,7 @@ static void scan_dir(const char *dir)
         o = 0;
         for (const char *s = name; *s && o < 46; s++) e->name[o++] = *s;
         e->name[o] = 0;
-        e->size = (uint32_t)fno.fsize;
+        e->size = fno.fsize;
     }
     f_closedir(&d);
 }
@@ -1080,7 +1102,7 @@ int main(void)
          * without menu navigation). Not built into the shipped plugin. */
         {
             int best = -1;
-            uint32_t best_size = 0;
+            uint64_t best_size = 0;
             for (int i = 0; i < entry_count; i++)
                 if (entries[i].size > best_size) { best_size = entries[i].size; best = i; }
             if (best >= 0) play_sd_entry(entries[best].path, entries[best].name);

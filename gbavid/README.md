@@ -41,8 +41,8 @@ large files (up to 2 GiB) from the card.
   (or any non-AGV selection), then pick a `.agv` under `/` or `/ROMS`.
   With exactly one `.agv` on the card it autoplays. Files stream
   sector-by-sector through FatFs — no preload — so the practical limit
-  is the filesystem (FAT32/exFAT, 64-bit LBA; verified with an 82 MiB
-  test file).
+  is the filesystem (FAT32/exFAT; the cart sector ABI is 32-bit, so
+  volumes must stay under 2 TiB; verified with an 82 MiB test file).
 - SuperCard data-path selection is runtime-probed (`plugin/sc_disk.c`):
   gbaSD compiles one data port per build, but SD vs Lite/Chis boards use
   different ports (0x09110000 vs 0x09200000), so the plugin probes
@@ -82,8 +82,9 @@ GPL-2.0 per repository policy).
   FIFO A (DMA1) clocked by Timer 0, Timer 1 cascade counting samples for
   pacing/seek.
 
-Large files stream sector-by-sector through FatFs (FAT32 and exFAT, 64-bit
-LBA) — no whole-file preload — so files up to 2 GiB play on every kernel.
+Large files stream sector-by-sector through FatFs (FAT32 and exFAT,
+MBR or GPT; volumes under 2 TiB) — no whole-file preload — so files up
+to 2 GiB play on every kernel.
 
 ## Build and test
 

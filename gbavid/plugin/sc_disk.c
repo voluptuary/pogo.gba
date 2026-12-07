@@ -163,8 +163,8 @@ static int sc_read_blocks_mode(void *buffer, uint64_t lba, unsigned count, int m
         dst += 512;
     }
     if (count != 1) {
-        if (!sc_send_command(12, 0)) return -1;
-        if (!sc_receive_response(resp, sizeof(resp))) return -1;
+        if (!sc_send_command(12, 0)) { sc_empty_clocks(32); return -1; }
+        if (!sc_receive_response(resp, sizeof(resp))) { sc_empty_clocks(32); return -1; }
         sc_empty_clocks(32);
     } else {
         sc_empty_clocks(8);

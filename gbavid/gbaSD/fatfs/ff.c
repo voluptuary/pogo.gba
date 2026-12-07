@@ -17,6 +17,8 @@
 / by use of this software.
 /
 /----------------------------------------------------------------------------*/
+/* Local modification (pogo.gba): the CREATE_LINKMAP chain walk in f_lseek is
+ * bounded against cyclic FAT chains (see the ulen check at the CLMT build). */
 
 
 #include <string.h>
@@ -4822,6 +4824,10 @@ FRESULT f_lseek (
 			cl = fp->obj.sclust;		/* Origin of the chain */
 			if (cl != 0) {
 				do {
+					/* Local hardening (pogo.gba audit): a cyclic FAT chain
+					 * would otherwise loop here forever; a legitimate chain
+					 * has at most n_fatent clusters, i.e. ulen <= 2*n_fatent+2. */
+					if (ulen > 2 + 2 * fs->n_fatent) ABORT(fs, FR_INT_ERR);
 					/* Get a fragment */
 					tcl = cl; ncl = 0; ulen += 2;	/* Top, length and used items */
 					do {

@@ -50,10 +50,11 @@ $(BUILD)/main.o: main.c ffconf.h $(wildcard ../gbaSD/include/*.h) $(wildcard ../
 $(BUILD)/sc_disk.o: sc_disk.c ffconf.h $(wildcard ../gbaSD/include/*.h) $(wildcard ../gbaSD/fatfs/*.h) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/gbasd-%.o: ../gbaSD/src/%.c | $(BUILD)
+GBASD_HDRS := ffconf.h $(wildcard ../gbaSD/include/*.h) $(wildcard ../gbaSD/fatfs/*.h)
+$(BUILD)/gbasd-%.o: ../gbaSD/src/%.c $(GBASD_HDRS) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/fatfs-%.o: ../gbaSD/fatfs/%.c | $(BUILD)
+$(BUILD)/fatfs-%.o: ../gbaSD/fatfs/%.c $(GBASD_HDRS) | $(BUILD)
 	$(CC) $(CFLAGS) -Wno-maybe-uninitialized -c $< -o $@
 
 $(BUILD)/gbasd-%.o: ../gbaSD/src/%.s | $(BUILD)
