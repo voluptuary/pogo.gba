@@ -10,7 +10,7 @@
 //#include <btypes.h>
 
 extern BYTE cartram[256];
-extern BYTE cart[16384];
+extern BYTE cart[32768];
 extern BYTE theRom[4096];
 extern BYTE theRam[128];
 extern BYTE riotRead[0x298];

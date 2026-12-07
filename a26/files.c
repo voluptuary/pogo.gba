@@ -19,7 +19,9 @@
 #include "vmachine.h"
 #include "resource.h"
 
-/* ROM size in bytes (2048/4096/8192/16384) as loaded by loadCart(). */
+/* ROM size in bytes (2048/4096/8192/16384/32768) as loaded by loadCart().
+   Scheme is inferred from size alone (the kernel ABI carries no scheme
+   metadata): 32K=F4 (bank 5), 16K=F6 (1), 8K=F8 (2), else no bankswitch. */
 unsigned atari_rom_size __attribute__((section(".sbss")));
 
 int loadCart(char *name) {
@@ -27,10 +29,10 @@ int loadCart(char *name) {
     uint32_t size = abi[0], address = abi[1];
     (void)name;
     if (abi[2] != 0xfab0babe || abi[3] != 2 ||
-        (size != 2048 && size != 4096 && size != 8192 && size != 16384) || (address & 3) ||
+        (size != 2048 && size != 4096 && size != 8192 && size != 16384 && size != 32768) || (address & 3) ||
         address < 0x08000000 || address > 0x08e00000 - size)
         return -1;
-    app_data.bank = size == 16384 ? 1 : size == 8192 ? 2 : 0;
+    app_data.bank = size == 32768 ? 5 : size == 16384 ? 1 : size == 8192 ? 2 : 0;
     memcpy(cart, (const void *)address, size);
     memcpy(theRom, cart + (size > 4096 ? size - 4096 : 0),
            size > 4096 ? 4096 : size);

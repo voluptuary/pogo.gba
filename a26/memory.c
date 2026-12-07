@@ -381,12 +381,10 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
    }
    else if (a & 0x1000) {
 		a=a & 0xfff;
-		if (app_data.bank == 3) {
-			if (a < 0x100) cartram[a]=b;
-		}
-
-		if (app_data.sc) {
-			if (a < 0x7f) cartram[a] = b;
+		/* SuperChip RAM (FA carts and the F8SC/F6SC variants): 128 bytes,
+		   write port $F000-$F07F, read port $F080-$F0FF (Stella layout). */
+		if (app_data.bank == 3 || app_data.sc) {
+			if (a < 0x80) cartram[a] = b;
 		}
 		switch_bank_hotspot(a);
 		return;
@@ -442,6 +440,11 @@ static void __attribute__((noinline)) switch_bank_hotspot(ADDRESS a)
 			if (a == 0xff9) memcpy(&theRom[0],&cart[4096],4096);
 			if (a == 0xffa) memcpy(&theRom[0],&cart[8192],4096);
 			break;
+		case 5:	/* F4: 32K, eight 4K banks at $FF4-$FFB (Stella CartridgeF4) */
+			if (a >= 0xff4 && a <= 0xffb) {
+				memcpy(&theRom[0],&cart[(a - 0xff4) << 12],4096);
+			}
+			break;
 		case 4:
 			if (a > 0xfdf && a < 0xfe8) {
 				a1=(a&0x07)<<10;
@@ -483,15 +486,10 @@ BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 		a=a & 0xfff;
 		res=theRom[a];
 		if (app_data.bank == 0 && !app_data.sc) return res;
-		if (app_data.sc) {
+		if (app_data.sc || app_data.bank == 3) {
+			/* SuperChip read port $F080-$F0FF (see decWrite). */
 			if (a > 0x7f && a < 0x100) {
 				res=cartram[a & 0x7f];
-				return res;
-			}
-		}
-		if (app_data.bank == 3) {
-			if (a > 0xFF && a < 0x200) {
-				res=cartram[a & 0xFF];
 				return res;
 			}
 		}
@@ -501,6 +499,7 @@ BYTE __attribute__((section(".iwram"))) decRead (ADDRESS a)
 		if (app_data.bank == 2 && a < 0xFF8) return res;
 		if (app_data.bank == 3 && a < 0xFF8) return res;
 		if (app_data.bank == 4 && a < 0xFE0) return res;
+		if (app_data.bank == 5 && a < 0xFF4) return res;
 		switch_bank_hotspot(a);
 		return res;
 	}

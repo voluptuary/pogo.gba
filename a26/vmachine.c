@@ -34,7 +34,7 @@
 
 /* The Rom define might need altering for paged carts */
 BYTE cartram[256] __attribute__((section(".sbss")));
-BYTE cart[16384] __attribute__((section(".sbss")));
+BYTE cart[32768] __attribute__((section(".sbss")));
 BYTE theRom[4096];
 BYTE theRam[128];
 BYTE tiaRead[0x0e];
