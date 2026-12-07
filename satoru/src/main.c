@@ -884,7 +884,8 @@ u8 *findrom(int n)
 #if USETRIM
 	if (*((u32*)p)==TRIM) //trimmed
 	{
-		p+=((u32*)p)[2];
+		u32 off=((u32*)p)[2];
+		if (off <= 0x02000000) p+=off;	//bogus offset: stay on the wrapper page
 	}
 #endif
 	return p;

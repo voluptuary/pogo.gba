@@ -192,6 +192,10 @@ int batteryless_init(u32 rom_end)
 	else size = 0x2000000;
 	if (flash_sram_area == 0)
 		flash_sram_area = size - 0x40000;
+	if (flash_sram_area > size - BL_SIZE) {	//marker past chip end: refuse (F13)
+		flash_type = 0;
+		return 0;
+	}
 	if (total > flash_sram_area) {
 		flash_type = 0;
 		return 0;

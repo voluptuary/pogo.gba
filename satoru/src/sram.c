@@ -669,6 +669,7 @@ u32 checksum_romnum(int romNumber)
 	if (*rom32 == TRIM)
 	{
 		if (rom32[3] <= rom32[2]) return 0;	//bogus TRIM range: no wild deref
+		if (rom32[3] > 0x02000000) return 0;	//past the 32MB cart window: would wrap
 		u8 *page0_start = romBase + rom32[2];
 		u8 *page0_end = romBase + rom32[3];
 		u8 *p = page0_start;

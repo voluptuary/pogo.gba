@@ -39,7 +39,8 @@ u8 *make_instant_pages(u8* rom_base)
 //		page_mask=num_pages-1;
 		for (i=0;i<256;i++)
 		{
-			INSTANT_PAGES[i]=rom_base+p[i];//&page_mask];
+			u32 off=p[i];
+			INSTANT_PAGES[i]=rom_base+(off<=0x02000000 ? off : 0);//&page_mask];
 		}
 	}
 	else
