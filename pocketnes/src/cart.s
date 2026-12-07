@@ -2541,6 +2541,7 @@ _fourscreen:
 	.byte 0 @fourscreen
 _singlescreen:
 	.byte 0 @singlescreen
+	.hword 0 @alignment padding (CRITICAL-1: keep word globals 4-aligned)
 
 	.word 0 @chrold
 

@@ -1027,7 +1027,11 @@ decode_timeouts:
 	cmp r0,#HandlersTableSize
 	ldrlt r0,[r2,r0,lsl#2]
 	blt 2f
-	mov r11,r11  @not found
+	@Not a table index: keep real handler pointers (>= 0x02000000 from
+	@find_forgotten_timeout), but a small unknown index must not be
+	@stored as a wild code pointer - use the dummy handler (LOW-8).
+	cmp r0,#0x02000000
+	ldrlo r0,=queue_dummy_handler
 2:	
 	str r0,[r4],#12
 	cmp r4,r5

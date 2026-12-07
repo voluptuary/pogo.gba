@@ -716,6 +716,7 @@ mmc5_r:		@5204,5205,5206, ExRAM
 	mov pc,lr
 
 MMC5IRQR:
+	stmfd sp!,{addy}	@readmemabs guarantees addy preserved for RMW (LOW-7)
 	@Acknowledge IRQ
 	ldrb_ r0,wantirq
 	tst r0,#IRQ_MAPPER
@@ -741,6 +742,7 @@ MMC5IRQR:
 	cmp addy,#241
 	bichi r0,r0,#0x40
 
+	ldmfd sp!,{addy}
 	mov pc,lr
 
 MMC5MulA:
@@ -1164,8 +1166,9 @@ find_mmc5_irq:
 	ldr_ r2,timestamp
 	add r2,r2,r0
 	
-	@target timestamp BEFORE now?
-	cmp r1,r2
+	@target timestamp BEFORE now? (sign-of-difference: wrapping-safe)
+	mov r0,r1
+	subs r0,r0,r2
 	ldrmi_ r0,cyclesperframe
 	addmi r1,r1,r0
 	

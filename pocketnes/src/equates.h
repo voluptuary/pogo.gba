@@ -616,6 +616,7 @@ DISPCNTBUFF1	= 0
  _m_ vrompages,2
  _m_ fourscreen,1
  _m_ singlescreen,1
+ _m_ rompad,2	@padding: keep following word globals 4-aligned (CRITICAL-1)
 
  _m_ chrold,4
 

@@ -197,6 +197,10 @@ APPEND static void read_rom_header(u8 *nesheader)
 			prg_bytes = (u32)nesheader[4] * 16384;
 			chr_bytes = (u32)nesheader[5] * 8192;
 		}
+		//Clamp byte counts to the 32MB image maximum BEFORE page math:
+		//near-4GiB exponent values would otherwise wrap (bytes+16383) to 0
+		if (prg_bytes > 0x02000000u) prg_bytes = 0x02000000u;
+		if (chr_bytes > 0x02000000u) chr_bytes = 0x02000000u;
 		//Clamp to what a 32MB cartridge image can actually contain
 		rompages = (prg_bytes + 16383) / 16384;
 		if (rompages > 2048) rompages = 2048;
@@ -628,6 +632,16 @@ APPEND static u8* allocate_end_variables(int do_reset)
 			}
 		}
 		
+		//Bank tables must not descend into BUFFER1-3
+		//(ewram_start..+0x30000): shrink the CHR table (and vrompages,
+		//power of two) to fit alongside the PRG table (MEDIUM-5).
+		while (vrompages > 8 &&
+		       end_of_cache - chr_table_size - prg_table_size < ewram_start + 0x30000) {
+			vrompages >>= 1;
+			chr_table_size = vrompages*8*4;
+			if (mapper==TQROM) chr_table_size*=2;
+			vrommask = vrompages - 1;
+		}
 		//vrom banks, each takes up 4 bytes, 8 of them per 8k
 		instant_chr_banks=(u8**)((u8*)end_of_cache-(chr_table_size));
 		//rombanks, each takes up 4 bytes, 2 of them per 16k
@@ -1931,6 +1945,16 @@ void init_cache(u8* nes_header, int do_reset)
 			}
 		}
 		
+		//Bank tables must not descend into BUFFER1-3
+		//(ewram_start..+0x30000): shrink the CHR table (and vrompages,
+		//power of two) to fit alongside the PRG table (MEDIUM-5).
+		while (vrompages > 8 &&
+		       end_of_cache - chr_table_size - prg_table_size < ewram_start + 0x30000) {
+			vrompages >>= 1;
+			chr_table_size = vrompages*8*4;
+			if (mapper==TQROM) chr_table_size*=2;
+			vrommask = vrompages - 1;
+		}
 		//vrom banks, each takes up 4 bytes, 8 of them per 8k
 		instant_chr_banks=(u8**)((u8*)end_of_cache-(chr_table_size));
 		//rombanks, each takes up 4 bytes, 2 of them per 16k
