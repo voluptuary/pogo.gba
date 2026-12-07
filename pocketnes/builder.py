@@ -51,9 +51,19 @@ def main(argv):
             print(f"[-] ERROR: {nes_file} is not an iNES file (bad magic). Skipping.")
             continue
 
-        # Header-declared PRG/CHR sizes (16K/8K units) must fit in the file.
-        prg_size = nes_data[4] * 16384
-        chr_size = nes_data[5] * 8192
+        # Header-declared PRG/CHR sizes must fit in the file.  NES 2.0
+        # headers carry the size MSBs in byte 9 (nibble $F = exponent form).
+        def field_bytes(lsb, nibble, unit):
+            if nibble == 0xF:
+                return (2 * (lsb & 3) + 1) << ((lsb >> 2) & 0x3F)
+            return ((nibble << 8) | lsb) * unit
+
+        if len(nes_data) >= 16 and (nes_data[7] & 0x0C) == 0x08:
+            prg_size = field_bytes(nes_data[4], nes_data[9] & 0x0F, 16384)
+            chr_size = field_bytes(nes_data[5], nes_data[9] >> 4, 8192)
+        else:
+            prg_size = nes_data[4] * 16384
+            chr_size = nes_data[5] * 8192
         if len(nes_data) < 16 + prg_size + chr_size:
             print(f"[-] ERROR: {nes_file} is truncated "
                   f"(header declares {prg_size + chr_size} bytes of ROM data, "

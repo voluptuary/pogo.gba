@@ -612,8 +612,8 @@ DISPCNTBUFF1	= 0
  _m_ hackflags2,1   @not used anymore
  _m_ mapper_number,1
 
- _m_ rompages,1
- _m_ vrompages,1
+ _m_ rompages,2
+ _m_ vrompages,2
  _m_ fourscreen,1
  _m_ singlescreen,1
 

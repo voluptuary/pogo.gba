@@ -103,7 +103,7 @@ run:	@r0=0 to return after frame
 
 prerender_line_handler:
 line0:
-	adr_ r2,cpuregs
+	adrl_ r2,cpuregs
 	stmia r2,{m6502_nz-m6502_pc}	@save 6502 state
 	
 	mov r0,#1
@@ -278,7 +278,7 @@ line0x:
 	add r0,r0,#1
 	str_ r0,fpsvalue
 
-	adr_ r0,cpuregs
+	adrl_ r0,cpuregs
 	ldmia r0,{m6502_nz-m6502_pc}	@restore 6502 state
 
 @	mov r2,#1
@@ -960,7 +960,7 @@ timeout_reset:
 	
 	@don't need this because the entry point covers this
 	
-@	adr_ r12,prerender_line_timeout
+@	adrl_ r12,prerender_line_timeout
 @	ldr r0,=prerender_line_handler
 @	mov r1,#0
 @	b_long install_timeout_2
