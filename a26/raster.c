@@ -730,6 +730,14 @@ static const unsigned int a26_coll_hi[64] = {
 	0x0080C000, 0x0080C000, 0x0080C000, 0x8080C000, 0x4080C0C0, 0x4080C0C0, 0x4080C0C0, 0xC080C0C0,
 };
 
+/* Pad selector per (ctrlpf&6)>>1 row, mask: 0=BG 1=PF 2=PL0 3=PL1 4=score-half. */
+static const unsigned char a26_pad_sel[4][64] = {
+	{0,2,3,2,2,2,2,2,3,2,3,2,2,2,2,2,1,2,3,2,2,2,2,2,3,2,3,2,2,2,2,2,1,2,3,2,2,2,2,2,3,2,3,2,2,2,2,2,1,2,3,2,2,2,2,2,3,2,3,2,2,2,2,2},
+	{0,2,3,2,2,2,2,2,3,2,3,2,2,2,2,2,4,2,3,2,2,2,2,2,3,2,3,2,2,2,2,2,4,2,3,2,2,2,2,2,3,2,3,2,2,2,2,2,4,2,3,2,2,2,2,2,3,2,3,2,2,2,2,2},
+	{0,2,3,2,2,2,2,2,3,2,3,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1},
+	{0,2,3,2,2,2,2,2,3,2,3,2,2,2,2,2,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4},
+};
+
 void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2"))) draw_vector1(unsigned int start_ptr)
 {
 	int i;
@@ -842,38 +850,16 @@ void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2
 		/* colvect contains only the six object bits defined in collisio.h. */
 		coll_lo |= a26_coll_lo[mask];
 		coll_hi |= a26_coll_hi[mask];
-	if(ctrlpf & 0x04) {
-		if(mask & (BL_MASK | PF_MASK)) {
-			if (ctrlpf & 0x02) {
-				pad=pl0col; c16=pl0c16;
-				if (i > 79) { pad=pl1col; c16=pl1c16; }
-			} else {
-				pad=pf0col; c16=pf0c16;
-			}
-		} else if(mask & (PL0_MASK | ML0_MASK)) {
+	{
+		int sel = a26_pad_sel[(ctrlpf>>1)&3][mask];
+		if (sel == 4) {
+			if (i > 79) { pad=pl1col; c16=pl1c16; }
+			else { pad=pl0col; c16=pl0c16; }
+		} else if (sel == 1) {
+			pad=pf0col; c16=pf0c16;
+		} else if (sel == 2) {
 			pad=pl0col; c16=pl0c16;
-		} else if(mask & (PL1_MASK | ML1_MASK)) {
-			pad=pl1col; c16=pl1c16;
-		} else {
-			pad=colubk; c16=bg16;
-		}
-	} else {
-		/* Normal Priority: test playfield/ball first because it dominates
-		 * most rows; players still win on overlap. */
-		if(mask & (BL_MASK | PF_MASK)) {
-			if(mask & (PL0_MASK | ML0_MASK)) {
-				pad=pl0col; c16=pl0c16;
-			} else if(mask & (PL1_MASK | ML1_MASK)) {
-				pad=pl1col; c16=pl1c16;
-			} else if (ctrlpf & 0x02) {
-				pad=pl0col; c16=pl0c16;
-				if (i > 79) { pad=pl1col; c16=pl1c16; }
-			} else {
-				pad=pf0col; c16=pf0c16;
-			}
-		} else if(mask & (PL0_MASK | ML0_MASK)) {
-			pad=pl0col; c16=pl0c16;
-		} else if(mask & (PL1_MASK | ML1_MASK)) {
+		} else if (sel == 3) {
 			pad=pl1col; c16=pl1c16;
 		} else {
 			pad=colubk; c16=bg16;
