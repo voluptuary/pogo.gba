@@ -67,6 +67,10 @@ void invalid()
 //		Set_Old_Int9();
 		//setmode(TEXT_MODE);
 		app_data.debug=1;
+		/* JAM/KIL: the CPU halts with PC frozen on the opcode (handlers
+		 * do not advance PC). Charge 2 cycles so guest time and the TIA
+		 * beam keep advancing instead of spinning with clkcount == 0. */
+		clkcount = 2;
 }
 
 /* The shared list keeps the ROM handler table and switch labels in sync. */
@@ -2954,13 +2958,12 @@ static void __attribute__((noinline)) undoc_3(void) {
 	/* src = asl(src); AC = ora(src); */
 
 	SET_CARRY(src & 0x80);	/* ASL+ORA */
-	src <<= 1;
-	src |= AC;
-	src &= 0xff;
-	SET_SIGN(src);
-	SET_ZERO(src);
+	src = (src << 1) & 0xff;
 
 	STORE(LOAD_ZERO_ADDR(p1 + XR), (src));;    clkcount = 8;
+	AC |= src;
+	SET_SIGN(AC);
+	SET_ZERO(AC);
 
 }
 
@@ -2980,13 +2983,12 @@ static void __attribute__((noinline)) undoc_7(void) {
     /* src = asl(src); AC = ora(src); */
 
 	SET_CARRY(src & 0x80);	/* ASL+ORA */
-	src <<= 1;
-	src |= AC;
-	src &= 0xff;
-	SET_SIGN(src);
-	SET_ZERO(src);
+	src = (src << 1) & 0xff;
 
     STORE_ZERO(p1, (src));;    clkcount = 5;
+	AC |= src;
+	SET_SIGN(AC);
+	SET_ZERO(AC);
 
 }
 
@@ -3020,13 +3022,12 @@ static void __attribute__((noinline)) undoc_15(void) {
 	/* src = asl(src); AC = ora(src); */
 
 	SET_CARRY(src & 0x80);	/* ASL+ORA */
-	src <<= 1;
-	src |= AC;
-	src &= 0xff;
-	SET_SIGN(src);
-    SET_ZERO(src);
+	src = (src << 1) & 0xff;
 
     STORE(p2, (src));;    clkcount = 6;
+	AC |= src;
+	SET_SIGN(AC);
+	SET_ZERO(AC);
 
 }
 
@@ -3045,13 +3046,12 @@ static void __attribute__((noinline)) undoc_19(void) {
     /* src = asl(src); AC = ora(src); */
 
     SET_CARRY(src & 0x80);	/* ASL+ORA*/
-    src <<= 1;
-    src |= AC;
-    src &= 0xff;
-	SET_SIGN(src);
-    SET_ZERO(src);
+    src = (src << 1) & 0xff;
 
     STORE(LOAD_ZERO_ADDR(p1) + YR, (src));;    clkcount = 8;
+	AC |= src;
+	SET_SIGN(AC);
+	SET_ZERO(AC);
 
 }
 
@@ -3072,13 +3072,12 @@ static void __attribute__((noinline)) undoc_23(void) {
     /* src = asl(src); AC = ora(src); */
 
     SET_CARRY(src & 0x80);	/* ASL+ORA */
-    src <<= 1;
-    src |= AC;
-    src &= 0xff;
-    SET_SIGN(src);
-	SET_ZERO(src);
+    src = (src << 1) & 0xff;
 
     STORE_ZERO(p1 + XR, (src));;    clkcount = 6;
+	AC |= src;
+	SET_SIGN(AC);
+	SET_ZERO(AC);
 
 }
 
@@ -3099,13 +3098,12 @@ static void __attribute__((noinline)) undoc_27(void) {
     /* src = asl(src); AC = ora(src); */
 
     SET_CARRY(src & 0x80);	/* ASL+ORA */
-    src <<= 1;
-    src |= AC;
-    src &= 0xff;
-    SET_SIGN(src);
-    SET_ZERO(src);
+    src = (src << 1) & 0xff;
 
     STORE(p2 + YR, (src));;    clkcount = 7;
+	AC |= src;
+	SET_SIGN(AC);
+	SET_ZERO(AC);
 
 }
 
@@ -3126,13 +3124,12 @@ static void __attribute__((noinline)) undoc_31(void) {
     /* src = asl(src); AC = ora(src); */
 
     SET_CARRY(src & 0x80);	/* ASL+ORA */
-    src <<= 1;
-    src |= AC;
-    src &= 0xff;
-	SET_SIGN(src);
-    SET_ZERO(src);
+    src = (src << 1) & 0xff;
 
     STORE(p2 + XR, (src));;    clkcount = 7;
+	AC |= src;
+	SET_SIGN(AC);
+	SET_ZERO(AC);
 
 }
 
@@ -3356,13 +3353,12 @@ static void __attribute__((noinline)) undoc_67(void) {
 
     SET_CARRY(src & 0x01);	/* LSR+EOR */
     src >>= 1;
-    src ^= AC;
-    src &= 0xff;
-    SET_SIGN(src);
-    SET_ZERO(src);
 
 
     STORE(LOAD_ZERO_ADDR(p1 + XR), (src));;    clkcount = 8;
+	AC ^= src;
+	SET_SIGN(AC);
+	SET_ZERO(AC);
 
 }
 
@@ -3384,13 +3380,12 @@ static void __attribute__((noinline)) undoc_71(void) {
 
     SET_CARRY(src & 0x01);	/* LSR+EOR */
     src >>= 1;
-    src ^= AC;
-    src &= 0xff;
-    SET_SIGN(src);
-    SET_ZERO(src);
 
 
     STORE_ZERO(p1, (src));;    clkcount = 5;
+	AC ^= src;
+	SET_SIGN(AC);
+	SET_ZERO(AC);
 
 }
 
@@ -3420,13 +3415,12 @@ static void __attribute__((noinline)) undoc_79(void) {
 
     SET_CARRY(src & 0x01);	/* LSR+EOR */
     src >>= 1;
-    src ^= AC;
-    src &= 0xff;
-    SET_SIGN(src);
-    SET_ZERO(src);
 
 
     STORE(p2, (src));;    clkcount = 6;
+	AC ^= src;
+	SET_SIGN(AC);
+	SET_ZERO(AC);
 
 }
 
@@ -3447,13 +3441,12 @@ static void __attribute__((noinline)) undoc_83(void) {
 
     SET_CARRY(src & 0x01);	/* LSR+EOR */
     src >>= 1;
-    src ^= AC;
-    src &= 0xff;
-    SET_SIGN(src);
-    SET_ZERO(src);
 
 
     STORE(LOAD_ZERO_ADDR(p1) + YR, (src));;    clkcount = 8;
+	AC ^= src;
+	SET_SIGN(AC);
+	SET_ZERO(AC);
 
 }
 
@@ -3475,13 +3468,12 @@ static void __attribute__((noinline)) undoc_87(void) {
 
     SET_CARRY(src & 0x01);	/* LSR+EOR */
     src >>= 1;
-    src ^= AC;
-    src &= 0xff;
-    SET_SIGN(src);
-    SET_ZERO(src);
 
 
     STORE_ZERO(p1 + XR, (src));;    clkcount = 6;
+	AC ^= src;
+	SET_SIGN(AC);
+	SET_ZERO(AC);
 
 }
 
@@ -3503,13 +3495,12 @@ static void __attribute__((noinline)) undoc_91(void) {
 
     SET_CARRY(src & 0x01);	/* LSR+EOR */
     src >>= 1;
-    src ^= AC;
-    src &= 0xff;
-    SET_SIGN(src);
-    SET_ZERO(src);
 
 
     STORE(p2 + YR, (src));;    clkcount = 7;
+	AC ^= src;
+	SET_SIGN(AC);
+	SET_ZERO(AC);
 
 }
 
@@ -3531,13 +3522,12 @@ static void __attribute__((noinline)) undoc_95(void) {
 
     SET_CARRY(src & 0x01);	/* LSR+EOR */
     src >>= 1;
-    src ^= AC;
-    src &= 0xff;
-    SET_SIGN(src);
-    SET_ZERO(src);
 
 
     STORE(p2 + XR, (src));;    clkcount = 7;
+	AC ^= src;
+	SET_SIGN(AC);
+	SET_ZERO(AC);
 
 }
 
@@ -3554,28 +3544,39 @@ static void __attribute__((noinline)) undoc_99(void) {
    register unsigned int temp;    PC += 2;
 
 
-    /* src = ror(src); AC = adc(src);
-     * the real operation discovered by msmakela
-     * ADC only does the BCD fixup */
+    /* src = ror(src); AC = adc(src): rotate memory through carry, store
+     * it back, then adc the rotated byte into A (flags from the ADC,
+     * mirroring the documented ADC handlers above). */
 
-    temp = src >>1;	/* ROR+ADC */
+    temp = src >>1;	/* ROR */
     if (IF_CARRY())
 	temp |= 0x80;
 
-    SET_SIGN(temp);
-    SET_ZERO(temp);			/* Set flags like ROR does */
+    SET_CARRY(src & 0x01);	/* ROR carry-out is the ADC carry-in */
 
-    SET_OVERFLOW((temp ^ src) & 0x40);	/* ROR causes this ? */
+    {
+	register unsigned int sum = temp + AC + (IF_CARRY() ? 1 : 0);
 
-    if (IF_DECIMAL()) {
-        if ((src & 0x0f) > 4)		/* half of the normal */
-            temp = (temp & 0xf0) | ((temp + 6) & 0xf);
-        if (src > 0x4f)
-            temp += 96;
+	SET_ZERO(sum & 0xff);
 
-	SET_CARRY(src > 0x4f);
-    } else {
-	SET_CARRY(src & 0x80);		/* 8502 behaviour */
+	if (IF_DECIMAL()) {
+	    if (((AC & 0xf) + (temp & 0xf) + (IF_CARRY() ? 1 : 0)) > 9)
+		sum += 6;
+
+	    SET_SIGN(sum);
+	    SET_OVERFLOW(!((AC ^ temp) & 0x80) && ((AC ^ sum) & 0x80));
+
+	    if (sum > 0x99)
+		sum += 96;
+
+	    SET_CARRY(sum > 0x99);
+	} else {
+	    SET_SIGN(sum);
+	    SET_OVERFLOW(!((AC ^ temp) & 0x80) && ((AC ^ sum) & 0x80));
+	    SET_CARRY(sum > 0xff);
+	}
+
+	AC = ((BYTE) sum);
     }
 
 
@@ -3598,28 +3599,39 @@ static void __attribute__((noinline)) undoc_103(void) {
    register unsigned int temp;    PC += 2;
 
 
-    /* src = ror(src); AC = adc(src);
-     * the real operation discovered by msmakela
-     * ADC only does the BCD fixup */
+    /* src = ror(src); AC = adc(src): rotate memory through carry, store
+     * it back, then adc the rotated byte into A (flags from the ADC,
+     * mirroring the documented ADC handlers above). */
 
-    temp = src >>1;	/* ROR+ADC */
+    temp = src >>1;	/* ROR */
     if (IF_CARRY())
 	temp |= 0x80;
 
-    SET_SIGN(temp);
-    SET_ZERO(temp);			/* Set flags like ROR does */
+    SET_CARRY(src & 0x01);	/* ROR carry-out is the ADC carry-in */
 
-    SET_OVERFLOW((temp ^ src) & 0x40);	/* ROR causes this ? */
+    {
+	register unsigned int sum = temp + AC + (IF_CARRY() ? 1 : 0);
 
-    if (IF_DECIMAL()) {
-        if ((src & 0x0f) > 4)		/* half of the normal */
-            temp = (temp & 0xf0) | ((temp + 6) & 0xf);
-        if (src > 0x4f)
-            temp += 96;
+	SET_ZERO(sum & 0xff);
 
-	SET_CARRY(src > 0x4f);
-    } else {
-	SET_CARRY(src & 0x80);		/* 8502 behaviour */
+	if (IF_DECIMAL()) {
+	    if (((AC & 0xf) + (temp & 0xf) + (IF_CARRY() ? 1 : 0)) > 9)
+		sum += 6;
+
+	    SET_SIGN(sum);
+	    SET_OVERFLOW(!((AC ^ temp) & 0x80) && ((AC ^ sum) & 0x80));
+
+	    if (sum > 0x99)
+		sum += 96;
+
+	    SET_CARRY(sum > 0x99);
+	} else {
+	    SET_SIGN(sum);
+	    SET_OVERFLOW(!((AC ^ temp) & 0x80) && ((AC ^ sum) & 0x80));
+	    SET_CARRY(sum > 0xff);
+	}
+
+	AC = ((BYTE) sum);
     }
 
 
@@ -3640,6 +3652,7 @@ static void __attribute__((noinline)) undoc_107(void) {
 
     SET_SIGN(src);
     SET_ZERO(src);
+    SET_OVERFLOW(((src >> 6) ^ (src >> 5)) & 0x01);	/* ARR: V = b6^b5 */
 
     AC = (src);;    clkcount = 2;
 
@@ -3652,28 +3665,39 @@ static void __attribute__((noinline)) undoc_111(void) {
    register unsigned int temp;    PC += 3;
 
 
-    /* src = ror(src); AC = adc(src);
-     * the real operation discovered by msmakela
-     * ADC only does the BCD fixup */
+    /* src = ror(src); AC = adc(src): rotate memory through carry, store
+     * it back, then adc the rotated byte into A (flags from the ADC,
+     * mirroring the documented ADC handlers above). */
 
-    temp = src >>1;	/* ROR+ADC */
+    temp = src >>1;	/* ROR */
     if (IF_CARRY())
 	temp |= 0x80;
 
-    SET_SIGN(temp);
-    SET_ZERO(temp);			/* Set flags like ROR does */
+    SET_CARRY(src & 0x01);	/* ROR carry-out is the ADC carry-in */
 
-    SET_OVERFLOW((temp ^ src) & 0x40);	/* ROR causes this ? */
+    {
+	register unsigned int sum = temp + AC + (IF_CARRY() ? 1 : 0);
 
-    if (IF_DECIMAL()) {
-        if ((src & 0x0f) > 4)		/* half of the normal */
-            temp = (temp & 0xf0) | ((temp + 6) & 0xf);
-        if (src > 0x4f)
-            temp += 96;
+	SET_ZERO(sum & 0xff);
 
-	SET_CARRY(src > 0x4f);
-    } else {
-	SET_CARRY(src & 0x80);		/* 8502 behaviour */
+	if (IF_DECIMAL()) {
+	    if (((AC & 0xf) + (temp & 0xf) + (IF_CARRY() ? 1 : 0)) > 9)
+		sum += 6;
+
+	    SET_SIGN(sum);
+	    SET_OVERFLOW(!((AC ^ temp) & 0x80) && ((AC ^ sum) & 0x80));
+
+	    if (sum > 0x99)
+		sum += 96;
+
+	    SET_CARRY(sum > 0x99);
+	} else {
+	    SET_SIGN(sum);
+	    SET_OVERFLOW(!((AC ^ temp) & 0x80) && ((AC ^ sum) & 0x80));
+	    SET_CARRY(sum > 0xff);
+	}
+
+	AC = ((BYTE) sum);
     }
 
 
@@ -3694,28 +3718,39 @@ static void __attribute__((noinline)) undoc_115(void) {
    register unsigned int temp;    PC += 2;
 
 
-    /* src = ror(src); AC = adc(src);
-     * the real operation discovered by msmakela
-     * ADC only does the BCD fixup */
+    /* src = ror(src); AC = adc(src): rotate memory through carry, store
+     * it back, then adc the rotated byte into A (flags from the ADC,
+     * mirroring the documented ADC handlers above). */
 
-    temp = src >>1;	/* ROR+ADC */
+    temp = src >>1;	/* ROR */
     if (IF_CARRY())
 	temp |= 0x80;
 
-    SET_SIGN(temp);
-    SET_ZERO(temp);			/* Set flags like ROR does */
+    SET_CARRY(src & 0x01);	/* ROR carry-out is the ADC carry-in */
 
-    SET_OVERFLOW((temp ^ src) & 0x40);	/* ROR causes this ? */
+    {
+	register unsigned int sum = temp + AC + (IF_CARRY() ? 1 : 0);
 
-    if (IF_DECIMAL()) {
-        if ((src & 0x0f) > 4)		/* half of the normal */
-            temp = (temp & 0xf0) | ((temp + 6) & 0xf);
-        if (src > 0x4f)
-            temp += 96;
+	SET_ZERO(sum & 0xff);
 
-	SET_CARRY(src > 0x4f);
-    } else {
-	SET_CARRY(src & 0x80);		/* 8502 behaviour */
+	if (IF_DECIMAL()) {
+	    if (((AC & 0xf) + (temp & 0xf) + (IF_CARRY() ? 1 : 0)) > 9)
+		sum += 6;
+
+	    SET_SIGN(sum);
+	    SET_OVERFLOW(!((AC ^ temp) & 0x80) && ((AC ^ sum) & 0x80));
+
+	    if (sum > 0x99)
+		sum += 96;
+
+	    SET_CARRY(sum > 0x99);
+	} else {
+	    SET_SIGN(sum);
+	    SET_OVERFLOW(!((AC ^ temp) & 0x80) && ((AC ^ sum) & 0x80));
+	    SET_CARRY(sum > 0xff);
+	}
+
+	AC = ((BYTE) sum);
     }
 
 
@@ -3738,28 +3773,39 @@ static void __attribute__((noinline)) undoc_119(void) {
    register unsigned int temp;    PC += 2;
 
 
-    /* src = ror(src); AC = adc(src);
-     * the real operation discovered by msmakela
-     * ADC only does the BCD fixup */
+    /* src = ror(src); AC = adc(src): rotate memory through carry, store
+     * it back, then adc the rotated byte into A (flags from the ADC,
+     * mirroring the documented ADC handlers above). */
 
-    temp = src >>1;	/* ROR+ADC */
+    temp = src >>1;	/* ROR */
     if (IF_CARRY())
 	temp |= 0x80;
 
-    SET_SIGN(temp);
-    SET_ZERO(temp);			/* Set flags like ROR does */
+    SET_CARRY(src & 0x01);	/* ROR carry-out is the ADC carry-in */
 
-    SET_OVERFLOW((temp ^ src) & 0x40);	/* ROR causes this ? */
+    {
+	register unsigned int sum = temp + AC + (IF_CARRY() ? 1 : 0);
 
-    if (IF_DECIMAL()) {
-        if ((src & 0x0f) > 4)		/* half of the normal */
-            temp = (temp & 0xf0) | ((temp + 6) & 0xf);
-        if (src > 0x4f)
-            temp += 96;
+	SET_ZERO(sum & 0xff);
 
-	SET_CARRY(src > 0x4f);
-    } else {
-	SET_CARRY(src & 0x80);		/* 8502 behaviour */
+	if (IF_DECIMAL()) {
+	    if (((AC & 0xf) + (temp & 0xf) + (IF_CARRY() ? 1 : 0)) > 9)
+		sum += 6;
+
+	    SET_SIGN(sum);
+	    SET_OVERFLOW(!((AC ^ temp) & 0x80) && ((AC ^ sum) & 0x80));
+
+	    if (sum > 0x99)
+		sum += 96;
+
+	    SET_CARRY(sum > 0x99);
+	} else {
+	    SET_SIGN(sum);
+	    SET_OVERFLOW(!((AC ^ temp) & 0x80) && ((AC ^ sum) & 0x80));
+	    SET_CARRY(sum > 0xff);
+	}
+
+	AC = ((BYTE) sum);
     }
 
 
@@ -3782,28 +3828,39 @@ static void __attribute__((noinline)) undoc_123(void) {
    register unsigned int temp;    PC += 3;
 
 
-    /* src = ror(src); AC = adc(src);
-     * the real operation discovered by msmakela
-     * ADC only does the BCD fixup */
+    /* src = ror(src); AC = adc(src): rotate memory through carry, store
+     * it back, then adc the rotated byte into A (flags from the ADC,
+     * mirroring the documented ADC handlers above). */
 
-    temp = src >>1;	/* ROR+ADC */
+    temp = src >>1;	/* ROR */
     if (IF_CARRY())
 	temp |= 0x80;
 
-    SET_SIGN(temp);
-    SET_ZERO(temp);			/* Set flags like ROR does */
+    SET_CARRY(src & 0x01);	/* ROR carry-out is the ADC carry-in */
 
-    SET_OVERFLOW((temp ^ src) & 0x40);	/* ROR causes this ? */
+    {
+	register unsigned int sum = temp + AC + (IF_CARRY() ? 1 : 0);
 
-    if (IF_DECIMAL()) {
-        if ((src & 0x0f) > 4)		/* half of the normal */
-            temp = (temp & 0xf0) | ((temp + 6) & 0xf);
-        if (src > 0x4f)
-            temp += 96;
+	SET_ZERO(sum & 0xff);
 
-	SET_CARRY(src > 0x4f);
-    } else {
-	SET_CARRY(src & 0x80);		/* 8502 behaviour */
+	if (IF_DECIMAL()) {
+	    if (((AC & 0xf) + (temp & 0xf) + (IF_CARRY() ? 1 : 0)) > 9)
+		sum += 6;
+
+	    SET_SIGN(sum);
+	    SET_OVERFLOW(!((AC ^ temp) & 0x80) && ((AC ^ sum) & 0x80));
+
+	    if (sum > 0x99)
+		sum += 96;
+
+	    SET_CARRY(sum > 0x99);
+	} else {
+	    SET_SIGN(sum);
+	    SET_OVERFLOW(!((AC ^ temp) & 0x80) && ((AC ^ sum) & 0x80));
+	    SET_CARRY(sum > 0xff);
+	}
+
+	AC = ((BYTE) sum);
     }
 
 
@@ -3826,28 +3883,39 @@ static void __attribute__((noinline)) undoc_127(void) {
    register unsigned int temp;    PC += 3;
 
 
-    /* src = ror(src); AC = adc(src);
-     * the real operation discovered by msmakela
-     * ADC only does the BCD fixup */
+    /* src = ror(src); AC = adc(src): rotate memory through carry, store
+     * it back, then adc the rotated byte into A (flags from the ADC,
+     * mirroring the documented ADC handlers above). */
 
-    temp = src >>1;	/* ROR+ADC */
+    temp = src >>1;	/* ROR */
     if (IF_CARRY())
 	temp |= 0x80;
 
-    SET_SIGN(temp);
-    SET_ZERO(temp);			/* Set flags like ROR does */
+    SET_CARRY(src & 0x01);	/* ROR carry-out is the ADC carry-in */
 
-    SET_OVERFLOW((temp ^ src) & 0x40);	/* ROR causes this ? */
+    {
+	register unsigned int sum = temp + AC + (IF_CARRY() ? 1 : 0);
 
-    if (IF_DECIMAL()) {
-        if ((src & 0x0f) > 4)		/* half of the normal */
-            temp = (temp & 0xf0) | ((temp + 6) & 0xf);
-        if (src > 0x4f)
-            temp += 96;
+	SET_ZERO(sum & 0xff);
 
-	SET_CARRY(src > 0x4f);
-    } else {
-	SET_CARRY(src & 0x80);		/* 8502 behaviour */
+	if (IF_DECIMAL()) {
+	    if (((AC & 0xf) + (temp & 0xf) + (IF_CARRY() ? 1 : 0)) > 9)
+		sum += 6;
+
+	    SET_SIGN(sum);
+	    SET_OVERFLOW(!((AC ^ temp) & 0x80) && ((AC ^ sum) & 0x80));
+
+	    if (sum > 0x99)
+		sum += 96;
+
+	    SET_CARRY(sum > 0x99);
+	} else {
+	    SET_SIGN(sum);
+	    SET_OVERFLOW(!((AC ^ temp) & 0x80) && ((AC ^ sum) & 0x80));
+	    SET_CARRY(sum > 0xff);
+	}
+
+	AC = ((BYTE) sum);
     }
 
 
@@ -3956,11 +4024,12 @@ static void __attribute__((noinline)) undoc_151(void) {
 
 static void __attribute__((noinline)) undoc_155(void) {
 
+	register p2 = load_abs_addr;
     register unsigned src=(AC & XR);
     PC += 3;
 
-
-	SP = src;	/* SHS */;    clkcount = 5;
+	SP = src;	/* SHS/TAS: A&X to SP, masked store at (abs,X) like SHA */
+    u_stoshr(src, p2, XR);;    clkcount = 5;
 
 }
 
@@ -4174,9 +4243,7 @@ static void __attribute__((noinline)) undoc_203(void) {
     register unsigned src=p1;
 	PC += 2;
 
-    src = (AC & XR) - src;	/* Carry is ignored (CMP) */
-    /* Overflow flag may be affected */
-    SET_CARRY(src < 0x100);
+    src = (AC & XR) - src;	/* SBX affects N/Z only: carry untouched */
 
     src &= 0xff;	/* No decimal mode */
     SET_SIGN(src);
