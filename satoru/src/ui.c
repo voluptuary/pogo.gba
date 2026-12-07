@@ -1130,7 +1130,7 @@ int palette_count(void)	//sram.c: palettes kept per game must be one of these
 }
 const char *palette_name(int index, char *buf)	//buf: at least 24 bytes, for an own palette's name
 {
-	if (index < ARRSIZE(paltxt))
+	if (index >= 0 && index < ARRSIZE(paltxt))
 	{
 		return paltxt[index];
 	}
@@ -1192,6 +1192,7 @@ static void palette_colours(int index, u16 *cols)	//a palette's 12 colours: back
 {
 	static const u8 groups[3] = { 0, 2, 3 };	//GBPalettes' groups the DMG display uses for them
 	int g, i;
+	if (index < 0) index = 1;	//never saved: greyscale (negative must not index GBPalettes)
 	if (index >= palette_builtin_count())
 	{
 		if (!get_custom_palette(index - palette_builtin_count(), cols))

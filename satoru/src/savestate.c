@@ -124,12 +124,19 @@ LoadStateError LoadState(u8 *source, int maxLength)
 	LoadStateError status = _Success;
 	while (ptr < limit)
 	{
+		if (limit - ptr < 8)
+		{
+			return _OutOfBoundsTag;
+		}
 		//Get Tag Name
 		u32 tagName = *((u32*)(ptr + 0));
 		u32 tagLength = *((u32*)(ptr + 4));
-		
+		if (tagLength == 0)
+		{
+			return _OutOfBoundsTag;
+		}
 		ptr += 8;
-		u8 *nextPtr = ptr + (((tagLength - 1) | 3) + 1);
+		u8 *nextPtr = ptr + (size_t)((((uint64_t)tagLength - 1) | 3) + 1);
 		if (nextPtr > limit)
 		{
 			return _OutOfBoundsTag;
@@ -143,6 +150,15 @@ LoadStateError LoadState(u8 *source, int maxLength)
 		}
 		else
 		{
+			/* The asm loaders copy fixed sizes and never check theirs. */
+			if (loadFunc[tagId] == LoadIo && tagLength < 256)
+			{
+				return _OutOfBoundsTag;
+			}
+			if (loadFunc[tagId] == LoadRegs && tagLength < 16)
+			{
+				return _OutOfBoundsTag;
+			}
 			bool value = loadFunc[tagId](ptr, tagLength);
 			if (value == false)
 			{

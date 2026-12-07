@@ -286,6 +286,8 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	moveq r0,#1
 	strb_ r0,sramsize		@(5 for mbc2 and mbc7, which the save code sizes as 512 bytes)
 	
+	cmp r0,#5
+	movhi r0,#5
 	adr r1,rammasktbl
 	ldr r0,[r1,r0,lsl#2]
 	str_ r0,rammask

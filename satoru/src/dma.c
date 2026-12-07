@@ -482,17 +482,23 @@ static void RegisterDmaPackets()
 			}
 			else if (in->dest + in->length <= out->dest)
 			{
-				InsertIntoPacketList(outList, outCount, outIndex);
-				outCount++;
-				*out = *in;
-				StoreDirtyPacket(out);
+				if (outCount < MAX_PACKETS)
+				{
+					InsertIntoPacketList(outList, outCount, outIndex);
+					outCount++;
+					*out = *in;
+					StoreDirtyPacket(out);
+				}
 				outMin = outIndex + 1;
 				goto inserted;
 			}
 		}
-		outList[outIndex] = *in;
-		outCount++;
-		StoreDirtyPacket(in);
+		if (outCount < MAX_PACKETS)
+		{
+			outList[outIndex] = *in;
+			outCount++;
+			StoreDirtyPacket(in);
+		}
 	inserted:
 		;
 	}

@@ -141,7 +141,7 @@ u32 gb_rom_size(const u8 *p)
 {
 	u32 s;
 	if (rocket_header(p))	//its size is in the header (the 2-in-1 cart's second game is inside it)
-		return 0x8000<<p[0x148];
+		return 0x8000<<(p[0x148] > 8 ? 8 : p[0x148]);
 	if (odd_cart(p))
 	{
 		for (s=0x8000; s<0x400000; s+=0x8000)
@@ -155,7 +155,7 @@ u32 gb_rom_size(const u8 *p)
 		return 0x400000;
 	}
 	if (!sachen_header(p))
-		return 0x8000<<p[0x148];
+		return 0x8000<<(p[0x148] > 8 ? 8 : p[0x148]);
 	for (s=0x8000; s<0x100000; s<<=1)
 	{
 		const u8 *n=p+s;
@@ -483,6 +483,7 @@ void C_entry()
 			#if USETRIM
 			if(*((u32*)p)==TRIM)
 			{
+				if (((u32*)p)[1] == 0) break;	//zero next-offset: stop counting instead of hanging
 				q=p+((u32*)p)[2];
 				p=p+((u32*)p)[1];
 			}
@@ -848,6 +849,7 @@ u8 *findrom2(int n)
 #if USETRIM
 		if (*((u32*)p)==TRIM) //trimmed
 		{
+			if (((u32*)p)[1] == 0) break;
 			p+=((u32*)p)[1];
 		}
 		else
