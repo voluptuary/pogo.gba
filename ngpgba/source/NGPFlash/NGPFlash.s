@@ -29,6 +29,7 @@
 	.global getBlockSize
 	.global getBlockFromAddress
 	.global flashSize
+	.global flashOverlayPtr
 	.global ReadFlashInfo
 
 	.syntax unified
@@ -87,11 +88,40 @@ ngpFlashReset:				;@ r0=flash size in bytes, r1 = flash mem ptr, r12=fptr
 
 #ifndef FLASH_OVERLAY_OFF
 	;@ Modified in this repository: copy each chip's top 32K save region
-	;@ into the EWRAM flashOverlay ([LO end][HI end]) and reset the command
+	;@ into the EWRAM flashOverlay ([LO end][HI top16K]) and reset the command
 	;@ state. Flash writes there must persist for read-back verify; ROM
 	;@ space may be read-only.  MB builds alias a 32K buffer, so they only
 	;@ ever get the LO half (flashOverlaySize stays 0x8000 there).
+	mov r2,#0x8000
+	str r2,flashOverlaySize
 	ldr r3,flashSize
+#ifndef FLASH_OVERLAY_SCRATCH
+	;@ (Re)allocate the overlay halves on the heap so the static EWRAM
+	;@ layout is unchanged from single-overlay builds; MB builds keep
+	;@ the SCRATCH_BUFF alias from the initialiser instead.
+	ldr r0,flashOverlayPtr
+	cmp r0,#0
+	blne free
+	ldr r3,flashSize
+	cmp r3,#0x200000
+	movhi r0,#0xC000
+	movls r0,#0x8000
+	bl malloc
+	cmp r0,#0
+	bne flashOverlayAllocOk
+	ldr r0,=SCRATCH_BUFF		;@ fallback: LO half only
+	mov r2,#0x8000
+	b flashOverlayAllocStore
+flashOverlayAllocOk:
+	ldr r3,flashSize
+	cmp r3,#0x200000
+	movhi r2,#0xC000
+	movls r2,#0x8000
+flashOverlayAllocStore:
+	str r2,flashOverlaySize
+	str r0,flashOverlayPtr
+	ldr r3,flashSize
+#endif
 	cmp r3,#0x200000
 	movhi r4,#0x200000			;@ r4 = LO chip size (<= 2MB)
 	movls r4,r3
@@ -103,19 +133,18 @@ ngpFlashReset:				;@ r0=flash size in bytes, r1 = flash mem ptr, r12=fptr
 	sub r2,r2,r0				;@ copy length (<= 0x8000)
 	ldr r1,flashMemory
 	add r1,r1,r0				;@ src = rom + LO base
-	ldr r0,=flashOverlay		;@ dst
+	ldr r0,flashOverlayPtr		;@ dst
 	bl memcpy
-	mov r2,#0x8000
-	str r2,flashOverlaySize
 	mov r2,#0
 	strb r2,flashCurrentChip
 #ifndef FLASH_OVERLAY_SCRATCH
+	ldr r2,flashOverlaySize
+	cmp r2,#0xC000
+	blt flashOverlayInitDone	;@ no HI half allocated (single-chip/fallback)
 	ldr r3,flashSize			;@ (memcpy clobbered r3)
-	cmp r3,#0x200000
-	bls flashOverlayInitDone	;@ single-chip cart: no HI half
 	sub r4,r3,#0x200000			;@ r4 = HI chip size
-	cmp r4,#0x8000
-	subge r0,r4,#0x8000			;@ HI overlay base (chip-relative)
+	cmp r4,#0x4000
+	subge r0,r4,#0x4000			;@ HI overlay base (chip-relative; top 16K only)
 	movlt r0,#0
 	str r0,flashOverlayBaseHI
 	mov r2,r4
@@ -123,11 +152,9 @@ ngpFlashReset:				;@ r0=flash size in bytes, r1 = flash mem ptr, r12=fptr
 	ldr r1,flashMemory
 	add r1,r1,#0x200000
 	add r1,r1,r0				;@ src = rom + 2MB + HI base
-	ldr r0,=flashOverlay
+	ldr r0,flashOverlayPtr
 	add r0,r0,#0x8000			;@ dst = HI half
 	bl memcpy
-	mov r2,#0x10000
-	str r2,flashOverlaySize
 #endif
 flashOverlayInitDone:
 	ldr r1,=infoMode
@@ -433,7 +460,7 @@ FlashEraseBlock:
 	cmp r0,r3
 	blt flashEraseHIRom
 	sub r0,r0,r3
-	ldr r2,=flashOverlay
+	ldr r2,flashOverlayPtr
 	add r0,r0,r2
 	add r0,r0,#0x8000
 	b flashEraseDo
@@ -451,7 +478,7 @@ flashEraseLO:
 	b flashEraseDo
 flashEraseLOverlay:
 	sub r0,r0,r3
-	ldr r2,=flashOverlay
+	ldr r2,flashOverlayPtr
 	add r0,r0,r2
 flashEraseDo:
 #else
@@ -468,7 +495,7 @@ FlashEraseChip:
 	cmp r4,r3
 	bne FlashSetRead			;@ Or just end?
 #ifndef FLASH_OVERLAY_OFF
-	ldr r0,=flashOverlay
+	ldr r0,flashOverlayPtr
 	mov r1,#0xFF
 	ldr r2,flashOverlaySize
 	bl memset
@@ -538,7 +565,7 @@ FlashWrite:					;@ F_ID_READ
 	cmp r1,r3
 	blt flashProgHIRom
 	sub r1,r1,r3
-	ldr r2,=flashOverlay
+	ldr r2,flashOverlayPtr
 	add r1,r1,r2
 	add r1,r1,#0x8000
 	b flashProgDone
@@ -559,7 +586,7 @@ flashProgLO:
 	b flashProgDone
 flashProgLOverlay:
 	sub r1,r1,r3
-	ldr r2,=flashOverlay
+	ldr r2,flashOverlayPtr
 	add r1,r1,r2
 flashProgDone:
 #else
@@ -672,6 +699,12 @@ flashWordContinue:
 flashMemory:
 	.long 0
 #ifndef FLASH_OVERLAY_OFF
+flashOverlayPtr:				;@ Current overlay base (malloc'd at reset).
+#ifdef FLASH_OVERLAY_SCRATCH
+	.long SCRATCH_BUFF			;@ MB builds alias onto SCRATCH_BUFF.
+#else
+	.long 0
+#endif
 flashOverlayBase:				;@ Modified in this repository: LO chip overlay base.
 	.long 0
 flashOverlayBaseHI:			;@ HI chip overlay base (chip-relative).
@@ -680,9 +713,16 @@ flashOverlaySize:			;@ 0x8000, or 0x10000 when a HI half exists.
 	.long 0x8000
 flashCurrentChip:			;@ 0=LO, 1=HI (set by FlashWriteLO/HI entry).
 	.byte 0
+	.align 2
+#ifdef GBA
+infoMode:					;@ CMD_ID_READ, or memory.
+	.byte 0
+	.align 2
+#endif
 flashDropHalfword:			;@ HI writes land here when no HI overlay exists (MB).
 	.hword 0
 #endif
+	.align 2
 flashSize:
 	.long 0
 flashSizeMask:
@@ -706,7 +746,9 @@ flashBlocks2:					;@ Bit 1=write enabled, bit 7=modified.
 #ifdef NDS
 	.section .itcm, "ax", %progbits		;@ For the NDS ARM9
 #elif GBA
-	.section .iwram, "ax", %progbits	;@ For the GBA
+	;@ Modified in this repository: EWRAM, not IWRAM (the HI read paths
+	;@ grew IWRAM past its limit; these are still off the hottest path).
+	.section .ewram, "ax", %progbits
 #endif
 	.align 2
 ;@----------------------------------------------------------------------------
@@ -716,8 +758,8 @@ FlashReadByteLo:			;@ Read ROM byte (0x200000-0x3FFFFF)
 	ldrb r1,infoMode
 	cmp r1,#CMD_ID_READ
 	beq ReadFlashInfo
-	ldr r2,flashOverlayBasePtr	;@ Modified in this repository: reads in
-	ldr r2,[r2]					;@ the top 32K come from the EWRAM overlay.
+	ldr r2,flashOverlayBase	;@ Modified in this repository: reads in
+	;@ the top 32K come from the EWRAM overlay.
 	add r2,r2,#0x200000
 	cmp r0,r2
 	blt flashReadRomB
@@ -751,12 +793,10 @@ FlashReadByteHi:			;@ Read ROM byte (0x800000-0x9FFFFF)
 	ldrb r1,infoMode
 	cmp r1,#CMD_ID_READ
 	beq ReadFlashInfo
-	ldr r2,flashOverlaySizePtr
-	ldr r2,[r2]
+	ldr r2,flashOverlaySize
 	cmp r2,#0x8000
 	ble flashHiReadRomB
-	ldr r2,flashOverlayBaseHIPtr
-	ldr r2,[r2]	;@ Modified in this repository: reads in
+	ldr r2,flashOverlayBaseHI	;@ Modified in this repository: reads in
 	add r2,r2,#0x800000			;@ the HI top 32K come from overlay half 1.
 	cmp r0,r2
 	blt flashHiReadRomB
@@ -790,8 +830,8 @@ FlashReadWordLo:			;@ Read ROM word (0x200000-0x3FFFFF)
 	ldmfd sp!,{r4,pc}
 flashWordNormal:
 #ifndef FLASH_OVERLAY_OFF
-	ldr r2,flashOverlayBasePtr	;@ Modified in this repository: word reads
-	ldr r2,[r2]					;@ in the top 32K come from the overlay.
+	ldr r2,flashOverlayBase	;@ Modified in this repository: word reads
+	;@ in the top 32K come from the overlay.
 	add r2,r2,#0x200000
 	cmp r0,r2
 	blt flashWordRom
@@ -830,12 +870,10 @@ FlashReadWordHi:			;@ Read ROM word (0x800000-0x9FFFFF)
 	ldmfd sp!,{r4,pc}
 flashWordHiNormal:
 #ifndef FLASH_OVERLAY_OFF
-	ldr r2,flashOverlaySizePtr
-	ldr r2,[r2]
+	ldr r2,flashOverlaySize
 	cmp r2,#0x8000
 	ble flashWordHiRom
-	ldr r2,flashOverlayBaseHIPtr
-	ldr r2,[r2]	;@ Modified in this repository: word
+	ldr r2,flashOverlayBaseHI	;@ Modified in this repository: word
 	add r2,r2,#0x800000			;@ reads in the HI top 32K use overlay half 1.
 	cmp r0,r2
 	blt flashWordHiRom
@@ -853,18 +891,10 @@ flashWordHiRom:
 	ldrh r0,[r1,r0]
 	bx lr
 ;@----------------------------------------------------------------------------
+#ifndef GBA
 infoMode:
 	.byte 0						;@ CMD_ID_READ, or memory.
 	.align 2
-#ifndef FLASH_OVERLAY_OFF
-flashOverlayBasePtr:			;@ Modified in this repository: IWRAM-section
-	.long flashOverlayBase		;@ pointers for the overlay readers above.
-flashOverlayPtr:
-	.long flashOverlay
-flashOverlaySizePtr:
-	.long flashOverlaySize
-flashOverlayBaseHIPtr:
-	.long flashOverlayBaseHI
 #endif
 ;@----------------------------------------------------------------------------
 #endif // #ifdef __arm__
