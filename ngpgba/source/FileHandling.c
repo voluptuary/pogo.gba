@@ -155,6 +155,9 @@ int loadNVRAM() {
 void saveNVRAM() {
 	if (!gameInserted) return;	// menu can open before any ROM is inserted
 	saveEmuSram(flashOverlay, nvramOverlaySize());
+	// Compression stages through BUFFER2, which aliases biosSpace: the
+	// HLE BIOS copy must be restored before emulation resumes.
+	installBIOS(biosSpace);
 }
 #else
 int loadNVRAM() {

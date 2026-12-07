@@ -161,6 +161,24 @@ paletteInit:		;@ r0-r3 modified.
 	bx lr
 
 ;@----------------------------------------------------------------------------
+gPrefix:
+	orr r0,r0,r0,lsl#4
+;@----------------------------------------------------------------------------
+gammaConvert:	;@ Takes value in r0(0-0xFF), gamma in r1(0-4),returns new value in r0=0x1F
+;@----------------------------------------------------------------------------
+	rsb r2,r0,#0x100
+	mul r3,r2,r2
+	rsbs r2,r3,#0x10000
+	rsb r3,r1,#4
+	orr r0,r0,r0,lsl#8
+	mul r2,r1,r2
+	mla r0,r3,r0,r2
+	mov r0,r0,lsr#13
+
+	bx lr
+
+	.section .ewram, "ax", %progbits
+;@----------------------------------------------------------------------------
 mapRGB:			;@ In r0 = byte offset (color12*2), out r0 = mapped16.
 	.type mapRGB STT_FUNC	;@ Clobbers r0, r12 (preserves r1-r11).
 ;@----------------------------------------------------------------------------
@@ -180,24 +198,6 @@ mapRGB:			;@ In r0 = byte offset (color12*2), out r0 = mapped16.
 	mov r0,r0,lsr#16
 	ldmfd sp!,{r1,pc}
 
-;@----------------------------------------------------------------------------
-gPrefix:
-	orr r0,r0,r0,lsl#4
-;@----------------------------------------------------------------------------
-gammaConvert:	;@ Takes value in r0(0-0xFF), gamma in r1(0-4),returns new value in r0=0x1F
-;@----------------------------------------------------------------------------
-	rsb r2,r0,#0x100
-	mul r3,r2,r2
-	rsbs r2,r3,#0x10000
-	rsb r3,r1,#4
-	orr r0,r0,r0,lsl#8
-	mul r2,r1,r2
-	mla r0,r3,r0,r2
-	mov r0,r0,lsr#13
-
-	bx lr
-
-	.section .ewram, "ax", %progbits
 ;@----------------------------------------------------------------------------
 paletteTxAll:				;@ Called from ui.c
 	.type paletteTxAll STT_FUNC
