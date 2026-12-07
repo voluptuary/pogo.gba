@@ -270,6 +270,8 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 
 	mov r2,#0x8000
 	ldrb r1,[r3,#0x148]	@get size in 32kByte chunks.
+	cmp r1,#8			@clamp like gb_rom_size (main.c): an unclamped shift
+	movhi r1,#8			@>=17 wraps rommask to 0xFFFFFFFF (F4 audit fix)
 	mov r1,r2,lsl r1
 	sub r1,r1,#1
 	str_ r1,rommask		@rommask=romsize-1
@@ -284,10 +286,10 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	ldrb r1,[r3,#0x147]
 	cmp r1,#0xFD		@TAMA5: its 32 bytes of RAM and the clock are kept as 2KB of cart RAM (tama5.c)
 	moveq r0,#1
+	cmp r0,#5			@clamp BEFORE storing: g_sramsize must match the
+	movhi r0,#5			@mask-table clamp below (F8 audit fix)
 	strb_ r0,sramsize		@(5 for mbc2 and mbc7, which the save code sizes as 512 bytes)
 	
-	cmp r0,#5
-	movhi r0,#5
 	adr r1,rammasktbl
 	ldr r0,[r1,r0,lsl#2]
 	str_ r0,rammask
@@ -794,6 +796,8 @@ map0123_:
 @----------------------------------------------------------------------------
 	ldr_ r1,rommask
 	and r0,r0,r1,lsr#14
+	cmp r0,#255			@INSTANT_PAGES has 256 entries; never index past it
+	movhi r0,#255
 	str_ r0,bank0
 	ldr r1,=INSTANT_PAGES
 	ldr r0,[r1,r0,lsl#2]
@@ -843,6 +847,8 @@ map4567_:
 @----------------------------------------------------------------------------
 	ldr_ r1,rommask
 	and r0,r0,r1,lsr#14
+	cmp r0,#255			@INSTANT_PAGES has 256 entries; >4MB MBC5 uses the
+	movhi r0,#255			@big handler (map4567_any), not this path (F4)
 	str_ r0,bank1
 	ldr r1,=INSTANT_PAGES
 	ldr r0,[r1,r0,lsl#2]

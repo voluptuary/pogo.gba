@@ -397,14 +397,22 @@ void C_entry()
 	if(pogoshell)
 	{
 		char *d=(char*)0x203fc08;
-		do d++; while(*d);
-		do d++; while(*d);
-		do d--; while(*d!='/');
-		d++;			//d=GB rom name
+		char *dend=(char*)0x02040000;	//end of the ABI string area in EWRAM
+		while(d<dend && *d) d++;
+		while(d<dend && *d) d++;
+		while(d>(char*)0x203fc08 && *d!='/') d--;
+		if(*d=='/') d++;			//d=GB rom name
 
 		roms=1;
 		textstart=(*(u8**)0x0203FBFC);
-		memcpy(pogoshell_romname,d,32);
+		/* Copy at most 31 chars and always terminate: names >= 32 chars
+		 * (ordinary long filenames) must not leave pogoshell_romname
+		 * unterminated for the strcpy()s into title[32] in sram.c. */
+		{
+			int n=0;
+			while(d<dend && *d && n<31) pogoshell_romname[n++]=*d++;
+			pogoshell_romname[n]=0;
+		}
 	}
 	#endif
 

@@ -276,18 +276,22 @@ void getsram()	//copy GBA sram to sram_copy
 		if (save_start == SAVE_START_64K)
 		{
 			stateheader *sh = (stateheader*)(sramCopy + 4);
-			while (sh->size != 0 && (u8*)sh < sramCopy + LIVE32_START)
+			while ((u8*)sh + sizeof(stateheader) <= sramCopy + LIVE32_START)
 			{
+				int sz = sh->size;
+				if (!sz || sz < (int)sizeof(stateheader) ||
+				    (u8*)sh + sz > sramCopy + LIVE32_START) break;
 				if (sh->type == CONFIGSAVE)
 				{
-					if (((configdata*)sh)->live_sram && ((configdata*)sh)->sram_checksum)
+					if (sz >= (int)sizeof(configdata) &&
+					    ((configdata*)sh)->live_sram && ((configdata*)sh)->sram_checksum)
 					{
 						save_start = LIVE32_START;
 						sram_live32 = 1;
 					}
 					break;
 				}
-				sh = (stateheader*)((u8*)sh + sh->size);
+				sh = (stateheader*)((u8*)sh + sz);
 			}
 		}
 	}
@@ -428,10 +432,12 @@ static u8 *cfg_find(u8 *base, u32 limit)	//the config in GBA SRAM or a copy of i
 	{
 		return NULL;
 	}
-	while (p + 4 <= base + limit)
+	while (p + sizeof(stateheader) <= base + limit)
 	{
 		u32 size = p[0] | p[1] << 8, type = p[2] | p[3] << 8;
-		if (size == 0)
+		/* The entry must fit inside the region: a claimed size alone must
+		 * never let a later write (cfg_rtc_bytes) run past save_start. */
+		if (size < sizeof(stateheader) || p + size > base + limit)
 		{
 			break;
 		}
@@ -448,6 +454,7 @@ static u8 *cfg_rtc_bytes(u8 *base, u32 limit)	//the config's clock bytes
 	u8 *p = cfg_find(base, limit);
 	if (!p) return NULL;
 	if ((p[0] | p[1] << 8) < CFG_RTC_OFFSET + RTC_SLOTS_SIZE) return NULL;
+	if ((u32)(base + limit - p) < CFG_RTC_OFFSET + RTC_SLOTS_SIZE) return NULL;
 	return p + CFG_RTC_OFFSET;
 }
 
@@ -1238,7 +1245,7 @@ int FindStateByIndex(int index, int type, stateheader **stateptr)
 	while (size != 0)
 	{
 		if (size < (int)sizeof(stateheader) || (u8*)sh + size > limit) break;
-		if (sh->type == type)
+		if (sh->type == type || (type == -1 && sh->type != CONFIGSAVE))
 		{
 			if (index == i)
 			{
@@ -1667,7 +1674,6 @@ int get_saved_sram(void)
 	u32 chk;
 	configdata *cfg;
 	stateheader *sh;
-	lzo_uint statesize;
 
 	if(!using_flashcart())
 	{
@@ -1706,7 +1712,7 @@ int get_saved_sram(void)
 				retval=2;
 				goto sram_packed_done;
 			}
-			statesize=sh->size-sizeof(stateheader);
+
 			/*
 			#if LITTLESOUNDDJ
 			if (g_sramsize!=4)
@@ -1720,7 +1726,6 @@ int get_saved_sram(void)
 			}
 			#else
 			*/
-			lzo1x_decompress((u8*)(sh+1),statesize,XGB_SRAM,&statesize,NULL);
 			//#endif
 			retval=1;
 		} else { //pack new sram and save it.
@@ -1953,6 +1958,7 @@ void readconfig() {
 		request_gb_type = (i & 0x0C)>>2;		//restore current request_gb_type setting
 		autostate = (i & 0x10)>>4;				//restore current autostate setting
 		gammavalue = (i & 0xE0)>>5;				//restore current gamma setting
+		if (gammavalue > 4) gammavalue = 4;	//brightxt[] has 5 entries
 		colorcorrect = cfg->display & 1;		//restore GBC colour setting (1: redo all)
 		stretchmode = !(cfg->display & 0x20) ? 0 : (cfg->display & 0x80) ? 3 : 1 + ((cfg->display >> 6) & 1);	//restore screen setting (stretched, gone: normal; older builds read 10:9 as full)
 		language = (cfg->display >> 2) & 7;	//restore menu language (lang.c)

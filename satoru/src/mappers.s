@@ -454,6 +454,13 @@ MBC5RAMB:
 	ldr r1,=DoRumble
 	str r0,[r1]
  .if EZFLASH_DE_BUILD
+	@Only rumble carts (cartflags & MBC_RUM, as in RumbleGpio above) may run
+	@the DE sequence: bit 3 of a $4000-$5FFF write is the RAM-bank bit on
+	@plain MBC5/HuC-3 carts and must not fire flashcart control writes (F5).
+	ldrb_ r1,cartflags
+	tst r1,#MBC_RUM
+	beq no_Rumble
+	ldr r1,=DoRumble
 	cmp r0,#0x8
 	beq ezode_rumble		@the Omega DE's rumble sequence; back to no_Rumble
 no_Rumble:
@@ -995,6 +1002,7 @@ sachen_map0:	@r0 = $0000-$3FFF bank: copy it to the bank 0 copy in VRAM if it is
 	cmp r0,r1
 	beq sachen_map0_
 sachen_load0:	@r0 = bank: copy it (unscrambled) and map it
+	and r0,r0,#0xFF	@INSTANT_PAGES has 256 entries (F4 audit fix)
 	strb_ r0,mapperdata+5
 	stmfd sp!,{r0,r3,addy,lr}
 	cmp r0,#0

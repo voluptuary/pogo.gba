@@ -280,6 +280,8 @@ memcpy32:
  .section .iwram.2, "ax", %progbits
 global_func bytecopy
 bytecopy:
+	cmp r2,#0		@do-while body below would transfer 1 byte on count 0 (F12)
+	bxeq lr
 	ldrb r12,[r1],#1
 	strb r12,[r0],#1
 	subs r2,r2,#1
@@ -288,6 +290,8 @@ bytecopy:
 
 global_func memset8
 memset8:
+	cmp r2,#0		@count 0 must store nothing (F12)
+	bxeq lr
 	strb r1,[r0],#1
 	subs r2,r2,#1
 	bgt memset8
@@ -299,6 +303,8 @@ global_func memcpy
 
 memcpy:
 @r0 = dest, r1 = src, r2 = count
+	cmp r2,#0		@count 0 must copy nothing (the paths below are do-while) (F12)
+	bxeq lr
 	@unaligned destination?  Use bytecopy instead.
 	ands r12,r0,#3
 	bne bytecopy

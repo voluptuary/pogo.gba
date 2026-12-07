@@ -1662,9 +1662,9 @@ irqhandler:	@r0-r3,r12 are safe to use
 	mov r3,#REG_BASE
 	ldr r1,[r2,#REG_IE]!
 	and r1,r1,r1,lsr#16	@r1=IE&IF
-	ldrh r0,[r3,#-8]
-	orr r0,r0,r1
-	strh r0,[r3,#-8]
+	ldrh r0,[r3,#-8]	@0x04000000-8 = 0x03FFFFF8: the IWRAM mirror of
+	orr r0,r0,r1		@0x03007FF8 (REG_IFBIOS), updated with the pending
+	strh r0,[r3,#-8]	@bits OR-ed in - intentional, not a wrong REG_IF
 #if PERF_PROFILE
 	tst r1,#0x10		@timer 1: record interrupted PC (BIOS saved lr_irq at sp+20)
 	beq 0f

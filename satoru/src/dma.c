@@ -126,7 +126,7 @@ static VRAM_CODE void CopyTiles(u8 *destAddress, u8 *sourceAddress, int dest, in
 	}
 	else
 	{
-		memcpy32(destAddress, sourceAddress, byteCount);
+		memcpy(destAddress, sourceAddress, byteCount);	//may be word-unaligned: memcpy32 requires alignment
 		SetDirtyTiles(dest, byteCount);
 	}
 }

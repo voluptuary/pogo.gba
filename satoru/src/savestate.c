@@ -136,11 +136,15 @@ LoadStateError LoadState(u8 *source, int maxLength)
 			return _OutOfBoundsTag;
 		}
 		ptr += 8;
-		u8 *nextPtr = ptr + (size_t)((((uint64_t)tagLength - 1) | 3) + 1);
-		if (nextPtr > limit)
+		/* Compare the 64-bit advance against the remaining bytes BEFORE any
+		 * pointer arithmetic: on 32-bit size_t a huge tagLength could wrap
+		 * the sum back below limit and bypass the bounds check (F1). */
+		uint64_t advance = (((uint64_t)tagLength - 1) | 3) + 1;
+		if (advance > (uint64_t)(limit - ptr))
 		{
 			return _OutOfBoundsTag;
 		}
+		u8 *nextPtr = ptr + (size_t)advance;
 		
 		int tagId = GetTagId(tagName);
 		if (tagId == -1)
@@ -314,6 +318,11 @@ bool LoadMapper(u8 *src, int size)
 	if (size == 44)
 	{
 		memcpy32(g_banks, src, size);
+		/* bank0 (g_banks[0]) only ever indexes INSTANT_PAGES (256 entries)
+		 * via map0123_/sachen_load0; mask it here so a crafted MAPR tag
+		 * cannot index past the table. bank1 goes through map4567_any,
+		 * which handles banks over 255, so it is left alone. */
+		((u32*)g_banks)[0] &= 0xFF;
 		return true;
 	}
 	return false;
