@@ -165,16 +165,16 @@ mapRGB:			;@ In r0 = byte offset (color12*2), out r0 = mapped16.
 	.type mapRGB STT_FUNC	;@ Clobbers r0, r12 (preserves r1-r11).
 ;@----------------------------------------------------------------------------
 	stmfd sp!,{r1,lr}
-	mov r1,r0,lsr#9
+	mov r1,r0,lsr#1
 	and r1,r1,#0xF
-	orr r1,r1,r1,lsl#4		;@ Blue ready
+	orr r1,r1,r1,lsl#4		;@ Red ready (low bits, as the old table)
 	mov r12,r0,lsr#5
 	and r12,r12,#0xF
 	orr r12,r12,r12,lsl#4		;@ Green ready
 	orr r1,r1,r12,lsl#5
-	mov r12,r0,lsr#1
+	mov r12,r0,lsr#9
 	and r12,r12,#0xF
-	orr r12,r12,r12,lsl#4		;@ Red ready
+	orr r12,r12,r12,lsl#4		;@ Blue ready
 	orr r1,r1,r12,lsl#10
 	mov r0,r1,lsl#16
 	mov r0,r0,lsr#16
