@@ -26,8 +26,9 @@ int ezflash_nor_model_init_window(EZFlashNORModel *model, uint32_t base,
         }
         size_t copied = fread(model->bytes, 1, EZFLASH_S71_NOR_CAPACITY, file);
         int read_error = ferror(file);
+        int extra = fgetc(file);
         fclose(file);
-        if (read_error || copied == 0) {
+        if (read_error || copied == 0 || extra != EOF) {
             ezflash_nor_model_deinit(model);
             return 0;
         }

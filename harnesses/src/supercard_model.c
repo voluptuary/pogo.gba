@@ -70,6 +70,20 @@ void supercard_reset(SuperCardModel *model) {
     model->sd_write_active = 0;
     model->sd_write_payload_active = 0;
     model->sd_write_response_bit = 0;
+    model->sd_single_block = 0;
+    model->sd_commands_decoded = 0;
+    model->sd_responses_issued = 0;
+    model->sd_response_bits_read = 0;
+    model->sd_last_command = 0;
+    model->sd_last_argument = 0;
+    model->sd_data_blocks_loaded = 0;
+    model->sd_data_load_failures = 0;
+    model->sd_data_token_polls = 0;
+    model->sd_read_commands = 0;
+    model->sd_stop_commands = 0;
+    model->sd_write_commands = 0;
+    model->sd_write_blocks = 0;
+    model->sd_write_failures = 0;
     memset(model->chis_nor_map, 0, sizeof(model->chis_nor_map));
     model->chis_nor_map_cursor = 0;
     model->chis_nor_map_writes = 0;
@@ -164,12 +178,18 @@ int supercard_read(SuperCardModel *model, uint32_t address, uint32_t width,
             model->sd_data_offset += 4u;
         }
         if (model->sd_data_offset == 520u) {
-            ++model->sd_data_lba;
-            model->sd_data_token_pending = 1;
-            model->sd_data_token_delay = 1;
-            if (!load_sd_data_block(model)) {
+            if (model->sd_single_block) {
                 model->sd_data_active = 0;
                 model->sd_data_token_pending = 0;
+                model->sd_data_token_delay = 0;
+            } else {
+                ++model->sd_data_lba;
+                model->sd_data_token_pending = 1;
+                model->sd_data_token_delay = 1;
+                if (!load_sd_data_block(model)) {
+                    model->sd_data_active = 0;
+                    model->sd_data_token_pending = 0;
+                }
             }
         }
         return 1;
@@ -240,6 +260,7 @@ int supercard_store_memory(SuperCardModel *model, uint32_t address,
         (width != 8 && width != 16 && width != 32)) {
         return 0;
     }
+    if (is_sd_interface_address(model, address)) return 0;
     size_t offset = address - 0x08000000u;
     size_t bytes = width / 8u;
     if (offset > model->sdram_size || bytes > model->sdram_size - offset) {
@@ -344,14 +365,31 @@ int supercard_sd_command_write(SuperCardModel *model, uint32_t address,
              * moves to STBY; drivers accept state 2 or 3). */
             queue_short_response(model, index, 0x12340400u);
         } else if (index == 9u) {
-            const uint8_t csd[15] = {0x40, 0x0E, 0x00, 0x32, 0x5B,
-                                     0x59, 0x00, 0x00, 0x00, 0x7F,
-                                     0x00, 0x80, 0x0A, 0x40, 0x01};
+            uint8_t csd[15] = {0x40, 0x0E, 0x00, 0x32, 0x5B,
+                               0x59, 0x00, 0x00, 0x00, 0x7F,
+                               0x00, 0x80, 0x0A, 0x40, 0x01};
+            if (model->sd_path) {
+                FILE *f = fopen(model->sd_path, "rb");
+                if (f) {
+                    if (fseek(f, 0, SEEK_END) == 0) {
+                        long sz = ftell(f);
+                        if (sz > 0) {
+                            uint64_t blocks = (uint64_t)sz / 512u;
+                            uint32_t csize = blocks >= 1024 ? (uint32_t)(blocks / 1024 - 1) : 0;
+                            csd[7] = (uint8_t)(csize >> 16);
+                            csd[8] = (uint8_t)(csize >> 8);
+                            csd[9] = (uint8_t)csize;
+                        }
+                    }
+                    fclose(f);
+                }
+            }
             queue_long_response(model, csd);
         } else if (index == 17u || index == 18u) {
             /* CMD17 (single block) and CMD18 (multiple blocks) both start
              * a data stream at the given block address. */
             ++model->sd_read_commands;
+            model->sd_single_block = (index == 17u);
             model->sd_data_lba = argument;
             model->sd_data_active = load_sd_data_block(model);
             model->sd_data_token_pending = model->sd_data_active;
@@ -497,6 +535,6 @@ int supercard_sd_write(SuperCardModel *model, uint32_t lba,
         return 0;
     }
     size_t count = fwrite(buffer, 1, bytes, file);
-    fclose(file);
-    return count == bytes;
+    int close_failed = fclose(file) != 0;
+    return count == bytes && !close_failed;
 }

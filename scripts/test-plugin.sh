@@ -61,15 +61,15 @@ fi
 frames="${TEST_FRAMES:-4200}"
 taps="${TEST_TAPS:-900-940:0x1,1500-1540:0x1,2100-2140:0x80,2500-2540:0x1}"
 runner=build/harness-cmake/supercard-mgba-runner
-[[ -x "$runner" ]] || {
-  cmake -S harnesses -B build/harness-cmake -G Ninja >/dev/null
-  cmake --build build/harness-cmake --target supercard-mgba-runner -j2 >/dev/null
-}
+[[ -x "$runner" ]] || cmake -S harnesses -B build/harness-cmake -G Ninja >/dev/null
+cmake --build build/harness-cmake --target supercard-mgba-runner -j2 >/dev/null
 POGO_SUPERCARD_BOARD="${POGO_SUPERCARD_BOARD:-chis}" "$runner" \
   vendor/offline/kernels/superfw-chis-v8.4.3-superfw.fw \
-  "$frames" "$img" "$out/run.ppm" "$taps" >"$out/run.log" 2>&1
+  "$frames" "$img" "$out/run.ppm" "$taps" >"$out/run.log" 2>&1 || true
 
-grep -q 'load_failures=0' "$out/run.log" || { echo "FAIL: SD load failures (see $out/run.log)"; exit 1; }
+if ! grep -q 'load_failures=0' "$out/run.log" || ! grep -q 'write_failures=0' "$out/run.log"; then
+  echo "FAIL: SD load/write failures (see $out/run.log)"; exit 1
+fi
 
 python3 - "$out/run.ppm" "${TEST_MENU_TOP:-231,231,231}" "${TEST_MENU_NEXT:-}" <<'PY'
 import sys

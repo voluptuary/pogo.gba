@@ -24,8 +24,7 @@ static int start_command(EZFlashSDModel *model) {
     model->buffer_bytes = (uint16_t)(count <= 4 ? count * 512u : 0);
     model->failed = 0;
     model->command_active = count != 0 && count <= 4 && model->control != 0;
-    if (model->sector > UINT64_MAX / 512u ||
-        (uint64_t)model->sector * 512u + model->buffer_bytes > model->image_size_bytes)
+    if ((uint64_t)model->sector * 512u + model->buffer_bytes > model->image_size_bytes)
         model->command_active = 0;
     ++model->commands;
     if (!model->command_active) {
@@ -39,16 +38,30 @@ static int start_command(EZFlashSDModel *model) {
                 model->write_command ? "write" : "read", model->sector,
                 count, model->control, model->command_active, model->failed);
     }
-    if (model->command_active && model->write_command &&
-        model->buffer_offset == model->buffer_bytes) {
-        if (fseek(model->image, (long)((uint64_t)model->sector * 512u), SEEK_SET) ||
-            fwrite(model->buffer, 1, model->buffer_bytes, model->image) != model->buffer_bytes ||
-            fflush(model->image)) {
-            model->failed = 1;
-            model->command_active = 0;
-            ++model->failures;
-        } else {
-            (void)advance_block(model);
+    {
+        int payload_complete = model->write_command && model->payload_dirty &&
+            model->payload_min == 0 && model->payload_max >= model->buffer_bytes;
+        model->payload_dirty = 0;
+        model->payload_min = 0;
+        model->payload_max = 0;
+        if (model->command_active && model->write_command) {
+            if (payload_complete) {
+                if (fseek(model->image, (long)((uint64_t)model->sector * 512u), SEEK_SET) ||
+                    fwrite(model->buffer, 1, model->buffer_bytes, model->image) != model->buffer_bytes ||
+                    fflush(model->image)) {
+                    model->failed = 1;
+                    model->command_active = 0;
+                    ++model->failures;
+                } else {
+                    (void)advance_block(model);
+                }
+            } else {
+                /* Payload never arrived (or only partially): fail instead
+                 * of flushing a stale/holey buffer as a complete sector. */
+                model->failed = 1;
+                model->command_active = 0;
+                ++model->failures;
+            }
         }
     }
     return model->command_active;
@@ -56,7 +69,6 @@ static int start_command(EZFlashSDModel *model) {
 
 static int advance_block(EZFlashSDModel *model) {
     if (!model->command_active) return 0;
-    uint32_t count = model->count_word & 0x7FFFu;
     if (model->buffer_offset < model->buffer_bytes) return 1;
     uint32_t transferred = model->buffer_bytes / 512u;
     model->sector += transferred;
@@ -202,8 +214,23 @@ int ezflash_sd_model_write(EZFlashSDModel *model, uint32_t address,
         model->buffer[offset + 3u] = (uint8_t)(value >> 24);
     }
     model->buffer_offset = (uint16_t)(offset + bytes);
+    if (!model->payload_dirty) {
+        model->payload_dirty = 1;
+        model->payload_min = offset;
+        model->payload_max = offset + bytes;
+    } else {
+        if (offset < model->payload_min) model->payload_min = offset;
+        if (offset + bytes > model->payload_max) model->payload_max = offset + bytes;
+    }
     if (model->command_active && model->write_command &&
         model->buffer_offset == model->buffer_bytes) {
+        if (!(model->payload_dirty && model->payload_min == 0 &&
+              model->payload_max >= model->buffer_bytes)) {
+            model->failed = 1;
+            ++model->failures;
+            model->command_active = 0;
+            return 1;
+        }
         if (fseek(model->image, (long)((uint64_t)model->sector * 512u), SEEK_SET) ||
             fwrite(model->buffer, 1, model->buffer_bytes, model->image) != model->buffer_bytes ||
             fflush(model->image)) {

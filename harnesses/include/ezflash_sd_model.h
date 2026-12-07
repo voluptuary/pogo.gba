@@ -23,6 +23,9 @@ typedef struct {
     uint8_t buffer[2048]; /* Source transfers are chunked to at most four sectors. */
     uint16_t buffer_bytes;
     uint16_t buffer_offset;
+    uint8_t payload_dirty; /* guest wrote window bytes since last command */
+    uint32_t payload_min;
+    uint32_t payload_max;
     uint64_t commands;
     uint64_t blocks_read;
     uint64_t blocks_written;

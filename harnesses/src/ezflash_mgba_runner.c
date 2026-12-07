@@ -192,6 +192,10 @@ int main(int argc, char **argv) {
         if (!audio_capture_verify(core, &audio_capture, audio_require_active,
                                   audio_require_nonsilent)) goto cleanup;
     }
+    if (argc >= 5 && (strcmp(argv[4], argv[1]) == 0 || strcmp(argv[4], argv[3]) == 0)) {
+        fprintf(stderr, "capture path matches kernel/image path; refusing to truncate it\n");
+        goto cleanup;
+    }
     if (argc >= 5) {
         FILE *capture = fopen(argv[4], "wb");
         if (!capture || !pixels) {
@@ -266,7 +270,7 @@ int main(int argc, char **argv) {
                address, gba->memory.wram[offset], address + 4u,
                gba->memory.wram[offset + 1u]);
     }
-    result = 0;
+    result = model.failures ? 1 : 0;
 cleanup:
     if (audio_capture.file) audio_capture_abort(&audio_capture);
     if (adapter.core) ezflash_mgba_sd_detach(&adapter);

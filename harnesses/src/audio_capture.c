@@ -38,7 +38,7 @@ int audio_capture_begin(struct mCore *core, const char *path,
     capture->recording = 1;
     capture->channels = audio->channels;
     capture->sample_rate = core->audioSampleRate(core);
-    if (!capture->channels || capture->channels > UINT16_MAX ||
+    if (!capture->channels || capture->channels > 8 ||
         !capture->sample_rate) {
         fputs("invalid mGBA audio buffer metadata\n", stderr);
         return 0;
@@ -75,7 +75,8 @@ int audio_capture_drain(struct mCore *core, AudioWavCapture *capture) {
     int16_t samples[4096];
     size_t frames_available = mAudioBufferAvailable(audio);
     while (frames_available) {
-        size_t chunk = frames_available > 2048 ? 2048 : frames_available;
+        size_t max_frames = 4096 / capture->channels;
+        size_t chunk = frames_available > max_frames ? max_frames : frames_available;
         size_t frames = mAudioBufferRead(audio, samples, chunk);
         if (!frames) {
             fputs("mGBA audio buffer drain made no progress\n", stderr);

@@ -43,6 +43,8 @@ case "$include_control" in
     exit 2
     ;;
 esac
+cmake -S harnesses -B build/harness-cmake -G Ninja >/dev/null
+cmake --build build/harness-cmake --target ezflash-mgba-runner supercard-mgba-runner -j2 >/dev/null
 for runner in build/harness-cmake/ezflash-mgba-runner build/harness-cmake/supercard-mgba-runner; do
   if [[ ! -x "$runner" ]]; then
     echo "missing runner: $runner (build the documented harness targets first)" >&2
@@ -65,14 +67,15 @@ run_profile() {
   fsck.exfat -n "$run_image" >/dev/null
   if [[ "$kind" == ez ]]; then
     POGO_EZ_TRACE_PC=1 build/harness-cmake/ezflash-mgba-runner \
-      "$kernel" "$frames" "$run_image" "$capture" "$events" >"$log"
+      "$kernel" "$frames" "$run_image" "$capture" "$events" >"$log" || true
     grep -qE 'failures=0' "$log"
     grep -qE 'psram_reads=[1-9][0-9]*([[:space:]]|$)' "$log"
   else
     POGO_SUPERCARD_BOARD="$board" build/harness-cmake/supercard-mgba-runner \
-      "$kernel" "$frames" "$run_image" "$capture" "$events" >"$log"
+      "$kernel" "$frames" "$run_image" "$capture" "$events" >"$log" || true
     grep -qE 'region=cartridge' "$log"
     grep -qE 'load_failures=0' "$log"
+    grep -qE 'write_failures=0' "$log"
   fi
   fsck.exfat -n "$run_image" >/dev/null
   after="$(sha256sum "$run_image" | awk '{print $1}')"

@@ -1,9 +1,11 @@
+#define _POSIX_C_SOURCE 200809L
 #include "supercard_model.h"
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 static void send_command(SuperCardModel *model, const uint8_t command[6]) {
     for (size_t byte = 0; byte < 6; ++byte) {
@@ -191,7 +193,11 @@ int main(void) {
     assert(sdram[4100] == 0xD4 && sdram[4101] == 0xC3 &&
            sdram[4102] == 0xB2 && sdram[4103] == 0xA1);
 
-    const char *sd = "/tmp/a26-supercard-model.img";
+    char sd_template[] = "/tmp/a26-supercard-model-XXXXXX";
+    int sd_fd = mkstemp(sd_template);
+    assert(sd_fd >= 0);
+    close(sd_fd);
+    const char *sd = sd_template;
     FILE *file = fopen(sd, "wb");
     assert(file);
     uint8_t block[512];

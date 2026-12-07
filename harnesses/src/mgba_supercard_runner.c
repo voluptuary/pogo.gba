@@ -155,8 +155,9 @@ static uint32_t read_le32(const uint8_t *memory, unsigned offset) {
            ((uint32_t)memory[offset + 3u] << 24);
 }
 
-static uint64_t hash_bytes(const uint8_t *memory, unsigned offset, size_t length) {
+static uint64_t hash_bytes(const uint8_t *memory, unsigned offset, size_t length, size_t mem_size) {
     uint64_t hash=UINT64_C(14695981039346656037);
+    if (offset > mem_size || length > mem_size - offset) return 0;
     for(size_t i=0;i<length;++i) {
         hash^=memory[offset+i];
         hash*=UINT64_C(1099511628211);
@@ -167,7 +168,7 @@ static uint64_t hash_bytes(const uint8_t *memory, unsigned offset, size_t length
 static uint64_t hash_ewram(const struct GBA *gba, uint32_t address, size_t length) {
     const uint32_t base = 0x02000000u;
     if (address < base || address - base > 0x40000u - length) return 0;
-    return hash_bytes((const uint8_t *)gba->memory.wram, address - base, length);
+    return hash_bytes((const uint8_t *)gba->memory.wram, address - base, length, 0x40000u);
 }
 
 static uint64_t hash_atari_riot(const struct GBA *gba, uint32_t address) {
@@ -175,9 +176,10 @@ static uint64_t hash_atari_riot(const struct GBA *gba, uint32_t address) {
 }
 
 static uint64_t hash_tia_non_audio_writes(const uint8_t *memory,
-                                          unsigned offset) {
+                                          unsigned offset, size_t mem_size) {
     uint64_t hash=UINT64_C(14695981039346656037);
-    for(size_t i=0;i<45u;++i) {
+    if (offset > mem_size) return hash;
+    for(size_t i=0;i<45u && offset + i < mem_size;++i) {
         if(i>=0x15u && i<0x1Bu) continue;
         hash^=memory[offset+i];
         hash*=UINT64_C(1099511628211);
@@ -186,9 +188,9 @@ static uint64_t hash_tia_non_audio_writes(const uint8_t *memory,
 }
 
 static void trace_tia_write_registers(const char *edge, const uint8_t *memory,
-                                      unsigned offset) {
+                                      unsigned offset, size_t mem_size) {
     printf("atari_tia_registers edge=%s values=", edge);
-    for(size_t i=0;i<45u;++i) printf("%02" PRIX8, memory[offset+i]);
+    for(size_t i=0;i<45u;++i) printf("%02" PRIX8, offset + i < mem_size ? memory[offset+i] : 0);
     putchar('\n');
 }
 
@@ -465,7 +467,8 @@ int main(int argc, char **argv) {
             }
             unsigned long mask = strtoul(colon, &mask_end, 0);
             if (errno || !first_end || *first_end || !last_end || *last_end ||
-                !mask_end || *mask_end || first_frame > last_frame ||
+                !mask_end || *mask_end || first_end == event ||
+                last_end == range || mask_end == colon || first_frame > last_frame ||
                 last_frame >= frames || mask > 0x3FFu) {
                 free(event_list);
                 fputs("key event range/mask is out of range or malformed\n", stderr);
@@ -576,8 +579,7 @@ int main(int argc, char **argv) {
         uint32_t keys = 0;
         for (size_t event = 0; event < event_count; ++event) {
             if (events[event].first_frame <= i && i <= events[event].last_frame) {
-                keys = events[event].mask;
-                break;
+                keys |= events[event].mask;
             }
         }
         core->setKeys(core, keys);
@@ -594,8 +596,8 @@ int main(int argc, char **argv) {
                        " gba_cycles=%" PRIu64 " state=%016" PRIX64 " vram=%016" PRIX64 "\n",
                        plugin_started ? "stop" : "start", checkpoint,
                        plugin_cycles,
-                       hash_bytes(plugin_state, 0, plugin_state_size),
-                       hash_bytes((const uint8_t *)gba->video.vram, 0, 0x18000u));
+                       hash_bytes(plugin_state, 0, plugin_state_size, plugin_state_size),
+                       hash_bytes((const uint8_t *)gba->video.vram, 0, 0x18000u, 0x18000u));
                 if (plugin_started) {
                     plugin_stopped = 1;
                 } else {
@@ -647,7 +649,7 @@ int main(int argc, char **argv) {
                     (uint32_t)atari_pc != guest_pair_prev_pc) {
                     if ((atari_pc & 0x1000) && guest_pair_prev_valid) {
                         unsigned cur_op =
-                            iwram[atari_rom_offset + (atari_pc & 0xFFFu)];
+                            (atari_rom_offset + (atari_pc & 0xFFFu) < 0x8000u ? iwram[atari_rom_offset + (atari_pc & 0xFFFu)] : 0);
                         ++guest_opcode_pairs[(guest_pair_prev_op << 8) |
                                                cur_op];
                         ++guest_opcode_pair_total;
@@ -655,7 +657,7 @@ int main(int argc, char **argv) {
                     guest_pair_prev_valid = (atari_pc & 0x1000) != 0;
                     if (guest_pair_prev_valid)
                         guest_pair_prev_op =
-                            iwram[atari_rom_offset + (atari_pc & 0xFFFu)];
+                            (atari_rom_offset + (atari_pc & 0xFFFu) < 0x8000u ? iwram[atari_rom_offset + (atari_pc & 0xFFFu)] : 0);
                     guest_pair_prev_pc = (uint32_t)atari_pc;
                 }
                 uint32_t atari_clk = read_le32(iwram, atari_clk_offset);
@@ -689,9 +691,9 @@ int main(int argc, char **argv) {
                            i + 1u,
                            atari_start_cycles - gba_cycles_start,
                            (uint32_t)atari_pc, atari_clk, atari_tv_counter);
-                     if(trace_atari_state) printf("atari_video_state edge=start bscreen=%016" PRIX64 " vram=%016" PRIX64 "\n", hash_ewram(gba, atari_bscreen_addr, 62000), hash_bytes((const uint8_t*)gba->video.vram,0,0x18000));
-                    if(trace_atari_state) printf("atari_state edge=start ram=%016" PRIX64 " tia_read=%016" PRIX64 " tia_write=%016" PRIX64 " tia_video_write=%016" PRIX64 " tia_audio_write=%016" PRIX64 " riot_read_ewram=%016" PRIX64 " riot_write_ewram=%016" PRIX64 " A=%02" PRIX32 " X=%02" PRIX32 " Y=%02" PRIX32 " SP=%02" PRIX32 " SR=%02" PRIX32 "\n", hash_bytes(iwram,atari_ram_offset,128), hash_bytes(iwram,atari_tia_read_offset,14), hash_bytes(iwram,atari_tia_write_offset,45), hash_tia_non_audio_writes(iwram,atari_tia_write_offset), hash_bytes(iwram,atari_tia_write_offset+0x15u,6u), hash_atari_riot(gba,atari_riot_read_addr), hash_atari_riot(gba,atari_riot_write_addr), read_le32(iwram,atari_a_offset)&0xFFu, read_le32(iwram,atari_x_offset)&0xFFu, read_le32(iwram,atari_y_offset)&0xFFu, read_le32(iwram,atari_sp_offset)&0xFFu, read_le32(iwram,atari_sr_offset)&0xFFu);
-                    if(trace_atari_tia_registers) trace_tia_write_registers("start", iwram, atari_tia_write_offset);
+                     if(trace_atari_state) printf("atari_video_state edge=start bscreen=%016" PRIX64 " vram=%016" PRIX64 "\n", hash_ewram(gba, atari_bscreen_addr, 62000), hash_bytes((const uint8_t*)gba->video.vram,0,0x18000,0x18000u));
+                    if(trace_atari_state) printf("atari_state edge=start ram=%016" PRIX64 " tia_read=%016" PRIX64 " tia_write=%016" PRIX64 " tia_video_write=%016" PRIX64 " tia_audio_write=%016" PRIX64 " riot_read_ewram=%016" PRIX64 " riot_write_ewram=%016" PRIX64 " A=%02" PRIX32 " X=%02" PRIX32 " Y=%02" PRIX32 " SP=%02" PRIX32 " SR=%02" PRIX32 "\n", hash_bytes(iwram,atari_ram_offset,128,0x8000u), hash_bytes(iwram,atari_tia_read_offset,14,0x8000u), hash_bytes(iwram,atari_tia_write_offset,45,0x8000u), hash_tia_non_audio_writes(iwram,atari_tia_write_offset,0x8000u), hash_bytes(iwram,atari_tia_write_offset+0x15u,6u,0x8000u), hash_atari_riot(gba,atari_riot_read_addr), hash_atari_riot(gba,atari_riot_write_addr), read_le32(iwram,atari_a_offset)&0xFFu, read_le32(iwram,atari_x_offset)&0xFFu, read_le32(iwram,atari_y_offset)&0xFFu, read_le32(iwram,atari_sp_offset)&0xFFu, read_le32(iwram,atari_sr_offset)&0xFFu);
+                    if(trace_atari_tia_registers) trace_tia_write_registers("start", iwram, atari_tia_write_offset, 0x8000u);
                 }
                 if (!precise_atari_stop && atari_measurement_started &&
                     atari_pc >= 0xF000u &&
@@ -712,8 +714,8 @@ int main(int argc, char **argv) {
                            read_le32(iwram, atari_tv_counter_offset),
                            read_le32(iwram, atari_ebeamy_offset),
                            read_le32(iwram, atari_pace_offset));
-                     if(trace_atari_state) printf("atari_video_state edge=stop bscreen=%016" PRIX64 " vram=%016" PRIX64 "\n", hash_ewram(gba, atari_bscreen_addr, 62000), hash_bytes((const uint8_t*)gba->video.vram,0,0x18000));
-                    if(trace_atari_tia_registers) trace_tia_write_registers("stop", iwram, atari_tia_write_offset);
+                     if(trace_atari_state) printf("atari_video_state edge=stop bscreen=%016" PRIX64 " vram=%016" PRIX64 "\n", hash_ewram(gba, atari_bscreen_addr, 62000), hash_bytes((const uint8_t*)gba->video.vram,0,0x18000,0x18000u));
+                    if(trace_atari_tia_registers) trace_tia_write_registers("stop", iwram, atari_tia_write_offset, 0x8000u);
                     if(trace_indexed_video) {
                         const uint8_t *cache=(const uint8_t*)gba->memory.wram;
                         const uint8_t *indices=(const uint8_t*)gba->video.vram;
@@ -758,7 +760,7 @@ int main(int argc, char **argv) {
                                    (uint32_t)row[35]);
                         }
                     }
-                    if(trace_atari_state) printf("atari_state edge=stop ram=%016" PRIX64 " tia_read=%016" PRIX64 " tia_write=%016" PRIX64 " tia_video_write=%016" PRIX64 " tia_audio_write=%016" PRIX64 " riot_read_ewram=%016" PRIX64 " riot_write_ewram=%016" PRIX64 " A=%02" PRIX32 " X=%02" PRIX32 " Y=%02" PRIX32 " SP=%02" PRIX32 " SR=%02" PRIX32 "\n", hash_bytes(iwram,atari_ram_offset,128), hash_bytes(iwram,atari_tia_read_offset,14), hash_bytes(iwram,atari_tia_write_offset,45), hash_tia_non_audio_writes(iwram,atari_tia_write_offset), hash_bytes(iwram,atari_tia_write_offset+0x15u,6u), hash_atari_riot(gba,atari_riot_read_addr), hash_atari_riot(gba,atari_riot_write_addr), read_le32(iwram,atari_a_offset)&0xFFu, read_le32(iwram,atari_x_offset)&0xFFu, read_le32(iwram,atari_y_offset)&0xFFu, read_le32(iwram,atari_sp_offset)&0xFFu, read_le32(iwram,atari_sr_offset)&0xFFu);
+                    if(trace_atari_state) printf("atari_state edge=stop ram=%016" PRIX64 " tia_read=%016" PRIX64 " tia_write=%016" PRIX64 " tia_video_write=%016" PRIX64 " tia_audio_write=%016" PRIX64 " riot_read_ewram=%016" PRIX64 " riot_write_ewram=%016" PRIX64 " A=%02" PRIX32 " X=%02" PRIX32 " Y=%02" PRIX32 " SP=%02" PRIX32 " SR=%02" PRIX32 "\n", hash_bytes(iwram,atari_ram_offset,128,0x8000u), hash_bytes(iwram,atari_tia_read_offset,14,0x8000u), hash_bytes(iwram,atari_tia_write_offset,45,0x8000u), hash_tia_non_audio_writes(iwram,atari_tia_write_offset,0x8000u), hash_bytes(iwram,atari_tia_write_offset+0x15u,6u,0x8000u), hash_atari_riot(gba,atari_riot_read_addr), hash_atari_riot(gba,atari_riot_write_addr), read_le32(iwram,atari_a_offset)&0xFFu, read_le32(iwram,atari_x_offset)&0xFFu, read_le32(iwram,atari_y_offset)&0xFFu, read_le32(iwram,atari_sp_offset)&0xFFu, read_le32(iwram,atari_sr_offset)&0xFFu);
                 }
             }
         } else {
@@ -1029,6 +1031,12 @@ int main(int argc, char **argv) {
     uint64_t frame_hash = 0;
     unsigned video_width = 0, video_height = 0;
     const char *capture_path = argc >= 5 ? argv[4] : NULL;
+    if (capture_path && model.sd_path && strcmp(capture_path, model.sd_path) == 0) {
+        fputs("capture path matches SD image path; refusing to truncate it\n", stderr);
+        free(video_buffer);
+        cleanup(core, &bus, &model, config_initialized);
+        return 2;
+    }
     if (!capture_frame(core, capture_path, &frame_hash,
                        &video_width, &video_height)) {
         fputs("could not capture mGBA GBA framebuffer\n", stderr);
@@ -1050,7 +1058,12 @@ int main(int argc, char **argv) {
                 cleanup(core, &bus, &model, config_initialized);
                 return 1;
             }
-            fclose(dump_file);
+            if (fclose(dump_file) != 0) {
+                fputs("could not write plugin RAM dump\n", stderr);
+                free(video_buffer);
+                cleanup(core, &bus, &model, config_initialized);
+                return 1;
+            }
             printf("plugin_ram_dump addr=0x%08" PRIX32 " size=%u file=%s\n",
                    dump_addr, dump_size, dump_path);
         }
@@ -1179,10 +1192,15 @@ int main(int argc, char **argv) {
 
     free(video_buffer);
     int plugin_failed = plugin_gate && (!plugin_stopped || !plugin_cycles ||
-                                        model.sd_data_load_failures);
+                                        model.sd_data_load_failures ||
+                                        model.sd_write_failures);
     cleanup(core, &bus, &model, config_initialized);
     if (plugin_failed) {
         fputs("plugin replay did not reach both checkpoints with zero SD load failures\n", stderr);
+        return 1;
+    }
+    if (model.sd_data_load_failures || model.sd_write_failures) {
+        fputs("SD load/write failures during run\n", stderr);
         return 1;
     }
     return 0;

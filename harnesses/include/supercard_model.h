@@ -44,6 +44,7 @@ typedef struct {
     int sd_data_active;
     int sd_data_token_pending;
     unsigned sd_data_token_delay;
+    int sd_single_block;
     uint64_t sd_data_blocks_loaded;
     uint64_t sd_data_load_failures;
     uint64_t sd_data_token_polls;

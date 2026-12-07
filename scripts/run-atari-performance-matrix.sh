@@ -24,6 +24,7 @@ source "$toolchain"
 
 runner="$repo_root/build/harness-cmake/supercard-mgba-runner"
 kernel="${A26_MATRIX_KERNEL:-$repo_root/vendor/offline/kernels/superfw-chis-v8.4.3-superfw.fw}"
+cmake --build "$repo_root/build/harness-cmake" --target supercard-mgba-runner -j2 >/dev/null
 test -x "$runner" || {
   echo "missing $runner; build the supercard-mgba-runner target first" >&2
   exit 2
@@ -415,7 +416,8 @@ def comparable_state(value, ignore_audio_writes):
     return state
 
 failures = []
-for case, candidate_rows in candidate.items():
+for case in sorted(set(candidate) | set(baseline)):
+    candidate_rows = candidate.get(case, [])
     baseline_rows = baseline.get(case)
     if baseline_rows is None or len(baseline_rows) != len(candidate_rows):
         failures.append(f"{case}: missing or mismatched replay count in baseline")

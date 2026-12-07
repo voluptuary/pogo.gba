@@ -29,7 +29,17 @@ if [[ -n "${CONTROL_PLUGIN_EXT:-}" && "${CONTROL_PLUGIN_EXT,,}" == "${PLUGIN_NAM
   echo "control extension would overwrite the primary plugin" >&2
   exit 2
 fi
+if [[ ! "$size_mb" =~ ^[0-9]+$ || "$size_mb" -lt 1 ]]; then
+  echo "invalid image size (MiB): $size_mb" >&2
+  exit 2
+fi
 if [[ "$out" != /* ]]; then out="$(pwd)/$out"; fi
+for _guard in "$plugin" "$rom"; do
+  if [[ "$(realpath -m "$out")" == "$(realpath -m "$_guard")" ]]; then
+    echo "refusing to overwrite input file with SD image: $out" >&2
+    exit 2
+  fi
+done
 mkdir -p "$(dirname "$out")"
 
 rm -f "$out"

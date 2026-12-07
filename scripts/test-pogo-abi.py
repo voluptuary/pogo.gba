@@ -7,6 +7,13 @@ ROM_BASE = 0x08000000
 ABI = 0x0203FBF8
 ARGV = 0x0203FC08
 
+
+def check(cond, msg):
+    # Explicit check (not assert) so `python3 -O` cannot strip the gate.
+    if not cond:
+        raise SystemExit(f"FAIL: {msg}")
+
+
 def pogo_layout(plugin_size, rom_size):
     if not plugin_size or not rom_size or plugin_size > 14 * 1024 * 1024:
         return None
@@ -16,29 +23,36 @@ def pogo_layout(plugin_size, rom_size):
         return None
     return file_offset, table_offset
 
+
 def test_layout():
-    assert pogo_layout(257, 8193) == (260, 32768)
-    assert pogo_layout(0, 1) is None
-    assert pogo_layout(1, 0) is None
-    assert pogo_layout(14 * 1024 * 1024, 1) is None
+    check(pogo_layout(257, 8193) == (260, 32768), "layout 257/8193")
+    check(pogo_layout(0, 1) is None, "layout zero plugin rejected")
+    check(pogo_layout(1, 0) is None, "layout zero ROM rejected")
+    check(pogo_layout(14 * 1024 * 1024, 1) is None, "layout oversize plugin rejected")
+
 
 def test_argument_words():
     ram = [4096, ROM_BASE + 260, 0xFAB0BABE, 2]
-    assert ram[0] == 4096
-    assert ram[1] == ROM_BASE + 260
-    assert ram[2] == 0xFAB0BABE
-    assert ram[3] == 2
+    check(ram[0] == 4096, "ABI size word")
+    check(ram[1] == ROM_BASE + 260, "ABI addr word")
+    check(ram[2] == 0xFAB0BABE, "ABI magic word")
+    check(ram[3] == 2, "ABI argc word")
     packed = struct.pack("<4I", *ram)
-    assert len(packed) == 16
+    check(len(packed) == 16, "ABI block packed length")
+
 
 def test_card_profile_manifest():
     root = Path(__file__).resolve().parents[1]
     manifest = json.loads((root / "harnesses/cards.json").read_text())
-    assert len(manifest["profiles"]) == 6
-    assert "mGBA GBA-system model" in manifest["layers"]
-    assert "DSSMM per-card firmware/kernel and cartridge behavior" in manifest["layers"]
-    assert any("SD block image" in layer for layer in manifest["layers"])
-    assert len(manifest["existing_tests"]["ez_flash_native_launch"]) == 3
+    check(len(manifest["profiles"]) == 6, "six profiles in cards.json")
+    check("mGBA GBA-system model" in manifest["layers"], "manifest mGBA layer")
+    check("DSSMM per-card firmware/kernel and cartridge behavior" in manifest["layers"],
+          "manifest DSSMM layer")
+    check(any("SD block image" in layer for layer in manifest["layers"]),
+          "manifest SD block layer")
+    check(len(manifest["existing_tests"]["ez_flash_native_launch"]) == 3,
+          "manifest EZ native launch tests")
+
 
 if __name__ == "__main__":
     test_layout()

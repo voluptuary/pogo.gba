@@ -64,7 +64,7 @@ while IFS='|' read -r tag lane kernel_rel kernel_env bundled; do
   bash scripts/make-sd-image.sh "$image" 64
   fsck.fat -n "$image" >/dev/null
   build/harness-cmake/ezflash-mgba-runner "$kernel" 300 "$image" "$capture" |
-    awk '/^profile_kernel=/ && /[[:space:]]failures=0([[:space:]]|$)/ {ok=1} {print} END {exit !ok}'
+    awk '/^profile_kernel=/ && /[[:space:]]failures=0([[:space:]]|$)/ && /[[:space:]]commands=[1-9]/ {ok=1} {print} END {exit !ok}'
 
   kernel_hash="$(sha256sum "$kernel" | awk '{print $1}')"
   plugin_name="${PLUGIN_NAME:-a26}"
