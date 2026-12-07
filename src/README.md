@@ -22,7 +22,7 @@ source locations.
 |---|---|---|
 | `satoru/` | Satoru GBC emulator for GBA (Excalica) and local modifications. | GPL-2.0-or-later, see `satoru/LICENSE` and `THIRD_PARTY_NOTICES.md`. |
 | `ngpgba/` | NGPGBA Neo Geo Pocket emulator for GBA (FluBBa) with its six FluBBaOfWard submodules vendored as subtrees. | No license file upstream as of import (GBA_Shared MIT); treated as GPL-2.0 pending verification — see `THIRD_PARTY_NOTICES.md`. |
-| `PocketNES/` | PocketNES NES emulator for GBA (Dwedit), the PogoShell control plugin, with GamingFanboy365/pocketnes changes ported on top (subtree import, history preserved). | No license file upstream as of import; treated as GPL-2.0 per owner authorization — see `THIRD_PARTY_NOTICES.md`. |
+| `pocketnes/` | PocketNES NES emulator for GBA (Dwedit), the PogoShell control plugin, with GamingFanboy365/pocketnes changes ported on top (subtree import, history preserved). | No license file upstream as of import; treated as GPL-2.0 per owner authorization — see `THIRD_PARTY_NOTICES.md`. |
 | `satoru/src/minilzo.107/` | miniLZO compression library. | GPL-2.0+, see `satoru/src/minilzo.107/COPYING`. |
 | `harnesses/third_party/dssmm/` | DSSMM harness components. | Apache-2.0, see `harnesses/third_party/dssmm/LICENSE`. |
 | `harnesses/third_party/dssmm/superfw/` | SuperFW component bundled with DSSMM. | GPL-3.0, see `harnesses/third_party/dssmm/superfw/COPYING`. |

@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-pocketnes="${POCKETNES_PLUGIN_GBA:-PocketNES/pocketnes.gba}"
+pocketnes="${POCKETNES_PLUGIN_GBA:-pocketnes/pocketnes.gba}"
 snailmaze="${SNAILMAZE_ROM:-work/retrobrews-nes-games/snailmaze.nes}"
 base_image="${SIX_PROFILE_BASE_IMAGE:-work/six-profile-exfat.img}"
 run_image="${SIX_PROFILE_RUN_IMAGE:-work/six-profile-run.img}"

@@ -134,7 +134,7 @@ source, comply with all applicable licenses.
 
 ## PocketNES (NES emulator for GBA, PogoShell control plugin)
 
-- **Path:** `PocketNES/`
+- **Path:** `pocketnes/` (renamed from `PocketNES/` on 2026-12-06)
 - **Upstream:** <https://github.com/Dwedit/PocketNES> at `9c07f3d1d2a26b957769c5cde942060cc9ea6e64`
   (2025-07-19), imported as a history-preserving subtree (upstream commits
   remain reachable ancestors). Previously this source lived only as a git
@@ -144,7 +144,7 @@ source, comply with all applicable licenses.
   as of this import. Per repository policy the owner authorizes GitHub source
   use under GPL-2.0 (the same handling previously recorded for the bundle in
   `vendor/offline/README.md`); built PocketNES binaries are not published
-  from this project. `PocketNES/CLAUDE.md` and `PocketNES/AI_Instructions.md`
+  from this project. `pocketnes/CLAUDE.md` and `pocketnes/AI_Instructions.md`
   are the fork's contributor guides, carried with the port; `AGENTS.md` in
   this repository governs local work (including committing no generated
   binaries, which deviates from the fork's rebuild-and-commit rule).
@@ -155,7 +155,7 @@ source, comply with all applicable licenses.
   $FD/$FE latches, banked CHR-RAM and >256K CHR, direct $4011 raw-PCM playback
   (`dac.s`), scaled-rendering BG reload machinery (`bg_reload_*`), SuperCard-
   safe WAITCNT probing (`waitcnt.s` + build guard), unofficial-opcode fixes,
-  NES 2.0 header parsing, `builder.py`; see `PocketNES/README.md` Additions).
+  NES 2.0 header parsing, `builder.py`; see `pocketnes/README.md` Additions).
   Binary-only rebuild commits and PR screenshot binaries from the fork were
   not ported (binaries are rebuilt here). The fork's initial-import commit is
   superseded by the Dwedit-HEAD base (its mapper-30 and modern-toolchain

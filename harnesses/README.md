@@ -7,7 +7,7 @@ Three independent layers: (1) mGBA runs GBA kernel/plugin code (CPU/memory/timer
 Image staging, file verification, and both card runners use the same PogoShell layout for every system. For example, stage a locally built PocketNES as the plugin under test:
 
 ```sh
-PLUGIN_NAME=nes PLUGIN_GBA=PocketNES/pocketnes.gba \
+PLUGIN_NAME=nes PLUGIN_GBA=pocketnes/pocketnes.gba \
 PLUGIN_ROM=vendor/offline/roms/snailmaze.nes \
 PLUGIN_SD_IMAGE=work/nes-sd.img \
   bash scripts/verify-harness.sh

@@ -104,8 +104,8 @@ RetroBrew catalog commit `0e16f397...`; `.bin` → `.a26` via `scripts/stage-hom
 PocketNES control (no license file; build locally, don't redistribute):
 
     source work/offline/devkitpro/devkitarm.sh
-    make -C PocketNES -j2
-    mkdir -p work/pocketnes-control && cp PocketNES/pocketnes.gba work/pocketnes-control/nes.gba
+    make -C pocketnes -j2
+    mkdir -p work/pocketnes-control && cp pocketnes/pocketnes.gba work/pocketnes-control/nes.gba
     CONTROL_PLUGIN_GBA=work/pocketnes-control/nes.gba CONTROL_PLUGIN_EXT=nes CONTROL_ROM=work/retrobrews-nes-games/snailmaze.nes CONTROL_ROM_NAME=snailmaze.nes bash scripts/make-sd-image.sh work/chis-pocketnes-sd.img 64
     fsck.fat -n work/chis-pocketnes-sd.img
 

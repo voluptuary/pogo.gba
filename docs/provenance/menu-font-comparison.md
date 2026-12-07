@@ -5,7 +5,7 @@
 
 ## Font asset
 
-`PocketNES/src/font2.lz77` (Dwedit/PocketNES commit
+`pocketnes/src/font2.lz77` (Dwedit/PocketNES commit
 `9c07f3d1d2a26b957769c5cde942060cc9ea6e64`, now vendored at the repository
 root with the GamingFanboy365 port on top — the font asset is unchanged) is byte-identical to the plugin's
 `a26/font/goomba-font.lz77`:
