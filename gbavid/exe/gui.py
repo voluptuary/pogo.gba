@@ -29,7 +29,7 @@ import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-APP_TITLE = "AGV Encoder — EZ-FLASH SD Video Studio (offline)"
+APP_TITLE = "AGV Encoder — EZ-FLASH .AGV SD Video Studio"
 APP_VERSION = "1.0.0"
 
 VIDEO_EXTS = {
@@ -101,11 +101,38 @@ def run_encoder_child(argv):
     path = os.environ.get("PATH", "")
     os.environ["PATH"] = base + os.pathsep + path if path else base
     os.environ.setdefault("PYTHONIOENCODING", "utf-8")
+    # Temp files (encoder spool overflow, ffmpeg scratch) belong in the
+    # output/video directory, not the system temp folder.
+    _dest = None
+    _argv = list(argv)
+    for _i, _a in enumerate(_argv):
+        if _a in ("-o", "--out-dir") and _i + 1 < len(_argv):
+            _dest = _argv[_i + 1]
+            break
+    if _dest is None:
+        for _a in _argv:
+            if not _a.startswith("-") and os.path.isfile(_a):
+                _dest = os.path.dirname(os.path.abspath(_a))
+                break
+    if _dest:
+        os.environ.setdefault("TEMP", _dest)
+        os.environ.setdefault("TMP", _dest)
     try:
         sys.stdout.reconfigure(line_buffering=True)
         sys.stderr.reconfigure(line_buffering=True)
     except Exception:
         pass
+    if sys.platform == "win32":
+        _orig_popen = subprocess.Popen
+
+        class _Popen(_orig_popen):
+            def __init__(self, *args, **kwargs):
+                kwargs.setdefault(
+                    "creationflags",
+                    getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000))
+                super().__init__(*args, **kwargs)
+
+        subprocess.Popen = _Popen
     import agv_encoder  # bundled module; imports NumPy from the frozen app
     ffmpeg = os.path.join(base, "ffmpeg.exe")
     if os.path.isfile(ffmpeg):
@@ -153,7 +180,7 @@ class AgvEncoderApp:
 
         tk.Label(
             main, anchor="w",
-            text="EZ-FLASH .AGV SD Video Studio — fully offline, single-file app.",
+            text="EZ-FLASH .AGV SD Video Studio",
             font=("Segoe UI", 11, "bold"),
         ).pack(fill="x")
         tk.Label(
@@ -164,7 +191,7 @@ class AgvEncoderApp:
         ).pack(fill="x", pady=(0, 6))
 
         # Settings grid -----------------------------------------------------
-        settings = tk.LabelFrame(main, text="Encode settings (same options as the web studio)")
+        settings = tk.LabelFrame(main, text="Encode settings")
         settings.pack(fill="x", pady=(0, 8))
         for col in range(4):
             settings.columnconfigure(col, weight=1)
@@ -269,10 +296,8 @@ class AgvEncoderApp:
 
         tk.Label(
             main, anchor="w", wraplength=980,
-            text="Encoder: upstream agv_batch_encode.py v4.9f by argie (CC0), vendored in "
-                 "gbavid/converter/ with a local --vertical addition. Python, NumPy and "
-                 "FFmpeg (GPLv3, license bundled in this exe) are inside this single file. "
-                 "Nothing is uploaded anywhere.",
+            text="AGV encoder by argie (CC0), with a local vertical-video addition. "
+                 "FFmpeg is GPLv3.",
         ).pack(fill="x", pady=(6, 0))
 
     def _settings_cell(self, parent, row, col, label, var, choices):
@@ -505,12 +530,18 @@ class AgvEncoderApp:
             self.events.put(("status", idx, "encoding"))
             args = self._build_args(settings, item["video"], item["sub"])
             self.events.put(("log", f"$ AGV-Encoder --agv-encode {' '.join(args)}\n"))
+            env["TEMP"] = settings["out_dir"] or os.path.dirname(item["video"]) or "."
+            env["TMP"] = env["TEMP"]
+            popen_kw = {}
+            if sys.platform == "win32":
+                popen_kw["creationflags"] = getattr(
+                    subprocess, "CREATE_NO_WINDOW", 0x08000000)
             try:
                 proc = subprocess.Popen(
                     [sys.executable, "--agv-encode"] + args,
                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                     text=True, encoding="utf-8", errors="replace",
-                    env=env, bufsize=1,
+                    env=env, bufsize=1, **popen_kw,
                 )
             except OSError as exc:
                 self.events.put(("log", f"ERROR: failed to start encoder: {exc}\n"))
@@ -535,7 +566,8 @@ class AgvEncoderApp:
             if sys.platform.startswith("win"):
                 subprocess.Popen(
                     ["taskkill", "/pid", str(proc.pid), "/T", "/F"],
-                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000))
             else:
                 proc.terminate()
 
