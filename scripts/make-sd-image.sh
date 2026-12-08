@@ -129,6 +129,22 @@ if [[ -n "${CONTROL_PLUGIN_GBA:-}" || -n "${CONTROL_PLUGIN_EXT:-}" ||
   image_copy "$CONTROL_ROM" "ROMS/${CONTROL_ROM_NAME}"
 fi
 
+# Optional extra plugin copies under other extensions (same binary staged
+# under several SYSTEM/PLUG names, e.g. an image viewer staged as
+# jpg.gba/png.gba/gif.gba/bmp.gba/jpeg.gba so the kernel launches it for
+# any of those file types). PLUGIN_ALIASES is a comma-separated list.
+if [[ -n "${PLUGIN_ALIASES:-}" ]]; then
+  IFS=',' read -ra _plugin_aliases <<< "$PLUGIN_ALIASES"
+  for _alias in "${_plugin_aliases[@]}"; do
+    if [[ ! "$_alias" =~ ^[A-Za-z0-9_-]{1,16}$ ||
+          "${_alias,,}" == "${PLUGIN_NAME,,}" ]]; then
+      echo "invalid plugin alias: $_alias" >&2
+      exit 2
+    fi
+    image_copy "$plugin" "SYSTEM/PLUG/${_alias,,}.gba"
+  done
+fi
+
 sync
 if [[ "$filesystem" == exfat ]]; then
   sudo umount "$mount_dir"

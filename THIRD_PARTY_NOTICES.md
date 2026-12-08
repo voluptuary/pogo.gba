@@ -278,6 +278,25 @@ source, comply with all applicable licenses.
 - **Local modifications:** no repository-local modifications to tracked DSSMM
   third-party source files at the time of this notice unless explicitly marked.
 
+## TJpgDec (JPEG decoder for the image plugin)
+
+- **Path:** `image/plugin/tjpgd.c`, `image/plugin/tjpgd.h`
+  (license text kept as `image/plugin/tjpgd-LICENSE.txt`)
+- **Upstream project:** TJpgDec — Tiny JPEG Decompressor by ChaN
+  (R0.01d, 2020)
+- **Upstream source:** RT-Thread packages copy,
+  https://github.com/RT-Thread-packages/TJpgDec at commit
+  `3346fde52e2bb7ab3b3247b85884fc5b8d81366d` (pristine ChaN R0.01d,
+  decoder logic unmodified; the RT-Thread `rt_inline` keyword is
+  replaced with `static` and the header configuration is fixed for
+  the GBA: RGB565 output, no reader scaling, no RT-Thread
+  dependency — see the top-of-file comments in both files).
+- **License:** ChaN's terms in `image/plugin/tjpgd-LICENSE.txt` —
+  free software for education/research/commercial use with no
+  warranty; redistributions of source must retain the copyright
+  notice, which the vendored headers do. Baseline YCbCr JPEG only
+  (progressive/grayscale report unsupported in the plugin).
+
 ## mGBA (test harness dependency)
 
 - **Path:** `harnesses/third_party/mgba/`
