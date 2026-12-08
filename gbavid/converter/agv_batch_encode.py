@@ -966,13 +966,15 @@ def finalize_staged_subtitle_text(raw_sub_text: str, is_srt: bool, tmp_sub_full:
     return tmp_sub_name
 
 
-def stage_clean_subtitle_in_dir(video_path: str, info: dict, ext_sub_path: str, video_dir: str, args, already_extracted: bool = False) -> str:
+def stage_clean_subtitle_in_dir(video_path: str, info: dict, ext_sub_path: str, stage_dir: str, args, already_extracted: bool = False) -> str:
     """
     Extracts/normalizes external or embedded subtitles into a zero-space, pure-ASCII
-    filename (`_gba_sub_tmp_<pid>.ass`) inside `video_dir`.
-    Because `subprocess.Popen` runs with `cwd=video_dir` and `-vf subtitles=_gba_sub_tmp_<pid>.ass`,
-    spaces, brackets, apostrophes, or Windows drive letters (`C:`) in the directory or video
-    filename can NEVER break FFmpeg's libass filtergraph parser!
+    filename (`_gba_sub_tmp_<pid>.ass`) inside `stage_dir` (the output directory, so
+    working files never land next to the source video or in the system temp folder).
+    Because the frame-stream `subprocess.Popen` runs with `cwd=stage_dir` and
+    `-vf subtitles=_gba_sub_tmp_<pid>.ass`, spaces, brackets, apostrophes, or Windows
+    drive letters (`C:`) in the directory or video filename can NEVER break FFmpeg's
+    libass filtergraph parser!
     """
     if args.no_subs:
         return None
@@ -981,8 +983,8 @@ def stage_clean_subtitle_in_dir(video_path: str, info: dict, ext_sub_path: str, 
     is_srt = False
     abs_video = os.path.abspath(video_path)
     tmp_sub_name = f"_gba_sub_tmp_{os.getpid()}.ass"
-    tmp_sub_full = os.path.join(video_dir, tmp_sub_name)
-    tmp_extract_srt = os.path.join(video_dir, f"_gba_sub_raw_{os.getpid()}.srt")
+    tmp_sub_full = os.path.join(stage_dir, tmp_sub_name)
+    tmp_extract_srt = os.path.join(stage_dir, f"_gba_sub_raw_{os.getpid()}.srt")
 
     try:
         if ext_sub_path and os.path.isfile(ext_sub_path):
@@ -1088,7 +1090,8 @@ def decode_and_normalize_audio(
     part_dur=None,
     bass_boost=BASS_BOOST,
     sub_extract_target=None,
-    voice_mode=False
+    voice_mode=False,
+    temp_dir=None
 ):
     target_dur = part_dur if part_dur is not None else duration_sec
     total_samples = max(1, int(math.ceil(target_dur * AUDIO_RATE)))
@@ -1134,7 +1137,10 @@ def decode_and_normalize_audio(
         t_err = threading.Thread(target=_drain_pipe, args=(proc.stderr, err_chunks), daemon=True)
         t_err.start()
 
-        spool = tempfile.SpooledTemporaryFile(max_size=16 * 1024 * 1024, mode='w+b')
+        # Overflow past 16 MiB rolls to a real temp file; pin it to the
+        # output directory explicitly instead of relying on TEMP/TMP env
+        # vars or tempfile's cached system-temp default.
+        spool = tempfile.SpooledTemporaryFile(max_size=16 * 1024 * 1024, mode='w+b', dir=temp_dir)
         active_rms = []
         blk_peaks = []
         overall_peak = 0.0
@@ -1867,7 +1873,10 @@ def encode_single_video_file(video_path, out_dir, args, stem_group=None):
     ext_sub = find_external_subtitle(abs_video, args.subs) if not args.no_subs else None
     has_emb_subs = (not args.no_subs) and (not ext_sub) and bool(info.get('sub_streams'))
     tmp_sub_name = f"_gba_sub_tmp_{os.getpid()}.ass"
-    tmp_sub_full = os.path.join(video_dir, tmp_sub_name)
+    # Stage subtitle working files in the output directory (not next to
+    # the source video, and never in the system temp folder).
+    os.makedirs(out_dir, exist_ok=True)
+    tmp_sub_full = os.path.join(out_dir, tmp_sub_name)
     staged_sub_name = None
     staged_sub_full = None
 
@@ -1889,13 +1898,13 @@ def encode_single_video_file(video_path, out_dir, args, stem_group=None):
         pcm_bytes = decode_and_normalize_audio(
             abs_video, dur, args.volume, info['is_surround_51'],
             bass_boost=args.bass_boost, sub_extract_target=sub_target,
-            voice_mode=getattr(args, 'voice', False)
+            voice_mode=getattr(args, 'voice', False), temp_dir=out_dir
         ) if info['has_audio'] else bytearray()
 
         if not args.no_subs:
             already_ext = bool(sub_target and os.path.isfile(tmp_sub_full) and os.path.getsize(tmp_sub_full) > 32)
-            staged_sub_name = stage_clean_subtitle_in_dir(abs_video, info, ext_sub, video_dir, args, already_extracted=already_ext)
-            staged_sub_full = os.path.join(video_dir, staged_sub_name) if staged_sub_name else None
+            staged_sub_name = stage_clean_subtitle_in_dir(abs_video, info, ext_sub, out_dir, args, already_extracted=already_ext)
+            staged_sub_full = os.path.join(out_dir, staged_sub_name) if staged_sub_name else None
         if len(pcm_bytes) >= AUDIO_RATE:
             audio_dur = len(pcm_bytes) / float(AUDIO_RATE)
             if abs(audio_dur - dur) > 1.5 or dur <= 10.5:
@@ -1929,7 +1938,7 @@ def encode_single_video_file(video_path, out_dir, args, stem_group=None):
 
         print("  [2/3] Streaming & encoding 240x160 AGV1 video frames...")
         encoded_blobs, is_kf_arr, used_video_bytes, err_txt = stream_and_encode_frames(
-            cmd, video_dir, n_frames_est, fps, target_bpf, max_rom_video_bytes, skip_t, solid_t, m2_t, t0, part_audio_bytes
+            cmd, out_dir, n_frames_est, fps, target_bpf, max_rom_video_bytes, skip_t, solid_t, m2_t, t0, part_audio_bytes
         )
 
         if len(encoded_blobs) == 0 and staged_sub_name:
@@ -1937,7 +1946,7 @@ def encode_single_video_file(video_path, out_dir, args, stem_group=None):
             vf_str_nosub = build_video_filter(None, letterbox=args.letterbox, contrast=args.contrast, saturation=args.saturation, vertical=getattr(args, 'vertical', False))
             cmd[cmd.index('-vf') + 1] = vf_str_nosub
             encoded_blobs, is_kf_arr, used_video_bytes, err_txt = stream_and_encode_frames(
-                cmd, video_dir, n_frames_est, fps, target_bpf, max_rom_video_bytes, skip_t, solid_t, m2_t, t0, part_audio_bytes
+                cmd, out_dir, n_frames_est, fps, target_bpf, max_rom_video_bytes, skip_t, solid_t, m2_t, t0, part_audio_bytes
             )
 
         f_idx = len(encoded_blobs)

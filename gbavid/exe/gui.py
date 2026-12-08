@@ -115,8 +115,25 @@ def run_encoder_child(argv):
                 _dest = os.path.dirname(os.path.abspath(_a))
                 break
     if _dest:
-        os.environ.setdefault("TEMP", _dest)
-        os.environ.setdefault("TMP", _dest)
+        _dest = os.path.abspath(_dest)
+        try:
+            os.makedirs(_dest, exist_ok=True)
+        except OSError:
+            pass
+        # Force (never setdefault): an inherited TEMP/TMP/TMPDIR pointing
+        # at the system temp folder must not win. TMPDIR matters because
+        # FFmpeg's av_tempfile() checks it before TMP/TEMP. Pinning
+        # tempfile.tempdir as well defeats tempfile's cached default,
+        # which was already fixed to the system temp before we ran.
+        os.environ["TEMP"] = _dest
+        os.environ["TMP"] = _dest
+        os.environ["TMPDIR"] = _dest
+        try:
+            import tempfile as _tempfile
+            _tempfile._tempdir = None
+            _tempfile.tempdir = _tempfile.gettempdir()
+        except Exception:
+            pass
     try:
         sys.stdout.reconfigure(line_buffering=True)
         sys.stderr.reconfigure(line_buffering=True)
@@ -550,8 +567,17 @@ class AgvEncoderApp:
             self.events.put(("status", idx, "encoding"))
             args = self._build_args(settings, item["video"], item["sub"])
             self.events.put(("log", f"$ AGV-Encoder --agv-encode {' '.join(args)}\n", None))
-            env["TEMP"] = settings["out_dir"] or os.path.dirname(item["video"]) or "."
-            env["TMP"] = env["TEMP"]
+            _dest = os.path.abspath(
+                settings["out_dir"] or os.path.dirname(os.path.abspath(item["video"])))
+            try:
+                # Must exist before launch: the onefile bootloader
+                # extracts the child exe into %TEMP%/_MEI... first.
+                os.makedirs(_dest, exist_ok=True)
+            except OSError:
+                pass
+            env["TEMP"] = _dest
+            env["TMP"] = _dest
+            env["TMPDIR"] = _dest
             popen_kw = {}
             if sys.platform == "win32":
                 popen_kw["creationflags"] = getattr(

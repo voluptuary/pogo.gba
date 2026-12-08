@@ -43,5 +43,7 @@ but does not happen on real Windows.
 Verified under Wine: GUI renders and queues files passed on the command
 line; Encode All streams the child encoder's log; the headless
 `--agv-encode` path produces a valid `.agv` (AGV1 header) using only the
-bundled ffmpeg/NumPy. The exe is unsigned, so SmartScreen may warn on
+bundled ffmpeg/NumPy. All working/temp files (subtitle staging, audio
+spool overflow, FFmpeg scratch, child extraction) stage in the output
+folder, never next to the source video or in the system temp folder. The exe is unsigned, so SmartScreen may warn on
 first launch ("More info → Run anyway").
