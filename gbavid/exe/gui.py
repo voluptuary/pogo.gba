@@ -161,13 +161,15 @@ class AgvEncoderApp:
         root.minsize(760, 600)
 
         self.items = []  # [{"video": path, "sub": path|None, "status": str}]
+        self._sel_item = None
+        self._top_items = 0  # queue lines currently rendered at the top of the text box
         self.events = queue_mod.Queue()
         self.child = None
         self.cancel_requested = False
         self.encoding = False
 
         self._build_ui()
-        self._render_queue()
+        self._render_top()
         self._poll_events()
         self._log("AGV Encoder ready. Add videos above, adjust settings, then Encode All.\n")
 
@@ -257,19 +259,12 @@ class AgvEncoderApp:
         tk.Checkbutton(settings, text="Overwrite existing outputs",
                        variable=self.var_overwrite).grid(row=4, column=2, sticky="w", padx=8, pady=2)
 
-        # Queue -------------------------------------------------------------
-        q_frame = tk.LabelFrame(main, text="Queue")
-        q_frame.pack(fill="both", expand=False, pady=(0, 8))
-        buttons = tk.Frame(q_frame)
-        buttons.pack(fill="x", padx=6, pady=4)
+        # Queue buttons (the queue itself is shown at the top of the log box)
+        buttons = tk.Frame(main)
+        buttons.pack(fill="x", pady=(0, 4))
         tk.Button(buttons, text="Add Videos…", command=self._browse_files).pack(side="left")
         tk.Button(buttons, text="Remove Selected", command=self._remove_selected).pack(side="left", padx=6)
         tk.Button(buttons, text="Clear Queue", command=self._clear_queue).pack(side="left")
-        self.var_queue_title = tk.StringVar(value="Queue (0 videos)")
-        tk.Label(buttons, textvariable=self.var_queue_title).pack(side="left", padx=12)
-
-        self.queue_list = tk.Listbox(q_frame, height=6, selectmode="browse")
-        self.queue_list.pack(fill="both", expand=True, padx=6, pady=(0, 6))
 
         # Output folder -----------------------------------------------------
         out_frm = tk.Frame(main)
@@ -293,6 +288,8 @@ class AgvEncoderApp:
 
         self.log_text = tk.Text(main, height=14, wrap="none", font=("Consolas", 9))
         self.log_text.pack(fill="both", expand=True)
+        self.log_text.tag_configure("qsel", background="#3a3a3f")
+        self.log_text.bind("<Button-1>", self._on_text_click)
 
         tk.Label(
             main, anchor="w", wraplength=980,
@@ -356,19 +353,39 @@ class AgvEncoderApp:
                       + (f" + {os.path.basename(sub)}" if sub else "") + "\n")
         if not added and paths:
             self._log("No new videos added (unsupported type or already queued).\n")
-        self._render_queue()
+        self._render_top()
         self._update_controls()
 
-    def _render_queue(self):
-        self.queue_list.delete(0, tk.END)
+    def _render_top(self):
+        # The single display box: queue title + one live status line per
+        # item at the top (rewritten in place), encoder log below.
+        t = self.log_text
+        t.delete("1.0", f"{3 + self._top_items}.0")
+        n = len(self.items)
+        lines = [f"Queue ({n} video{'s' if n != 1 else ''}):\n"]
         for it in self.items:
             label = os.path.basename(it["video"])
             if it["sub"]:
                 label += "  + " + os.path.basename(it["sub"])
-            label += f"  [{it['status']}]"
-            self.queue_list.insert(tk.END, label)
-        n = len(self.items)
-        self.var_queue_title.set(f"Queue ({n} video{'s' if n != 1 else ''})")
+            lines.append(f"[{it['status']}] {label}\n")
+        lines.append("\n")
+        t.insert("1.0", "".join(lines))
+        self._top_items = n
+        if self._sel_item is not None and 0 <= self._sel_item < n:
+            line = 2 + self._sel_item
+            t.tag_add("qsel", f"{line}.0", f"{line}.end")
+
+    def _on_text_click(self, event):
+        if self.encoding:
+            return
+        try:
+            line = int(self.log_text.index(f"@{event.x},{event.y}").split(".")[0])
+        except (tk.TclError, ValueError):
+            return
+        idx = line - 2
+        if 0 <= idx < len(self.items):
+            self._sel_item = idx
+            self._render_top()
 
     def _update_controls(self):
         self.btn_encode.config(state="normal" if (self.items and not self.encoding) else "disabled")
@@ -389,19 +406,22 @@ class AgvEncoderApp:
             self.add_paths(list(paths))
 
     def _remove_selected(self):
-        if self.encoding:
+        if self.encoding or not self.items:
             return
-        sel = self.queue_list.curselection()
-        if sel:
-            del self.items[sel[0]]
-            self._render_queue()
-            self._update_controls()
+        idx = self._sel_item
+        if idx is None or not (0 <= idx < len(self.items)):
+            idx = len(self.items) - 1
+        del self.items[idx]
+        self._sel_item = None
+        self._render_top()
+        self._update_controls()
 
     def _clear_queue(self):
         if self.encoding:
             return
         self.items = []
-        self._render_queue()
+        self._sel_item = None
+        self._render_top()
         self._update_controls()
         self.var_status.set("")
 
@@ -500,7 +520,7 @@ class AgvEncoderApp:
                 it["status"] = "queued"
         self.encoding = True
         self.cancel_requested = False
-        self._render_queue()
+        self._render_top()
         self._update_controls()
         self.var_status.set("Encoding…")
         self._log(f"\n=== Encoding {len(self.items)} file(s) ===\n")
@@ -529,7 +549,7 @@ class AgvEncoderApp:
                 break
             self.events.put(("status", idx, "encoding"))
             args = self._build_args(settings, item["video"], item["sub"])
-            self.events.put(("log", f"$ AGV-Encoder --agv-encode {' '.join(args)}\n"))
+            self.events.put(("log", f"$ AGV-Encoder --agv-encode {' '.join(args)}\n", None))
             env["TEMP"] = settings["out_dir"] or os.path.dirname(item["video"]) or "."
             env["TMP"] = env["TEMP"]
             popen_kw = {}
@@ -540,17 +560,25 @@ class AgvEncoderApp:
                 proc = subprocess.Popen(
                     [sys.executable, "--agv-encode"] + args,
                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                    text=True, encoding="utf-8", errors="replace",
-                    env=env, bufsize=1, **popen_kw,
+                    env=env, bufsize=0, **popen_kw,
                 )
             except OSError as exc:
-                self.events.put(("log", f"ERROR: failed to start encoder: {exc}\n"))
+                self.events.put(("log", f"ERROR: failed to start encoder: {exc}\n", None))
                 self.events.put(("status", idx, "error"))
                 continue
             self.child = proc
             assert proc.stdout is not None
-            for line in proc.stdout:
-                self.events.put(("log", line if line.endswith("\n") else line + "\n"))
+            buf = b""
+            while True:
+                chunk = os.read(proc.stdout.fileno(), 4096)
+                if not chunk:
+                    break
+                buf += chunk
+                while b"\n" in buf:
+                    raw, buf = buf.split(b"\n", 1)
+                    self.events.put(("log", raw.decode("utf-8", "replace").rstrip("\r") + "\n", None))
+            if buf:
+                self.events.put(("log", buf.decode("utf-8", "replace").rstrip("\r") + "\n", None))
             code = proc.wait()
             self.child = None
             if self.cancel_requested:
@@ -577,34 +605,44 @@ class AgvEncoderApp:
         self.log_text.insert(tk.END, text)
         self.log_text.see(tk.END)
 
+    def _handle_event(self, ev):
+        kind = ev[0]
+        if kind == "log":
+            self._log(ev[1])
+        elif kind == "status":
+            idx, status = ev[1], ev[2]
+            if 0 <= idx < len(self.items):
+                self.items[idx]["status"] = status
+                self._render_top()
+                if status == "encoding":
+                    self.var_status.set(f"Encoding {os.path.basename(self.items[idx]['video'])}…")
+        elif kind == "finished":
+            self.encoding = False
+            self._render_top()
+            self._update_controls()
+            if self.cancel_requested:
+                self.var_status.set("Cancelled.")
+                self._log("\n=== Encoding cancelled ===\n")
+            else:
+                done = sum(1 for it in self.items if it["status"] == "done")
+                self.var_status.set(f"Done: {done}/{len(self.items)} encoded.")
+                self._log(f"\n=== Batch complete: {done}/{len(self.items)} succeeded ===\n")
+
     def _poll_events(self):
+        # Never let one bad event kill the pump: guard each event and
+        # always reschedule (a dead pump froze all status updates).
         try:
             while True:
-                kind, a, b = self.events.get_nowait()
-                if kind == "log":
-                    self._log(a)
-                elif kind == "status":
-                    idx, status = a, b
-                    if 0 <= idx < len(self.items):
-                        self.items[idx]["status"] = status
-                        self._render_queue()
-                    if status == "encoding":
-                        self.var_status.set(f"Encoding {os.path.basename(self.items[idx]['video'])}…")
-                elif kind == "finished":
-                    self.encoding = False
-                    self._render_queue()
-                    self._update_controls()
-                    if self.cancel_requested:
-                        self.var_status.set("Cancelled.")
-                        self._log("\n=== Encoding cancelled ===\n")
-                    else:
-                        done = sum(1 for it in self.items if it["status"] == "done")
-                        self.var_status.set(f"Done: {done}/{len(self.items)} encoded.")
-                        self._log(f"\n=== Batch complete: {done}/{len(self.items)} succeeded ===\n")
-        except queue_mod.Empty:
-            pass
-        self.root.after(100, self._poll_events)
-
+                try:
+                    ev = self.events.get_nowait()
+                except queue_mod.Empty:
+                    break
+                try:
+                    self._handle_event(ev)
+                except Exception:
+                    pass
+        finally:
+            self.root.after(100, self._poll_events)
 
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "--agv-encode":
