@@ -203,9 +203,24 @@ static uint16_t shade15(uint16_t c, unsigned n)
 
 static void draw_char(int x, int y, char c, uint16_t fg, int scale)
 {
+    const uint8_t *glyph;
     if (c >= 'a' && c <= 'z') c -= 32;
+    /* The reduced PocketNES font has no backslash glyph (tile 50 is
+     * '$') and '|' (124) is outside the 64-glyph table; draw both as
+     * simple strokes (the rendering spinner uses them). */
+    if (c == '|') {
+        fill_rect(x + 3 * scale, y, scale, 8 * scale, shade15(fg, 8));
+        return;
+    }
+    if (c == '\\') {
+        int row;
+        for (row = 0; row < 8; row++)
+            fill_rect(x + row * scale, y + row * scale, scale, scale,
+                      shade15(fg, 8));
+        return;
+    }
     if (c < 32 || c > 95) c = '?';
-    const uint8_t *glyph = font8x8n[c - 32];
+    glyph = font8x8n[c - 32];
     for (int row = 0; row < 8; row++) {
         for (int col = 0; col < 8; col++) {
             unsigned nib = (glyph[row * 4 + (col >> 1)] >> (4 * (col & 1))) & 0xFu;
@@ -484,7 +499,7 @@ static int g_spin;
 
 static void draw_rendering_popup(int pct)
 {
-    static const char spin_chars[] = "-|/+";
+    static const char spin_chars[] = "-\\|/-\\|/";
     char sp[2];
     int digits = (pct >= 100) ? 3 : (pct >= 10) ? 2 : 1;
     fill_rect(45, 60, 150, 40, MENU_BG);
@@ -493,7 +508,7 @@ static void draw_rendering_popup(int pct)
     fill_rect(45, 60, 1, 40, TEXT_NORMAL);
     fill_rect(194, 60, 1, 40, TEXT_NORMAL);
     draw_str(53, 64, "RENDERING", TEXT_NORMAL, 1);
-    sp[0] = spin_chars[g_spin & 3];
+    sp[0] = spin_chars[(g_spin >> 1) & 7];
     sp[1] = 0;
     draw_str(125, 64, sp, TEXT_HILITE, 1);
     menu_draw_u32(150, 64, (uint32_t)pct, TEXT_HILITE);

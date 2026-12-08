@@ -28,7 +28,7 @@ live anywhere on the card; the harness script stages them with
 - **GIF** — 87a/89a, first frame only, global/local palettes,
   interlace, transparent index (composited over black).
 - **BMP** — uncompressed 1/4/8/16/24/32 bpp (plus BI_BITFIELDS for
-  16/32 bpp), top-down and bottom-up.
+  16/32 bpp incl. V4/V5 headers), top-down and bottom-up.
 - **JPEG** — baseline colour (4:4:4 / 4:2:2 / 4:2:0) via TJpgDec.
   Progressive and grayscale JPEGs show "UNSUPPORTED IMAGE FORMAT".
 

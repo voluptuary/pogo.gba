@@ -149,6 +149,10 @@ int main(void)
 
     test_quadrants("quad.png", 0);
     test_quadrants("quad.bmp", 0);
+    test_quadrants("quad16_555.bmp", 0);
+    test_quadrants("quad16_565bf.bmp", 0);
+    test_quadrants("quad32v5.bmp", 0);
+    test_quadrants("quad24td.bmp", 0);
     test_quadrants("quad.gif", 0);
     test_quadrants("quad.jpg", 2);
     test_stretch_zoom_scroll("quad.png");

@@ -61,6 +61,54 @@ def gradient(w, h):
     return im
 
 
+def write_bmp_variant(path, bpp, comp, masks=None, dibsize=40, topdown=False):
+    """Hand-written BMP variants Pillow won't emit (16-bit,
+    BI_BITFIELDS, BITMAPV5HEADER, top-down) over the quad image."""
+    import struct as _st
+
+    W, H = 320, 240
+
+    def quad_pixel(x, y):
+        if y < H // 2:
+            return (255, 0, 0) if x < W // 2 else (0, 255, 0)
+        return (0, 0, 255) if x < W // 2 else (255, 255, 0)
+
+    mask_bytes = _st.pack("<III", *masks) if (comp == 3 and dibsize == 40) else b""
+    stride = ((W * bpp + 31) // 32) * 4
+    rows = []
+    ys = range(H) if topdown else range(H - 1, -1, -1)
+    for y in ys:
+        row = bytearray()
+        for x in range(W):
+            r, g, b = quad_pixel(x, y)
+            if bpp == 24:
+                row += bytes([b, g, r])
+            elif bpp == 32:
+                row += _st.pack("<I", (r << 16) | (g << 8) | b)
+            elif bpp == 16:
+                if comp == 3:
+                    v = ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
+                else:
+                    v = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3)
+                row += _st.pack("<H", v)
+        row += b"\x00" * (stride - len(row))
+        rows.append(bytes(row))
+    data = b"".join(rows)
+    if dibsize == 40:
+        dib = _st.pack("<IiiHHIIiiII", 40, W, -H if topdown else H, 1,
+                       bpp, comp, len(data), 2835, 2835, 0, 0)
+        data_off = 14 + dibsize + len(mask_bytes)
+    else:
+        dib = _st.pack("<IiiHHIIiiII", 124, W, H, 1, bpp, comp,
+                       len(data), 2835, 2835, 0, 0)
+        dib += _st.pack("<IIII", 0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000)
+        dib += b"\x00" * (124 - len(dib))
+        data_off = 14 + 124
+    fh = b"BM" + _st.pack("<IHHI", 14 + len(dib) + len(mask_bytes) + len(data), 0, 0, data_off)
+    with open(path, "wb") as f:
+        f.write(fh + dib + mask_bytes + data)
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "work/image-test"
     os.makedirs(out, exist_ok=True)
@@ -96,6 +144,13 @@ def main():
         for xx in range(256):
             gp[xx, yy] = (xx * 257)  # horizontal 0..65535 ramp
     g16.save(os.path.join(out, "gray16.png"))
+    # BMP variants: 16-bit 555, 16-bit 565 bitfields, 32-bit V5 header,
+    # top-down 24-bit (mask-offset / row-order regressions).
+    write_bmp_variant(os.path.join(out, "quad16_555.bmp"), 16, 0)
+    write_bmp_variant(os.path.join(out, "quad16_565bf.bmp"), 16, 3,
+                      masks=(0xF800, 0x07E0, 0x001F))
+    write_bmp_variant(os.path.join(out, "quad32v5.bmp"), 32, 3, dibsize=124)
+    write_bmp_variant(os.path.join(out, "quad24td.bmp"), 24, 0, topdown=True)
     print(f"test images in {out}:")
     for name in sorted(os.listdir(out)):
         print(f"  {name} ({os.path.getsize(os.path.join(out, name))} B)")
