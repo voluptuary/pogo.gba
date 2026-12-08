@@ -151,83 +151,86 @@ static void fill_rect(int x, int y, int w, int h, uint16_t color)
     }
 }
 
-/* Compact 5x7 ASCII font (from upstream player_sd.c, chars 32..95). */
-static const uint8_t font5x7[64][5] = {
-    {0x00,0x00,0x00,0x00,0x00}, // ' '
-    {0x00,0x00,0x5F,0x00,0x00}, // '!'
-    {0x00,0x07,0x00,0x07,0x00}, // '"'
-    {0x14,0x7F,0x14,0x7F,0x14}, // '#'
-    {0x24,0x2A,0x7F,0x2A,0x12}, // '$'
-    {0x23,0x13,0x08,0x64,0x62}, // '%'
-    {0x36,0x49,0x55,0x22,0x50}, // '&'
-    {0x00,0x05,0x03,0x00,0x00}, // '\''
-    {0x00,0x1C,0x22,0x41,0x00}, // '('
-    {0x00,0x41,0x22,0x1C,0x00}, // ')'
-    {0x14,0x08,0x3E,0x08,0x14}, // '*'
-    {0x08,0x08,0x3E,0x08,0x08}, // '+'
-    {0x00,0x50,0x30,0x00,0x00}, // ','
-    {0x08,0x08,0x08,0x08,0x08}, // '-'
-    {0x00,0x60,0x60,0x00,0x00}, // '.'
-    {0x20,0x10,0x08,0x04,0x02}, // '/'
-    {0x3E,0x51,0x49,0x45,0x3E}, // '0'
-    {0x00,0x42,0x7F,0x40,0x00}, // '1'
-    {0x42,0x61,0x51,0x49,0x46}, // '2'
-    {0x21,0x41,0x45,0x4B,0x31}, // '3'
-    {0x18,0x14,0x12,0x7F,0x10}, // '4'
-    {0x27,0x45,0x45,0x45,0x39}, // '5'
-    {0x3C,0x4A,0x49,0x49,0x30}, // '6'
-    {0x01,0x71,0x09,0x05,0x03}, // '7'
-    {0x36,0x49,0x49,0x49,0x36}, // '8'
-    {0x06,0x49,0x49,0x29,0x1E}, // '9'
-    {0x00,0x36,0x36,0x00,0x00}, // ':'
-    {0x00,0x56,0x36,0x00,0x00}, // ';'
-    {0x08,0x14,0x22,0x41,0x00}, // '<'
-    {0x14,0x14,0x14,0x14,0x14}, // '='
-    {0x00,0x41,0x22,0x14,0x08}, // '>'
-    {0x02,0x01,0x51,0x09,0x06}, // '?'
-    {0x32,0x49,0x79,0x41,0x3E}, // '@'
-    {0x7E,0x11,0x11,0x11,0x7E}, // 'A'
-    {0x7F,0x49,0x49,0x49,0x36}, // 'B'
-    {0x3E,0x41,0x41,0x41,0x22}, // 'C'
-    {0x7F,0x41,0x41,0x22,0x1C}, // 'D'
-    {0x7F,0x49,0x49,0x49,0x41}, // 'E'
-    {0x7F,0x09,0x09,0x09,0x01}, // 'F'
-    {0x3E,0x41,0x49,0x49,0x7A}, // 'G'
-    {0x7F,0x08,0x08,0x08,0x7F}, // 'H'
-    {0x00,0x41,0x7F,0x41,0x00}, // 'I'
-    {0x20,0x40,0x41,0x3F,0x01}, // 'J'
-    {0x7F,0x08,0x14,0x22,0x41}, // 'K'
-    {0x7F,0x40,0x40,0x40,0x40}, // 'L'
-    {0x7F,0x02,0x0C,0x02,0x7F}, // 'M'
-    {0x7F,0x04,0x08,0x10,0x7F}, // 'N'
-    {0x3E,0x41,0x41,0x41,0x3E}, // 'O'
-    {0x7F,0x09,0x09,0x09,0x06}, // 'P'
-    {0x3E,0x41,0x51,0x21,0x5E}, // 'Q'
-    {0x7F,0x09,0x19,0x29,0x46}, // 'R'
-    {0x46,0x49,0x49,0x49,0x31}, // 'S'
-    {0x01,0x01,0x7F,0x01,0x01}, // 'T'
-    {0x3F,0x40,0x40,0x40,0x3F}, // 'U'
-    {0x1F,0x20,0x40,0x20,0x1F}, // 'V'
-    {0x3F,0x40,0x38,0x40,0x3F}, // 'W'
-    {0x63,0x14,0x08,0x14,0x63}, // 'X'
-    {0x07,0x08,0x70,0x08,0x07}, // 'Y'
-    {0x61,0x51,0x49,0x45,0x43}, // 'Z'
-    {0x00,0x7F,0x41,0x41,0x00}, // '['
-    {0x02,0x04,0x08,0x10,0x20}, // '\\'
-    {0x00,0x41,0x41,0x7F,0x00}, // ']'
-    {0x18,0x30,0x60,0x18,0x06}, // '^' (5x7 checkmark)
-    {0x40,0x40,0x40,0x40,0x40}, // '_'
+/* 8x8 font extracted from this repository's PocketNES font
+ * (pocketnes/src/font2.lz77 decompressed, palette-shaded
+ * glyphs thresholded to 1bpp; REDUCED_FONT tile mapping).
+ * Rows are pixel rows, bit0 = leftmost pixel. */
+static const uint8_t font8x8[64][8] = {
+    {0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+    {0x18,0x18,0x18,0x18,0x00,0x18,0x18,0x00},
+    {0x36,0x36,0x36,0x00,0x00,0x00,0x00,0x00},
+    {0x00,0x24,0x7E,0x24,0x24,0x7E,0x24,0x00},
+    {0x08,0x3E,0x6B,0x1E,0x3C,0x6B,0x7E,0x08},
+    {0x00,0xC6,0x66,0x30,0x18,0x6C,0x66,0x02},
+    {0x0C,0x1A,0x0E,0xCE,0x73,0x31,0xDE,0x00},
+    {0x38,0x30,0x18,0x00,0x00,0x00,0x00,0x00},
+    {0x38,0x1C,0x0C,0x0C,0x0C,0x1C,0x38,0x00},
+    {0x1C,0x18,0x18,0x18,0x18,0x18,0x1C,0x00},
+    {0x08,0x6A,0x3C,0x18,0x3C,0x6E,0x08,0x00},
+    {0x08,0x08,0x08,0x7F,0x08,0x08,0x08,0x00},
+    {0x00,0x00,0x00,0x38,0x38,0x10,0x18,0x00},
+    {0x00,0x00,0x00,0x7F,0x00,0x00,0x00,0x00},
+    {0x00,0x00,0x00,0x00,0x00,0x18,0x18,0x00},
+    {0xC0,0xE0,0xF0,0x38,0x1C,0x0E,0x07,0x00},
+    {0x1C,0x32,0x63,0x63,0x63,0x66,0x3C,0x00},
+    {0x18,0x1C,0x18,0x18,0x18,0x18,0x18,0x00},
+    {0x3E,0x73,0x60,0x78,0x1E,0x07,0x7F,0x00},
+    {0x7E,0x38,0x18,0x3C,0x70,0x73,0x7E,0x00},
+    {0x30,0x38,0x3C,0x36,0x33,0x7F,0x30,0x00},
+    {0x3F,0x03,0x3F,0x77,0x60,0x63,0x7E,0x00},
+    {0x3C,0x0E,0x3F,0x77,0x63,0x67,0x3E,0x00},
+    {0x7F,0x70,0x70,0x38,0x38,0x18,0x18,0x00},
+    {0x3E,0x77,0x67,0x3E,0x67,0x67,0x3E,0x00},
+    {0x3E,0x77,0x63,0x67,0x7E,0x78,0x3E,0x00},
+    {0x00,0x18,0x18,0x00,0x18,0x18,0x00,0x00},
+    {0x36,0x36,0x36,0x00,0x00,0x00,0x00,0x00},
+    {0x70,0x38,0x1C,0x0E,0x1C,0x38,0x70,0x00},
+    {0x00,0x00,0x7F,0x00,0x7F,0x00,0x00,0x00},
+    {0x0E,0x1C,0x38,0x70,0x38,0x1C,0x0E,0x02},
+    {0x3C,0x6E,0x66,0x70,0x38,0x00,0x38,0x00},
+    {0x00,0x24,0x7E,0x24,0x24,0x7E,0x24,0x00},
+    {0x3E,0x3E,0x76,0x77,0x7F,0x63,0x63,0x00},
+    {0x3F,0x73,0x63,0x7F,0x63,0x73,0x7F,0x00},
+    {0x7E,0xEF,0x07,0x03,0x07,0xE7,0x7E,0x00},
+    {0x3F,0x7B,0x63,0x63,0x63,0x7B,0x3F,0x00},
+    {0x7F,0x03,0x03,0x3F,0x03,0x03,0x7F,0x00},
+    {0x7F,0x03,0x03,0x3F,0x03,0x03,0x03,0x00},
+    {0x7E,0xEF,0x07,0x73,0x67,0x67,0x7E,0x00},
+    {0x63,0x63,0x63,0x7F,0x63,0x63,0x63,0x00},
+    {0x18,0x18,0x18,0x18,0x18,0x18,0x18,0x00},
+    {0x70,0x70,0x60,0x60,0x63,0x77,0x3E,0x00},
+    {0x63,0x33,0x1B,0x0F,0x3B,0x73,0xE3,0x00},
+    {0x03,0x03,0x03,0x03,0x03,0x03,0x7F,0x00},
+    {0x63,0x77,0x7F,0x7F,0x7F,0x63,0x63,0x00},
+    {0x63,0x67,0x6F,0x7F,0x73,0x63,0x63,0x00},
+    {0x7F,0x77,0x63,0x63,0x63,0x77,0x7F,0x00},
+    {0x7F,0x63,0x63,0x7F,0x03,0x03,0x03,0x00},
+    {0x7F,0x77,0x63,0x63,0x7B,0x77,0x7F,0x00},
+    {0x7F,0x63,0x63,0x7F,0x33,0x63,0x63,0x00},
+    {0x3F,0x67,0x03,0x7F,0x70,0x67,0x7E,0x00},
+    {0xFF,0x18,0x18,0x18,0x18,0x18,0x18,0x00},
+    {0x63,0x63,0x63,0x63,0x63,0x77,0x7E,0x00},
+    {0x63,0x63,0x63,0x36,0x36,0x1C,0x1C,0x00},
+    {0x63,0x63,0x6B,0x7F,0x7F,0x67,0x43,0x00},
+    {0xC3,0x66,0x3C,0x18,0x3C,0x66,0xC3,0x01},
+    {0x83,0xC6,0x7C,0x38,0x18,0x18,0x18,0x00},
+    {0x7F,0x30,0x18,0x0C,0x06,0x03,0x7F,0x00},
+    {0x3C,0x0C,0x0C,0x0C,0x0C,0x0C,0x3C,0x00},
+    {0x08,0x3E,0x6B,0x1E,0x3C,0x6B,0x7E,0x08},
+    {0x3C,0x30,0x30,0x30,0x30,0x30,0x3C,0x00},
+    {0x0C,0x1A,0x0E,0xCE,0x73,0x31,0xDE,0x00},
+    {0x00,0x00,0x00,0x00,0x00,0x00,0x7F,0x00},
 };
 
 static void draw_char(int x, int y, char c, uint16_t fg, int scale)
 {
     if (c >= 'a' && c <= 'z') c -= 32;
     if (c < 32 || c > 95) c = '?';
-    const uint8_t *glyph = font5x7[c - 32];
-    for (int col = 0; col < 5; col++) {
-        uint8_t bits = glyph[col];
-        for (int row = 0; row < 7; row++) {
-            if (bits & (1 << row))
+    const uint8_t *glyph = font8x8[c - 32];
+    for (int row = 0; row < 8; row++) {
+        uint8_t bits = glyph[row];
+        for (int col = 0; col < 8; col++) {
+            if (bits & (1 << col))
                 fill_rect(x + col * scale, y + row * scale, scale, scale, fg);
         }
     }
@@ -236,7 +239,7 @@ static void draw_str(int x, int y, const char *s, uint16_t fg, int scale)
 {
     while (*s) {
         draw_char(x, y, *s++, fg, scale);
-        x += 6 * scale;
+        x += 8 * scale;
     }
 }
 
@@ -571,7 +574,7 @@ static void draw_controls_page(int page)
         "RIGHT    SEEK +15 SEC",
         "L        SEEK -30 SEC",
         "R        SEEK +30 SEC",
-        "B        EXIT PLAYER",
+        "MENU     EXIT VIA MENU",
         "L+R      OPEN MENU",
     };
     static const char *const cp2[] = {
@@ -599,7 +602,7 @@ static void draw_controls_page(int page)
     menu_frame("CONTROLS");
     pb[0] = 'P'; pb[1] = 'A'; pb[2] = 'G'; pb[3] = 'E'; pb[4] = ' ';
     pb[5] = (char)('1' + page); pb[6] = '/'; pb[7] = '3'; pb[8] = 0;
-    draw_str(186, 26, pb, RGB15(14, 14, 14), 1);
+    draw_str(172, 26, pb, RGB15(14, 14, 14), 1);
     for (i = 0; i < counts[page]; i++)
         draw_str(16, 48 + i * 11, pages[page][i], RGB15(22, 22, 22), 1);
     menu_footer("L/R/A NEXT  B BACK");
@@ -634,10 +637,10 @@ static void run_about_menu(void)
     uint16_t prev;
     menu_frame("ABOUT");
     draw_str(16, y, "VERSION ", RGB15(22, 22, 22), 1);
-    draw_str(16 + 8 * 6, y, GBAVID_VERSION_STRING, RGB15(31, 31, 31), 1);
+    draw_str(16 + 8 * 8, y, GBAVID_VERSION_STRING, RGB15(31, 31, 31), 1);
     y += 10;
     draw_str(16, y, "BUILD ", RGB15(22, 22, 22), 1);
-    menu_draw_u32(16 + 6 * 6, y, (uint32_t)GBAVID_BUILD_NUMBER, RGB15(31, 31, 31));
+    menu_draw_u32(16 + 6 * 8, y, (uint32_t)GBAVID_BUILD_NUMBER, RGB15(31, 31, 31));
     y += 14;
     draw_str(16, y, "AGV PLAYER FOR DSSMM KERNELS", RGB15(22, 22, 22), 1); y += 10;
     draw_str(16, y, "PLAYER BASE: ARGIE EZ-FLASH", RGB15(22, 22, 22), 1); y += 10;
@@ -768,7 +771,6 @@ static void play_stream(Player *p, uint32_t init_frame)
             uint16_t pressed = keys & ~(uint16_t)prev_keys;
             if (menu_lr_combo(keys, prev_keys)) { menu_was_paused = 0; goto menu_now; }
             prev_keys = keys;
-            if (pressed & KEY_B) { stop_audio(); return; }
             if (pressed & KEY_SELECT) show_hud = !show_hud;
             if (pressed & (KEY_START | KEY_A)) goto pause_now;
             if (pressed & KEY_RIGHT) { seek_delta = (int)p->seek15; break; }
@@ -779,16 +781,15 @@ static void play_stream(Player *p, uint32_t init_frame)
             continue;
         pause_now:
             stop_audio();
-            fill_rect(64, 66, 112, 26, RGB15(3, 3, 4));
-            draw_str(70, 71, "PAUSED (A:PLAY)", RGB15(30, 30, 28), 1);
-            draw_str(70, 81, "B:EXIT  L+R:MENU", RGB15(18, 28, 18), 1);
+            fill_rect(52, 66, 136, 26, RGB15(3, 3, 4));
+            draw_str(60, 71, "PAUSED (A:PLAY)", RGB15(30, 30, 28), 1);
+            draw_str(60, 81, "L+R: MENU", RGB15(18, 28, 18), 1);
             for (;;) {
                 wait_vblank();
                 uint16_t pk = keys_now();
                 uint16_t pn = pk & ~(uint16_t)prev_keys;
                 if (menu_lr_combo(pk, prev_keys)) { menu_was_paused = 1; goto menu_now; }
                 prev_keys = pk;
-                if (pn & KEY_B) { return; }
                 if (pn & (KEY_RIGHT | KEY_R)) { seek_delta = (int)((pn & KEY_RIGHT) ? p->seek15 : p->seek30); break; }
                 if (pn & (KEY_LEFT | KEY_L)) { seek_delta = -(int)((pn & KEY_LEFT) ? p->seek15 : p->seek30); break; }
                 if (pn & (KEY_START | KEY_A)) break;
@@ -945,13 +946,37 @@ static void ez_return_to_kernel(void)
     for (;;) {}
 }
 
+/* SuperCard last-resort return: map the firmware NOR back at
+ * 0x08000000 and jump to its entry. Runs in IWRAM because the mapping
+ * changes under the PC; the mode-register sequence mirrors gbaSD's
+ * write_supercard_mode (magic x2, value x2; value 0 = firmware,
+ * read-only, SD interface unmapped). Only reached when the DSSMM
+ * return stub/backup checks fail (firmware-version drift), where the
+ * previous behavior was a dead "power off" screen. */
+__attribute__((section(".iwram"), target("arm"), noinline))
+static void sc_return_via_firmware_map(void)
+{
+    volatile uint16_t *reg16;
+    reg16 = (volatile uint16_t *)0x04000208; *reg16 = 0;      /* IME */
+    reg16 = (volatile uint16_t *)0x04000200; *reg16 = 0;      /* IE */
+    reg16 = (volatile uint16_t *)0x040000BA; *reg16 = 0;      /* DMA0CNT_H */
+    reg16 = (volatile uint16_t *)0x040000C6; *reg16 = 0;      /* DMA1CNT_H */
+    reg16 = (volatile uint16_t *)0x040000D2; *reg16 = 0;      /* DMA2CNT_H */
+    reg16 = (volatile uint16_t *)0x040000DE; *reg16 = 0;      /* DMA3CNT_H */
+    reg16 = (volatile uint16_t *)0x09FFFFFE;                  /* SC mode register */
+    *reg16 = 0xA55A; *reg16 = 0xA55A;
+    *reg16 = 0x0000; *reg16 = 0x0000;
+    ((void (*)(void))0x08000000)();
+    for (;;) {}
+}
+
 static void gbavid_exit(void)
 {
     stop_audio();
-    /* SuperCard kernels: firmware return stub (pattern from a26/ui.c).
-     * Skipped entirely on known EZ-Flash carts: the probe reads the
-     * 0x09800000 window, which is PSRAM there, not an SC firmware image. */
-    if (cart_kind != CART_EZFO && cart_kind != CART_EZFO_NO_CARD) {
+    /* SuperCard kernels: DSSMM firmware return stub (same checked
+     * pattern as a26; the magic/size checks are the guard, and the
+     * stub re-validates before restoring the firmware snapshot). */
+    {
         const volatile uint32_t *image = (const volatile uint32_t *)0x09800000;
         const volatile uint32_t *stub = (const volatile uint32_t *)0x09a00000;
         uint32_t size = image[0xcc / 4];
@@ -966,11 +991,14 @@ static void gbavid_exit(void)
         (cart_kind == CART_UNKNOWN &&
          (cart_detect() == CART_EZFO || cart_detect() == CART_EZFO_NO_CARD)))
         ez_return_to_kernel();
+    /* SuperCard fallback when the stub checks fail: remap firmware. */
+    if (cart_kind == CART_SUPERCARD ||
+        (cart_kind == CART_UNKNOWN && cart_detect() == CART_SUPERCARD))
+        sc_return_via_firmware_map();
     fill_rect(0, 0, 240, 160, RGB15(0, 0, 0));
     draw_str(44, 76, "POWER OFF TO RETURN", RGB15(31, 31, 31), 1);
     for (;;) wait_vblank();
 }
-
 /* ---------------- SD browser ---------------- */
 #define MAX_ENTRIES 48
 typedef struct {
@@ -1008,15 +1036,52 @@ static int name_equal_ci(const char *a, const char *b)
     return *a == 0 && *b == 0;
 }
 
-static void scan_dir(const char *dir)
+/* Match a browser entry name against the kernel ABI file name: exact
+ * case-insensitive, or the kernel's short_name truncation (names over
+ * 31 chars keep the extension with the head cut to fit 31 total). */
+static int name_match_kernel(const char *entry, const char *abi)
+{
+    if (name_equal_ci(entry, abi)) return 1;
+    size_t al = strlen(abi), el = strlen(entry);
+    if (al != 31 || el <= 31) return 0;
+    const char *aext = 0, *eext = 0;
+    for (size_t i = 0; i < al; i++) if (abi[i] == '.') aext = abi + i;
+    for (size_t i = 0; i < el; i++) if (entry[i] == '.') eext = entry + i;
+    if (!aext || !eext) return 0;
+    if (!name_equal_ci(eext, aext)) return 0;
+    size_t head = al - (size_t)(aext - abi);
+    for (size_t i = 0; i < head; i++) {
+        char a = entry[i], b = abi[i];
+        if (a >= 'a' && a <= 'z') a -= 32;
+        if (b >= 'a' && b <= 'z') b -= 32;
+        if (a != b) return 0;
+    }
+    return 1;
+}
+
+static void scan_dir_recursive(const char *dir, int depth)
 {
     DIR d;
+    if (entry_count >= MAX_ENTRIES) return;
     if (f_opendir(&d, dir) != FR_OK) return;
     FILINFO fno; /* gbaSD FatFs: fname[] holds the LFN when FF_USE_LFN > 0 */
     for (;;) {
         FRESULT fr = f_readdir(&d, &fno);
         if (fr != FR_OK || fno.fname[0] == 0) break;
-        if (fno.fattrib & AM_DIR) continue;
+        if (fno.fattrib & AM_DIR) {
+            int is_dot = fno.fname[0] == '.' &&
+                         (fno.fname[1] == 0 || (fno.fname[1] == '.' && fno.fname[2] == 0));
+            if (!is_dot && depth < 3 && entry_count < MAX_ENTRIES) {
+                char sub[128];
+                int o = 0;
+                for (const char *s = dir; *s && o < 120; s++) sub[o++] = *s;
+                if (o && sub[o - 1] != '/') sub[o++] = '/';
+                for (const char *s = fno.fname; *s && o < 126; s++) sub[o++] = *s;
+                sub[o] = 0;
+                if (strlen(sub) < 126) scan_dir_recursive(sub, depth + 1);
+            }
+            continue;
+        }
         const char *name = fno.fname;
         if (!ends_with_ci(name, ".agv")) continue;
         {
@@ -1038,7 +1103,6 @@ static void scan_dir(const char *dir)
     }
     f_closedir(&d);
 }
-
 static void draw_browser(int sel, int top)
 {
     fill_rect(0, 0, 240, 160, RGB15(2, 2, 6));
@@ -1046,7 +1110,7 @@ static void draw_browser(int sel, int top)
     draw_str(8, 26, "SELECT VIDEO", RGB15(18, 24, 18), 1);
     if (entry_count == 0) {
         draw_str(8, 48, "NO .AGV FILES FOUND", RGB15(31, 18, 18), 1);
-        draw_str(8, 60, "PUT VIDEOS IN /ROMS", RGB15(20, 20, 20), 1);
+        draw_str(8, 60, "PUT .AGV FILES ON THE CARD", RGB15(20, 20, 20), 1);
     }
     for (int i = 0; i < 11 && top + i < entry_count; i++) {
         int idx = top + i;
@@ -1055,7 +1119,7 @@ static void draw_browser(int sel, int top)
         char buf[40];
         int o = 0;
         const char *n = entries[idx].name;
-        while (n[o] && o < 34) { buf[o] = n[o]; o++; }
+        while (n[o] && o < 26) { buf[o] = n[o]; o++; }
         buf[o] = 0;
         draw_str(idx == sel ? 16 : 8, y, buf,
                  idx == sel ? RGB15(31, 31, 31) : RGB15(20, 22, 20), 1);
@@ -1085,8 +1149,7 @@ static void play_sd_entry(const char *path, const char *name)
 static void run_browser(void)
 {
     entry_count = 0;
-    scan_dir("/");
-    scan_dir("/ROMS");
+    scan_dir_recursive("/", 0);
     int sel = 0, top = 0;
     uint16_t prev = keys_now();
     draw_browser(sel, top);
@@ -1151,7 +1214,7 @@ int main(void)
             if (p < buf + 127) p++; /* past the NUL: file string starts here */
             const char *base = p;
             for (const char *q = p; *q; q++)
-                if (*q == '/') base = q + 1;
+                if (*q == '/' || *q == '\\') base = q + 1;
             int o = 0;
             while (base[o] && o < 39) { abi_file[o] = base[o]; o++; }
             abi_file[o] = 0;
@@ -1183,8 +1246,7 @@ int main(void)
     /* SD streaming (large files): gbaSD cart detection + FatFs. */
     if (cart_sd_init() == 0 && f_mount(&g_fs, "", 0) == FR_OK) {
         entry_count = 0;
-        scan_dir("/");
-        scan_dir("/ROMS");
+        scan_dir_recursive("/", 0);
 #ifdef GBAVID_SD_AUTOPLAY_LARGEST
         /* Test-only: play the largest .agv on the card (streaming proof
          * without menu navigation). Not built into the shipped plugin. */
@@ -1201,7 +1263,7 @@ int main(void)
             int played_named = 0;
             if (abi_file[0]) {
                 for (int i = 0; i < entry_count; i++) {
-                    if (name_equal_ci(entries[i].name, abi_file)) {
+                    if (name_match_kernel(entries[i].name, abi_file)) {
                         play_sd_entry(entries[i].path, entries[i].name);
                         played_named = 1;
                         break;
