@@ -987,9 +987,9 @@ stateheader* drawstates(int menutype,int *menuitems,int *menuoffset, int needed_
 	int freespace;
 	char *s=str;
 	//char s[30];
-	stateheader *selectedstate;
-	int time;
-	int selectedstatesize;
+	stateheader *selectedstate=NULL;
+	int time=0;
+	int selectedstatesize=0;
 	stateheader *sh=(stateheader*)(sram_copy + 4);
 
 	type=(menutype==SRAMMENU)?SRAMSAVE:STATESAVE;
@@ -1140,7 +1140,7 @@ void managesram() {
 		i=getmenuinput(menuitems);
 		if(i&SELECT) {
 			updatestates(selected,1,SRAMSAVE);
-			if(selected==menuitems-1) selected--;	//deleted last entry.. move up one
+			if(selected==menuitems-1 && selected>0) selected--;	//deleted last entry.. move up one
 		}
 		if(i&(SELECT+UP+DOWN+LEFT+RIGHT))
 			drawstates(SRAMMENU,&menuitems,&offset,0);
@@ -1178,7 +1178,7 @@ void deletemenu(int statesize)
 		if(i&SELECT)
 		{
 			updatestates(selected,1,-1);
-			if (selected==menuitems-1) selected--;
+			if (selected==menuitems-1 && selected>0) selected--;
 		}
 		if(i&(SELECT+UP+DOWN+LEFT+RIGHT))
 			drawstates(DELETEMENU,&menuitems,&offset,statesize);
@@ -1875,7 +1875,7 @@ void loadstatemenu() {
 			}
 		} else if(key&SELECT) {
 			updatestates(selected,1,STATESAVE);
-			if(selected==menuitems-1) selected--;	//deleted last entry? move up one
+			if(selected==menuitems-1 && selected>0) selected--;	//deleted last entry? move up one
 		}
 		if(key&(SELECT+UP+DOWN+LEFT+RIGHT))
 			sh=drawstates(LOADMENU,&menuitems,&offset,0);
