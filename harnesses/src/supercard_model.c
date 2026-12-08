@@ -15,8 +15,18 @@ static int load_sd_data_block(SuperCardModel *model) {
     memset(model->sd_data_buffer, 0, sizeof(model->sd_data_buffer));
     model->sd_data_offset = 0;
     model->sd_data_port_phase = 0;
+    if (model->sd_fault_mode == POGO_SD_FAULT_PERIODIC && model->sd_fault_param &&
+        (model->sd_data_blocks_loaded + model->sd_data_load_failures) %
+            model->sd_fault_param == model->sd_fault_param - 1u) {
+        ++model->sd_data_load_failures;
+        return 0;
+    }
     int ok = supercard_sd_read(model, model->sd_data_lba,
                                model->sd_data_buffer, 1);
+    if (ok && model->sd_fault_mode == POGO_SD_FAULT_CORRUPT) {
+        model->sd_data_buffer[100] ^= 0xFFu;
+        model->sd_data_buffer[300] ^= 0x55u;
+    }
     if (ok) {
         ++model->sd_data_blocks_loaded;
     } else {
@@ -215,8 +225,15 @@ int supercard_read(SuperCardModel *model, uint32_t address, uint32_t width,
                 model->sd_response_bit = 0;
             }
         } else {
-            *value = 0x0001u;
+            *value = model->sd_fault_mode == POGO_SD_FAULT_NOCARD ? 0u : 0x0001u;
         }
+        return 1;
+    }
+    if (address == SC_READ_REGISTER_8 && model->sd_data_active &&
+        (model->sd_fault_mode == POGO_SD_FAULT_NOCARD ||
+         model->sd_fault_mode == POGO_SD_FAULT_TIMEOUT)) {
+        ++model->sd_data_token_polls;
+        *value = 0x0100u;
         return 1;
     }
     if (address == SC_READ_REGISTER_8 && model->sd_data_active) {

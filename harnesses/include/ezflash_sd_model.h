@@ -4,6 +4,17 @@
 #include <stdint.h>
 #include <stdio.h>
 
+
+/* SD fault injection (POGO_SD_FAULT in the runners; default none).
+ * Mirrors the fault vocabulary of the DSSMM boot harnesses. */
+enum {
+    POGO_SD_FAULT_NONE = 0,
+    POGO_SD_FAULT_NOCARD = 1,    /* card never ready */
+    POGO_SD_FAULT_TIMEOUT = 2,   /* ready, but data never arrives */
+    POGO_SD_FAULT_CORRUPT = 3,   /* data blocks byte-flipped */
+    POGO_SD_FAULT_PERIODIC = 4,  /* every param-th data transfer fails */
+};
+
 /* Synthetic interpretation of the GBA-side DSSMM EZ SD register transcript.
  * This is not a physical card or timing model. */
 typedef struct {
@@ -32,6 +43,8 @@ typedef struct {
     uint32_t last_command_sector;
     uint16_t last_command_blocks;
     uint8_t last_command_write;
+    unsigned sd_fault_mode;
+    unsigned sd_fault_param;
 } EZFlashSDModel;
 
 int ezflash_sd_model_open(EZFlashSDModel *model, const char *image_path,

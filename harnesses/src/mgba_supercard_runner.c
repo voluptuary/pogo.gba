@@ -326,6 +326,24 @@ static void cleanup(struct mCore *core, SuperCardMGBABus *bus,
     free(model->sdram);
 }
 
+static void apply_sd_fault_env(unsigned *mode, unsigned *param)
+{
+    const char *s = getenv("POGO_SD_FAULT");
+    *mode = POGO_SD_FAULT_NONE;
+    *param = 0;
+    if (!s || !*s) return;
+    if (!strcmp(s, "nocard")) *mode = POGO_SD_FAULT_NOCARD;
+    else if (!strcmp(s, "timeout")) *mode = POGO_SD_FAULT_TIMEOUT;
+    else if (!strcmp(s, "corrupt")) *mode = POGO_SD_FAULT_CORRUPT;
+    else if (!strncmp(s, "periodic:", 9)) {
+        *mode = POGO_SD_FAULT_PERIODIC;
+        *param = (unsigned)strtoul(s + 9, NULL, 10);
+        if (!*param) *param = 16;
+    } else {
+        fprintf(stderr, "POGO_SD_FAULT must be nocard, timeout, corrupt or periodic:N\n");
+    }
+}
+
 int main(int argc, char **argv) {
     mLogSetDefaultLogger(&silent_logger);
     if (argc < 2 || argc > 6) {
@@ -365,6 +383,7 @@ int main(int argc, char **argv) {
         return 2;
     }
     supercard_reset(&model);
+    apply_sd_fault_env(&model.sd_fault_mode, &model.sd_fault_param);
     model.sdram_size = 0x02000000u;
     model.sdram = calloc(1, model.sdram_size);
     if (!model.sdram) {
@@ -1197,13 +1216,15 @@ int main(int argc, char **argv) {
            " responses=%" PRIu64 " response_line_reads=%" PRIu64
            " data_port_reads=%" PRIu64 " argument=0x%08" PRIX32
            " data_active=%d data_lba=%" PRIu32 " block_loads=%" PRIu64
-           " load_failures=%" PRIu64 " token_polls=%" PRIu64 " image=%s\n",
+           " load_failures=%" PRIu64 " token_polls=%" PRIu64 " image=%s"
+           " sd_fault=%u/%u\n",
            model.sd_commands_decoded, model.sd_last_command,
            model.sd_responses_issued, model.sd_response_bits_read,
            bus.sd_data_reads, model.sd_last_argument, model.sd_data_active,
            model.sd_data_lba, model.sd_data_blocks_loaded,
            model.sd_data_load_failures, model.sd_data_token_polls,
-           model.sd_path ? model.sd_path : "(none)");
+           model.sd_path ? model.sd_path : "(none)",
+           model.sd_fault_mode, model.sd_fault_param);
     printf("sd_block_commands read=%" PRIu64 " write=%" PRIu64
            " written=%" PRIu64 " write_failures=%" PRIu64
            " stop=%" PRIu64 "\n",

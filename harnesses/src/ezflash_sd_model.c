@@ -33,6 +33,11 @@ static int start_command(EZFlashSDModel *model) {
     model->buffer_bytes = (uint16_t)(count <= 4 ? count * 512u : 0);
     model->failed = 0;
     model->command_active = count != 0 && count <= 4 && model->control != 0;
+    if (model->command_active && !model->write_command &&
+        model->sd_fault_mode == POGO_SD_FAULT_PERIODIC && model->sd_fault_param &&
+        (model->commands + 1u) % model->sd_fault_param == 0) {
+        model->command_active = 0;
+    }
     if ((uint64_t)model->sector * 512u + model->buffer_bytes > model->image_size_bytes)
         model->command_active = 0;
     ++model->commands;
@@ -118,13 +123,15 @@ int ezflash_sd_model_read(EZFlashSDModel *model, uint32_t address,
         return 0;
     if (address == EZ_STATUS_DATA && model->status_poll_pending) {
         if (width != 16) return 0;
-        *value = model->status_value;
+        *value = model->sd_fault_mode == POGO_SD_FAULT_NOCARD ? 0xFFFFu
+                                                              : model->status_value;
         model->status_poll_pending = 0;
         return 1;
     }
     if (address < EZ_STATUS_DATA || address >= EZ_STATUS_DATA + 2048u ||
         (address & 1u)) return 0;
-    if (!model->command_active || model->write_command) {
+    if (!model->command_active || model->write_command ||
+        model->sd_fault_mode == POGO_SD_FAULT_TIMEOUT) {
         *value = 0xFFFFu;
         return 1;
     }
@@ -136,6 +143,10 @@ int ezflash_sd_model_read(EZFlashSDModel *model, uint32_t address,
             ++model->failures;
             *value = 0xFFFFu;
             return 1;
+        }
+        if (model->sd_fault_mode == POGO_SD_FAULT_CORRUPT) {
+            if (model->buffer_bytes > 100) model->buffer[100] ^= 0xFFu;
+            if (model->buffer_bytes > 300) model->buffer[300] ^= 0x55u;
         }
     }
     uint16_t offset = (uint16_t)(address - EZ_STATUS_DATA);

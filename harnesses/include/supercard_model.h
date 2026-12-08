@@ -8,6 +8,17 @@ typedef enum {
     SUPERCARD_MODE_SDRAM = 1
 } SuperCardMapMode;
 
+
+/* SD fault injection (POGO_SD_FAULT in the runners; default none).
+ * Mirrors the fault vocabulary of the DSSMM boot harnesses. */
+enum {
+    POGO_SD_FAULT_NONE = 0,
+    POGO_SD_FAULT_NOCARD = 1,    /* card never ready */
+    POGO_SD_FAULT_TIMEOUT = 2,   /* ready, but data never arrives */
+    POGO_SD_FAULT_CORRUPT = 3,   /* data blocks byte-flipped */
+    POGO_SD_FAULT_PERIODIC = 4,  /* every param-th data transfer fails */
+};
+
 typedef enum {
     SUPERCARD_BOARD_LITE = 0,
     SUPERCARD_BOARD_SD = 1,
@@ -59,6 +70,8 @@ typedef struct {
     uint64_t sd_write_commands;
     uint64_t sd_write_blocks;
     uint64_t sd_write_failures;
+    unsigned sd_fault_mode;
+    unsigned sd_fault_param;
     SuperCardBoard board;
     uint8_t chis_nor_map[8];
     unsigned chis_nor_map_cursor;

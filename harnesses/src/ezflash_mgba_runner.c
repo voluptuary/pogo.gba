@@ -50,6 +50,24 @@ typedef struct {
     uint32_t mask;
 } KeyEvent;
 
+static void apply_sd_fault_env(unsigned *mode, unsigned *param)
+{
+    const char *s = getenv("POGO_SD_FAULT");
+    *mode = POGO_SD_FAULT_NONE;
+    *param = 0;
+    if (!s || !*s) return;
+    if (!strcmp(s, "nocard")) *mode = POGO_SD_FAULT_NOCARD;
+    else if (!strcmp(s, "timeout")) *mode = POGO_SD_FAULT_TIMEOUT;
+    else if (!strcmp(s, "corrupt")) *mode = POGO_SD_FAULT_CORRUPT;
+    else if (!strncmp(s, "periodic:", 9)) {
+        *mode = POGO_SD_FAULT_PERIODIC;
+        *param = (unsigned)strtoul(s + 9, NULL, 10);
+        if (!*param) *param = 16;
+    } else {
+        fprintf(stderr, "POGO_SD_FAULT must be nocard, timeout, corrupt or periodic:N\n");
+    }
+}
+
 int main(int argc, char **argv) {
     if (argc < 4 || argc > 6) {
         fprintf(stderr, "usage: %s <matching-ez-kernel.gba> <frames> <raw-sd-image> [capture.ppm [frame:mask,...]]\n", argv[0]);
@@ -84,6 +102,7 @@ int main(int argc, char **argv) {
         fprintf(stderr, "could not open raw SD image %s\n", argv[3]);
         goto cleanup;
     }
+    apply_sd_fault_env(&model.sd_fault_mode, &model.sd_fault_param);
     if (!ezflash_psram_model_init(&psram)) {
         fputs("could not allocate synthetic EZ PSRAM\n", stderr);
         goto cleanup;
@@ -295,7 +314,8 @@ int main(int argc, char **argv) {
            " framebuffer=%ux%u fnv64=%016" PRIX64 " capture=%s"
            " ie=0x%04X if=0x%04X ime=0x%04X dispstat=0x%04X vcount=%u"
            " keycnt=0x%04X keys=0x%03X halted=%d"
-           " image=%s status=synthetic-ready-0 timing=UNVERIFIED\n",
+           " image=%s status=synthetic-ready-0 timing=UNVERIFIED"
+           " sd_fault=%u/%u\n",
            argv[1], frames, core->frameCounter(core) - frame_start, pc,
            model.commands, model.blocks_read, model.blocks_written, model.failures,
            adapter.synthetic_reads, adapter.synthetic_writes,
@@ -310,7 +330,7 @@ int main(int argc, char **argv) {
            gba->memory.io[GBA_REG_IME / 2u], gba->memory.io[GBA_REG_DISPSTAT / 2u],
            gba->memory.io[GBA_REG_VCOUNT / 2u], gba->memory.io[GBA_REG_KEYCNT / 2u],
            gba->keysActive, gba->cpu->halted,
-           argv[3]);
+           argv[3], model.sd_fault_mode, model.sd_fault_param);
     if (getenv("POGO_EZ_TRACE_REGS")) {
         fprintf(stderr, "final_cpu cpsr=0x%08" PRIX32, gba->cpu->cpsr.packed);
         for (unsigned reg = 0; reg < 16; ++reg)
