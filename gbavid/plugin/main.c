@@ -1067,75 +1067,112 @@ static int name_match_kernel(const char *entry, const char *abi)
 
 static BrowserEntry found_entry;
 static int scan_budget;
+static char scan_queue[24][128];
 
-/* One-pass card walk: collects .agv entries (up to MAX_ENTRIES) and, when
- * want!=NULL, stops at the first name match (copied to found_entry).
- * Skips /SYSTEM (kernel dirs can hold thousands of entries), caps the
- * number of examined dirents, and shows the current directory so a long
- * scan is visible instead of a black screen. Returns 1 on a match. */
-static int scan_walk(const char *dir, int depth, const char *want)
+/* Direct-location lookup for the kernel-selected file: a handful of
+ * f_stat calls, no scan. Covers the card root and the conventional
+ * video folders; the BFS search below handles anything else. */
+static int try_direct_paths(const char *name)
 {
-    DIR d;
-    if (f_opendir(&d, dir) != FR_OK) return 0;
-    FILINFO fno; /* gbaSD FatFs: fname[] holds the LFN when FF_USE_LFN > 0 */
-    int found = 0;
-    for (;;) {
-        FRESULT fr;
-        if (scan_budget-- <= 0) break;
-        fr = f_readdir(&d, &fno);
-        if (fr != FR_OK || fno.fname[0] == 0) break;
-        if (fno.fattrib & AM_DIR) {
-            int is_dot = fno.fname[0] == '.' &&
-                         (fno.fname[1] == 0 || (fno.fname[1] == '.' && fno.fname[2] == 0));
-            int is_system = (depth == 0 && name_equal_ci(fno.fname, "SYSTEM"));
-            if (!is_dot && !is_system && depth < 3) {
-                char sub[128];
-                int o = 0;
-                for (const char *s = dir; *s && o < 120; s++) sub[o++] = *s;
-                if (o && sub[o - 1] != '/') sub[o++] = '/';
-                for (const char *s = fno.fname; *s && o < 126; s++) sub[o++] = *s;
-                sub[o] = 0;
-                if (strlen(sub) < 126) {
-                    fill_rect(8, 84, 224, 10, RGB15(2, 2, 6));
-                    draw_str(8, 84, sub, RGB15(14, 14, 14), 1);
-                    if (scan_walk(sub, depth + 1, want)) { found = 1; break; }
-                }
-            }
-            continue;
-        }
-        const char *name = fno.fname;
-        if (!ends_with_ci(name, ".agv")) continue;
-        {
-            size_t dirlen = strlen(dir);
-            size_t need = dirlen + ((dirlen && dir[dirlen - 1] != '/') ? 1u : 0u) + strlen(name);
-            if (need >= 126) continue; /* would truncate path[128] */
-        }
-        int is_match = (want && name_match_kernel(name, want));
-        if (!is_match && entry_count >= MAX_ENTRIES) continue;
-        BrowserEntry *e = is_match ? &found_entry : &entries[entry_count];
+    static const char *const prefixes[] = {
+        "/", "/ROMS/", "/VIDEOS/", "/VIDEO/", "/MEDIA/", "/MOVIES/",
+    };
+    for (unsigned i = 0; i < sizeof(prefixes) / sizeof(prefixes[0]); i++) {
+        char path[128];
         int o = 0;
-        for (const char *s = dir; *s && o < 120; s++) e->path[o++] = *s;
-        if (o && e->path[o - 1] != '/') e->path[o++] = '/';
-        for (const char *s = name; *s && o < 126; s++) e->path[o++] = *s;
-        e->path[o] = 0;
-        o = 0;
-        for (const char *s = name; *s && o < 46; s++) e->name[o++] = *s;
-        e->name[o] = 0;
-        e->size = fno.fsize;
-        if (!is_match) entry_count++;
-        else { found = 1; break; }
+        for (const char *s = prefixes[i]; *s && o < 120; s++) path[o++] = *s;
+        for (const char *s = name; *s && o < 126; s++) path[o++] = *s;
+        path[o] = 0;
+        FILINFO fno;
+        if (f_stat(path, &fno) == FR_OK && !(fno.fattrib & AM_DIR)) {
+            int j = 0;
+            for (const char *s = name; *s && j < 46; s++) found_entry.name[j++] = *s;
+            found_entry.name[j] = 0;
+            j = 0;
+            for (const char *s = path; *s && j < 126; s++) found_entry.path[j++] = *s;
+            found_entry.path[j] = 0;
+            found_entry.size = fno.fsize;
+            return 1;
+        }
     }
-    f_closedir(&d);
-    return found;
+    return 0;
+}
+
+/* Breadth-first card walk: collects .agv entries (up to MAX_ENTRIES)
+ * level by level and, when want!=NULL, stops at the first name match
+ * (in found_entry). BFS keeps shallow folders (the common placements)
+ * ahead of any single giant directory; /SYSTEM is skipped and the
+ * examined-dirent budget bounds the worst case. The current directory
+ * is shown while scanning. Returns 1 on a match. */
+static int scan_bfs(const char *want)
+{
+    int qh = 0, qt = 0;
+    scan_queue[qt][0] = '/';
+    scan_queue[qt][1] = 0;
+    qt++;
+    for (int depth = 0; depth <= 3; depth++) {
+        int level_end = qt;
+        while (qh < level_end) {
+            const char *dir = scan_queue[qh++];
+            fill_rect(8, 84, 224, 10, RGB15(2, 2, 6));
+            draw_str(8, 84, dir, RGB15(14, 14, 14), 1);
+            DIR d;
+            if (f_opendir(&d, dir) != FR_OK) continue;
+            FILINFO fno; /* gbaSD FatFs: fname[] holds the LFN when FF_USE_LFN > 0 */
+            for (;;) {
+                FRESULT fr;
+                if (scan_budget-- <= 0) break;
+                fr = f_readdir(&d, &fno);
+                if (fr != FR_OK || fno.fname[0] == 0) break;
+                if (fno.fattrib & AM_DIR) {
+                    int is_dot = fno.fname[0] == '.' &&
+                                 (fno.fname[1] == 0 || (fno.fname[1] == '.' && fno.fname[2] == 0));
+                    int is_system = (depth == 0 && name_equal_ci(fno.fname, "SYSTEM"));
+                    if (!is_dot && !is_system && depth < 3 && qt < 24) {
+                        char *sub = scan_queue[qt];
+                        int o = 0;
+                        for (const char *s = dir; *s && o < 120; s++) sub[o++] = *s;
+                        if (o && sub[o - 1] != '/') sub[o++] = '/';
+                        for (const char *s = fno.fname; *s && o < 126; s++) sub[o++] = *s;
+                        sub[o] = 0;
+                        if (strlen(sub) < 126) qt++;
+                    }
+                    continue;
+                }
+                const char *name = fno.fname;
+                if (!ends_with_ci(name, ".agv")) continue;
+                {
+                    size_t dirlen = strlen(dir);
+                    size_t need = dirlen + ((dirlen && dir[dirlen - 1] != '/') ? 1u : 0u) + strlen(name);
+                    if (need >= 126) continue; /* would truncate path[128] */
+                }
+                int is_match = (want && name_match_kernel(name, want));
+                if (!is_match && entry_count >= MAX_ENTRIES) continue;
+                BrowserEntry *e = is_match ? &found_entry : &entries[entry_count];
+                int o = 0;
+                for (const char *s = dir; *s && o < 120; s++) e->path[o++] = *s;
+                if (o && e->path[o - 1] != '/') e->path[o++] = '/';
+                for (const char *s = name; *s && o < 126; s++) e->path[o++] = *s;
+                e->path[o] = 0;
+                o = 0;
+                for (const char *s = name; *s && o < 46; s++) e->name[o++] = *s;
+                e->name[o] = 0;
+                e->size = fno.fsize;
+                if (!is_match) entry_count++;
+                else { f_closedir(&d); return 1; }
+            }
+            f_closedir(&d);
+        }
+    }
+    return 0;
 }
 
 static int scan_card(const char *want)
 {
     entry_count = 0;
-    scan_budget = 8192;
-    return scan_walk("/", 0, want);
+    scan_budget = 200000;
+    return scan_bfs(want);
 }
-
 static void draw_scanning(void)
 {
     fill_rect(0, 0, 240, 160, RGB15(2, 2, 6));
@@ -1240,27 +1277,41 @@ int main(void)
      * large to append, the kernel still passes its name (game size 0);
      * the SD browser below then plays the same-named entry directly. */
     char abi_file[40];
+    char abi_path[96];
     abi_file[0] = 0;
+    abi_path[0] = 0;
     {
         const volatile uint32_t *abi = (const volatile uint32_t *)0x0203FBF8;
         if (abi[2] == 0xFAB0BABE && abi[3] == 2) {
             const volatile char *s = (const volatile char *)(abi + 4);
-            char buf[128];
+            char buf[80];
             int i;
-            for (i = 0; i < 127; i++) {
-                buf[i] = s[i];
-                if (!s[i]) break;
-            }
-            buf[127] = 0;
+            for (i = 0; i < 80; i++) buf[i] = s[i];
             const char *p = buf;
-            while (*p && p < buf + 127) p++;
-            if (p < buf + 127) p++; /* past the NUL: file string starts here */
+            while (p < buf + 79 && *p) p++;
+            if (p < buf + 79) p++; /* past the NUL: file string starts here */
             const char *base = p;
-            for (const char *q = p; *q; q++)
+            const char *q = p;
+            while (q < buf + 79 && *q) {
                 if (*q == '/' || *q == '\\') base = q + 1;
+                q++;
+            }
             int o = 0;
             while (base[o] && o < 39) { abi_file[o] = base[o]; o++; }
             abi_file[o] = 0;
+            /* Third string (newer kernels): the file's full path. With
+             * it, the selected oversize file plays directly with no
+             * search at all; normalize separators for FatFs. */
+            if (q < buf + 79) {
+                const char *full = q + 1;
+                o = 0;
+                while (full[o] && o < 95) {
+                    char ch = full[o];
+                    abi_path[o] = (ch == '\\') ? '/' : ch;
+                    o++;
+                }
+                abi_path[o] = 0;
+            }
         }
     }
 
@@ -1288,11 +1339,21 @@ int main(void)
 
     /* SD streaming (large files): gbaSD cart detection + FatFs. */
     if (cart_sd_init() == 0 && f_mount(&g_fs, "", 0) == FR_OK) {
+#ifndef GBAVID_SD_AUTOPLAY_LARGEST
+        /* Kernel passed the selected file's full path: open it directly,
+         * no scanning. Falls through to search/browser on failure. */
+        if (abi_path[0] && play_sd_entry(abi_path, abi_file)) {
+            draw_scanning();
+            scan_card(NULL);
+            run_browser();
+        }
+#endif
         draw_scanning();
         entry_count = 0;
         int found = 0;
-        if (abi_file[0]) found = scan_card(abi_file);
-        else scan_card(NULL);
+        if (abi_file[0] && ends_with_ci(abi_file, ".agv"))
+            found = try_direct_paths(abi_file);
+        if (!found) found = scan_card(abi_file[0] ? abi_file : NULL);
 #ifdef GBAVID_SD_AUTOPLAY_LARGEST
         /* Test-only: play the largest .agv on the card (streaming proof
          * without menu navigation). Not built into the shipped plugin. */
