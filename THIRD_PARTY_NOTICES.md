@@ -74,14 +74,20 @@ source, comply with all applicable licenses.
   `be56050eaaeb92964bc2ddcb7ecde339547a3e87`, SN76496
   `7ceeaf0c502152c343f42176441449283782710e` (all under
   <https://github.com/FluBBaOfWard/>).
-- **License:** no license file or license statement exists in NGPGBA or in
-  five of the submodules as of this import (source headers carry
-  "Copyright © Fredrik Ahlström. All rights reserved."); GBA_Shared is MIT
-  (`ngpgba/source/Shared/LICENSE.txt`, retained). The ECL library inside
+- **License:** MIT for FluBBa-authored code (NGPGBA itself and the
+  TLCS900H, ARMZ80, GBA_Shared, K2GE, NGPFlash and SN76496 submodules).
+  No LICENSE file exists upstream for NGPGBA or those submodules except
+  GBA_Shared's MIT text (`ngpgba/source/Shared/LICENSE.txt`, retained);
+  source headers carry "Copyright © Fredrik Ahlström. All rights
+  reserved." The author confirmed the license on FluBBaOfWard/NGPGBA#6
+  (2026-12-07): "Please don't use GPL for my work, you can't change the
+  license of the Shared library from MIT." See
+  `ngpgba/LICENSE-FLUBBA-MIT.txt`. (An earlier revision of this entry
+  treated the unstated components as GPL-2.0 per repository policy;
+  corrected per the author's statement.) The ECL library inside
   GBA_Shared is by Evgeniy Evstratov under its own `COPYING` (retained).
-  Per repository policy the unstated-license components are treated as
-  GPL-2.0 until verified with the upstream author; update this entry when
-  verified. All upstream copyright notices are retained in-tree.
+  All upstream copyright notices are retained in-tree. This repository's
+  own modifications remain GPL-2.0 (repo-root `LICENSE`).
 - **Credits:** Fredrik Ahlström (FluBBa) — author of NGPGBA and of the
   TLCS900H, ARMZ80, GBA_Shared, K2GE, NGPFlash and SN76496 submodules.
   Evgeniy Evstratov — ECL compression/hash library (`ngpgba/source/Shared/ECL/`).
