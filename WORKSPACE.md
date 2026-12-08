@@ -140,7 +140,7 @@ Build and test (toolchain sourced first):
 ## Recovery
 
 - Regenerate ignored `a26/prototype.gba`: `bash scripts/build-plugin.sh`; `work/plugin-sd.img`: `bash scripts/verify-harness.sh`.
-- Missing mGBA source after checkout: `python3 scripts/setup-offline-workspace.py`.
+- Missing mGBA source after checkout: `python3 scripts/setup-offline-workspace.py` (also reapplies the tracked `harnesses/patches/mgba-rtc-fault-hooks.patch` used by the optional RTC fault options).
 - Build scripts call host devkitARM directly; no Docker. No `.devcontainer`/Docker-in-Docker.
 - New-build test sequence (including the observer-offset trap): `harnesses/README.md` → **New-build test playbook (first-try checklist)**.
 - Current checkpoint: `HANDOFF.md`; current state/evidence: `PROGRESS.md`.

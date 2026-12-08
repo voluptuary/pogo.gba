@@ -1,5 +1,6 @@
 #include "ezflash_mgba_sd.h"
 #include "audio_capture.h"
+#include "pogo_hw_faults.h"
 
 #include <mgba/core/config.h>
 #include <mgba/core/core.h>
@@ -68,6 +69,60 @@ static void apply_sd_fault_env(unsigned *mode, unsigned *param)
     }
 }
 
+/* POGO_NOR_FAULT=corrupt|write-fail|erase-fail[:s71|:s98|:both]
+ * The default target is both NOR models so save-path faults surface
+ * wherever the guest stores data. */
+static unsigned apply_nor_fault_env(int *target_s71, int *target_s98)
+{
+    const char *s = getenv("POGO_NOR_FAULT");
+    *target_s71 = 1;
+    *target_s98 = 1;
+    if (!s || !*s) return POGO_NOR_FAULT_NONE;
+    char name[32];
+    const char *colon = strchr(s, ':');
+    size_t length = colon ? (size_t)(colon - s) : strlen(s);
+    if (length >= sizeof(name)) length = sizeof(name) - 1;
+    memcpy(name, s, length);
+    name[length] = '\0';
+    if (colon) {
+        if (!strcmp(colon + 1, "s71")) *target_s98 = 0;
+        else if (!strcmp(colon + 1, "s98")) *target_s71 = 0;
+        else if (!strcmp(colon + 1, "both")) { /* default */ }
+        else {
+            fprintf(stderr, "POGO_NOR_FAULT target must be s71, s98 or both\n");
+            return POGO_NOR_FAULT_NONE;
+        }
+    }
+    if (!strcmp(name, "corrupt")) return POGO_NOR_FAULT_CORRUPT;
+    if (!strcmp(name, "write-fail") || !strcmp(name, "writefail"))
+        return POGO_NOR_FAULT_WRITE_FAIL;
+    if (!strcmp(name, "erase-fail") || !strcmp(name, "erasefail"))
+        return POGO_NOR_FAULT_ERASE_FAIL;
+    fprintf(stderr,
+            "POGO_NOR_FAULT must be corrupt, write-fail or erase-fail[:s71|:s98|:both]\n");
+    return POGO_NOR_FAULT_NONE;
+}
+
+/* POGO_EZ_STATUS_FAULT=busy[:N] makes each new command report busy for
+ * N status polls (default 16), mirroring the boot harness SPI busy flag. */
+static void apply_ez_status_fault_env(unsigned *mode, unsigned *param)
+{
+    const char *s = getenv("POGO_EZ_STATUS_FAULT");
+    *mode = POGO_EZ_STATUS_FAULT_NONE;
+    *param = 0;
+    if (!s || !*s) return;
+    if (!strncmp(s, "busy:", 5)) {
+        *mode = POGO_EZ_STATUS_FAULT_BUSY;
+        *param = (unsigned)strtoul(s + 5, NULL, 10);
+        if (!*param) *param = 16;
+    } else if (!strcmp(s, "busy")) {
+        *mode = POGO_EZ_STATUS_FAULT_BUSY;
+        *param = 16;
+    } else {
+        fputs("POGO_EZ_STATUS_FAULT must be busy or busy:N\n", stderr);
+    }
+}
+
 int main(int argc, char **argv) {
     if (argc < 4 || argc > 6) {
         fprintf(stderr, "usage: %s <matching-ez-kernel.gba> <frames> <raw-sd-image> [capture.ppm [frame:mask,...]]\n", argv[0]);
@@ -84,6 +139,10 @@ int main(int argc, char **argv) {
     EZFlashNORModel nor = {0};
     EZFlashNORModel nor_s98 = {0};
     EZFlashMGBASD adapter = {0};
+    PogoHWFaults hw_faults;
+    pogo_hw_faults_from_env(&hw_faults);
+    unsigned nor_fault_mode = POGO_NOR_FAULT_NONE;
+    int nor_fault_s71 = 1, nor_fault_s98 = 1;
     mColor *video = NULL;
     int config_ready = 0;
     AudioWavCapture audio_capture = {0};
@@ -103,6 +162,7 @@ int main(int argc, char **argv) {
         goto cleanup;
     }
     apply_sd_fault_env(&model.sd_fault_mode, &model.sd_fault_param);
+    apply_ez_status_fault_env(&model.status_fault_mode, &model.status_fault_param);
     if (!ezflash_psram_model_init(&psram)) {
         fputs("could not allocate synthetic EZ PSRAM\n", stderr);
         goto cleanup;
@@ -116,12 +176,19 @@ int main(int argc, char **argv) {
         fputs("could not initialize source-shaped synthetic S98 NOR\n", stderr);
         goto cleanup;
     }
+    nor_fault_mode = apply_nor_fault_env(&nor_fault_s71, &nor_fault_s98);
+    if (nor_fault_s71) nor.fault_mode = nor_fault_mode;
+    if (nor_fault_s98) nor_s98.fault_mode = nor_fault_mode;
     unsigned width = 0, height = 0;
     core->baseVideoSize(core, &width, &height);
     if (!width || !height || !(video = calloc((size_t)width * height, sizeof(*video))))
         goto cleanup;
     core->setVideoBuffer(core, video, width);
     core->reset(core);
+    struct GBA *fault_gba = core->board;
+    if (!pogo_hw_faults_rtc_install(&hw_faults, core)) {
+        fputs("warning: could not install configured RTC fault\n", stderr);
+    }
     const char *sram_seed = getenv("POGO_SRAM_SEED");
     if (sram_seed && *sram_seed) {
         struct GBA *seed_gba = core->board;
@@ -149,6 +216,11 @@ int main(int argc, char **argv) {
             goto cleanup;
         }
         fprintf(stderr, "SRAM seed %s: %zu bytes\n", sram_seed, got);
+    }
+    if (!pogo_hw_faults_sram_start(&hw_faults, fault_gba)) {
+        fputs("could not apply configured SRAM fault\n", stderr);
+        result = 2;
+        goto cleanup;
     }
     int audio_recording = (audio_capture_path && *audio_capture_path) ||
                           audio_require_active || audio_require_nonsilent;
@@ -215,8 +287,10 @@ int main(int argc, char **argv) {
             if (frame >= key_events[i].first_frame &&
                 frame <= key_events[i].last_frame)
                 keys |= key_events[i].mask;
+        keys = pogo_hw_faults_keys(&hw_faults, keys, frame);
         core->setKeys(core, keys);
         core->runFrame(core);
+        pogo_hw_faults_sram_frame(&hw_faults, fault_gba);
         if (audio_capture.recording && !audio_capture_drain(core, &audio_capture)) {
             audio_capture_abort(&audio_capture);
             goto cleanup;
@@ -315,7 +389,8 @@ int main(int argc, char **argv) {
            " ie=0x%04X if=0x%04X ime=0x%04X dispstat=0x%04X vcount=%u"
            " keycnt=0x%04X keys=0x%03X halted=%d"
            " image=%s status=synthetic-ready-0 timing=UNVERIFIED"
-           " sd_fault=%u/%u\n",
+           " sd_fault=%u/%u rtc_fault=%u key_fault=%u/0x%03X sram_fault=%u"
+           " nor_fault=%u ez_status_fault=%u/%u\n",
            argv[1], frames, core->frameCounter(core) - frame_start, pc,
            model.commands, model.blocks_read, model.blocks_written, model.failures,
            adapter.synthetic_reads, adapter.synthetic_writes,
@@ -330,7 +405,10 @@ int main(int argc, char **argv) {
            gba->memory.io[GBA_REG_IME / 2u], gba->memory.io[GBA_REG_DISPSTAT / 2u],
            gba->memory.io[GBA_REG_VCOUNT / 2u], gba->memory.io[GBA_REG_KEYCNT / 2u],
            gba->keysActive, gba->cpu->halted,
-           argv[3], model.sd_fault_mode, model.sd_fault_param);
+           argv[3], model.sd_fault_mode, model.sd_fault_param,
+           hw_faults.rtc_mode, hw_faults.key_mode, (unsigned)hw_faults.key_mask,
+           hw_faults.sram_mode, nor_fault_mode,
+           model.status_fault_mode, model.status_fault_param);
     if (getenv("POGO_EZ_TRACE_REGS")) {
         fprintf(stderr, "final_cpu cpsr=0x%08" PRIX32, gba->cpu->cpsr.packed);
         for (unsigned reg = 0; reg < 16; ++reg)
@@ -353,6 +431,7 @@ int main(int argc, char **argv) {
     }
     result = model.failures ? 1 : 0;
 cleanup:
+    pogo_hw_faults_sram_stop(&hw_faults);
     if (audio_capture.file) audio_capture_abort(&audio_capture);
     if (adapter.core) ezflash_mgba_sd_detach(&adapter);
     if (model.image) ezflash_sd_model_close(&model);

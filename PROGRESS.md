@@ -1,10 +1,14 @@
 # Current state and next actions
 
-**Updated:** 2026-12-07 · **Branch:** `main`
+**Updated:** 2026-12-08 · **Branch:** `main`
 
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+
+### Shared hardware fault options for future plugin testing
+
+- **RTC / keys / SRAM / NOR / SPI-busy faults in both mGBA runners (2026-12-08):** the DSSMM boot harnesses drive these through guest-side bridges, which plugins cannot use, so the runners now expose equivalent host-side models. `POGO_RTC_FAULT=valid|zero|garbage|timeout|drift[:N]` (deterministic clock, zero/0xFF BCD, alternating unanswered commands, N-second advance per read); `POGO_KEY_FAULT=stuck|held:<list>|bounce:<list>[:N]|drop` (force/cycle/ignore the scripted replay mask); `POGO_SRAM_FAULT=corrupt|zero|garbage|readonly` (deterministic flips/fill or per-frame restore of boot contents); `POGO_NOR_FAULT=corrupt|write-fail|erase-fail[:s71|:s98|:both]` and `POGO_EZ_STATUS_FAULT=busy[:N]` (EZ `0xEEE1` busy sentinel for N polls). All default off. Verified: `pogo-hw-faults-test` covers env parsing/RTC/key/SRAM; SD and NOR host tests cover the new model modes; both runners summary lines report the active modes; default-off framebuffer hashes are bit-identical to the pre-change runners (`D7861F5498CF4B65` SC, `6ED36D05481C7084` EZ). The RTC path needs weak hooks in the pinned mGBA GPIO/RTC code, now carried as the tracked `harnesses/patches/mgba-rtc-fault-hooks.patch` and applied by `scripts/setup-offline-workspace.py`; stock mGBA is unaffected. Fault runs are diagnostics, not physical qualification. Details: `harnesses/README.md`.
 
 ### Shared 6507 state and PSG divider corrections
 

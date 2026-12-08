@@ -7,6 +7,14 @@
 #define EZFLASH_S98_NOR_BASE 0x09000000u
 #define EZFLASH_S71_NOR_CAPACITY 0x00800000u
 
+/* Optional NOR failures (POGO_NOR_FAULT in the EZ runner; default none). */
+enum {
+    POGO_NOR_FAULT_NONE = 0,
+    POGO_NOR_FAULT_CORRUPT = 1,     /* successful program/erase leaves a bit wrong */
+    POGO_NOR_FAULT_WRITE_FAIL = 2,  /* program reports success but stores no data */
+    POGO_NOR_FAULT_ERASE_FAIL = 3,  /* erase reports success but keeps old data */
+};
+
 typedef struct {
     uint8_t *bytes;
     uint32_t base;
@@ -14,6 +22,7 @@ typedef struct {
     uint16_t device_id;
     uint8_t command_stage;
     uint8_t id_mode;
+    unsigned fault_mode;
     uint64_t erase_commands;
     uint64_t program_words;
     uint64_t reads;

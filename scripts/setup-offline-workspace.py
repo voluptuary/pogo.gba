@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 VENDOR = ROOT / "vendor" / "offline"
 WORK = ROOT / "work" / "offline"
 MGBA_COMMIT = "431935616c0e216d650b25b2ea0c0acccd359038"
+MGBA_HARNESS_PATCH = ROOT / "harnesses" / "patches" / "mgba-rtc-fault-hooks.patch"
 DSSMM_COMMIT = "37c9e069c1f44c2d53ea633fa1bdcf97e788dcd4"
 LIBGBA_COMMIT = "b8fa7f9c5c47289ec2e1e199d970042315bc1900"
 MAXMOD_COMMIT = "ce8adb2a6bf1f29ec203b6c3410c1ddf8e270811"
@@ -48,13 +49,32 @@ def existing_commit(path: Path) -> str | None:
     return result.stdout.strip() if result.returncode == 0 else None
 
 
+def apply_mgba_harness_patch(destination: Path) -> None:
+    """Apply the tracked harness patch to the extracted mGBA snapshot.
+
+    mGBA is restored from a pinned tarball, so harness-only hooks (currently
+    the optional RTC fault injection) must be re-applied after extraction.
+    Detect the already-patched file so rerunning setup is safe.
+    """
+    target = destination / "src" / "gba" / "cart" / "gpio.c"
+    if not target.is_file():
+        raise SystemExit(f"missing pinned mGBA source file: {target}")
+    if "pogoRtcFaultTime" in target.read_text():
+        return
+    if not MGBA_HARNESS_PATCH.is_file():
+        raise SystemExit(f"missing mGBA harness patch: {MGBA_HARNESS_PATCH}")
+    run("patch", "-p1", "-d", str(destination), "-i", str(MGBA_HARNESS_PATCH))
+
+
 def extract_mgba() -> None:
     destination = ROOT / "harnesses" / "third_party" / "mgba"
     commit = existing_commit(destination)
     if commit == MGBA_COMMIT:
+        apply_mgba_harness_patch(destination)
         return
     marker = destination / ".offline-source-commit"
     if marker.is_file() and marker.read_text().strip() == MGBA_COMMIT:
+        apply_mgba_harness_patch(destination)
         return
     if destination.exists():
         raise SystemExit(
@@ -65,6 +85,7 @@ def extract_mgba() -> None:
     with tarfile.open(VENDOR / "sources" / f"mgba-{MGBA_COMMIT}.tar.gz", "r:gz") as archive:
         archive.extractall(destination, filter="data")
     marker.write_text(MGBA_COMMIT + "\n")
+    apply_mgba_harness_patch(destination)
 
 
 def restore_bundle(bundle: Path, destination: Path, commit: str) -> None:

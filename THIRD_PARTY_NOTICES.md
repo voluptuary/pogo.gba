@@ -282,8 +282,11 @@ source, comply with all applicable licenses.
 
 - **Path:** `harnesses/third_party/mgba/`
 - **License:** Mozilla Public License 2.0 (`harnesses/third_party/mgba/LICENSE`)
-- **Local modifications:** no repository-local modifications to tracked mGBA
-  third-party source files at the time of this notice unless explicitly marked.
+- **Local modifications:** `harnesses/patches/mgba-rtc-fault-hooks.patch` is
+  applied by `scripts/setup-offline-workspace.py` after the pinned snapshot is
+  extracted. It adds weak `pogoRtcFault*` hooks to `src/gba/cart/gpio.c` so the
+  harness can inject optional RTC faults; stock mGBA builds and the default-off
+  runner path are unchanged. The modified file carries a top-of-file comment.
 
 ## Test ROMs / assets
 

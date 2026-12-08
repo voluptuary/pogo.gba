@@ -1,4 +1,5 @@
 #include "supercard_mgba_bus.h"
+#include "pogo_hw_faults.h"
 
 #include <mgba/core/config.h>
 #include <mgba/core/core.h>
@@ -311,8 +312,14 @@ static int stage_kernel_in_sdram(const char *path, SuperCardModel *model) {
     return read_count == (size_t)length && close_result == 0;
 }
 
+static PogoHWFaults *cleanup_hw_faults;
+
 static void cleanup(struct mCore *core, SuperCardMGBABus *bus,
                     SuperCardModel *model, int config_initialized) {
+    if (cleanup_hw_faults) {
+        pogo_hw_faults_sram_stop(cleanup_hw_faults);
+        cleanup_hw_faults = NULL;
+    }
     if (bus->core) {
         supercard_mgba_bus_detach(bus);
     }
@@ -364,6 +371,9 @@ int main(int argc, char **argv) {
     int plugin_gate = getenv("PLUGIN_GATE_ADDR") || getenv("PLUGIN_GATE_START") ||
                       getenv("PLUGIN_GATE_STOP") || getenv("PLUGIN_STATE_ADDR") ||
                       getenv("PLUGIN_STATE_SIZE");
+    PogoHWFaults hw_faults;
+    pogo_hw_faults_from_env(&hw_faults);
+    cleanup_hw_faults = &hw_faults;
     uint32_t plugin_gate_addr = env_u32("PLUGIN_GATE_ADDR", 0);
     uint32_t plugin_gate_start = env_u32("PLUGIN_GATE_START", 0);
     uint32_t plugin_gate_stop = env_u32("PLUGIN_GATE_STOP", 0);
@@ -454,6 +464,9 @@ int main(int argc, char **argv) {
     }
 
     core->reset(core);
+    if (!pogo_hw_faults_rtc_install(&hw_faults, core)) {
+        fputs("warning: could not install configured RTC fault\n", stderr);
+    }
     AudioWavCapture audio_capture = {0};
     int audio_recording = (audio_capture_path && *audio_capture_path) ||
                           audio_require_active || audio_require_nonsilent;
@@ -661,13 +674,21 @@ int main(int argc, char **argv) {
     int plugin_started = 0, plugin_stopped = 0;
     uint32_t plugin_last_cycles = 0;
     uint64_t plugin_cycles = 0;
+    if (!pogo_hw_faults_sram_start(&hw_faults, gba)) {
+        fputs("could not apply configured SRAM fault\n", stderr);
+        free(video_buffer);
+        cleanup(core, &bus, &model, config_initialized);
+        return 2;
+    }
     for (unsigned long i = 0; i < frames; ++i) {
+        pogo_hw_faults_sram_frame(&hw_faults, gba);
         uint32_t keys = 0;
         for (size_t event = 0; event < event_count; ++event) {
             if (events[event].first_frame <= i && i <= events[event].last_frame) {
                 keys |= events[event].mask;
             }
         }
+        keys = pogo_hw_faults_keys(&hw_faults, keys, i);
         core->setKeys(core, keys);
         if (plugin_gate) {
             uint32_t frame_before = core->frameCounter(core);
@@ -1217,14 +1238,16 @@ int main(int argc, char **argv) {
            " data_port_reads=%" PRIu64 " argument=0x%08" PRIX32
            " data_active=%d data_lba=%" PRIu32 " block_loads=%" PRIu64
            " load_failures=%" PRIu64 " token_polls=%" PRIu64 " image=%s"
-           " sd_fault=%u/%u\n",
+           " sd_fault=%u/%u rtc_fault=%u key_fault=%u/0x%03X sram_fault=%u\n",
            model.sd_commands_decoded, model.sd_last_command,
            model.sd_responses_issued, model.sd_response_bits_read,
            bus.sd_data_reads, model.sd_last_argument, model.sd_data_active,
            model.sd_data_lba, model.sd_data_blocks_loaded,
            model.sd_data_load_failures, model.sd_data_token_polls,
            model.sd_path ? model.sd_path : "(none)",
-           model.sd_fault_mode, model.sd_fault_param);
+           model.sd_fault_mode, model.sd_fault_param,
+           hw_faults.rtc_mode, hw_faults.key_mode, (unsigned)hw_faults.key_mask,
+           hw_faults.sram_mode);
     printf("sd_block_commands read=%" PRIu64 " write=%" PRIu64
            " written=%" PRIu64 " write_failures=%" PRIu64
            " stop=%" PRIu64 "\n",

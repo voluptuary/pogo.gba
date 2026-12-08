@@ -48,6 +48,12 @@ add_executable(ezflash-nor-model-test tests/ezflash_nor_model_test.c)
 target_link_libraries(ezflash-nor-model-test PRIVATE ezflash_nor_model)
 target_compile_options(ezflash-nor-model-test PRIVATE -UNDEBUG)
 
+add_library(pogo_hw_faults STATIC src/pogo_hw_faults.c)
+target_include_directories(pogo_hw_faults PUBLIC include)
+add_executable(pogo-hw-faults-test tests/pogo_hw_faults_test.c)
+target_link_libraries(pogo-hw-faults-test PRIVATE pogo_hw_faults)
+target_compile_options(pogo-hw-faults-test PRIVATE -UNDEBUG)
+
 if(TARGET mgba)
   add_library(pogo_audio_capture STATIC src/audio_capture.c)
   target_include_directories(pogo_audio_capture PUBLIC
@@ -93,6 +99,15 @@ if(TARGET mgba)
     $<TARGET_PROPERTY:mgba,COMPILE_DEFINITIONS>)
   target_link_libraries(ezflash_mgba_sd PUBLIC ezflash_sd_model ezflash_psram_model ezflash_nor_model mgba)
 
+  add_library(pogo_hw_faults_mgba STATIC src/pogo_hw_faults_mgba.c)
+  target_include_directories(pogo_hw_faults_mgba PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/mgba/include
+    ${CMAKE_CURRENT_BINARY_DIR}/third_party/mgba/include)
+  target_compile_definitions(pogo_hw_faults_mgba PRIVATE
+    $<TARGET_PROPERTY:mgba,COMPILE_DEFINITIONS>)
+  target_link_libraries(pogo_hw_faults_mgba PUBLIC pogo_hw_faults mgba)
+
   add_executable(ezflash-mgba-sd-smoke src/ezflash_mgba_sd_smoke.c)
   target_include_directories(ezflash-mgba-sd-smoke PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -109,7 +124,7 @@ if(TARGET mgba)
     ${CMAKE_CURRENT_BINARY_DIR}/third_party/mgba/include)
   target_compile_definitions(ezflash-mgba-runner PRIVATE
     $<TARGET_PROPERTY:mgba,COMPILE_DEFINITIONS>)
-  target_link_libraries(ezflash-mgba-runner PRIVATE ezflash_mgba_sd pogo_audio_capture)
+  target_link_libraries(ezflash-mgba-runner PRIVATE ezflash_mgba_sd pogo_hw_faults_mgba pogo_audio_capture)
 
   add_executable(ezflash-mgba-trace-smoke src/ezflash_mgba_trace_smoke.c)
   target_include_directories(ezflash-mgba-trace-smoke PRIVATE
@@ -128,7 +143,7 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/mgba_supercard_runner.c")
     ${CMAKE_BINARY_DIR}/third_party/mgba/include)
   target_compile_definitions(supercard-mgba-runner PRIVATE
     $<TARGET_PROPERTY:mgba,COMPILE_DEFINITIONS>)
-  target_link_libraries(supercard-mgba-runner PRIVATE supercard_mgba_bus pogo_audio_capture)
+  target_link_libraries(supercard-mgba-runner PRIVATE supercard_mgba_bus pogo_hw_faults_mgba pogo_audio_capture)
 else()
   message(STATUS "mGBA SuperCard runner is not implemented; model and core-smoke targets remain available")
 endif()

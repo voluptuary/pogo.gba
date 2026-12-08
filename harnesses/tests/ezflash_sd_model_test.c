@@ -92,6 +92,27 @@ int main(void) {
     assert(ezflash_sd_model_read(&configured_status, STATUS, 16, &value));
     assert(value == 0x1234u);
     ezflash_sd_model_close(&configured_status);
+
+    /* POGO_EZ_STATUS_FAULT=busy:N reports the kernel's 0xEEE1
+     * "no response yet" sentinel for the first N status polls. */
+    EZFlashSDModel busy_status;
+    assert(ezflash_sd_model_open(&busy_status, path, 0));
+    busy_status.status_fault_mode = POGO_EZ_STATUS_FAULT_BUSY;
+    busy_status.status_fault_param = 2;
+    set_control(&busy_status, 1);
+    command(&busy_status, 0, 1);
+    set_control(&busy_status, 3);
+    assert(ezflash_sd_model_read(&busy_status, STATUS, 16, &value));
+    assert(value == 0xEEE1u);
+    set_control(&busy_status, 3);
+    assert(ezflash_sd_model_read(&busy_status, STATUS, 16, &value));
+    assert(value == 0xEEE1u);
+    set_control(&busy_status, 3);
+    assert(ezflash_sd_model_read(&busy_status, STATUS, 16, &value));
+    assert(value == 0u);
+    assert(busy_status.status_busy_polls == 0);
+    ezflash_sd_model_close(&busy_status);
+
     unlink(path);
     puts("EZ synthetic SD image model: 2-sector read, pre-command DMA write, status policy passed");
     return 0;

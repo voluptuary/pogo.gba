@@ -33,6 +33,11 @@ static int start_command(EZFlashSDModel *model) {
     model->buffer_bytes = (uint16_t)(count <= 4 ? count * 512u : 0);
     model->failed = 0;
     model->command_active = count != 0 && count <= 4 && model->control != 0;
+    if (model->command_active &&
+        model->status_fault_mode == POGO_EZ_STATUS_FAULT_BUSY &&
+        model->status_fault_param) {
+        model->status_busy_polls = model->status_fault_param;
+    }
     if (model->command_active && !model->write_command &&
         model->sd_fault_mode == POGO_SD_FAULT_PERIODIC && model->sd_fault_param &&
         (model->commands + 1u) % model->sd_fault_param == 0) {
@@ -123,8 +128,15 @@ int ezflash_sd_model_read(EZFlashSDModel *model, uint32_t address,
         return 0;
     if (address == EZ_STATUS_DATA && model->status_poll_pending) {
         if (width != 16) return 0;
-        *value = model->sd_fault_mode == POGO_SD_FAULT_NOCARD ? 0xFFFFu
-                                                              : model->status_value;
+        if (model->status_busy_polls) {
+            /* 0xEEE1 is the kernel's "no response yet" sentinel
+             * (Wait_SD_Response loops while the status matches it). */
+            --model->status_busy_polls;
+            *value = 0xEEE1u;
+        } else {
+            *value = model->sd_fault_mode == POGO_SD_FAULT_NOCARD ? 0xFFFFu
+                                                                  : model->status_value;
+        }
         model->status_poll_pending = 0;
         return 1;
     }

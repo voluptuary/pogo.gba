@@ -130,8 +130,16 @@ int ezflash_nor_model_write(EZFlashNORModel *model, uint32_t address,
         uint32_t offset;
         model->command_stage = 0;
         if (!nor_offset(model, address, 16, &offset)) break;
+        if (model->fault_mode == POGO_NOR_FAULT_WRITE_FAIL) {
+            ++model->program_words;
+            ++model->writes;
+            return 1;
+        }
         model->bytes[offset] &= (uint8_t)value;
         model->bytes[offset + 1u] &= (uint8_t)(value >> 8);
+        if (model->fault_mode == POGO_NOR_FAULT_CORRUPT) {
+            model->bytes[offset] ^= 0x01u;
+        }
         ++model->program_words;
         ++model->writes;
         return 1;
@@ -141,7 +149,12 @@ int ezflash_nor_model_write(EZFlashNORModel *model, uint32_t address,
         if (value == 0x0030u) {
             uint32_t offset = address - model->base;
             uint32_t sector = offset & ~(model->sector_bytes - 1u);
-            memset(model->bytes + sector, 0xFF, model->sector_bytes);
+            if (model->fault_mode != POGO_NOR_FAULT_ERASE_FAIL) {
+                memset(model->bytes + sector, 0xFF, model->sector_bytes);
+                if (model->fault_mode == POGO_NOR_FAULT_CORRUPT) {
+                    model->bytes[sector] = 0x00u;
+                }
+            }
             ++model->erase_commands;
             ++model->writes;
             return 1;

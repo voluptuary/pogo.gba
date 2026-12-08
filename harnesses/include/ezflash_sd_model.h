@@ -15,6 +15,14 @@ enum {
     POGO_SD_FAULT_PERIODIC = 4,  /* every param-th data transfer fails */
 };
 
+/* Optional status-busy model (POGO_EZ_STATUS_FAULT=busy:N in the EZ
+ * runner), the register-level analogue of the boot harness SPI busy
+ * flag: each new command reports busy for N status polls. */
+enum {
+    POGO_EZ_STATUS_FAULT_NONE = 0,
+    POGO_EZ_STATUS_FAULT_BUSY = 1,
+};
+
 /* Synthetic interpretation of the GBA-side DSSMM EZ SD register transcript.
  * This is not a physical card or timing model. */
 typedef struct {
@@ -45,6 +53,9 @@ typedef struct {
     uint8_t last_command_write;
     unsigned sd_fault_mode;
     unsigned sd_fault_param;
+    unsigned status_fault_mode;
+    unsigned status_fault_param;
+    unsigned status_busy_polls;
 } EZFlashSDModel;
 
 int ezflash_sd_model_open(EZFlashSDModel *model, const char *image_path,

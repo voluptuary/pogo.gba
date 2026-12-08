@@ -1,0 +1,61 @@
+Expose weak harness-only RTC fault hooks in the pinned mGBA snapshot.
+
+The offline setup extracts mGBA from a pinned tarball, so this patch is
+applied by scripts/setup-offline-workspace.py. Stock mGBA builds are
+unaffected: the hooks are weak references that only resolve when the
+harness fault library (harnesses/src/pogo_hw_faults_mgba.c) is linked.
+
+--- a/src/gba/cart/gpio.c
++++ b/src/gba/cart/gpio.c
+@@ -3,6 +3,8 @@
+  * This Source Code Form is subject to the terms of the Mozilla Public
+  * License, v. 2.0. If a copy of the MPL was not distributed with this
+  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++/* Modified by pogo.gba: weak hooks expose optional harness-only RTC fault
++ * injection (see harnesses/include/pogo_hw_faults.h). */
+ #include <mgba/internal/gba/cart/gpio.h>
+ 
+ #include <mgba/internal/arm/macros.h>
+@@ -32,6 +34,12 @@
+ 
+ static void _lightReadPins(struct GBACartridgeHardware* hw);
+ 
++/* Defined by harnesses/src/pogo_hw_faults.c when the harness is linked.
++ * These weak references keep stock mGBA builds unchanged. */
++extern int pogoRtcFaultCommand(void) __attribute__((weak));
++extern int pogoRtcFaultOutput(void) __attribute__((weak));
++extern int pogoRtcFaultTime(uint8_t time[7]) __attribute__((weak));
++
+ static const int RTC_BYTES[8] = {
+ 	0, // Force reset
+ 	0, // Empty
+@@ -233,6 +241,9 @@
+ 		hw->rtc.command = command;
+ 		hw->rtc.bytesRemaining = RTC_BYTES[RTCCommandDataGetCommand(command)];
+ 		hw->rtc.commandActive = true;
++		if (pogoRtcFaultCommand) {
++			pogoRtcFaultCommand();
++		}
+ 		mLOG(GBA_HW, DEBUG, "Got RTC command %x", RTCCommandDataGetCommand(command));
+ 		switch (RTCCommandDataGetCommand(command)) {
+ 		case RTC_RESET:
+@@ -277,6 +288,9 @@
+ }
+ 
+ unsigned _rtcOutput(struct GBACartridgeHardware* hw) {
++	if (pogoRtcFaultOutput && pogoRtcFaultOutput()) {
++		return 1;
++	}
+ 	uint8_t outputByte = 0xFF;
+ 	switch (RTCCommandDataGetCommand(hw->rtc.command)) {
+ 	case RTC_CONTROL:
+@@ -324,6 +338,9 @@
+ 	}
+ 	hw->rtc.time[5] = _rtcBCD(date.tm_min);
+ 	hw->rtc.time[6] = _rtcBCD(date.tm_sec);
++	if (pogoRtcFaultTime) {
++		pogoRtcFaultTime(hw->rtc.time);
++	}
+ }
+ 
+ unsigned _rtcBCD(unsigned value) {

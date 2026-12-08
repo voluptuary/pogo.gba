@@ -50,6 +50,61 @@ int main(void) {
     assert(ezflash_nor_model_read(&model, target, 16, &value) && value == 0x1234u);
     assert(model.erase_commands == 1 && model.program_words == 1);
 
+    /* POGO_NOR_FAULT modes: corrupt, write-fail and erase-fail. */
+    uint32_t corrupt_target = EZFLASH_S71_NOR_BASE + 0x700000u;
+    model.fault_mode = POGO_NOR_FAULT_NONE;
+    assert(!ezflash_nor_model_write(&model, U1, 16, 0xAA));
+    assert(!ezflash_nor_model_write(&model, U2, 16, 0x55));
+    assert(!ezflash_nor_model_write(&model, U1, 16, 0x80));
+    assert(!ezflash_nor_model_write(&model, U1, 16, 0xAA));
+    assert(!ezflash_nor_model_write(&model, U2, 16, 0x55));
+    assert(ezflash_nor_model_write(&model, corrupt_target, 16, 0x30));
+    model.fault_mode = POGO_NOR_FAULT_CORRUPT;
+    assert(!ezflash_nor_model_write(&model, U1, 16, 0xAA));
+    assert(!ezflash_nor_model_write(&model, U2, 16, 0x55));
+    assert(!ezflash_nor_model_write(&model, U1, 16, 0xA0));
+    assert(ezflash_nor_model_write(&model, corrupt_target, 16, 0xABCDu));
+    assert(ezflash_nor_model_read(&model, corrupt_target, 16, &value));
+    assert(value == 0xABCCu);
+
+    uint32_t write_fail_target = EZFLASH_S71_NOR_BASE + 0x710000u;
+    model.fault_mode = POGO_NOR_FAULT_WRITE_FAIL;
+    assert(!ezflash_nor_model_write(&model, U1, 16, 0xAA));
+    assert(!ezflash_nor_model_write(&model, U2, 16, 0x55));
+    assert(!ezflash_nor_model_write(&model, U1, 16, 0x80));
+    assert(!ezflash_nor_model_write(&model, U1, 16, 0xAA));
+    assert(!ezflash_nor_model_write(&model, U2, 16, 0x55));
+    assert(ezflash_nor_model_write(&model, write_fail_target, 16, 0x30));
+    assert(!ezflash_nor_model_write(&model, U1, 16, 0xAA));
+    assert(!ezflash_nor_model_write(&model, U2, 16, 0x55));
+    assert(!ezflash_nor_model_write(&model, U1, 16, 0xA0));
+    assert(ezflash_nor_model_write(&model, write_fail_target, 16, 0x55AAu));
+    assert(ezflash_nor_model_read(&model, write_fail_target, 16, &value));
+    assert(value == 0xFFFFu);
+
+    uint32_t erase_fail_target = EZFLASH_S71_NOR_BASE + 0x720000u;
+    model.fault_mode = POGO_NOR_FAULT_NONE;
+    assert(!ezflash_nor_model_write(&model, U1, 16, 0xAA));
+    assert(!ezflash_nor_model_write(&model, U2, 16, 0x55));
+    assert(!ezflash_nor_model_write(&model, U1, 16, 0x80));
+    assert(!ezflash_nor_model_write(&model, U1, 16, 0xAA));
+    assert(!ezflash_nor_model_write(&model, U2, 16, 0x55));
+    assert(ezflash_nor_model_write(&model, erase_fail_target, 16, 0x30));
+    assert(!ezflash_nor_model_write(&model, U1, 16, 0xAA));
+    assert(!ezflash_nor_model_write(&model, U2, 16, 0x55));
+    assert(!ezflash_nor_model_write(&model, U1, 16, 0xA0));
+    assert(ezflash_nor_model_write(&model, erase_fail_target, 16, 0x0F0Fu));
+    model.fault_mode = POGO_NOR_FAULT_ERASE_FAIL;
+    assert(!ezflash_nor_model_write(&model, U1, 16, 0xAA));
+    assert(!ezflash_nor_model_write(&model, U2, 16, 0x55));
+    assert(!ezflash_nor_model_write(&model, U1, 16, 0x80));
+    assert(!ezflash_nor_model_write(&model, U1, 16, 0xAA));
+    assert(!ezflash_nor_model_write(&model, U2, 16, 0x55));
+    assert(ezflash_nor_model_write(&model, erase_fail_target, 16, 0x30));
+    assert(ezflash_nor_model_read(&model, erase_fail_target, 16, &value));
+    assert(value == 0x0F0Fu);
+    model.fault_mode = POGO_NOR_FAULT_NONE;
+
     ezflash_nor_model_deinit(&model);
     unlink(path);
     puts("EZ source-shaped S71 NOR ID/erase/program model passed");

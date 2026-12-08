@@ -17,10 +17,12 @@ cc -std=c11 -Wall -Wextra -Werror -pedantic -Iharnesses/include \
 build/harness/supercard-model-test
 cmake -S harnesses -B build/harness-cmake -G Ninja >/dev/null
 cmake --build build/harness-cmake --target \
-  ezflash-sd-model-test ezflash-psram-model-test ezflash-nor-model-test -j2 >/dev/null
+  ezflash-sd-model-test ezflash-psram-model-test ezflash-nor-model-test \
+  pogo-hw-faults-test -j2 >/dev/null
 build/harness-cmake/ezflash-sd-model-test
 build/harness-cmake/ezflash-psram-model-test
 build/harness-cmake/ezflash-nor-model-test
+build/harness-cmake/pogo-hw-faults-test
 
 plugin="$PLUGIN_SOURCE_DIR/prototype.gba"
 plugin_hash=$(sha256sum "$plugin" | awk '{print $1}')
