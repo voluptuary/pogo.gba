@@ -33,9 +33,11 @@ typedef struct {
     uint16_t rowpx[IMG_MAX_DIM];
 } GifDec;
 
-static GifDec gif_dec __attribute__((section(".sbss"), aligned(4)));
+/* The whole decoder state overlays the shared scratch arena. */
+static GifDec *gif_dec_ptr = (GifDec *)img_scratch;
+#define gif_dec (*gif_dec_ptr)
 
-static int gif_next_byte(GifDec *d)
+static int __attribute__((section(".iwram"))) gif_next_byte(GifDec *d)
 {
     if (d->spos >= d->slen) {
         int n;
@@ -56,17 +58,16 @@ static int gif_next_byte(GifDec *d)
     return d->sbuf[d->spos++];
 }
 
-static int gif_getcode(GifDec *d)
+static int __attribute__((section(".iwram"))) gif_getcode(GifDec *d)
 {
-    int code = 0, i;
+    int code;
     while (d->bitcnt < d->code_size) {
         int c = gif_next_byte(d);
         if (c < 0) return -1;
         d->bitbuf |= (uint32_t)c << d->bitcnt;
         d->bitcnt += 8;
     }
-    for (i = 0; i < d->code_size; i++)
-        code |= (int)((d->bitbuf >> i) & 1u) << i;
+    code = (int)(d->bitbuf & ((1u << d->code_size) - 1u));
     d->bitbuf >>= d->code_size;
     d->bitcnt -= d->code_size;
     return code;
@@ -146,20 +147,21 @@ static int gif_row_y(const GifDec *d, int row)
     }
 }
 
-static int gif_emit(GifDec *d, int index, const uint16_t *pal)
+static int __attribute__((section(".iwram"))) gif_emit(GifDec *d, int index, const uint16_t *pal)
 {
     uint16_t px = (index == d->trans_idx) ? 0 : pal[index];
     d->rowpx[d->out_x++] = px;
     if (d->out_x >= d->img_w) {
-        d->sink(d->ctx, d->img_x, gif_row_y(d, d->out_row),
-                d->rowpx, d->img_w);
+        int rc = d->sink(d->ctx, d->img_x, gif_row_y(d, d->out_row),
+                         d->rowpx, d->img_w);
         d->out_x = 0;
         d->out_row++;
+        return rc;
     }
     return 0;
 }
 
-static int gif_decode_image_data(GifDec *d, const uint16_t *pal, int min_code)
+static int __attribute__((section(".iwram"))) gif_decode_image_data(GifDec *d, const uint16_t *pal, int min_code)
 {
     int total = d->img_w * d->img_h;
     int emitted = 0;
@@ -218,7 +220,7 @@ static int gif_decode_image_data(GifDec *d, const uint16_t *pal, int min_code)
             }
         }
         while (d->sp > 0) {
-            gif_emit(d, d->stack[--d->sp], pal);
+            if (gif_emit(d, d->stack[--d->sp], pal)) return IMG_ERR_ABORTED;
             emitted++;
             if (emitted >= total) break;
         }

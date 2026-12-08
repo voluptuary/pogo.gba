@@ -48,12 +48,13 @@ static int jpg_outfunc(JDEC *jd, void *bitmap, JRECT *rect)
                                 (((px >> 6) & 31) << 5) |
                                 ((px & 31) << 10));
         }
-        jc->sink(jc->ctx, rect->left, y, row, w);
+        if (jc->sink(jc->ctx, rect->left, y, row, w)) return 0; /* abort */
     }
     return 1; /* tjpgd: nonzero = continue, zero = interrupt */
 }
 
-static uint8_t jpg_pool[8192] __attribute__((section(".sbss"), aligned(4)));
+/* Pool carved from the shared scratch arena. */
+#define jpg_pool (img_scratch + 0)
 static JDEC jpg_jdec __attribute__((section(".sbss"), aligned(4)));
 static JpgCtx jpg_ctx __attribute__((section(".sbss"), aligned(4)));
 
@@ -61,6 +62,7 @@ static int jpg_result_code(JRESULT res)
 {
     switch (res) {
     case JDR_OK: return IMG_OK;
+    case JDR_INTR: return IMG_ERR_ABORTED;
     case JDR_MEM1:
     case JDR_MEM2: return IMG_ERR_TOO_LARGE;
     case JDR_FMT2:
@@ -76,7 +78,7 @@ int img_jpg_probe(ImgReader *r, ImgInfo *info)
     memset(&jpg_ctx, 0, sizeof(jpg_ctx));
     jpg_ctx.r = r;
     if (img_seek(r, 0) != 0) return IMG_ERR_IO;
-    res = jd_prepare(&jpg_jdec, jpg_infunc, jpg_pool, sizeof(jpg_pool), &jpg_ctx);
+    res = jd_prepare(&jpg_jdec, jpg_infunc, jpg_pool, 8192, &jpg_ctx);
     img_seek(r, 0);
     if (res != JDR_OK) return jpg_result_code(res);
     if (img_dims_too_large(jpg_jdec.width, jpg_jdec.height))
@@ -94,7 +96,7 @@ int img_jpg_decode(ImgReader *r, ImgSink sink, void *ctx, ImgInfo *out)
     jpg_ctx.sink = sink;
     jpg_ctx.ctx = ctx;
     if (img_seek(r, 0) != 0) return IMG_ERR_IO;
-    res = jd_prepare(&jpg_jdec, jpg_infunc, jpg_pool, sizeof(jpg_pool), &jpg_ctx);
+    res = jd_prepare(&jpg_jdec, jpg_infunc, jpg_pool, 8192, &jpg_ctx);
     if (res != JDR_OK) return jpg_result_code(res);
     if (img_dims_too_large(jpg_jdec.width, jpg_jdec.height))
         return IMG_ERR_TOO_LARGE;

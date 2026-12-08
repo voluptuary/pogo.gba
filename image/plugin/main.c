@@ -469,14 +469,124 @@ static void show_error_and_wait(int rc)
     }
 }
 
+/* Decode target + fit-view cache. Decoding streams into RAM (never
+ * straight to VRAM) so the Rendering popup can draw over a blank
+ * screen without damaging image pixels; the finished frame is then
+ * blitted. The fit view (zoom 0, aspect preserved) stays cached in
+ * g_fb and serves SELECT stretch toggles and zoom-out-to-fit with
+ * no re-decode; any other decode invalidates it. */
+static uint16_t g_fb[240 * 160] __attribute__((section(".sbss"), aligned(4)));
+static int g_fit_cache_valid;
+static int g_cache_cw, g_cache_ch, g_cache_ox, g_cache_oy;
+static uint16_t g_render_prev;
+static int g_last_pct;
+static int g_spin;
+
+static void draw_rendering_popup(int pct)
+{
+    static const char spin_chars[] = "-|/+";
+    char sp[2];
+    int digits = (pct >= 100) ? 3 : (pct >= 10) ? 2 : 1;
+    fill_rect(45, 60, 150, 40, MENU_BG);
+    fill_rect(45, 60, 150, 1, TEXT_NORMAL);
+    fill_rect(45, 99, 150, 1, TEXT_NORMAL);
+    fill_rect(45, 60, 1, 40, TEXT_NORMAL);
+    fill_rect(194, 60, 1, 40, TEXT_NORMAL);
+    draw_str(53, 64, "RENDERING", TEXT_NORMAL, 1);
+    sp[0] = spin_chars[g_spin & 3];
+    sp[1] = 0;
+    draw_str(125, 64, sp, TEXT_HILITE, 1);
+    menu_draw_u32(150, 64, (uint32_t)pct, TEXT_HILITE);
+    draw_str(150 + digits * 8, 64, "%", TEXT_HILITE, 1);
+    fill_rect(53, 82, 134, 1, TEXT_NORMAL);
+    fill_rect(53, 90, 134, 1, TEXT_NORMAL);
+    fill_rect(53, 82, 1, 9, TEXT_NORMAL);
+    fill_rect(186, 82, 1, 9, TEXT_NORMAL);
+    if (pct > 0)
+        fill_rect(55, 84, (130 * pct) / 100, 5, TEXT_HILITE);
+}
+
+/* Called from the view sink during decode (~every 0.5% of pixels):
+ * redraws the popup and polls for the L+R menu combo so the menu
+ * stays responsive while a large image is rendering. */
+static void render_progress(void *ctx, uint32_t done, uint32_t total)
+{
+    uint16_t keys;
+    int pct;
+    (void)ctx;
+    keys = keys_now();
+    if (menu_lr_combo(keys, g_render_prev)) g_view.abort = 1;
+    g_render_prev = keys;
+    pct = total ? (int)(((uint64_t)done * 100u) / total) : 100;
+    g_spin++;
+    if (pct != g_last_pct || (g_spin & 7) == 0) {
+        g_last_pct = pct;
+        draw_rendering_popup(pct);
+    }
+}
+
+static void stretch_blit_from_cache(void)
+{
+    int sx, sy;
+    for (sy = 0; sy < 160; sy++) {
+        int cy = (sy * g_cache_ch) / 160;
+        const uint16_t *src = &g_fb[(g_cache_oy + cy) * 240 + g_cache_ox];
+        uint16_t *dst = &VRAM_FB[sy * 240];
+        for (sx = 0; sx < 240; sx++)
+            dst[sx] = src[(sx * g_cache_cw) / 240];
+    }
+}
+
+/* Render the current view. Returns IMG_OK, IMG_ERR_ABORTED (user hit
+ * L+R mid-render), or a decoder error. */
 static int view_render(ImgReader *r, int src_w, int src_h)
 {
     ImgInfo info;
+    int rc;
+    if (g_fit_cache_valid && g_view.zoom == 0) {
+        if (!g_view.stretch) {
+            memcpy((void *)VRAM_FB, g_fb, sizeof(g_fb));
+        } else {
+            stretch_blit_from_cache();
+        }
+        return IMG_OK;
+    }
+    g_fit_cache_valid = 0;
     img_view_layout(&g_view, src_w, src_h, g_view.stretch, g_view.zoom,
-                    g_view.scroll_x, g_view.scroll_y, VRAM_FB, MENU_BG);
+                    g_view.scroll_x, g_view.scroll_y, g_fb, MENU_BG);
+    g_view.progress = render_progress;
+    g_view.progress_ctx = NULL;
+    g_view.abort = 0;
     img_view_clear(&g_view);
+    fill_rect(0, 0, 240, 160, MENU_BG);
+    g_last_pct = -1;
+    g_spin = 0;
+    g_render_prev = keys_now();
+    draw_rendering_popup(0);
     if (img_seek(r, 0) != 0) return IMG_ERR_IO;
-    return img_decode(r, img_view_segment, &g_view, &info);
+    rc = img_decode(r, img_view_segment, &g_view, &info);
+    if (rc != IMG_OK) return rc;
+    memcpy((void *)VRAM_FB, g_fb, sizeof(g_fb));
+    if (!g_view.stretch && g_view.zoom == 0) {
+        g_fit_cache_valid = 1;
+        g_cache_cw = g_view.content_w;
+        g_cache_ch = g_view.content_h;
+        g_cache_ox = g_view.off_x;
+        g_cache_oy = g_view.off_y;
+    }
+    return IMG_OK;
+}
+
+/* view_render with the mid-render menu: an aborted render opens the
+ * menu; Resume re-renders from scratch. */
+static int render_with_menu(ImgReader *r, int src_w, int src_h)
+{
+    int rc = view_render(r, src_w, src_h);
+    while (rc == IMG_ERR_ABORTED) {
+        if (run_image_menu()) img_exit();
+        rc = view_render(r, src_w, src_h);
+    }
+    return rc;
 }
 
 /* Re-layout keeping the visible center (zoom transitions). */
@@ -487,7 +597,7 @@ static void view_recenter(int new_zoom)
     img_view_center(&g_view, &cx, &cy);
     g_view.zoom = new_zoom;
     img_view_layout(&tmp, g_view.src_w, g_view.src_h, g_view.stretch,
-                    new_zoom, 0, 0, VRAM_FB, MENU_BG);
+                    new_zoom, 0, 0, g_fb, MENU_BG);
     g_view.scroll_x = cx - (int32_t)(((int64_t)tmp.content_w * tmp.step_x_q16) / (2 * 65536));
     g_view.scroll_y = cy - (int32_t)(((int64_t)tmp.content_h * tmp.step_y_q16) / (2 * 65536));
 }
@@ -499,6 +609,7 @@ static void run_viewer(ImgReader *r, int from_browser)
     ImgInfo info;
     int rc;
     g_from_browser = from_browser;
+    g_fit_cache_valid = 0;
     if (r->size > IMG_MAX_FILE_SIZE) {
         show_error_and_wait(IMG_ERR_TOO_LARGE);
         return;
@@ -515,7 +626,7 @@ static void run_viewer(ImgReader *r, int from_browser)
     memset(&g_view, 0, sizeof(g_view));
     g_view.src_w = info.w;
     g_view.src_h = info.h;
-    rc = view_render(r, info.w, info.h);
+    rc = render_with_menu(r, info.w, info.h);
     if (rc != IMG_OK) {
         show_error_and_wait(rc);
         return;
@@ -530,7 +641,7 @@ static void run_viewer(ImgReader *r, int from_browser)
             if (menu_lr_combo(keys, prev)) {
                 if (run_image_menu()) img_exit();
                 prev = keys_now();
-                rc = view_render(r, info.w, info.h);
+                rc = render_with_menu(r, info.w, info.h);
                 if (rc != IMG_OK) { show_error_and_wait(rc); return; }
                 continue;
             }
@@ -566,7 +677,7 @@ static void run_viewer(ImgReader *r, int from_browser)
                 changed = 1;
             }
             if (changed) {
-                rc = view_render(r, info.w, info.h);
+                rc = render_with_menu(r, info.w, info.h);
                 if (rc != IMG_OK) { show_error_and_wait(rc); return; }
             }
         }

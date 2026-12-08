@@ -9,6 +9,10 @@
 #include "ff.h"
 #endif
 
+/* 110 KiB: sized for the PNG decoder's window(32K)+cur(32K)+prev(32K)
+ * +rowpx(8K); BMP/GIF/JPEG carve smaller slices from offset 0. */
+uint8_t img_scratch[110 * 1024] __attribute__((section(".sbss"), aligned(4)));
+
 void img_reader_init_mem(ImgReader *r, const uint8_t *mem, uint32_t size)
 {
     memset(r, 0, sizeof(*r));

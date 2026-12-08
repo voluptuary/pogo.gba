@@ -18,6 +18,13 @@ typedef struct {
     uint32_t cache_len;
 } ImgReader;
 
+/* Shared decoder scratch arena (EWRAM .sbss): only one decoder runs
+ * at a time, so the format decoders carve their big buffers out of
+ * this one region instead of each owning static buffers. The viewer
+ * framebuffer cache in main.c is deliberately separate (it must
+ * survive across decodes). */
+extern uint8_t img_scratch[];
+
 void img_reader_init_mem(ImgReader *r, const uint8_t *mem, uint32_t size);
 #ifndef IMG_HOST_TEST
 void img_reader_init_fil(ImgReader *r, void *fil, uint32_t size);

@@ -30,11 +30,13 @@ typedef struct {
     int row_in_pass, col, rowbytes;
 } PngDec;
 
-static uint8_t png_window[32768] __attribute__((section(".sbss"), aligned(4)));
+/* Big buffers live in the shared decoder scratch arena (see
+ * img_reader.h): window 32K | cur 32K+1 | prev 32K | rowpx 8K. */
+#define png_window (img_scratch + 0)
+#define png_cur (img_scratch + 32768)
+#define png_prev (img_scratch + 65537)
+#define png_rowpx ((uint16_t *)(img_scratch + 98308))
 static uint32_t png_wpos;
-static uint8_t png_cur[32769] __attribute__((section(".sbss"), aligned(4)));
-static uint8_t png_prev[32768] __attribute__((section(".sbss"), aligned(4)));
-static uint16_t png_rowpx[IMG_MAX_DIM] __attribute__((section(".sbss"), aligned(4)));
 static PngDec png_dec __attribute__((section(".sbss"), aligned(4)));
 
 /* ---------------- IDAT byte source ---------------- */
@@ -82,31 +84,25 @@ static int png_inbyte(PngDec *d)
     return d->ibuf[d->ipos++];
 }
 
-static int png_getbit(PngDec *d)
+static inline int png_getbits(PngDec *d, int n)
 {
-    int b;
-    if (d->bitcnt == 0) {
-        int c = png_inbyte(d);
-        if (c < 0) return -1;
-        d->bitbuf = (uint32_t)c;
-        d->bitcnt = 8;
+    int v;
+    while (d->bitcnt < n) {
+        if (d->ipos >= d->ilen) {
+            if (png_idat_refill(d) != 0) return -1;
+        }
+        d->bitbuf |= (uint32_t)d->ibuf[d->ipos++] << d->bitcnt;
+        d->bitcnt += 8;
     }
-    b = (int)(d->bitbuf & 1u);
-    d->bitbuf >>= 1;
-    d->bitcnt--;
-    return b;
+    v = (int)(d->bitbuf & ((1u << n) - 1u));
+    d->bitbuf >>= n;
+    d->bitcnt -= n;
+    return v;
 }
 
-/* n<=16, LSB-first (deflate extra-bit fields). */
-static int png_getbits(PngDec *d, int n)
+static inline int png_getbit(PngDec *d)
 {
-    int v = 0, i, b;
-    for (i = 0; i < n; i++) {
-        b = png_getbit(d);
-        if (b < 0) return -1;
-        v |= b << i;
-    }
-    return v;
+    return png_getbits(d, 1);
 }
 
 /* ---------------- Huffman ---------------- */
@@ -133,7 +129,7 @@ static int huff_build(Huff *h, const uint8_t *lengths, int n)
     return 0;
 }
 
-static int huff_decode(PngDec *d, const Huff *h)
+static int __attribute__((section(".iwram"))) huff_decode(PngDec *d, const Huff *h)
 {
     int code = 0, first = 0, index = 0, len, count;
     for (len = 1; len <= 15; len++) {
@@ -179,7 +175,7 @@ static uint32_t png_sample8(const PngDec *d, uint32_t v)
     return (v * 255u) / ((1u << d->depth) - 1u);
 }
 
-static uint16_t png_pixel565(const PngDec *d, const uint8_t *row, int pixel)
+static uint16_t __attribute__((section(".iwram"))) png_pixel565(const PngDec *d, const uint8_t *row, int pixel)
 {
     uint32_t s0, s1 = 0, s2 = 0, s3 = 0;
     s0 = png_sample(d, row, pixel, 0);
@@ -247,7 +243,7 @@ static int png_setup_pass(PngDec *d)
     d->rowbytes = (d->pass_w * bpp_bits + 7) / 8;
     d->row_in_pass = 0;
     d->col = 0;
-    memset(png_prev, 0, sizeof(png_prev));
+    memset(png_prev, 0, 32768);
     return 0;
 }
 
@@ -262,7 +258,7 @@ static int png_paeth(int a, int b, int c)
     return c;
 }
 
-static int png_row_complete(PngDec *d)
+static int __attribute__((section(".iwram"))) png_row_complete(PngDec *d)
 {
     uint8_t *raw = png_cur + 1;
     int filter = png_cur[0];
@@ -291,12 +287,13 @@ static int png_row_complete(PngDec *d)
             png_rowpx[px] = png_pixel565(d, raw, px);
     }
     if (!d->interlace) {
-        d->sink(d->ctx, 0, y, png_rowpx, d->pass_w);
+        if (d->sink(d->ctx, 0, y, png_rowpx, d->pass_w)) return -2;
     } else {
         int px;
         for (px = 0; px < d->pass_w; px++)
-            d->sink(d->ctx, d->pass_x0 + px * d->pass_dx, y,
-                    &png_rowpx[px], 1);
+            if (d->sink(d->ctx, d->pass_x0 + px * d->pass_dx, y,
+                        &png_rowpx[px], 1))
+                return -2;
     }
     d->row_in_pass++;
     d->col = 0;
@@ -307,7 +304,7 @@ static int png_row_complete(PngDec *d)
     return 0;
 }
 
-static int png_putc(PngDec *d, uint8_t byte)
+static inline int __attribute__((always_inline)) png_putc(PngDec *d, uint8_t byte)
 {
     png_window[png_wpos] = byte;
     png_wpos = (png_wpos + 1) & 32767u;
@@ -338,7 +335,7 @@ static const uint8_t clen_order[19] = {
     16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15
 };
 
-static int png_inflate_block(PngDec *d, const Huff *lit, const Huff *dist)
+static int __attribute__((section(".iwram"))) png_inflate_block(PngDec *d, const Huff *lit, const Huff *dist)
 {
     for (;;) {
         int sym = huff_decode(d, lit);
@@ -394,22 +391,25 @@ static int png_inflate(PngDec *d)
         btype = png_getbits(d, 2);
         if (btype < 0) return -1;
         if (btype == 0) {
-            int len, nlen, i;
-            d->bitbuf = 0;
-            d->bitcnt = 0; /* drop partial byte: stored blocks are aligned */
-            len = png_inbyte(d);
-            if (len < 0) return -1;
-            nlen = png_inbyte(d);
-            if (nlen < 0) return -1;
-            len |= png_inbyte(d) << 8;
-            nlen |= png_inbyte(d) << 8;
-            if (len < 0 || nlen < 0 || ((len ^ 0xFFFF) != nlen)) return -1;
+            int len, nlen, i, drop;
+            drop = d->bitcnt & 7; /* stored blocks start on a byte boundary */
+            d->bitbuf >>= drop;
+            d->bitcnt -= drop;
+            {
+                int b0 = png_getbits(d, 8), b1 = png_getbits(d, 8);
+                int b2 = png_getbits(d, 8), b3 = png_getbits(d, 8);
+                if (b0 < 0 || b1 < 0 || b2 < 0 || b3 < 0) return -1;
+                len = b0 | (b1 << 8);
+                nlen = b2 | (b3 << 8);
+            }
+            if (((len ^ 0xFFFF) != nlen)) return -1;
             for (i = 0; i < len; i++) {
-                int c = png_inbyte(d);
+                int c = png_getbits(d, 8);
                 int rc;
                 if (c < 0) return -1;
                 rc = png_putc(d, (uint8_t)c);
-                if (rc != 0) return rc;
+                if (rc > 0) return 0; /* rows complete */
+                if (rc < 0) return rc;
             }
         } else if (btype == 1 || btype == 2) {
             int nlit, ndist, i;
@@ -473,6 +473,7 @@ static int png_inflate(PngDec *d)
             if (huff_build(&dist, lengths + nlit, ndist) != 0) return -1;
             {
                 int rc = png_inflate_block(d, &lit, &dist);
+                if (rc < -1) return rc; /* aborted */
                 if (rc < 0) return -1;
                 if (rc > 0) return 0; /* image rows complete */
             }
@@ -624,5 +625,6 @@ int img_png_decode(ImgReader *r, ImgSink sink, void *ctx, ImgInfo *out)
     }
     png_setup_pass(d);
     rc = png_inflate(d);
-    return rc == 0 ? IMG_OK : IMG_ERR_FORMAT;
+    if (rc == 0) return IMG_OK;
+    return rc == -2 ? IMG_ERR_ABORTED : IMG_ERR_FORMAT;
 }

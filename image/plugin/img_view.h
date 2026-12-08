@@ -16,7 +16,8 @@ enum {
     IMG_ERR_FORMAT = -1,       /* not a supported image / corrupt */
     IMG_ERR_TOO_LARGE = -2,    /* exceeds GBA processing limits */
     IMG_ERR_UNSUPPORTED = -3,  /* valid format, unsupported variant */
-    IMG_ERR_IO = -4
+    IMG_ERR_IO = -4,
+    IMG_ERR_ABORTED = -5       /* user interrupted the decode (menu key) */
 };
 
 /* Hard processing limits (see ../README.md): files up to the standard
@@ -26,9 +27,11 @@ enum {
 #define IMG_MAX_DIM 4096
 #define IMG_MAX_PIXELS 6000000u
 
-/* Pixel segment sink: count RGB565 pixels starting at (src_x, src_y). */
-typedef void (*ImgSink)(void *ctx, int src_x, int src_y,
-                        const uint16_t *px, int count);
+/* Pixel segment sink: count RGB565 pixels starting at (src_x, src_y).
+ * Returns 0 to continue decoding, 1 to abort it (user pressed the
+ * menu combo mid-render; decoders propagate IMG_ERR_ABORTED). */
+typedef int (*ImgSink)(void *ctx, int src_x, int src_y,
+                       const uint16_t *px, int count);
 
 typedef struct {
     int src_w, src_h;
@@ -43,6 +46,20 @@ typedef struct {
     int32_t scroll_x, scroll_y; /* clamped source offsets actually used */
     uint16_t *fb;              /* 240x160 framebuffer */
     uint16_t bg;
+    /* Decode progress reporting (optional, set after layout). The
+     * sink calls progress() with accumulated delivered pixels every
+     * ~0.5% of the image; the GBA viewer uses it for its rendering
+     * popup. pixels_seen counts every pixel the decoder delivers,
+     * including rows outside the visible window. */
+    void (*progress)(void *ctx, uint32_t done, uint32_t total);
+    void *progress_ctx;
+    int abort;                 /* set by the progress callback */
+    uint32_t pixels_seen;
+    uint32_t pixels_total;
+    uint32_t report_step;
+    uint32_t last_reported;
+    int last_sy_y;             /* src_y of the cached row interval */
+    int32_t last_sy0, last_sy1;
 } ImgView;
 
 /* Recompute all view geometry for stretch/zoom/scroll (src px offsets,
@@ -57,8 +74,8 @@ int img_view_max_zoom(int src_w, int src_h, int stretch);
 void img_view_clear(const ImgView *v);
 
 /* ImgSink implementation mapping a streamed segment into the fb. */
-void img_view_segment(void *ctx, int src_x, int src_y,
-                      const uint16_t *px, int count);
+int img_view_segment(void *ctx, int src_x, int src_y,
+                     const uint16_t *px, int count);
 
 /* Center of the currently visible source rect, in source px. */
 void img_view_center(const ImgView *v, int32_t *cx, int32_t *cy);

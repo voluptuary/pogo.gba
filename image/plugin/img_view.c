@@ -100,6 +100,10 @@ void img_view_layout(ImgView *v, int src_w, int src_h, int stretch, int zoom,
     v->src_y0_q16 = (int32_t)y0;
     v->scroll_x = (int32_t)(x0 >> 16);
     v->scroll_y = (int32_t)(y0 >> 16);
+    v->pixels_total = (uint32_t)src_w * (uint32_t)src_h;
+    v->report_step = v->pixels_total / 200u;
+    if (v->report_step < 1) v->report_step = 1;
+    v->last_sy_y = -1;
 }
 
 void img_view_center(const ImgView *v, int32_t *cx, int32_t *cy)
@@ -124,36 +128,94 @@ static int64_t floor_div(int64_t num, int64_t den)
     return -((-num + den - 1) / den);
 }
 
-void img_view_segment(void *ctx, int src_x, int src_y,
-                      const uint16_t *px, int count)
+__attribute__((section(".iwram")))
+int img_view_segment(void *ctx, int src_x, int src_y,
+                     const uint16_t *px, int count)
 {
     ImgView *v = (ImgView *)ctx;
-    int64_t yrel, sy0, sy1, xlim, ylim;
+    int64_t sy0, sy1;
     int sy, i;
 
-    yrel = ((int64_t)src_y << 16) - v->src_y0_q16;
-    ylim = (int64_t)v->content_h * v->step_y_q16;
-    if (yrel + Q16 <= 0 || yrel >= ylim) return;
-    sy0 = floor_div(yrel, v->step_y_q16);
-    sy1 = floor_div(yrel + Q16, v->step_y_q16);
-    if (sy0 < 0) sy0 = 0;
-    if (sy1 > v->content_h) sy1 = v->content_h;
-    if (sy1 <= sy0) return;
+    /* Progress/abort accounting first: every delivered pixel counts,
+     * even rows outside the visible window (decode work progress). */
+    v->pixels_seen += (uint32_t)count;
+    if (v->progress &&
+        v->pixels_seen - v->last_reported >= v->report_step) {
+        v->last_reported = v->pixels_seen;
+        v->progress(v->progress_ctx, v->pixels_seen, v->pixels_total);
+        if (v->abort) return 1;
+    }
 
-    xlim = (int64_t)v->content_w * v->step_x_q16;
-    for (i = 0; i < count; i++) {
-        int64_t xrel = ((int64_t)(src_x + i) << 16) - v->src_x0_q16;
-        int64_t sx0, sx1;
-        int sx;
-        if (xrel + Q16 <= 0 || xrel >= xlim) continue;
-        sx0 = floor_div(xrel, v->step_x_q16);
-        sx1 = floor_div(xrel + Q16, v->step_x_q16);
-        if (sx0 < 0) sx0 = 0;
-        if (sx1 > v->content_w) sx1 = v->content_w;
-        for (sx = (int)sx0; sx < (int)sx1; sx++) {
-            uint16_t *row = &v->fb[(v->off_y) * IMG_SCREEN_W + v->off_x + sx];
-            for (sy = (int)sy0; sy < (int)sy1; sy++)
-                row[sy * IMG_SCREEN_W] = px[i];
+    /* Row interval, cached per source row (segments arrive in long
+     * runs of the same src_y, notably JPG MCU strips). */
+    if (src_y != v->last_sy_y) {
+        int64_t yrel = ((int64_t)src_y << 16) - v->src_y0_q16;
+        int64_t ylim = (int64_t)v->content_h * v->step_y_q16;
+        v->last_sy_y = src_y;
+        if (yrel + Q16 <= 0 || yrel >= ylim) {
+            v->last_sy0 = v->last_sy1 = 0;
+        } else {
+            int64_t a = floor_div(yrel, v->step_y_q16);
+            int64_t b = floor_div(yrel + Q16, v->step_y_q16);
+            if (a < 0) a = 0;
+            if (b > v->content_h) b = v->content_h;
+            v->last_sy0 = (int32_t)a;
+            v->last_sy1 = (int32_t)b;
         }
     }
+    sy0 = v->last_sy0;
+    sy1 = v->last_sy1;
+    if (sy1 <= sy0) return 0;
+
+    if (v->step_x_q16 >= Q16) {
+        /* Downscale/native: one division per segment, then an
+         * accumulator walk emits each sampled source pixel once. */
+        int64_t xrel0 = ((int64_t)src_x << 16) - v->src_x0_q16;
+        int64_t sx = floor_div(xrel0, v->step_x_q16);
+        int64_t next_q16;
+        if (sx >= v->content_w) return 0;
+        if (sx < 0) sx = 0;
+        next_q16 = (int64_t)v->src_x0_q16 + sx * v->step_x_q16;
+        for (i = 0; i < count; i++) {
+            int x = src_x + i;
+            int32_t nx = (int32_t)(next_q16 >> 16);
+            if (x < nx) continue;
+            while (x > nx && sx < v->content_w) {
+                sx++;
+                next_q16 += v->step_x_q16;
+                nx = (int32_t)(next_q16 >> 16);
+            }
+            if (sx >= v->content_w) break;
+            if (x != nx) continue;
+            {
+                uint16_t *row = &v->fb[(v->off_y) * IMG_SCREEN_W + v->off_x + (int)sx];
+                for (sy = (int)sy0; sy < (int)sy1; sy++)
+                    row[sy * IMG_SCREEN_W] = px[i];
+            }
+            sx++;
+            next_q16 += v->step_x_q16;
+        }
+        return 0;
+    }
+
+    /* Upscale (step < 1, stretch of a small image): interval fill. */
+    {
+        int64_t xlim = (int64_t)v->content_w * v->step_x_q16;
+        for (i = 0; i < count; i++) {
+            int64_t xrel = ((int64_t)(src_x + i) << 16) - v->src_x0_q16;
+            int64_t sx0, sx1;
+            int sx;
+            if (xrel + Q16 <= 0 || xrel >= xlim) continue;
+            sx0 = floor_div(xrel, v->step_x_q16);
+            sx1 = floor_div(xrel + Q16, v->step_x_q16);
+            if (sx0 < 0) sx0 = 0;
+            if (sx1 > v->content_w) sx1 = v->content_w;
+            for (sx = (int)sx0; sx < (int)sx1; sx++) {
+                uint16_t *row = &v->fb[(v->off_y) * IMG_SCREEN_W + v->off_x + sx];
+                for (sy = (int)sy0; sy < (int)sy1; sy++)
+                    row[sy * IMG_SCREEN_W] = px[i];
+            }
+        }
+    }
+    return 0;
 }

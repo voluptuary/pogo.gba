@@ -110,8 +110,9 @@ static uint16_t chan5(uint32_t v, uint32_t mask)
     return (uint16_t)(c8 >> 3);
 }
 
-static uint8_t bmp_row[16384] __attribute__((section(".sbss"), aligned(4)));
-static uint16_t bmp_rowpx[IMG_MAX_DIM] __attribute__((section(".sbss"), aligned(4)));
+/* Shared scratch arena slices (see img_reader.h). */
+#define bmp_row (img_scratch + 0)
+#define bmp_rowpx ((uint16_t *)(img_scratch + 16384))
 
 int img_bmp_decode(ImgReader *r, ImgSink sink, void *ctx, ImgInfo *out)
 {
@@ -176,7 +177,7 @@ int img_bmp_decode(ImgReader *r, ImgSink sink, void *ctx, ImgInfo *out)
             }
             bmp_rowpx[x] = px;
         }
-        sink(ctx, 0, sy, bmp_rowpx, w);
+        if (sink(ctx, 0, sy, bmp_rowpx, w)) return IMG_ERR_ABORTED;
     }
     return IMG_OK;
 }

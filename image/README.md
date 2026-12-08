@@ -50,9 +50,13 @@ show **"IMAGE TOO LARGE TO DISPLAY"** instead of rendering.
 | L+R | Menu: Resume / Controls / About / Exit (back to the kernel) |
 
 Zoom keeps the visible centre; scroll steps are 1/8 of the visible
-image per press and clamp at the edges. Re-rendering re-decodes the
-image at the new view (streaming, no full-image RAM cache), so zoom
-and scroll changes take a moment on larger photos.
+image per press and clamp at the edges. While an image is rendering
+a centred popup shows `RENDERING` with a spinner, percentage, and
+progress bar — and **L+R works during rendering**: it aborts the
+decode and opens the menu (Resume re-renders, Exit leaves). The fit
+view stays cached in RAM, so SELECT fit/stretch toggles and
+zooming back out to fit are instant; zooming in and scrolling
+re-decode at the new view behind the popup.
 
 ## Layout
 
