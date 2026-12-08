@@ -15,7 +15,9 @@
 #include "cart_io.h"
 
 #ifndef GBAVID_VERSION_STRING
-#define GBAVID_VERSION_STRING "1.0"
+/* Keep in sync with the gbavid-v<version> release tag so the About
+ * screen never lags the published build. */
+#define GBAVID_VERSION_STRING "1.0.2"
 #endif
 #ifndef GBAVID_BUILD_NUMBER
 #define GBAVID_BUILD_NUMBER 0
@@ -594,7 +596,6 @@ static void draw_controls_page(int page)
         "RIGHT    SEEK +15 SEC",
         "L        SEEK -30 SEC",
         "R        SEEK +30 SEC",
-        "MENU     EXIT VIA MENU",
         "L+R      OPEN MENU",
     };
     static const char *const cp2[] = {
@@ -602,9 +603,6 @@ static void draw_controls_page(int page)
         "L/R      PAGE BY 11",
         "A        PLAY",
         "B        EXIT",
-        "",
-        "ONE .AGV ON CARD AUTO-PLAYS",
-        "LARGE FILES STREAM FROM SD",
     };
     static const char *const cp3[] = {
         "UP/DOWN  SELECT",
@@ -616,15 +614,21 @@ static void draw_controls_page(int page)
         "L/R        SEEK -/+30 SEC",
     };
     static const char *const *const pages[3] = { cp1, cp2, cp3 };
-    static const int counts[3] = { 8, 7, 7 };
+    static const char *const heads[3] = {
+        "WHILE PLAYING:",
+        "FILE BROWSER:",
+        "MENU / PAUSED:",
+    };
+    static const int counts[3] = { 7, 4, 7 };
     char pb[9];
     int i;
     menu_frame("CONTROLS");
     pb[0] = 'P'; pb[1] = 'A'; pb[2] = 'G'; pb[3] = 'E'; pb[4] = ' ';
     pb[5] = (char)('1' + page); pb[6] = '/'; pb[7] = '3'; pb[8] = 0;
     draw_str(172, 26, pb, TEXT_NORMAL, 1);
+    draw_str(16, 38, heads[page], TEXT_HILITE, 1);
     for (i = 0; i < counts[page]; i++)
-        draw_str(16, 48 + i * 11, pages[page][i], TEXT_NORMAL, 1);
+        draw_str(16, 54 + i * 11, pages[page][i], TEXT_NORMAL, 1);
     menu_footer("L/R/A NEXT  B BACK");
 }
 
@@ -663,13 +667,12 @@ static void run_about_menu(void)
     menu_draw_u32(16 + 6 * 8, y, (uint32_t)GBAVID_BUILD_NUMBER, TEXT_HILITE);
     y += 14;
     draw_str(16, y, "AGV PLAYER FOR DSSMM KERNELS", TEXT_NORMAL, 1); y += 10;
-    draw_str(16, y, "PLAYER BASE: ARGIE EZ-FLASH", TEXT_NORMAL, 1); y += 10;
-    draw_str(16, y, "AGV SOURCES (GBAVIDEO)", TEXT_NORMAL, 1); y += 10;
+    draw_str(16, y, "PLAYER BASE: ARGIE GBAVIDEO", TEXT_NORMAL, 1); y += 10;
     draw_str(16, y, "SD CORE: GBASD BY XINON232", TEXT_NORMAL, 1); y += 10;
     draw_str(16, y, "EZ DRIVER: JARRAR", TEXT_NORMAL, 1); y += 10;
     draw_str(16, y, "SC DRIVER: GUILLEN FANDOS", TEXT_NORMAL, 1); y += 10;
     draw_str(16, y, "FATFS: CHAN", TEXT_NORMAL, 1); y += 10;
-    draw_str(16, y, "PLUGIN PORT: THIS REPO", TEXT_NORMAL, 1);
+    draw_str(16, y, "PLUGIN PORT: MERKIN", TEXT_NORMAL, 1);
     menu_footer("B OR L+R BACK");
     prev = keys_now();
     for (;;) {

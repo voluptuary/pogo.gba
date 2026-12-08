@@ -117,7 +117,7 @@ PLUGIN_ROM=work/gbavid/sample.agv SIX_PROFILE_INCLUDE_CONTROL=0 \
 
 Verified in the mGBA harness (2026-12-08):
 
-- Shipped plugin SHA-256 `7c455191…` (35272 bytes, build 1385; the
+- Shipped plugin SHA-256 `c10a4374…` (35216 bytes, build 1387; the
   build number is the repo commit count at build time, so the SHA
   changes per commit). Appended autoplay of
   the synthetic sample plays on SuperFW SD/Lite/Chis (six-profile exFAT
@@ -155,6 +155,16 @@ Verified in the mGBA harness (2026-12-08):
   glyphs, and a harness capture shows normal text in the exact
   palette-4 neutral greys (123/148/181/206/231/247/255) with palette-5
   selection highlight (`load_failures=0`).
+- Menu text tidy (2026-12-08): Controls page 1 no longer lists the
+  confusing "MENU EXIT VIA MENU" line, page 2 no longer lists the
+  autoplay/streaming notes, and each Controls page is now headed
+  (WHILE PLAYING / FILE BROWSER / MENU-PAUSED) so browser keys read
+  as file-browser controls. About reads "PLAYER BASE: ARGIE
+  GBAVIDEO" (one line replacing the old player-base and AGV-sources
+  lines) and "PLUGIN PORT: MERKIN", and its VERSION line now shows
+  1.0.2 matching the release tag (was the stale 1.0 fallback).
+  Verified by harness captures of all three Controls pages and the
+  About page (`load_failures=0`).
 - Oversize direct launch (2026-12-07): with source-built patched
   Chis firmware (pogo_layout plugin-only fallback above), a 15 MiB
   `.agv` selected in the kernel menu launches the plugin and streams
