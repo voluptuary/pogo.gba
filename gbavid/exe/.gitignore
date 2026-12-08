@@ -1,4 +1,3 @@
-node_modules/
-dist/
-resources/
+build/
+__pycache__/
 *.exe
