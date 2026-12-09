@@ -209,22 +209,17 @@ void drawui1()
 	int row=0;
 	cls(1);
 #if !PREVIEWBUILD
+	strmerge(str,EMUNAME " " VERSION_NUMBER " on ",hostname[(int)gbaversion]);
 	{
-		/* PocketNES-style bottom line (standardized across
-		 * this repository's plugins): name, version/build
-		 * and build number. Host suffix dropped to fit. */
-		char rev[11];
-		char tmp[12];
-		int n = 0, i, tn = 0;
-		u32 v = POCKETNES_BUILD_NUMBER;
-		if (v == 0) rev[n++] = '0';
-		while (v) { rev[n++] = (char)('0' + v % 10); v /= 10; }
-		for (i = 0; i < n; i++) tmp[tn++] = rev[n - 1 - i];
-		tmp[tn] = 0;
-		strcpy(str, EMUNAME " " VERSION_NUMBER " (");
-		strcat_(str, tmp);
-		strcat_(str, ")");
-		drawtext(19,str,0);
+		/* Standardized bottom line (this repository's plugins):
+		 * name and version centered. */
+		char line[32];
+		int len = strlen_(str);
+		int pad = len < 29 ? (29 - len) / 2 : 0;
+		int i;
+		for (i = 0; i < pad; ++i) line[i] = ' ';
+		strcpy(line + pad, str);
+		drawtext(19,line,0);
 	}
 #else
 	drawtext(17,"PocketNES PREVIEW BUILD 2",0);
