@@ -51,7 +51,7 @@ void updateConfigData(void) {
 
 void initSettings(void) {
 	memset(&cfg, 0, sizeof(cfg));
-	cfg.emuSettings = AUTOPAUSE_EMULATION | AUTOLOAD_NVRAM | AUTOSLEEP_OFF;
+	cfg.emuSettings = AUTOPAUSE_EMULATION | AUTOLOAD_NVRAM | AUTOSAVE_SETTINGS | AUTOSLEEP_OFF;	// Modified in this repository: Autosave Settings defaults On (owner request, same as NGPGBA).
 	cfg.display     = SCALED_FIT | 0x10; // Scaling + 3DGlasses
 	cfg.flicker     = 1;
 	cfg.gammaValue  = 0x40;		// ColorValue = 4
@@ -68,7 +68,7 @@ int loadSettings() {
 	}
 	else {
 		updateConfigData();
-		infoOutput("No settings file found.");
+		// Modified in this repository: no "No settings file found." message at load (owner request); defaults are used silently.
 	}
 	return 1;
 }
