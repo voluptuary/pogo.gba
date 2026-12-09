@@ -1,10 +1,16 @@
 # Current state and next actions
 
-**Updated:** 2026-12-08 · **Branch:** `main`
+**Updated:** 2026-12-09 · **Branch:** `main`
 
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+
+### PCEAdvance DSSMM adaptation + performance audit (2026-12-09)
+
+- **Adaptation verified in harness (commits `ac978cb`…`aa09e73`):** SDT→GAS conversion, DSSMM ABI startup, smoke ROM (`pce-smoke.pce`, text renders with glyph substitutions — root cause open, see `pceadvance/ADAPTATION.md`) and beep ROM reach the run loop. Milestones in `pceadvance/test-build/` (001 boot, 002 rendering).
+- **Gate-measured optimization pass (`6daad51`, `e6646a6`, `3097f57`, `7a15c6d`; milestone 006):** the SuperCard runner `plugin_gate` cycle counter is the reliable metric (fixed-frame guest counts are quantized by waitframe VBlank pacing in the overrun regime — ablations that looked free/expensive in runFrame mode reversed under gate). Smoke period (frame 200, endframe→endframe): 841,624 → ≈560,900 cycles (−33%): tslo2/trloop cluster ROM→IWRAM (chrfinish body 86,595→26,598, VRAM hash identical), VBlank pacing (return immediately if already in VBlank; period ≈ work-only), memory dispatch trampolines ROM→IWRAM, io dispatch + RedrawTiles/dotiles ROM→IWRAM. PCE_RAM now 0x3005C00 (budget-checked). New `pce-bench.pce` CPU benchmark (state hash `CCBAF80F423063FF`): 1,123,588 → 842,628 cycles from the handler moves, state/VRAM hashes unchanged at every step. Remaining: JOYP handlers (ROM), PaletteTxAll per-frame copy, chrfinish setup/scan remainder (~26.6k), core handler micro-costs; still ≈2× from 60 fps on smoke (560.9k vs 280,896 budget). Physical GBA/card `UNVERIFIED`; upstream EZ4 binary comparison still blocked (EZ4 protocol not modeled by ELF runners).
+- **Correctness open items:** smoke glyph substitutions/speckles (suspects: disabled `chrshift` self-modify, scaled-mode `ystart` row offset, dotiles decode — dumps planned); beep ROM frame-counter corruption + bottom-clipped display (possible wild-write bug, unisolated); joypad state bytes (`joy0state` etc.) still in ROM text (writes dropped — DPad scroll unverified). Details + regeneration notes: `pceadvance/ADAPTATION.md`.
 
 ### Shared hardware fault options for future plugin testing
 
