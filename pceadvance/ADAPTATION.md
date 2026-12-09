@@ -241,6 +241,14 @@ note. Hand adaptations on top of the conversion are also marked
   use gate cycles for before/after comparisons. chrfinish
   (entry→scan exit) was 86,595 cycles before the IWRAM move,
   26,598 after.
+- Palette dirty flag: `paldirty` (vdc.s) is set by VCE palette
+  writes (`_0404W`/`_0405W`) and the CR mapping switch (`_0400W`);
+  endframe skips `PaletteTxAll` when clear (PaletteTxAll itself
+  always copies and clears, so menu/brightness C callers keep
+  force-copy semantics). Segment gate-measured at 7,039
+  cycles/frame; PC sampling confirms PalCpy2 drops to zero
+  samples in steady state (the endframe period at a given phase
+  may not move until poll waste shrinks with total work).
 - Frame pacing: the run-loop VBlank poll (l01 in h6280.s) returns
   immediately when entered already in VBlank (emulation overran
   the sync point) instead of discarding the rest of the host frame

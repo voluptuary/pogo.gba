@@ -686,6 +686,11 @@ _0400W: @ VCE CR - dotclock, interlace, color.
 	ldrne r1,=MAPPED_BNW
 	ldr r0,=MappedColorPtr
 	str r1,[r0]
+	mov r0,#1
+	stmfd sp!,{r2}
+	ldr r2,=paldirty
+	str r0,[r2]
+	ldmfd sp!,{r2}
 	mov pc,lr
  @ ----------------------------------------------------------------------------
 _0402W: @ VCE Color Table Address L
@@ -709,6 +714,11 @@ _0404W: @ VCE Color Table Data L
 	ldr r1,[globalptr,#1248]
 	ldr r2,=PCE_PALETTE
 	strb r0,[r2,r1,lsr#22] @ store in pce palette
+	mov r1,#1
+	stmfd sp!,{r2}
+	ldr r2,=paldirty
+	str r1,[r2]
+	ldmfd sp!,{r2}
 	mov pc,lr
  @ 	b PaletteTx
  @ ----------------------------------------------------------------------------
@@ -719,6 +729,11 @@ _0405W: @ VCE Color Table Data H
 	str r2,[globalptr,#1248]
 	ldr r2,=PCE_PALETTE+1
 	strb r0,[r2,r1,lsr#22] @ store in pce palette
+	mov r1,#1
+	stmfd sp!,{r2}
+	ldr r2,=paldirty
+	str r1,[r2]
+	ldmfd sp!,{r2}
 	mov pc,lr
  @ 	b PaletteTx
 
@@ -818,13 +833,13 @@ VdcHdr_L_W: @ 0B Horizontal Display Reg, width.
 	mov r1,#REG_BASE
 	strh r0,[r1,#REG_WIN0H] @ Window 0 Horizontal position/size
 	mov pc,lr
+	.ltorg
  @ ----------------------------------------------------------------------------
 VdcVpr_L_W: @ 0C Vertical Sync Reg, Vertical Synch Width
  @ ----------------------------------------------------------------------------
 	and r0,r0,#0x1f
 	strb r0,[globalptr,#1322]
 	b calcVBL
-	.ltorg
  @ ----------------------------------------------------------------------------
 VdcVpr_H_W: @ 0C Vertical Sync Reg, Vertical Display Start
  @ ----------------------------------------------------------------------------
@@ -1312,7 +1327,12 @@ endframe: @ called just before screen end (~line 240)	(r0-r2 safe to use)
  @ --------------------------
 	bl sprDMA_do
  @ --------------------------
-	bl PaletteTxAll
+	stmfd sp!,{r2}
+	ldr r2,=paldirty
+	ldr r0,[r2]
+	ldmfd sp!,{r2}
+	cmp r0,#0
+	blne PaletteTxAll
  @ --------------------------
 	ldrb r0,[globalptr,#1311]
 	cmp r0,#0
@@ -1421,6 +1441,11 @@ endframe: @ called just before screen end (~line 240)	(r0-r2 safe to use)
 PaletteTxAll: @  Called from ui.c
  @ ----------------------------------------------------------------------------
 	stmfd sp!,{r4-r7}
+	mov r0,#0
+	stmfd sp!,{r2}
+	ldr r2,=paldirty
+	str r0,[r2]
+	ldmfd sp!,{r2}
 	mov r3,#0x400
 	sub r4,r3,#2 @ mask=0x3FE
 	ldr r1,=PCEPALBUFF
@@ -2223,6 +2248,11 @@ cachehit32:
 
 	.type SF2Mapper,%function
 SF2Mapper: .word 0
+ @ Modified in this repository: paldirty set by VCE palette writes
+ @ (and CR mapping switch); endframe skips PaletteTxAll when clean.
+ @ PaletteTxAll itself always copies (and clears the flag) so C
+ @ callers (menu restore / brightness) keep force-copy semantics.
+paldirty: .word 1
 	.type scrollbuff,%function
 scrollbuff: .word SCROLLBUFF1
 dmascrollbuff: .word SCROLLBUFF2
