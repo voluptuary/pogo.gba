@@ -713,9 +713,9 @@ static void draw_controls_page(int page)
     pb[0] = 'P'; pb[1] = 'A'; pb[2] = 'G'; pb[3] = 'E'; pb[4] = ' ';
     pb[5] = (char)('1' + page); pb[6] = '/'; pb[7] = '3'; pb[8] = 0;
     draw_str(172, 6, pb, TEXT_NORMAL, 1);
-    draw_str(16, 38, heads[page], TEXT_HILITE, 1);
+    draw_str(8, 38, heads[page], TEXT_HILITE, 1);
     for (i = 0; i < counts[page]; i++)
-        draw_str(16, 54 + i * 10, pages[page][i], TEXT_NORMAL, 1);
+        draw_str(8, 54 + i * 10, pages[page][i], TEXT_NORMAL, 1);
 }
 
 static void run_controls_menu(void)
@@ -747,16 +747,16 @@ static void run_about_menu(void)
     int y = 44;
     uint16_t prev;
     menu_frame("About");
-    draw_str(16, y, "VERSION ", TEXT_NORMAL, 1);
-    draw_str(16 + 8 * 8, y, GBAVID_VERSION_STRING, TEXT_HILITE, 1);
+    draw_str(8, y, "VERSION ", TEXT_NORMAL, 1);
+    draw_str(8 + 8 * 8, y, GBAVID_VERSION_STRING, TEXT_HILITE, 1);
     y += 14;
-    draw_str(16, y, "AGV PLAYER FOR DSSMM KERNELS", TEXT_NORMAL, 1); y += 10;
-    draw_str(16, y, "PLAYER BASE: ARGIE GBAVIDEO", TEXT_NORMAL, 1); y += 10;
-    draw_str(16, y, "SD CORE: GBASD BY XINON232", TEXT_NORMAL, 1); y += 10;
-    draw_str(16, y, "EZ DRIVER: JARRAR", TEXT_NORMAL, 1); y += 10;
-    draw_str(16, y, "SC DRIVER: GUILLEN FANDOS", TEXT_NORMAL, 1); y += 10;
-    draw_str(16, y, "FATFS: CHAN", TEXT_NORMAL, 1); y += 10;
-    draw_str(16, y, "PLUGIN PORT: MERKIN", TEXT_NORMAL, 1);
+    draw_str(8, y, "AGV PLAYER FOR DSSMM KERNELS", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "PLAYER BASE: ARGIE GBAVIDEO", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "SD CORE: GBASD BY XINON232", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "EZ DRIVER: JARRAR", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "SC DRIVER: GUILLEN FANDOS", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "FATFS: CHAN", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "PLUGIN PORT: MERKIN", TEXT_NORMAL, 1);
     prev = keys_now();
     for (;;) {
         uint16_t keys, pressed;
