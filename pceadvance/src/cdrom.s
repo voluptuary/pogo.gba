@@ -282,8 +282,12 @@ CD0A_R		; ADPCM data read
 	ldr r0,adrdptr
 	add r1,r0,#0x10000
 	str r1,adrdptr
+;Modified in this repository (audit): mask ADPCM index to 64K
+	mov r12,r0,lsr#16
+	mov r12,r12,lsl#16
+	mov r12,r12,lsr#16
 	ldr r1,=CD_PCM_RAM
-	ldrb r1,[r1,r0,lsr#16]
+	ldrb r1,[r1,r12]
 	ldrb r0,adlatch
 	strb r1,adlatch
 
@@ -510,8 +514,12 @@ CD09_W		; ADPCM read/write adr high
 CD0A_W		; ADPCM-RAM write
 ;----------------------------------------------------------------------------
 	ldr r1,adwrptr
+;Modified in this repository (audit): mask ADPCM index to 64K
+	mov r12,r1,lsr#16
+	mov r12,r12,lsl#16
+	mov r12,r12,lsr#16
 	ldr r2,=CD_PCM_RAM
-	strb r0,[r2,r1,lsr#16]
+	strb r0,[r2,r12]
 	add r1,r1,#0x10000
 	str r1,adwrptr
 	mov pc,lr
@@ -531,7 +539,11 @@ CD0B_W		; CD-ROM to ADPCM-RAM DMA
 	ldr r4,=CD_PCM_RAM		;ADPCM-RAM base
 dmaloop
 	ldrb r0,[r2],#1
-	strb r0,[r4,r3,lsr#16]
+;Modified in this repository (audit): mask ADPCM index to 64K
+	mov r12,r3,lsr#16
+	mov r12,r12,lsl#16
+	mov r12,r12,lsr#16
+	strb r0,[r4,r12]
 	add r3,r3,#0x10000
 	subs r1,r1,#1
 	bhi dmaloop
