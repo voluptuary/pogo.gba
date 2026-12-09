@@ -151,9 +151,14 @@ static uint32_t supercard_load_multiple(struct ARMCore *cpu, uint32_t address,
                                                cycle_counter);
 }
 
+static void count_rom_window_write(uint32_t address);
+
 static uint32_t supercard_store_multiple(struct ARMCore *cpu, uint32_t address,
                                          int mask, enum LSMDirection direction,
                                          int *cycle_counter) {
+    if (active_bus && is_sdram_multiple(cpu, address, mask, direction)) {
+        count_rom_window_write(address);
+    }
     if (active_bus && (is_sdram_multiple(cpu, address, mask, direction) ||
                        is_lite_data_multiple(address, mask, direction,
                                              active_bus->model))) {
@@ -211,6 +216,32 @@ static uint32_t supercard_load8(struct ARMCore *cpu, uint32_t address,
     return active_bus->original_load8(cpu, address, cycle_counter);
 }
 
+/* Hardware-fidelity guard (POGO_STRICT_HARDWARE): stores to the
+ * ROM/SDRAM window that the model drops while the card is not in
+ * SDRAM mode. On real SuperCard hardware in SDRAM mode such stores
+ * land in SDRAM (self-modifying ROM code works); plugins must not
+ * rely on ROM-window stores landing at all (GB Micro = lowest
+ * common denominator). Device ports (SD command/data, mode
+ * register, Lite data) are excluded. */
+static void count_rom_window_write(uint32_t address) {
+    if (!active_bus || !is_sdram_address(address)) {
+        return;
+    }
+    if (is_sd_read_data_address(active_bus->model, address) ||
+        is_lite_data_address(active_bus->model, address) ||
+        address == 0x09800000u || address == 0x09FFFFFEu) {
+        return;
+    }
+    ++active_bus->rom_window_writes;
+    if (active_bus->model->mode != SUPERCARD_MODE_SDRAM) {
+        ++active_bus->rom_window_dropped_writes;
+        if (active_bus->frame_index >= active_bus->rom_write_window_start &&
+            active_bus->frame_index < active_bus->rom_write_window_end) {
+            ++active_bus->rom_window_dropped_writes_in_window;
+        }
+    }
+}
+
 static void count_sd_write(uint32_t address) {
     if (!active_bus) {
         return;
@@ -232,6 +263,7 @@ static void count_sd_write(uint32_t address) {
 static void supercard_store8(struct ARMCore *cpu, uint32_t address,
                              int8_t value, int *cycle_counter) {
     count_sd_write(address);
+    count_rom_window_write(address);
     if (active_bus && supercard_sd_data_write(active_bus->model, address, 8,
                                                (uint8_t)value)) {
         return;
@@ -269,6 +301,7 @@ static void supercard_store16(struct ARMCore *cpu, uint32_t address,
             (uint16_t) value;
     }
     count_sd_write(address);
+    count_rom_window_write(address);
     if (active_bus && supercard_sd_data_write(active_bus->model, address, 16,
                                                (uint16_t)value)) {
         return;
@@ -285,6 +318,7 @@ static void supercard_store16(struct ARMCore *cpu, uint32_t address,
 static void supercard_store32(struct ARMCore *cpu, uint32_t address,
                               int32_t value, int *cycle_counter) {
     count_sd_write(address);
+    count_rom_window_write(address);
     if (active_bus && supercard_sd_data_write(active_bus->model, address, 32,
                                                (uint32_t)value)) {
         return;

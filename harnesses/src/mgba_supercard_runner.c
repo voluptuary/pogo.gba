@@ -412,6 +412,20 @@ int main(int argc, char **argv) {
 
     struct mCore *core = GBACoreCreate();
     SuperCardMGBABus bus = {0};
+    bus.rom_write_window_start = 0;
+    bus.rom_write_window_end = UINT32_MAX;
+    {
+        const char *window = getenv("POGO_ROM_WRITE_WINDOW");
+        if (window) {
+            unsigned long lo = strtoul(window, NULL, 10);
+            const char *colon = strchr(window, ':');
+            unsigned long hi = colon ? strtoul(colon + 1, NULL, 10) : 0;
+            if (colon && hi > lo && hi <= UINT32_MAX) {
+                bus.rom_write_window_start = (uint32_t)lo;
+                bus.rom_write_window_end = (uint32_t)hi;
+            }
+        }
+    }
     int config_initialized = 0;
     if (!core || !core->init(core)) {
         fputs("mGBA GBA core initialization failed\n", stderr);
@@ -688,6 +702,7 @@ int main(int argc, char **argv) {
     }
     for (unsigned long i = 0; i < frames; ++i) {
         pogo_hw_faults_sram_frame(&hw_faults, gba);
+        bus.frame_index = (uint32_t)i;
         uint32_t keys = 0;
         for (size_t event = 0; event < event_count; ++event) {
             if (events[event].first_frame <= i && i <= events[event].last_frame) {
@@ -1219,6 +1234,7 @@ int main(int argc, char **argv) {
            " mode_register_writes=%" PRIu64 " magic_writes=%" PRIu64
            " mode_words=%" PRIu64 " last_mode=0x%04X sd_command_writes=%" PRIu64
            " sd_data_writes=%" PRIu64 " cartridge_writes=%" PRIu64
+           " rom_writes=%" PRIu64 " rom_dropped=%" PRIu64 " rom_dropped_window=%" PRIu64
            " last_cartridge_write=0x%08" PRIX32 " board=%s map=%s sd=%d write=%d"
            " framebuffer=%ux%u fnv64=%016" PRIX64 " capture=%s\n",
            frames, end_frame - start_frame, has_pc ? "" : "unavailable:",
@@ -1228,6 +1244,8 @@ int main(int argc, char **argv) {
            bus.mode_magic_writes, bus.mode_value_writes, bus.last_mode_word,
            bus.sd_command_writes, bus.sd_data_writes,
            bus.cartridge_writes, bus.last_cartridge_write,
+            bus.rom_window_writes, bus.rom_window_dropped_writes,
+            bus.rom_window_dropped_writes_in_window,
            supercard_board_name(model.board),
            model.mode == SUPERCARD_MODE_SDRAM ? "sdram" : "firmware",
            model.sd_interface, model.write_access, video_width, video_height,
@@ -1321,9 +1339,15 @@ int main(int argc, char **argv) {
     int plugin_failed = plugin_gate && (!plugin_stopped || !plugin_cycles ||
                                         model.sd_data_load_failures ||
                                         model.sd_write_failures);
+    int strict_failed = getenv("POGO_STRICT_HARDWARE") &&
+                        bus.rom_window_dropped_writes_in_window > 0;
     cleanup(core, &bus, &model, config_initialized);
     if (plugin_failed) {
         fputs("plugin replay did not reach both checkpoints with zero SD load failures\n", stderr);
+        return 1;
+    }
+    if (strict_failed) {
+        fputs("strict hardware: dropped ROM-window writes during run\n", stderr);
         return 1;
     }
     if (model.sd_data_load_failures || model.sd_write_failures) {

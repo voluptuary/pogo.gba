@@ -815,12 +815,12 @@ chrdoit:
 	ldr r1,=chrshifttbl
 	ldr r1,[r1,r2,lsr#2]
 	ldr r0,=chrshift
- @ Modified in this repository: chrshift self-modify store disabled.
- @ The tslo2 cluster now runs from IWRAM (wram_code2) where the store
- @ would succeed and change the row shift from the ROM-build's fixed
- @ lsr#13; rendering/back-compat investigation pending (see
- @ ADAPTATION.md). The load above is retained as a no-op placeholder.
- @ str r1,[r0]
+ @ Modified in this repository: chrshift store re-enabled. The tslo2
+ @ cluster now runs from IWRAM (wram_code2) where the self-modify
+ @ lands; with it disabled the row shift stayed at the ROM build's
+ @ fixed lsr#13 and tilemap rows diverged from the upstream binary
+ @ (verified by VRAM-dump diff vs the SuperFW-embedded PCEAdvance).
+	str r1,[r0]
 	ldr r11,=0x0ff00ff0
 	b tslo2veneer
 chrshifttbl:

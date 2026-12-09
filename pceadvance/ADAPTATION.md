@@ -153,10 +153,10 @@ note. Hand adaptations on top of the conversion are also marked
   measurement (SuperCard runner `plugin_gate`, smoke ROM frame 200,
   chrfinish entry → scan exit): 86,595 → 26,598 cycles (−60k per
   guest frame), VRAM hash unchanged. The `chrshift` self-modify
-  store in chrfinish setup is disabled (commented, marked in
-  cart.s) to preserve the ROM build's fixed `lsr#13` row shift
-  exactly; re-enabling it with the store now landing in IWRAM is
-  part of the pending row-offset investigation below.
+  store was initially disabled to preserve the ROM build's fixed
+  `lsr#13`; it is now re-enabled (the cluster is in IWRAM so the
+  store lands) — VRAM dumps are then byte-identical to the
+  SuperFW-embedded upstream binary (0 diff bytes over 96 KiB).
 - IWRAM-resident memory dispatch: `ram_R`/`ram_W`/`rom_R0`–`R7`/
   `cdram_W`/`scdram_W`/`sram_R`/`sram_W` (memory.s `wram_code2`)
   moved from ROM to IWRAM by removing the memory.s override in
@@ -224,14 +224,15 @@ note. Hand adaptations on top of the conversion are also marked
   mangles glyphs when scrollY≠0; enabling the chrshift store
   (shift12) is clean when scrolled but mangles glyphs at scroll 0
   (with correct scaled spacing); unscaled mode under shift13 also
-  stretches. Remaining suspects: DMA0 HOFS/VOFS scroll data
-  (dmascrollbuff/ctrl1finish fills, incl. the pattern-init tail
-  entries) and scaled-mode line stepping. No fix applied: both
-  shift variants are byte-faithful executions of the upstream
-  logic, so the artifact is in upstream scaled-mode parameters as
-  fed by this adaptation; needs an upstream-hardware reference to
-  distinguish from upstream quirks. Physical GBA/card behaviour
-  is UNVERIFIED.
+  stretches. The chrshift store is now re-enabled (see the render
+  loop bullet): with it, VRAM dumps are byte-identical to the
+  SuperFW-embedded upstream binary (0 diff bytes), and the
+  remaining glyph artifacts match that binary's harness output
+  exactly — they are upstream scaled-mode stepping behavior, not
+  adaptation defects. Remaining suspects for any hardware-only
+  difference: DMA0 HOFS/VOFS scroll data (dmascrollbuff fills,
+  incl. the pattern-init tail entries). Physical GBA/card
+  behaviour is UNVERIFIED.
 - PCM mixer in IWRAM: `pcmmix` (sound.s `wram_code2`, converter
   override removed) moved ROM → IWRAM so its self-modifying
   per-channel volume patches (`vol*_L/R` movs idioms written by
@@ -248,8 +249,8 @@ note. Hand adaptations on top of the conversion are also marked
   `wram_globals3` IWRAM section (sound.s AREA split; regeneration
   via `work/pce-build/sound-pristine.s`). With soundmode=DS the
   beep ROM produces non-silent WAV (`POGO_CAPTURE_AUDIO`, peak
-  24576) and its frame counter runs sane; the pcmmix volume
-  self-patches still land in ROM (mixer code not yet in IWRAM).
+  24576) and its frame counter runs sane (the pcmmix mixer loop
+  itself moved to IWRAM separately, see above).
 - Timer/DMA interrupt delivery fixes: TIMER_W1's reload test was
   `tst r1,#0` (always zero - counter never reloaded on enable);
   irq6280 never cleared the timer pending bit after delivery

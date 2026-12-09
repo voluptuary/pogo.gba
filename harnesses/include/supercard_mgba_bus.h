@@ -53,6 +53,12 @@ typedef struct {
     uint64_t sd_data_reads;
     uint64_t cartridge_writes;
     uint32_t last_cartridge_write;
+    uint64_t rom_window_writes;
+    uint64_t rom_window_dropped_writes;
+    uint32_t frame_index;
+    uint32_t rom_write_window_start;
+    uint32_t rom_write_window_end;
+    uint64_t rom_window_dropped_writes_in_window;
     uint16_t cmd_write_trace[SUPERCARD_CMD_TRACE_CAPACITY];
     uint32_t cmd_write_trace_count;
     SuperCardResetStackWrite reset_stack_trace[SUPERCARD_RESET_TRACE_CAPACITY];
