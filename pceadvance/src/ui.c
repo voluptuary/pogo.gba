@@ -266,15 +266,15 @@ void aboutmenu(void)
     int y = 44;
     u32 key, prevkey;
     pce_menu_begin(5,"About");
-    pce_draw_str(16, y, "VERSION ", PCE_TEXT_NORMAL, 1);
-    pce_draw_str(16 + 8 * 8, y, "7.7.1", PCE_TEXT_HILITE, 1);
+    pce_draw_str(8, y, "VERSION ", PCE_TEXT_NORMAL, 1);
+    pce_draw_str(8 + 8 * 8, y, "7.7.1", PCE_TEXT_HILITE, 1);
     y += 14;
-    pce_draw_str(16, y, "PC ENGINE EMULATOR FOR DSSMM", PCE_TEXT_NORMAL, 1); y += 10;
-    pce_draw_str(16, y, "BASE: FLUBBA PCEADVANCE", PCE_TEXT_NORMAL, 1); y += 10;
-    pce_draw_str(16, y, "CORE ORIGIN: LOOPY POCKETNES", PCE_TEXT_NORMAL, 1); y += 10;
-    pce_draw_str(16, y, "HOST:   ", PCE_TEXT_NORMAL, 1);
-    pce_draw_str(16 + 8 * 8, y, hostname[gbaversion], PCE_TEXT_HILITE, 1); y += 10;
-    pce_draw_str(16, y, "PLUGIN PORT: MERKIN", PCE_TEXT_NORMAL, 1);
+    pce_draw_str(8, y, "PC ENGINE EMULATOR FOR DSSMM", PCE_TEXT_NORMAL, 1); y += 10;
+    pce_draw_str(8, y, "BASE: FLUBBA PCEADVANCE", PCE_TEXT_NORMAL, 1); y += 10;
+    pce_draw_str(8, y, "CORE ORIGIN: LOOPY POCKETNES", PCE_TEXT_NORMAL, 1); y += 10;
+    pce_draw_str(8, y, "HOST:   ", PCE_TEXT_NORMAL, 1);
+    pce_draw_str(8 + 8 * 8, y, hostname[gbaversion], PCE_TEXT_HILITE, 1); y += 10;
+    pce_draw_str(8, y, "PLUGIN PORT: MERKIN", PCE_TEXT_NORMAL, 1);
     prevkey = ~REG_P1;
     for (;;) {
         u32 pressed;
@@ -516,7 +516,7 @@ void drawui1() {
 	pce_menu_line(4,76,"Link Transfer");
 	pce_menu_line(5,86,"Sleep");
 	pce_menu_line(6,96,"Restart");
-	pce_menu_line(7,106,"About");
+	pce_menu_line(7,106,"About->");
 	if(mainmenuitems!=MULTIBOOTMENUITEMS) {
 		pce_menu_line(8,116,"Exit");
 	}
@@ -666,15 +666,15 @@ void multiboot() {
 	int i;
 	/* Modified in this repository: MODE3 status page (gbavid style). */
 	pce_menu_begin(6,"Link Transfer");
-	pce_draw_str(16,54,"Sending...",PCE_TEXT_NORMAL,1);
+	pce_draw_str(8,54,"Sending...",PCE_TEXT_NORMAL,1);
 	i=SendMBImageToClient();
 	if(i) {
-		pce_fill_rect(16,54,208,8,PCE_MENU_BG);
+		pce_fill_rect(8,54,208,8,PCE_MENU_BG);
 		if(i<3)
-			pce_draw_str(16,54,"Link error.",PCE_TEXT_NORMAL,1);
+			pce_draw_str(8,54,"Link error.",PCE_TEXT_NORMAL,1);
 		else
-			pce_draw_str(16,54,"Game is too big to send.",PCE_TEXT_NORMAL,1);
-		if(i==2) pce_draw_str(16,66,"(Check cable?)",PCE_TEXT_NORMAL,1);
+			pce_draw_str(8,54,"Game is too big to send.",PCE_TEXT_NORMAL,1);
+		if(i==2) pce_draw_str(8,66,"(Check cable?)",PCE_TEXT_NORMAL,1);
 		for(i=0;i<90;i++)			//wait a while
 			waitframe();
 	}
