@@ -16,6 +16,9 @@
 #define VCOUNT (*(volatile uint16_t *)0x04000006)
 #define VIDEO ((volatile uint16_t *)0x06000000)
 #define LR 0x300u
+#ifndef A26_BUILD_NUMBER
+#define A26_BUILD_NUMBER 0
+#endif
 static uint16_t saved_frame[240 * 160] __attribute__((section(".sbss")));
 static uint8_t goomba_font_tiles[2752] __attribute__((section(".sbss")));
 static uint16_t goomba_font_colors[32] __attribute__((section(".sbss")));
@@ -159,15 +162,25 @@ static void wait_frame(void) {
 }
 static void release_keys(void) {while((KEYS&0x30f)!=0x30f)wait_frame();}
 static void footer(void) {
-    /* Centered build credit; bump the version with each a26.gba release (AGENTS.md). */
-    const char *s = "Merkin's Mix - v0.3.14";
-    unsigned len = 0;
-    while (s[len]) ++len;
-    text(s, (240 - (len * 8)) / 2, 120, 0);
+    /* PocketNES-style bottom line (standardized across this
+     * repository's plugins): name, version and build,
+     * left-aligned. Bump the version with each a26.gba release. */
+    char buf[32];
+    char rev[11];
+    char tmp[12];
+    unsigned n = 0, i, tn = 0, v = A26_BUILD_NUMBER;
+    const char *pre = "2600 GBA v0.3.15 (";
+    if (v == 0) rev[n++] = '0';
+    while (v) { rev[n++] = (char)('0' + v % 10); v /= 10; }
+    for (i = 0; i < n; i++) tmp[tn++] = rev[n - 1 - i];
+    tmp[tn] = 0;
+    strcpy(buf, pre);
+    strcat(buf, tmp);
+    strcat(buf, ")");
+    text(buf, 8, 152, 0);
 }
 static void title(const char *s) {
-    unsigned len=0;while(s[len])++len;
-    text(s,(240-(len*8))/2,24,0);
+    text(s,8,24,0);
 }
 int atari_return_ready(void) {
     const volatile uint32_t *image=(const volatile uint32_t *)0x09800000;
@@ -192,15 +205,16 @@ void atari_bad_rom(void) {
 static void draw_menu(unsigned page,unsigned selected,unsigned sub) {
     blank();footer();
     if(!page) {
-        title("2600 GBA");
-        text("Controller->",8,40,0==selected);
+        text("Controls->",8,40,0==selected);
         text("Display->",8,48,1==selected);
         text(app_data.audio==A26_AUDIO_PSG?"Audio: PSG":app_data.audio==A26_AUDIO_PCM?"Audio: PCM":"Audio: Off",8,56,2==selected);
-        text("Help->",8,64,3==selected);
+        text("About->",8,64,3==selected);
         text("Restart",8,72,4==selected);
         text("Exit",8,80,5==selected);
         text("*",0,40+selected*8,1);
     } else if(page==1) {
+        title("Controls");
+        text("*",0,40+sub*8,1);
         text(app_data.swap?"Player: 2":"Player: 1",8,40,sub==0);
         /* The font's "I" starts three pixels into its tile; shift this
            line so its ink aligns with the other labels at x=8. */
@@ -209,11 +223,14 @@ static void draw_menu(unsigned page,unsigned selected,unsigned sub) {
         text("B: Paddle Button",8,80,0);
         text("Start: Reset",8,88,0);text("Select: Game select",8,96,0);
     } else if(page==2) {
+        title("Display Settings");
+        text("*",0,40+sub*8,1);
         text(app_data.scaling==2?"Scaling: PAL":app_data.scaling?"Scaling: NTSC":"Scaling: NONE",8,40,sub==0);
         text(app_data.renderer==3?"Renderer: Plaid":app_data.renderer==2?"Renderer: Turbo":app_data.renderer==1?"Renderer: Fast":"Renderer: Normal",8,48,sub==1);
         text(riotRead[0x282]&8?"Console: Color":"Console: B/W",8,56,sub==2);
         text("Up/Down: Select  A: Change",8,72,0);
     } else {
+        title("About");
         text("L+R: Menu",8,40,0);text("A: Select  B: Back",8,48,0);
         text("ROMs: 2K 4K F8 F6",8,64,0);
         text("Audio: 2600 TIA sound",8,80,0);
