@@ -296,6 +296,21 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   `pce_menu_line` repaints only lines whose text/selection
   changed; clock repaints only on displayed-time change).
   Full-screen fills per keypress (flashing) are gone.
+- **041 fixes:** (a) Restart now runs the same
+  `pce_menu_restore()` as normal exit (DISPCNT buffers, tile
+  re-render, tile0, font) — previously it skipped restore and
+  rommenu/game inherited patched MODE3 DISPCNT entries and
+  framebuffer-corrupted font tiles (garbled screen). (b) Exit
+  crash on hardware (power cycle): `chrfinish()` was called
+  directly from C, but it expects r10=`wram_globals0` base
+  preset by asm callers (endframe/run loop load it; chrfinish
+  doesn't) — MAP accesses went wild from C context. Now via
+  asm trampoline `pce_chrfinish_force` (cart.s) setting r10.
+  (c) Page transitions are incremental too: `pce_menu_begin`
+  erases only title/body/footer bands (full fill only on first
+  open). Note: blue backdrop right after Restart in the smoke
+  ROM is its Button-I bg cycle seeing the still-held A press —
+  expected guest behavior, not palette corruption.
 
 ## devkitPro conversion — abandoned (owner direction, 2026-12-09)
 

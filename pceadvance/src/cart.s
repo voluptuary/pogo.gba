@@ -593,6 +593,20 @@ mirrorPCE
 	mov pc,lr
 
 ;----------------------------------------------------------------------------
+	EXPORT pce_chrfinish_force
+;Modified in this repository: C-callable chrfinish entry. chrfinish
+;expects r10 (globalptr) = wram_globals0 base, normally preset by
+;its asm callers (endframe/run loop load it themselves); calling
+;chrfinish directly from C left r10 holding a C register, so its
+;MAP accesses (BGoffset2, chrsettle, ...) hit wild addresses -
+;garbled tiles/palette corruption in harness, hang requiring
+;power cycle on hardware. Set r10 here (preserved for C caller).
+pce_chrfinish_force
+	stmfd sp!,{r10,lr}
+	ldr globalptr,=|wram_globals0$$Base|
+	bl chrfinish
+	ldmfd sp!,{r10,pc}
+;----------------------------------------------------------------------------
 chrfinish	;end of frame...  finish up BGxCNTBUFF
 ;----------------------------------------------------------------------------
 	stmfd sp!,{r3-r9,r11,lr}

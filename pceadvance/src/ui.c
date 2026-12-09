@@ -198,22 +198,24 @@ static void pce_menu_begin(int pageid, const char *title, const char *footer)
 {
     int i;
     if (pageid == pce_page_id) return;
-    pce_page_id = pageid;
     for (i = 0; i < 9; i++) pce_linecache_ok[i] = 0;
     pce_lastclock[0] = 0;
-    pce_fill_rect(0, 0, 240, 160, PCE_MENU_BG);
-    pce_draw_str(8, 6, "PCEADVANCE", PCE_TEXT_NORMAL, 2);
+    if (pce_page_id < 0) {
+        /* first entry from the game: full clear (modified in
+         * this repository; page transitions below are
+         * incremental so entering/leaving submenus does not
+         * flash a full-screen repaint) */
+        pce_fill_rect(0, 0, 240, 160, PCE_MENU_BG);
+        pce_draw_str(8, 6, "PCEADVANCE", PCE_TEXT_NORMAL, 2);
+    } else {
+        /* erase only the title, body and footer bands */
+        pce_fill_rect(8, 26, 232, 8, PCE_MENU_BG);
+        pce_fill_rect(8, 44, 232, 100, PCE_MENU_BG);
+        pce_fill_rect(8, 150, 232, 8, PCE_MENU_BG);
+    }
+    pce_page_id = pageid;
     pce_draw_str(8, 26, title, PCE_TEXT_NORMAL, 1);
     if (footer) pce_draw_str(8, 150, footer, PCE_TEXT_NORMAL, 1);
-}
-
-static void pce_menu_frame(const char *title)
-{
-    /* Static pages (About/multiboot): full draw, invalidate cache. */
-    pce_page_id = -1;
-    pce_fill_rect(0, 0, 240, 160, PCE_MENU_BG);
-    pce_draw_str(8, 6, "PCEADVANCE", PCE_TEXT_NORMAL, 2);
-    pce_draw_str(8, 26, title, PCE_TEXT_NORMAL, 1);
 }
 
 static void pce_menu_line(int i, int y, const char *s)
@@ -240,7 +242,7 @@ void aboutmenu(void)
 {
     int y = 44;
     u32 key, prevkey;
-    pce_menu_frame("ABOUT");
+    pce_menu_begin(5,"ABOUT","B OR L+R BACK");
     pce_draw_str(16, y, "VERSION ", PCE_TEXT_NORMAL, 1);
     pce_draw_str(16 + 8 * 8, y, "7.7.0", PCE_TEXT_HILITE, 1);
     y += 10;
@@ -313,9 +315,33 @@ extern unsigned int pcevdcbuffer;
 extern unsigned int tmpvdcbuffer;
 extern unsigned int dmavdcbuffer;
 extern unsigned char g_chrmemreload;
-extern void chrfinish(void);
+extern void pce_chrfinish_force(void);
 extern u32 font;
 void LZ77UnCompVram(u32 *source,u16 *destination);
+
+/* Restore guest display state overwritten by the MODE3 menu:
+ * DISPCNT VDC buffers (saved at ui entry), tile cache (forced
+ * chrfinish re-render), BG2 tile0 and LZ77 font tiles (both were
+ * framebuffer pixels). Used by normal menu exit and by restart()
+ * (which otherwise leaves patched MODE3 DISPCNT entries and a
+ * corrupted font/tile0 behind for rommenu -> garbled screen). */
+static void pce_menu_restore(void)
+{
+	unsigned int *bufs[3];
+	volatile unsigned short *savebuf=(volatile unsigned short*)0x02029488;
+	int bi, li, ti;
+	volatile unsigned int *t0=(volatile unsigned int*)0x06000000;
+	bufs[0]=(unsigned int*)pcevdcbuffer;
+	bufs[1]=(unsigned int*)tmpvdcbuffer;
+	bufs[2]=(unsigned int*)dmavdcbuffer;
+	for(bi=0;bi<3;bi++)
+		for(li=0;li<240;li++)
+			((volatile unsigned short*)bufs[bi])[li]=savebuf[bi*240+li];
+	g_chrmemreload=0;			//force chrfinish tile re-render (framebuffer overwrote tile cache)
+	pce_chrfinish_force();
+	for(ti=0;ti<8;ti++) t0[ti]=0;	//BG2 tile0 (blank after cls(3)) was framebuffer pixels
+	LZ77UnCompVram(&font,(u16*)0x6002400);	//font tiles were framebuffer pixels too
+}
 
 void ui() {
 	int key,soundvol,oldsel,tm0cnt,i;
@@ -361,6 +387,7 @@ void ui() {
 				((volatile unsigned short*)bufs[bi])[li]=(unsigned short)(BG2_EN|MODE3);
 			}
 	}
+	pce_page_id=-1;			//force full first draw (screen held game tiles)
 	drawui1();
 	initpalette();
 
@@ -378,22 +405,7 @@ void ui() {
 	} while(!(key&(B_BTN+R_BTN+L_BTN)));
 	writeconfig();			//save any changes
 	PaletteTxAll();			//restore PCE palette
-	{
-		unsigned int *bufs[3];
-		volatile unsigned short *savebuf=(volatile unsigned short*)0x02029488;
-		int bi, li;
-		bufs[0]=(unsigned int*)pcevdcbuffer;
-		bufs[1]=(unsigned int*)tmpvdcbuffer;
-		bufs[2]=(unsigned int*)dmavdcbuffer;
-		for(bi=0;bi<3;bi++)
-			for(li=0;li<240;li++)
-				((volatile unsigned short*)bufs[bi])[li]=savebuf[bi*240+li];
-	}
-	g_chrmemreload=0;			//force chrfinish tile re-render (framebuffer overwrote tile cache)
-	chrfinish();
-	{ int ti; volatile unsigned int *t0=(volatile unsigned int*)0x06000000;
-	  for(ti=0;ti<8;ti++) t0[ti]=0; }	//BG2 tile0 (blank after cls(3)) was framebuffer pixels
-	LZ77UnCompVram(&font,(u16*)0x6002400);	//font tiles were framebuffer pixels too
+	pce_menu_restore();
 	oambufferready=1;
 	while(key&(B_BTN)) {
 		waitframe();		//(polling REG_P1 too fast seems to cause problems)
@@ -632,7 +644,7 @@ void brightset() {
 void multiboot() {
 	int i;
 	/* Modified in this repository: MODE3 status page (gbavid style). */
-	pce_menu_frame("LINK TRANSFER");
+	pce_menu_begin(6,"LINK TRANSFER",0);
 	pce_draw_str(16,54,"Sending...",PCE_TEXT_NORMAL,1);
 	i=SendMBImageToClient();
 	if(i) {
@@ -649,8 +661,13 @@ void multiboot() {
 
 void restart() {
 	writeconfig();					//save any changes
-	/* Modified in this repository: back to tilemap mode for rommenu
-	 * (MODE3 menu replaced the old slide animation). */
+	/* Modified in this repository: restore guest display state
+	 * (DISPCNT buffers/font/tile0 overwritten by the MODE3 menu)
+	 * and go back to tilemap mode for rommenu (the MODE3 menu
+	 * replaced the old slide animation). Without the restore,
+	 * rommenu/game ran with patched MODE3 DISPCNT entries and
+	 * framebuffer-corrupted font tiles -> garbled screen. */
+	pce_menu_restore();
 	REG_DISPCNT=BG2_EN|MODE0;
 	__asm {mov r0,#0x3007f00}		//stack reset
 	__asm {mov sp,r0}
