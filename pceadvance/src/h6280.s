@@ -1,3 +1,4 @@
+;Modified in this repository; see ADAPTATION.md.
 ;	AREA rom_code, CODE, READONLY ;-- - - - - - - - - - - - - - - - - - - - - -
 	AREA wram_code0, CODE, READWRITE
 
@@ -1727,10 +1728,11 @@ lineVBL ;------------------------
 	ldr pc,scanlinehook
 
 VDC_Check
-	ldrb r0,vdcctrl1
-	tst r0,#0x08		;vbl IRQ?
-	movne r2,#0x20
-	strneb r2,vdcstat	;vbl irq
+;Modified in this repository: vsync status sets every frame
+;regardless of IRQ enable (was gated on CR bit3/burst; CR bit5 is
+;the VSYNC IRQ enable - guests polling status hung forever).
+	mov r2,#0x20
+	strb r2,vdcstat	;vbl irq
 
 	add cycles,cycles,#7*3*CYCLE
 
@@ -1744,7 +1746,7 @@ VBL_Check
 	sub cycles,cycles,#7*3*CYCLE
 
 	ldrb r0,vdcctrl1
-	tst r0,#0x08		;vbl IRQ?
+	tst r0,#0x20		;vbl IRQ enable (CR bit5)
 	ldrneb r2,irqPending
 	orrne r2,r2,#2
 	strneb r2,irqPending
@@ -1821,11 +1823,11 @@ irq_scanlinehook
 	bne noRasterCmp
 
 	ldrb r0,vdcctrl1
-	ands r0,r0,#0x04
+	ands r0,r0,#0x10		;RCR IRQ enable (CR bit4)
 	beq noRasterCmp
 
 	ldrb r0,vdcstat	
-	orr r0,r0,#0x04
+	orr r0,r0,#0x10		;raster status bit4
 	strb r0,vdcstat				;raster compare irq
 	ldrb r0,irqPending
 	orr r0,r0,#2
@@ -1890,6 +1892,15 @@ whichirq
 ;----------------------------------------------------------
 irq6280 ; needs irq vector in r12
 ;----------------------------------------------------------
+;Modified in this repository: clear timer pending on delivery
+;(was never cleared, so a timer IRQ re-delivered forever).
+	ldr r0,=TIM_VECTOR
+	cmp r12,r0
+	bne irq6280go
+	ldrb r0,irqPending
+	bic r0,r0,#4
+	strb r0,irqPending
+irq6280go
 	ldr r0,lastbank
 	sub r0,pce_pc,r0
 	push16						;save PC

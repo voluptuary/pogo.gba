@@ -26,6 +26,16 @@ restores the upstream build exactly: original compiler, original
 (the DSSMM kernel synthesizes the legacy table — that is how the
 embedded upstream binary finds ROMs on the same hardware).
 
+**Hardware confirmation (owner, GB Micro + SuperChis, 2026-12-09):**
+the verbatim build 021 (`candidate/pceadvance/pce-021-sdt.gba`,
+sha256 `51588325…`) loads the smoke ROM (menu hotkeys and exit to
+SuperFW work; guest inputs unresponsive on smoke — the same
+behavior as the SuperFW-embedded binary, so a shared upstream/ROM
+quirk, not this build) and **Bonk's Adventure loads and is
+playable**. The SDT build path is therefore proven on hardware;
+the GAS-conversion defect remains isolated to the conversion/
+adaptation layer (see git history milestones 001–020).
+
 ## Build
 
 Requires ARM SDT 2.51 under Wine (proprietary toolchain, not
@@ -38,7 +48,6 @@ curl -L -o work/sdt-dl/ARM_SDT_251_win32.zip \
   https://archive.org/download/arm-sdt-2-51/ARM_SDT_251_win32.zip
 (cd work/sdt-dl && unzip -q ARM_SDT_251_win32.zip)
 
-source work/offline/devkitpro/devkitarm.sh   # only for gbafix-free tools: actually not needed
 make -C pceadvance
 ```
 
@@ -83,21 +92,29 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
 
 ## Known issues
 
-- **VDC interrupt enable bits (upstream bug, fix pending as direct
-  SDT edit):** `VDC_Check`/`VBL_Check` gate vsync status/pending
-  on CR bit3 (burst) instead of bit5 (VSYNC IRQ), and
-  `irq_scanlinehook` gates raster on CR bit2 instead of bit4, with
-  raster status on bit2 instead of bit4. Guests polling VDC status
-  or waiting on VSYNC/raster IRQs hang (reproduced with
-  `pce-irqtest.pce` in the harness; the same hangs exist in the
-  upstream binary). The GAS-build fixes for these bits (plus
-  TIMER_W1 reload test and timer-pending clear in `irq6280`) are
-  documented in git history and can be reapplied as minimal SDT
-  source edits once the verbatim build is hardware-confirmed.
-- **Timer reload/pending (upstream bugs, fix pending):**
-  `TIMER_W1` tests `r1,#0` (always equal) so the counter never
-  reloads on enable, and `irq6280` never clears timer pending
-  (re-delivery after RTI).
+- **VDC interrupt enable bits + timer reload/pending (upstream
+  bugs, fixed in this build as minimal direct SDT edits, marked
+  `Modified in this repository` in `src/h6280.s`/`src/io.s`):**
+  upstream `VDC_Check`/`VBL_Check` gated vsync status/pending on
+  CR bit3 (burst) instead of bit5 (VSYNC IRQ), and
+  `irq_scanlinehook` gated raster on CR bit2 instead of bit4 with
+  raster status on bit2 instead of bit4; `TIMER_W1` tested
+  `r1,#0` (always zero, so the counter never reloaded on enable);
+  `irq6280` never cleared timer pending (re-delivery after RTI).
+  Fixes: vsync status sets every frame, VSYNC pending gated on
+  CR bit5, raster gated/status on CR bit4, TIMER_W1 tests the
+  rising-edge bits (`tst r0,#1` after the bic), `irq6280` clears
+  timer pending bit on delivery (r12==TIM_VECTOR). Harness
+  evidence (`pce-irqtest.pce`, Chis model): verbatim 021 stuck at
+  phase `$11` (vsync IRQ never delivered, timer count 0); fixed
+  build (`candidate/pceadvance/pce-022-sdt-irqfix.gba`, sha256
+  `16bd6822…`) reaches phase `$66`, timer count 11,466 @1500
+  frames → 50,001 @3000 frames with the liveness counter
+  advancing (finite cadence, main thread progresses), and smoke
+  VRAM is byte-identical to the SuperFW-embedded upstream binary
+  (0/98,304 diff bytes). Hardware confirmation of the fixes
+  (games polling VDC status / waiting on VSYNC or raster IRQs) is
+  pending owner test of 022; physical behaviour UNVERIFIED.
 - **Beep ROM corruption (unisolated):** with soundmode OFF the
   beep ROM corrupts globals0 in a regular pattern (alternating
   `&vdcRegPtrL` pointers and descending MAWR-encoded fields,
@@ -111,8 +128,9 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   build's — that divergence was the chrshift row mapping, fixed
   there by enabling the self-modify store; in this build the
   store lands naturally since code runs from RAM copies).
-  Physical GBA/card behaviour is UNVERIFIED for this build
-  pending owner hardware tests.
+  Hardware load/gameplay on GB Micro + SuperChis is owner-
+  confirmed for 021 (see above); 022's fixes are UNVERIFIED on
+  hardware pending owner test.
 - CD-ROM games need a System Card BIOS (not available); the CD
   path is untested. Multiboot client (`mbclient.c`, `bootclient*`)
   is built verbatim from upstream.

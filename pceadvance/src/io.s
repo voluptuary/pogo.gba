@@ -1,3 +1,4 @@
+;Modified in this repository; see ADAPTATION.md.
 	INCLUDE equates.h
 	INCLUDE memory.h
 	INCLUDE vdc.h
@@ -715,7 +716,9 @@ TIMER_W1
 	ldrb r1,timerEnable
 	strb r0,timerEnable
 	bic r0,r0,r1
-	tst r1,#0
+;Modified in this repository: was tst r1,#0 (always zero, reload
+;never happened); test the rising-edge bits in r0 instead.
+	tst r0,#1
 	moveq pc,lr		;only reload counter if going from 0 -> 1
 
 	ldrb r0,timerLatch
