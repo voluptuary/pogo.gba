@@ -114,3 +114,26 @@ Physical GBA results remain `UNVERIFIED` until owner-tested
 (`candidate/s8gba/{sms,gg,sg,sc}.gba` staged for
 `SYSTEM\PLUG\`); do not publish a release until the game
 screen is hardware-confirmed.
+
+## System compatibility verification (2026-12-09, harness + Gearsystem)
+
+| System | Detection | Rendering/input evidence |
+|---|---|---|
+| Master System | header byte / `.sms` | 2048 + Pong Master gameplay vs Gearsystem (system=0, 256x192) ✓ |
+| Game Gear | `.gg` extension flags (header byte unreliable) | WingWarriors title/gameplay vs Gearsystem (system=1, 160x144) ✓ |
+| SG-1000 | `.sg` → `SG_MODE` | Cheril Perils + Jet Paco (Mojon Twins, LGPL) title+gameplay vs Gearsystem (system=2) ✓ after joypad fix below |
+| SG-1000 II | same path as SG-1000 (manual select) | same code path/VDP as SG-1000; not separately ROM-tested |
+| SC-3000 | `.sc` → `SC_MODE` | TMS9918 smoke ROM renders; Gearsystem has no SC-3000 distinction (detects SMS for `.sc`) |
+| Mark III | manual machine select | 2048 title identical to SMS auto (SMS1 VDP path exercised) |
+| Othello Multivision | manual machine select | Cheril title identical to SG-1000 auto (same VDP/RAM) |
+| ColecoVision | `.rom` → `COL_MODE`, cart-direct boot when no Coleco BIOS loaded | TMS9918 smoke renders; BIOS-dependent carts (BankPanic) stay black without a Coleco BIOS file — upstream FluBBa binary also fails BankPanic without BIOS (backdrop only). Known limitation. |
+
+SG joypad fix (`source/io.s` `sgReset`): PPI port C now defaults
+to the joypad row (`$FF`). SG-1000 games (SGlib) read joypads at
+`$DC`/`$DD` directly with no PPI writes, but `IOPortA_SG_R` only
+returns joypad data when `(portC & 7) == 7` (SC-3000 keyboard
+row logic) and PPI reset leaves port C at 0 — SG joypad input
+was dead (`$FF` forever) while rendering worked. SC-3000
+keyboard code writes its row before every keyboard read, so the
+default is harmless there. Verified: Jet Paco mission start and
+Cheril level start now respond to the stick/buttons.

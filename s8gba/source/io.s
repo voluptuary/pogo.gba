@@ -400,6 +400,15 @@ sgReset:
 ;@----------------------------------------------------------------------------
 	stmfd sp!,{lr}
 	bl PPI1Reset
+	@ Modified in this repository: default PPI port C to the joypad
+	@ row (7) so SG-1000 joypad reads at $DC/$DD work. PPI8255Reset
+	@ zeroes port C, and IOPortA_SG_R only returns joypad data when
+	@ (portC & 7) == 7; SG-1000 games (SGlib) read the joypads
+	@ directly without any PPI writes, so they saw $FF (no keys)
+	@ forever. SC-3000 keyboard code writes its row to port C
+	@ before every keyboard read, so the default is harmless there.
+	mov r0,#0xFF
+	strb r0,[ppiptr,#ppiPortCOut]
 	ldr r0,=IOPortA_SG_R
 	str r0,[ppiptr,#ppiPortAInFptr]
 	ldr r0,=IOPortB_SG_R

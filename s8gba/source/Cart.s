@@ -445,6 +445,19 @@ isSGRam:
 	movne r4,#0xE3				;@ Map in BIOS
 
 	strb r4,BankMap4			;@ Address bus chipselects.
+	@ Modified in this repository: Coleco without a loaded Coleco BIOS
+	@ (biosBase falls back to the SMS mini-BIOS) cannot boot through
+	@ the SMS BIOS path (its MemCtrl/jp $0000 flow never reaches the
+	@ cart entry at $8000 in WRAMColeco's map); map the cartridge
+	@ directly like SG/SC-3000 so PC0 lands on the cart header.
+	cmp r9,#HW_COLECO
+	bne 1f
+	ldr r0,g_BIOSBASE_COLECO
+	tst r0,r0
+	bne 1f
+	mov r0,#0xAB
+	strb r0,BankMap4
+1:
 	bl initMapper
 	bl reBankSwitch0
 	bl reBankSwitch1
