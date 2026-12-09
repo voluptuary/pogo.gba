@@ -311,6 +311,11 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   open). Note: blue backdrop right after Restart in the smoke
   ROM is its Button-I bg cycle seeing the still-held A press —
   expected guest behavior, not palette corruption.
+- **Sprite tile restore (042):** `pce_menu_restore()` also sets
+  `g_sprmemreload=1`, forcing sprDMA_do to clear SPRTILELUT/
+  alloc and re-decode sprite tiles (the framebuffer overwrote
+  OBJ tile data at 0x06010000+; BG tiles were already covered
+  by the chrfinish force). Verified with `pce-sprite.pce`.
 
 ## devkitPro conversion — abandoned (owner direction, 2026-12-09)
 

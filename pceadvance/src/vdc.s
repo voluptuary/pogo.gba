@@ -1866,6 +1866,8 @@ vdcstate
 	DCB 0 ;dmairq
 	DCB 0 ;dosprdma
 	DCB 0 ;sprmemalloc
+	EXPORT g_sprmemreload
+g_sprmemreload
 	DCB 0 ;sprmemreload
 	DCB 0 ;chrmemalloc
 	EXPORT g_chrmemreload

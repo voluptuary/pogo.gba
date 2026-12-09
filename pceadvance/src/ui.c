@@ -315,6 +315,7 @@ extern unsigned int pcevdcbuffer;
 extern unsigned int tmpvdcbuffer;
 extern unsigned int dmavdcbuffer;
 extern unsigned char g_chrmemreload;
+extern unsigned char g_sprmemreload;
 extern void pce_chrfinish_force(void);
 extern u32 font;
 void LZ77UnCompVram(u32 *source,u16 *destination);
@@ -338,6 +339,7 @@ static void pce_menu_restore(void)
 		for(li=0;li<240;li++)
 			((volatile unsigned short*)bufs[bi])[li]=savebuf[bi*240+li];
 	g_chrmemreload=0;			//force chrfinish tile re-render (framebuffer overwrote tile cache)
+	g_sprmemreload=1;			//force sprite tile re-decode (framebuffer overwrote OBJ tiles)
 	pce_chrfinish_force();
 	for(ti=0;ti<8;ti++) t0[ti]=0;	//BG2 tile0 (blank after cls(3)) was framebuffer pixels
 	LZ77UnCompVram(&font,(u16*)0x6002400);	//font tiles were framebuffer pixels too
