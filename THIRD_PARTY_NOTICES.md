@@ -184,6 +184,35 @@ source, comply with all applicable licenses.
   top-of-file notice where the upstream file format allows; otherwise this
   section and Git history record the changes.
 
+## PCEAdvance (PC Engine / TurboGrafx-16 emulator for GBA)
+
+- **Path:** `pceadvance/`
+- **Upstream project:** PCEAdvance v7.5 (2005-10-14) by Fredrik
+  Ahlström (FluBBa), based on Loopy's PocketNES.
+- **Upstream source:** https://github.com/patters-match/pceadvance
+  (copy restored by patters from the Web Archive), imported at commit
+  `2403e5fc1567847ef9f999b395377378183fcb03` (branch `main`) via a
+  history-preserving subtree merge, so upstream commits are ancestors
+  of `main` and the imported tree is byte-identical to that commit.
+  The upstream `ez4` branch (patters' EZ-Flash IV/3in1 enhancement)
+  was not imported.
+- **License/credits:** No license file in the restored tree. FluBBa's
+  terms in `pceadvance/src/SOURCE.TXT`: "You are free to do anything
+  you want with it. I only ask that if you do use any of it in your
+  own project, you give me and Loopy some credit for it." The credits
+  in `pceadvance/README.md` (FluBBa; thanks to Loopy for PocketNES,
+  Hoe for the ROM Builder, Zeograd, Charles MacDonald and David
+  Shadoff) are retained as imported. (FluBBa's later MIT confirmation
+  for his NGPGBA components, FluBBaOfWard/NGPGBA#6, is recorded under
+  NGPGBA above; no separate license statement for PCEAdvance 7.5 was
+  found in the restored tree, so this import is handled under
+  FluBBa's SOURCE.TXT terms with credits retained.)
+- **Local modifications:** none at import (pristine subtree). The
+  original builds with ARM SDT 2.50 project files
+  (`pceadvance/src/pceadvance.apj`, `bootclient.apj`); building it
+  with the current toolchain and adapting it to a PogoShell plugin
+  is future work, not part of this import.
+
 ## gbaSD (SD card access for GBA flashcarts)
 
 - **Path:** `gbavid/gbaSD/` (history-preserving subtree import; upstream
