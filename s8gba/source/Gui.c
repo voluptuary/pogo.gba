@@ -145,10 +145,10 @@ const MItem fnList9[] = {
 static const MItem fnList11[] = {
 	{"",selectMachine},{"",selectMachine},{"",selectMachine},{"",selectMachine},{"",selectMachine},{"",selectMachine},{"",selectMachine},{"",selectMachine},{"",selectMachine},{"",selectMachine},{"",selectMachine}/*,{"",selectMachine},{"",selectMachine}*/
 };
-const MItem quitItems[] = {
-	{"Yes", exitEmulator},
-	{"No", backOutOfMenu},
-};
+/* Modified in this repository: the "Exit?" confirmation page and
+ * its Yes/No items are removed - main-menu Exit calls
+ * exitEmulator() directly (owner rule, same as NGPGBA). Menu slot
+ * 10 is kept as a dummy so the menus[] indices are unchanged. */
 
 const Menu menu0 = MENU_M("", uiNullNormal, dummyItems);
 Menu menu1 = MENU_M("Main Menu", uiAuto, mainItems);
@@ -160,7 +160,7 @@ const Menu menu6 = MENU_M("Other Settings", uiAuto, setItems);
 const Menu menu7 = MENU_M("Debug", uiAuto, debugItems);
 const Menu menu8 = MENU_M("About", uiAbout, dummyItems);
 const Menu menu9 = MENU_M("Load Game", setupSubMenuText, fnList9);
-const Menu menu10 = MENU_M("Exit?", uiAuto, quitItems);	// Modified in this repository: kept for menu table completeness; main-menu Exit now leaves directly.
+const Menu menu10 = MENU_M("", uiNullNormal, dummyItems);	// Modified in this repository: slot kept, confirmation page removed.
 const Menu menu11 = MENU_M("Select Machine", uiSelectMachine, fnList11);
 const Menu menu12 = MENU_M("Delete NVRAM", setupSubMenuText, dummyItems);
 const Menu menu13 = MENU_M("Delete States", setupSubMenuText, dummyItems);

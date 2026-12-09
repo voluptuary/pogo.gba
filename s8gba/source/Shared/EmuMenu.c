@@ -159,9 +159,8 @@ void ui8() {
 void ui9() {
 	enterMenu(9);
 }
-void ui10() {
-	enterMenu(10);
-}
+/* Modified in this repository: ui10() removed along with the Exit
+ * confirmation page (see Gui.c); Exit leaves directly. */
 
 void setSelectedMenu(int menuNr) {
 	selectedMenu = menuNr;

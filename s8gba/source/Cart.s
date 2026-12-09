@@ -188,15 +188,71 @@ rawBios:
 //	.incbin "COLECO.ROM"
 #endif // EMBEDDED_ROM
 miniBios:
-@Modified in this repository: the upstream MiniBios.sms (Sega Power
-@Base Converter mini BIOS) is copyrighted and not vendored here
-@(upstream .gitignore excludes *.sms). Stubbed with zeros for the
-@PogoShell plugin build: games boot from cartridge ROM as usual;
-@BIOS-area reads return 0 (region detection defaults). Real BIOS
-@support can be re-added by providing a MiniBios.sms at build time
-@and restoring the .incbin below.
-@	.incbin "MiniBios.sms"
-	.space 2048,0
+@Modified in this repository: original minimal boot BIOS written for
+@this repository (no copyrighted BIOS bytes). The upstream
+@MiniBios.sms (Sega Power Base Converter mini BIOS) is not vendored
+@(upstream .gitignore excludes *.sms), and a zero stub cannot work:
+@loadCart maps the BIOS at $0000 (BankMap4=$E3 when the BIOS config
+@bit is set) and expects it to switch MemCtrl to the cartridge.
+@This replacement implements the standard SMS mini-BIOS entry
+@points games may call ($0006/$0010 VDP-address helpers, $0019
+@CRAM clear, $002C sprite terminator, $0038 IRQ handler, $003F
+@VDP register defaults, $0093 write-byte loop) and the boot flow
+@at $0072: init VDP, clear CRAM, copy the $00A0 tail to $C100,
+@jump there, map the cartridge ($3F=$AB), mark $C000, jp $0000.
+@Real BIOS files, when loaded, still take precedence (biosBase).
+	.byte 0xF3				;@ $0000: di
+	.byte 0xED,0x56			;@ $0001: im 1
+	.byte 0xC3,0x72,0x00		;@ $0003: jp $0072
+	.byte 0xF5,0x7D,0xD3,0xBF,0x7C,0xD3,0xBF,0xF1,0xC9	;@ $0006: push af; ld a,e; out($BF),a; ld a,h; out($BF),a; pop af; ret
+	.byte 0x00				;@ $000F: nop pad
+	.byte 0xF5,0x7D,0xD3,0xBF,0x7C,0xD3,0xBF,0xF1,0xC9	;@ $0010: duplicate helper
+	.byte 0xF5,0xE5			;@ $0019: push af; push hl
+	.byte 0x21,0x00,0x40		;@ ld hl,$4000
+	.byte 0xCD,0x06,0x00		;@ call $0006
+	.byte 0x21,0x00,0x40		;@ ld hl,$4000
+	.byte 0x3E,0x00			;@ ld a,0
+	.byte 0xCD,0x93,0x00		;@ call $0093
+	.byte 0xE1,0xF1,0xC9		;@ pop hl; pop af; ret
+	.byte 0x21,0x00,0x7F		;@ $002C: ld hl,$7F00
+	.byte 0xCD,0x06,0x00		;@ call $0006
+	.byte 0x3E,0xD0			;@ ld a,$D0
+	.byte 0xD3,0xBE			;@ out ($BE),a
+	.byte 0xC9				;@ ret
+	.byte 0x00				;@ $0037: nop pad
+	.byte 0xF5,0xDB,0xBF,0xF1,0xFB,0xED,0x4D	;@ $0038: push af; in a,($BF); pop af; ei; reti
+	.byte 0xE5,0xC5			;@ $003F: push hl; push bc
+	.byte 0x21,0x4D,0x00		;@ ld hl,$004D
+	.byte 0x06,0x16			;@ ld b,$16
+	.byte 0x0E,0xBF			;@ ld c,$BF
+	.byte 0xED,0xB3			;@ otir
+	.byte 0xC1,0xE1,0xC9		;@ pop bc; pop hl; ret
+@ $004D: VDP register defaults (value, reg|$80 pairs; R0=$16, R1=$A0, R2-R6=$FF, R7-R9=0, R10=$FF)
+	.byte 0x16,0x80,0xA0,0x81,0xFF,0x82,0xFF,0x83,0xFF,0x84,0xFF,0x85,0xFF,0x86,0x00,0x87,0x00,0x88,0x00,0x89,0xFF,0x8A
+	.byte 0x00,0x00,0x00		;@ $0063: pad
+	.byte 0xF5,0xDB,0xBF,0x32,0x86,0xC9,0xF1,0xED,0x45	;@ $0066: push af; in a,($BF); ld ($C986),a; pop af; retn
+	.byte 0xF3				;@ $006F: di
+	.byte 0xED,0x56			;@ $0070: im 1
+	.byte 0x31,0xF0,0xDF		;@ $0072: ld sp,$DFF0
+	.byte 0xCD,0x3F,0x00		;@ call $003F (VDP defaults)
+	.byte 0xCD,0x19,0x00		;@ call $0019 (clear CRAM)
+	.byte 0xCD,0x2C,0x00		;@ call $002C (sprite terminator)
+	.byte 0x21,0xA0,0x00		;@ ld hl,$00A0
+	.byte 0x11,0x00,0xC1		;@ ld de,$C100
+	.byte 0x01,0x00,0x01		;@ ld bc,$0100
+	.byte 0x7E,0x23,0x12,0x13,0x0B,0x78,0xB1,0x20,0xF7	;@ loop: ld a,(hl); inc hl; ld (de),a; inc de; dec bc; ld a,b; or c; jr nz,loop
+	.byte 0xC3,0x00,0xC1		;@ jp $C100
+	.byte 0xC5,0x47			;@ $0093: push bc; ld b,a
+	.byte 0x78,0xD3,0xBE		;@ $0095: ld a,c; out ($BE),a
+	.byte 0x2B,0x7C,0xB5		;@ dec hl; ld a,h; or l
+	.byte 0xC2,0x95,0x00		;@ jp nz,$0095
+	.byte 0xC1,0xC9			;@ pop bc; ret
+	.byte 0x3E,0xAB			;@ $00A0: ld a,$AB (copied to $C100)
+	.byte 0xD3,0x3E			;@ out ($3F),a (map cartridge at $0000)
+	.byte 0x32,0x00,0xC0		;@ ld ($C000),a
+	.byte 0x31,0xF0,0xDF		;@ ld sp,$DFF0
+	.byte 0xC3,0x00,0x00		;@ jp $0000
+	.space 2048-173,0			;@ pad to 2048 bytes (offsets above end at $00AD)
 mdBios:
 	.byte 0x21, 0x01, 0xE1	;@ LD HL, $E101
 	.byte 0x25				;@ DEC H

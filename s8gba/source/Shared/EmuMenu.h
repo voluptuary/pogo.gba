@@ -133,7 +133,7 @@ void ui6(void);
 void ui7(void);
 void ui8(void);
 void ui9(void);
-void ui10(void);
+/* Modified in this repository: ui10 declaration removed with the Exit confirmation page. */
 
 /** Value should be the masked value from emuSettings */
 void setSleepValue(int i);

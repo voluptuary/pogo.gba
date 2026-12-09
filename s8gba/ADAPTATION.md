@@ -20,9 +20,22 @@ vendored submodule pins. This file records only the local delta.
   at `0x0203FC08`), bounded legacy scan retained below.
 - `source/Cart.s`: upstream `MiniBios.sms` (Power Base Converter
   mini BIOS, copyrighted, excluded by upstream `.gitignore`) is
-  stubbed with 2048 zero bytes; games boot from cartridge ROM and a
-  real BIOS can be restored by providing `MiniBios.sms` at build
-  time (see comment at the site). No BIOS files are vendored.
+  replaced by an original minimal boot BIOS written for this
+  repository. This is load-bearing, not cosmetic: `loadCart`
+  maps the BIOS at `$0000` at boot (`BankMap4=$E3`) and expects
+  it to switch MemCtrl to the cartridge, so a zero stub left the
+  Z80 executing zeros (black screen on every ROM, while FluBBa's
+  own release binary rendered in the same harness). The
+  replacement implements the standard mini-BIOS entry points
+  (`$0006`/`$0010` VDP-address helpers, `$0019` CRAM clear,
+  `$002C` sprite terminator, `$0038` IRQ handler, `$003F` VDP
+  register defaults via OTIR table at `$004D`, `$0093` write-byte
+  loop) and the `$0072` boot flow: set SP, init VDP regs, clear
+  CRAM, write sprite terminator, copy the `$00A0` tail to
+  `$C100`, jump there, `MemCtrl=$AB` (cart mapped on SMS and GG
+  bankswitch logic), mark `$C000`, `jp $0000`. Real BIOS files,
+  when loaded, still take precedence (`biosBase`). No BIOS
+  files are vendored.
 
 ## Menu standardization (PocketNES style, repo-wide rule)
 
@@ -35,7 +48,10 @@ Local changes:
 - Names: "Controller->" → "Controls->" (page "Controls"),
   "Settings->" → "Other Settings->" (page already "Other Settings").
 - Exit: main-menu "Exit" (last item) calls `exitEmulator()`
-  directly — no confirmation page (NGPGBA pattern).
+  directly — no confirmation page (NGPGBA pattern). The former
+  "Exit?" Yes/No page (`quitItems`/`menu10`/`ui10`) is removed
+  entirely; menu slot 10 remains as a dummy so indices are
+  unchanged.
 - About page: game name from `currentFilename` (set from the
   PogoFile name in `main()`); upstream appended an uninitialized
   catalog buffer. `resetConsole()` now closes the menu after
@@ -61,11 +77,15 @@ in-repo original `../test-roms/s8-smoke.sms` and retrobrews/
 sms-games homebrew staged under ignored `../work/` only
 (per-game distribution rights — do not commit/redistribute).
 
-Known issue (2026-12-09): the game picture is black in the
-harness for every ROM tried, identically for a vanilla upstream
-build with the ROM embedded — so it is upstream behavior in
-this environment, not the conversion. NGPGBA renders in the
-same harness. Physical GBA results remain `UNVERIFIED` until
-owner-tested (`candidate/s8gba/{sms,gg,sg,sc}.gba` staged for
+Boot/display (fixed 2026-12-09): games now boot and render in
+the harness — 2048 title + gameplay (B = SMS Button 1 starts),
+Pong Master gameplay, Wah Munchers and Artillery Master title
+screens, and the in-repo smoke ROM (solid backdrop). Root
+cause of the earlier black screen was the missing mini-BIOS
+(see above): with the BIOS mapped at `$0000` and no boot code
+there, the Z80 executed zeros and never switched the cartridge
+in (`romBase`/`romMask` dumps showed BIOS space selected).
+Physical GBA results remain `UNVERIFIED` until owner-tested
+(`candidate/s8gba/{sms,gg,sg,sc}.gba` staged for
 `SYSTEM\PLUG\`); do not publish a release until the game
 screen is hardware-confirmed.
