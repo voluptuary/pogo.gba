@@ -170,13 +170,6 @@ static void pce_menu_draw_u32(int x, int y, u32 v, u16 fg)
     pce_draw_str(x, y, tmp, fg, 1);
 }
 
-static void pce_menu_frame(const char *title)
-{
-    pce_fill_rect(0, 0, 240, 160, PCE_MENU_BG);
-    pce_draw_str(8, 6, "PCEADVANCE", PCE_TEXT_NORMAL, 2);
-    pce_draw_str(8, 26, title, PCE_TEXT_NORMAL, 1);
-}
-
 static void pce_menu_footer(const char *s)
 {
     pce_draw_str(8, 150, s, PCE_TEXT_NORMAL, 1);
@@ -184,13 +177,61 @@ static void pce_menu_footer(const char *s)
 
 extern int selected;
 
+/* Incremental redraw (modified in this repository): cache each
+ * line's text/selection per page so navigation and value changes
+ * repaint only the lines that changed. The previous full-screen
+ * fill + redraw on every keypress flashed and was slow. Header
+ * and footer are drawn once per page entry. */
+static int pce_page_id = -1;
+static char pce_linecache[9][32];
+static unsigned char pce_linecache_sel[9];
+static unsigned char pce_linecache_ok[9];
+static char pce_lastclock[9];
+
+static int pce_streq(const char *a, const char *b)
+{
+    while (*a && *a == *b) { a++; b++; }
+    return *a == *b;
+}
+
+static void pce_menu_begin(int pageid, const char *title, const char *footer)
+{
+    int i;
+    if (pageid == pce_page_id) return;
+    pce_page_id = pageid;
+    for (i = 0; i < 9; i++) pce_linecache_ok[i] = 0;
+    pce_lastclock[0] = 0;
+    pce_fill_rect(0, 0, 240, 160, PCE_MENU_BG);
+    pce_draw_str(8, 6, "PCEADVANCE", PCE_TEXT_NORMAL, 2);
+    pce_draw_str(8, 26, title, PCE_TEXT_NORMAL, 1);
+    if (footer) pce_draw_str(8, 150, footer, PCE_TEXT_NORMAL, 1);
+}
+
+static void pce_menu_frame(const char *title)
+{
+    /* Static pages (About/multiboot): full draw, invalidate cache. */
+    pce_page_id = -1;
+    pce_fill_rect(0, 0, 240, 160, PCE_MENU_BG);
+    pce_draw_str(8, 6, "PCEADVANCE", PCE_TEXT_NORMAL, 2);
+    pce_draw_str(8, 26, title, PCE_TEXT_NORMAL, 1);
+}
+
 static void pce_menu_line(int i, int y, const char *s)
 {
-    if (i == selected) {
-        pce_fill_rect(50, y - 2, 176, 11, PCE_MENU_BAR);
+    unsigned char sel = (i == selected) ? 1 : 0;
+    int li;
+    if (pce_linecache_ok[i] && pce_linecache_sel[i] == sel &&
+        pce_streq(pce_linecache[i], s))
+        return;
+    /* erase previous contents of this line (bar or plain), redraw */
+    pce_fill_rect(50, y - 2, 176, 11, sel ? PCE_MENU_BAR : PCE_MENU_BG);
+    if (sel)
         pce_draw_str(52, y, ">", PCE_TEXT_HILITE, 1);
-    }
-    pce_draw_str(64, y, s, (i == selected) ? PCE_TEXT_HILITE : PCE_TEXT_NORMAL, 1);
+    pce_draw_str(64, y, s, sel ? PCE_TEXT_HILITE : PCE_TEXT_NORMAL, 1);
+    for (li = 0; li < 31 && s[li]; li++) pce_linecache[i][li] = s[li];
+    pce_linecache[i][li] = 0;
+    pce_linecache_sel[i] = sel;
+    pce_linecache_ok[i] = 1;
 }
 
 extern char *const hostname[];
@@ -433,7 +474,7 @@ void drawui1() {
 	 * style (see helpers above). Items/actions unchanged; the old
 	 * XGFLASH2 header line is gone and control-related settings
 	 * moved into the Controls submenu. */
-	pce_menu_frame("MENU");
+	pce_menu_begin(2,"MENU","UP/DN SELECT  A OK  B BACK");
 	pce_menu_line(0,46,"Controls->");
 	pce_menu_line(1,56,"Display->");
 	pce_menu_line(2,66,"Other Settings->");
@@ -446,13 +487,12 @@ void drawui1() {
 	if(mainmenuitems!=MULTIBOOTMENUITEMS) {
 		pce_menu_line(8,126,"Exit");
 	}
-	pce_menu_footer("UP/DN SELECT  A OK  B BACK");
 }
 
 void drawui0() {
 	char str[30];
 
-	pce_menu_frame("CONTROLS");
+	pce_menu_begin(1,"CONTROLS","UP/DN SELECT A CHANGE B BACK");
 	strmerge(str,"B autofire: ",autotxt[autoB]);
 	pce_menu_line(0,54,str);
 	strmerge(str,"A autofire: ",autotxt[autoA]);
@@ -461,13 +501,12 @@ void drawui0() {
 	pce_menu_line(2,86,str);
 	strmerge(str,"Swap A-B: ",autotxt[(joycfg>>10)&1]);
 	pce_menu_line(3,102,str);
-	pce_menu_footer("UP/DN SELECT A CHANGE B BACK");
 }
 
 void drawui2() {
 	char str[30];
 
-	pce_menu_frame("OTHER SETTINGS");
+	pce_menu_begin(3,"OTHER SETTINGS","UP/DN SELECT A CHANGE B BACK");
 	strmerge(str,"VSync: ",vsynctxt[novblankwait]);
 	pce_menu_line(0,54,str);
 	strmerge(str,"FPS-Meter: ",autotxt[fpsenabled]);
@@ -479,14 +518,13 @@ void drawui2() {
 	strmerge(str,"TimerIRQ: ",enabtxt[timermask]);
 	pce_menu_line(4,118,str);
 	strmerge(str,"Machine: ",cntrtxt[(g_emuflags & 4)>>2]);		//USCOUNTRY=4
-	pce_draw_str(64,134,str,PCE_TEXT_NORMAL,1);
-	pce_menu_footer("UP/DN SELECT A CHANGE B BACK");
+	pce_menu_line(5,134,str);
 }
 
 void drawui3() {
 	char str[30];
 
-	pce_menu_frame("DISPLAY SETTINGS");
+	pce_menu_begin(4,"DISPLAY SETTINGS","UP/DN SELECT A CHANGE B BACK");
 	strmerge(str,"Display: ",disptxt[g_scaling&3]);
 	pce_menu_line(0,54,str);
 	strmerge(str,"Scaling: ",flicktxt[flicker]);
@@ -495,7 +533,6 @@ void drawui3() {
 	pce_menu_line(2,86,str);
 	strmerge(str,"HScroll: ",centxt[g_scalingx&1]);
 	pce_menu_line(3,102,str);
-	pce_menu_footer("UP/DN SELECT A CHANGE B BACK");
 }
 
 void drawclock() {
@@ -523,8 +560,11 @@ void drawclock() {
 	mod=(timer>>16)&15;
 	str[7]=(mod+'0');
 
-	pce_fill_rect(168,26,64,8,PCE_MENU_BG);
-	pce_draw_str(168,26,str,PCE_TEXT_NORMAL,1);
+	if (!pce_streq(str, pce_lastclock)) {
+	int ci; for (ci = 0; ci < 8; ci++) pce_lastclock[ci] = str[ci]; pce_lastclock[8] = 0;
+	pce_fill_rect(168,26,64,8,PCE_MENU_BG);
+	pce_draw_str(168,26,str,PCE_TEXT_NORMAL,1);
+	}
     }
 }
 

@@ -291,6 +291,11 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   the font. Verified in harness: smoke/bench gates identical to
   038; menu pages and exit-to-game clean. **Hardware test
   pending** (menu open/navigate/exit + Bonk on GB Micro).
+- **Incremental redraw (040):** per-page line cache in ui.c
+  (`pce_menu_begin` draws header/footer once per page;
+  `pce_menu_line` repaints only lines whose text/selection
+  changed; clock repaints only on displayed-time change).
+  Full-screen fills per keypress (flashing) are gone.
 
 ## devkitPro conversion — abandoned (owner direction, 2026-12-09)
 
