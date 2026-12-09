@@ -223,6 +223,30 @@ source, comply with all applicable licenses.
   "Modified in this repository" at the site). Upstream history
   remains reachable ancestors of `main` via the subtree merge.
 
+
+## S8GBA (Sega 8-bit emulator for GBA)
+
+- **Path:** `s8gba/`
+- **Upstream project:** S8GBA V1.1.9 by Fredrik Ahlström (FluBBa)
+  (SG-1000/SC-3000/Mark III/Master System/Game Gear/Othello/Coleco).
+- **Upstream source:** https://github.com/FluBBaOfWard/S8GBA
+  (branch `main`), imported at commit
+  `ef82d704aa2501c73ed96091eb8d5a0020602da6` via a
+  history-preserving subtree merge (upstream commits are
+  ancestors). Its five submodules were vendored in-tree at the
+  upstream pins (ARMZ80 `1ea42721`, SegaVDP `18002f10`, Shared/
+  GBA_Shared `1778b1b8`, SN76496 `7ceeaf0c`, PPI8255 `ee9f75aa`)
+  so the PogoShell conversion's menu edits have a stable home,
+  matching the ngpgba/satoru pattern in this repository; the
+  submodule internal histories are not preserved (infeasible
+  without pushing forked submodule commits), pins recorded here.
+- **License/credits:** MIT (see `s8gba/source/Shared/LICENSE.txt`:
+  "The MIT License (MIT) Copyright (c) 2021-2026 Fredrik
+  Ahlström"); component headers retain FluBBa/copyright notices.
+- **Local modifications:** PogoShell/DSSMM plugin conversion and
+  PocketNES-standardized menu, each marked "Modified in this
+  repository" at the site; see `s8gba/ADAPTATION.md`.
+
 ## gbaSD (SD card access for GBA flashcarts)
 
 - **Path:** `gbavid/gbaSD/` (history-preserving subtree import; upstream
