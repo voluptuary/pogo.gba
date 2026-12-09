@@ -8,6 +8,9 @@
 ;   $2011 = $22  VBlank IRQ phase passed (CR=0xA0, burst off)
 ;   $2012 = count of raster IRQs delivered
 ;   $2011 = $33  raster IRQ phase passed (RCR=100, CR=0xB0)
+;   $2011 = $44  DMA-complete IRQ phase passed (DMACR bit1, VSYNC/RCR off)
+;   $2017 = guest timer IRQ count
+;   $2011 = $55  timer IRQ phase passed ($0403 enable)
 ;   $2013 = free-running liveness counter after all phases
 ;   $2014 = last VDC status byte seen by the IRQ handler
 ;
@@ -92,7 +95,82 @@ wait2:
         lda     #$33
         sta     $2011
 
-        ; Phase 3: liveness loop
+        ; Phase 3: VDC DMA-complete IRQ. Disable VSYNC/RCR IRQs
+        ; (CR=$80), snapshot IRQ1 counts, trigger a 16-word DMA
+        ; with DMACR bit1 (DMA IRQ enable) set, wait for any new
+        ; IRQ1 delivery (only DMA can still fire IRQ1).
+        st0     #5
+        lda     #$80
+        sta     $0002
+        stz     $0003
+        lda     $2010
+        sta     $2018
+        lda     $2012
+        sta     $2019
+        st0     #15
+        lda     #$02
+        sta     $0002
+        stz     $0003
+        st0     #16
+        stz     $0002
+        lda     #$09
+        sta     $0003
+        st0     #17
+        stz     $0002
+        lda     #$0a
+        sta     $0003
+        st0     #18
+        lda     #$0f
+        sta     $0002
+        stz     $0003
+        stz     $201a
+        stz     $201b
+wait3:
+        lda     $2010
+        cmp     $2018
+        bne     phase3_ok
+        lda     $2012
+        cmp     $2019
+        bne     phase3_ok
+        inc     $201a
+        bne     wait3
+        inc     $201b
+        bne     wait3
+        jmp     phase3_ok
+phase3_ok:
+        lda     #$44
+        sta     $2011
+
+        ; Phase 4: guest timer IRQ (latch=127 at $0C00 for a slow
+        ; cadence; enable written to both candidate control ports
+        ; $0C01/$0C02 - whichever the emulator decodes as control
+        ; enables it; the other write lands in the latch (127->1,
+        ; still a slow-ish period). 16-bit counter at $2019/$201A
+        ; distinguishes single delivery from an IRQ storm.
+        stz     $2019
+        stz     $201a
+        lda     #$7f
+        sta     $0c00
+        lda     #$01
+        sta     $0c01
+        sta     $0c02
+        stz     $201b
+        stz     $201c
+wait4:
+        lda     $2019
+        bne     phase4_ok
+        lda     $201a
+        bne     phase4_ok
+        inc     $201b
+        bne     wait4
+        inc     $201c
+        bne     wait4
+        jmp     phase4_ok
+phase4_ok:
+        lda     #$55
+        sta     $2011
+
+        ; Phase 5: liveness loop
 live:
         inc     $2013
         bne     live
@@ -113,12 +191,21 @@ irq_raster:
         pla
         rti
 
+timer_handler:
+        pha
+        inc     $2019
+        bne     timerdone
+        inc     $201a
+timerdone:
+        pla
+        rti
+
 irqstub:
         rti
 
         .org    $fff6
         .dw     irqstub         ; IRQ2 (BRK/external)
         .dw     irq1_handler    ; IRQ1 (VDC)
-        .dw     irqstub         ; TIMER
-        .dw     irq1_handler    ; NMI (unused by tests; same handler)
+        .dw     timer_handler   ; TIMER
+        .dw     irqstub         ; NMI
         .dw     reset           ; RESET

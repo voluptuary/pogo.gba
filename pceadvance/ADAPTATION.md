@@ -250,6 +250,14 @@ note. Hand adaptations on top of the conversion are also marked
   beep ROM produces non-silent WAV (`POGO_CAPTURE_AUDIO`, peak
   24576) and its frame counter runs sane; the pcmmix volume
   self-patches still land in ROM (mixer code not yet in IWRAM).
+- Timer/DMA interrupt delivery fixes: TIMER_W1's reload test was
+  `tst r1,#0` (always zero - counter never reloaded on enable);
+  irq6280 never cleared the timer pending bit after delivery
+  (re-delivery storm). Fixed both (`tst r0,#1` rising-edge test;
+  clear pending bit2 on TIM_VECTOR delivery). Extended
+  `pce-irqtest.pce` phases verify DMA-complete and timer IRQs
+  deliver cleanly (timer cadence finite, no storm); smoke/bench
+  captures and PCE_RAM state unchanged.
 - VDC interrupt enables corrected: VDC_Check/VBL_Check gated the
   vsync status bit and IRQ pending on CR bit3 (burst) instead of
   bit5 (VSYNC IRQ enable), and irq_scanlinehook gated raster on

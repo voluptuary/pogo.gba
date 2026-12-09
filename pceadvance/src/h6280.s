@@ -1982,6 +1982,15 @@ whichirq:
  @ ----------------------------------------------------------
 irq6280: @  needs irq vector in r12
  @ ----------------------------------------------------------
+ @ Modified in this repository: clear timer pending on delivery (was
+ @ never cleared, so a timer IRQ re-delivered forever after RTI).
+	ldr r0,=TIM_VECTOR
+	cmp r12,r0
+	bne irq6280go
+	ldrb r0,[globalptr,#1315]
+	bic r0,r0,#4
+	strb r0,[globalptr,#1315]
+irq6280go:
 	ldr r0,[globalptr,#1160]
 	sub r0,pce_pc,r0
 	push16 @ save PC
