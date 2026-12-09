@@ -1010,20 +1010,6 @@ outret2:
 	orr r0,r0,r1,lsl#20
 	orr r6,r2,r2,lsl#5 @ move 0x40 to 0x800
 	bic r6,r6,#0x17c0 @ remove 0x1000 to allow 1024 wide screens.
-	stmfd sp!,{r2,r3}
-	ldr r3,=0x02010040
-	ldr r2,[r3]
-	cmp r2,#32
-	bhs 1f
-	add r2,r2,#1
-	str r2,[r3]
-	add r3,r3,r2,lsl#3
-	add r3,r3,#124
-	str r9,[r3]
-	str r6,[r3,#4]
-	str r0,[r3,#8]
-1:
-	ldmfd sp!,{r2,r3}
 	str r0,[r9,r6] @ Write to GBA_VRAM
 	add r2,r2,#4
 	subs r7,r7,#1

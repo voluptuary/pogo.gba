@@ -168,20 +168,16 @@ delay_loop:
         bne     delay_loop
         jmp     main_loop
 
-; NOTE: pceas assembled lda ($20),y as absolute,Y ($B9 $0020) in this
-; source layout, reading the VDC port page instead of the pointer.
-; Use explicit pointer increments through $2020 (RAM window) instead.
+; Indirect indexed needs [] in pceas: (...) falls through to absolute,Y.
 upload_loop:
+        ldy     #0
 up_loop:
-        lda     $2020
+        lda     [$20],y
         sta     $0002
-        inc     $2020
-        bne     upnw1
-        inc     $2021
-upnw1:
-        lda     $2020
+        iny
+        lda     [$20],y
         sta     $0003
-        inc     $2020
+        iny
         bne     up_no_wrap
         inc     $2021
 up_no_wrap:

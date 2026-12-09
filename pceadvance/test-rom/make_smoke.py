@@ -83,7 +83,13 @@ def build_font():
                 if ch == "#":
                     byte |= 1 << (7 - c)
             plane0.append(byte)
-        out += bytes(plane0) + bytes(24)  # planes 1-3 all zero (colour 1); full 32-byte PCE tile
+        # PCE VDC tile format in VRAM: 16 words: word r (0..7) =
+        # plane0 row r (low byte) | plane1 row r (high byte); words
+        # 8..15 likewise for planes 2/3. Planes 1-3 are zero here
+        # (single-colour glyphs, colour index 1).
+        for b in plane0:
+            out += bytes([b, 0])
+        out += bytes(16)
     return bytes(out)
 
 

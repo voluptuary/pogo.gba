@@ -124,18 +124,26 @@ VDC_reset_: @ called with CPU reset
 	ldr r0,=PCE_VRAM
 	mov r2,#0x10000/4 @ 64k
 	bl memset_ @ clear PCE VRAM
- @ Modified in this repository: zero the scroll-offset tables.
- @ tslo2 scans them for a sentinel match against oldtilerow (0 at
- @ reset); with kernel residue in EWRAM the first frame's scan can
- @ run past the table end instead of matching entry 0.
+ @ Modified in this repository: initialize the scroll-offset tables
+ @ to the tslo2 sentinel pattern (Y = -line, X = 0). tslo2 scans for
+ @ entry(Y+row) matching oldtilerow; with kernel residue in EWRAM the
+ @ first frame's scan can run past the table end instead of matching.
+ @ Entries are (Y<<16)|X with Y = scrollY - line (scrollY=0 here);
+ @ newX/newY fills overwrite them as scroll writes occur.
 	ldr r0,=SCROLLBUFF1
-	mov r1,#0
-	mov r2,#240
-	bl memset_
+	mov r1,#240
+	mov r2,#0
+sb1a: str r2,[r0],#4
+	sub r2,r2,#0x10000
+	subs r1,r1,#1
+	bne sb1a
 	ldr r0,=SCROLLBUFF2
-	mov r1,#0
-	mov r2,#240
-	bl memset_
+	mov r1,#240
+	mov r2,#0
+sb1b: str r2,[r0],#4
+	sub r2,r2,#0x10000
+	subs r1,r1,#1
+	bne sb1b
 
 	bl _VDC0W @ must be initialized.
 	ldr r0,=0x00000101
@@ -816,12 +824,12 @@ VdcVpr_L_W: @ 0C Vertical Sync Reg, Vertical Synch Width
 	and r0,r0,#0x1f
 	strb r0,[globalptr,#1322]
 	b calcVBL
+	.ltorg
  @ ----------------------------------------------------------------------------
 VdcVpr_H_W: @ 0C Vertical Sync Reg, Vertical Display Start
  @ ----------------------------------------------------------------------------
 	strb r0,[globalptr,#1321]
 	b calcVBL
-	.ltorg
  @ ----------------------------------------------------------------------------
 VdcVdw_L_W: @ 0D Vertical Display Reg
  @ ----------------------------------------------------------------------------
