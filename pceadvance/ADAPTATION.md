@@ -74,13 +74,18 @@ plus harness counters narrowed the hardware-only freeze:
   stock (`__sp_irq=0x03007FA0`, `__sp_usr=0x03007F00`), staged as
   `candidate/pceadvance/pce-023-gas-stackfix.gba` (sha256
   `b7cc3200…`): harness smoke loads with VRAM byte-identical to
-  the SuperFW binary, irqtest reaches phase `$66`. **Hardware
-  verification pending owner test (smoke first): if 023 loads,
-  the IRQ-reserve squeeze was the conversion defect and a
-  devkitPro build can be trusted with stock stack layout; if it
-  still freezes, next suspects are ROM-window execution timing
-  and PCE_RAM/stack adjacency (user stack is only 256 B above
-  PCE_RAM end `0x3007E00` in this layout).
+  the SuperFW binary, irqtest reaches phase `$66`. **Owner
+  hardware test: 023 also boots to black screen (2026-12-09) —
+  the IRQ-reserve squeeze is eliminated as the sole cause.**
+  Note 023's base tree also contains the IRQ/timer fixes below,
+  shared with 022, which itself boots black on hardware (021
+  verbatim works). Single-fix ablations staged to isolate the
+  culprit fix group (harness-verified: 024 CR-only reaches
+  irqtest phase `$44` with timer storm, 025 timer-only stuck at
+  `$11`, both smoke VRAM-identical to SuperFW):
+  `candidate/pceadvance/pce-024-sdt-cronly.gba` (`98832efd…`)
+  and `candidate/pceadvance/pce-025-sdt-timeronly.gba`
+  (`e41d1eb3…`). GAS cause remains open pending those results.
 
 ## Build
 
