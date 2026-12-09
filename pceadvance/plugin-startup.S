@@ -24,9 +24,9 @@ start:
   @ timer1interrupt handler dereferences.
   ldr r0,=0x04000100
   strh r1,[r0,#2]     @ TM0CNT_H
-  strh r1,[r0,#10]    @ TM1CNT_H
-  strh r1,[r0,#18]    @ TM2CNT_H
-  strh r1,[r0,#26]    @ TM3CNT_H
+  strh r1,[r0,#6]     @ TM1CNT_H
+  strh r1,[r0,#10]    @ TM2CNT_H
+  strh r1,[r0,#14]    @ TM3CNT_H
   strh r1,[r0,#50]    @ REG_P1CNT
   ldr r0,=0x04000200
   strh r1,[r0]        @ REG_IE
