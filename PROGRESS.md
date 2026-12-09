@@ -6,6 +6,10 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 
 ## 1. Current task
 
+### PCEAdvance restart: original-compiler build (2026-12-09)
+
+- **GAS-conversion line abandoned after hardware failure:** every converted build (milestones 001–020, incl. IRQ/timer fixes and startup ablations) black-screen freezes on GB Micro/SuperChis, while FluBBa's SDT-built binaries (EZ4 zip, SuperFW-embedded) run there. Per owner direction the plugin was restarted from pristine upstream (`2403e5f`) with the original ARM SDT 2.51 compiler under Wine (archive.org `arm-sdt-2-51`, toolchain in gitignored `work/sdt-dl/`): `src/` restored verbatim, GAS glue/converter removed, `pceadvance/Makefile` drives armasm/armcc/armlink (`-ro-base 0x02000000` EWRAM-exec layout, upstream `boot.s` copy-to-IWRAM boot + Pogoshell scan). Makefile build is byte-identical to the scratch SDT build (`51588325…`, staged as `candidate/pceadvance/pce-021-sdt.gba`) and runs smoke in the harness with upstream rendering. Known upstream bugs carried verbatim for now (CR IRQ enable bits, TIMER_W1 reload test, timer pending clear — direct SDT-source fixes are the next step once hardware load is confirmed). Hardware-load verification pending owner test (smoke first, then Bonk). Details: `pceadvance/ADAPTATION.md`.
+
 ### PCEAdvance DSSMM adaptation + performance audit (2026-12-09)
 
 - **Adaptation verified in harness (commits `ac978cb`…`aa09e73`):** SDT→GAS conversion, DSSMM ABI startup, smoke ROM (`pce-smoke.pce`, text renders with glyph substitutions — root cause open, see `pceadvance/ADAPTATION.md`) and beep ROM reach the run loop. Milestones in `pceadvance/test-build/` (001 boot, 002 rendering).
