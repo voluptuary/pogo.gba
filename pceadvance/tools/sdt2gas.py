@@ -419,7 +419,6 @@ def convert_file(path):
         "sound.s": {"wram_code2": text_sec},
         "io.s": {"wram_code1": text_sec},
         "cart.s": {"wram_code4": text_sec},
-        "memory.s": {"wram_code2": text_sec},
     }.get(os.path.basename(path), {})
     state["global_labels"] = {
         "vdc.s": {"_VDC0W", "showfps_"},

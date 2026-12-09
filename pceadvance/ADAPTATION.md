@@ -25,6 +25,12 @@ in `src/equates.h`, so an overflow would silently corrupt PCE RAM.
   `pceas`; see `test-roms/PCE-SMOKE-LICENSE.txt`).
 - `test-roms/pce-soundtest-beep.pce` — MIT-licensed sound test from
   pce-devel/PCE_Soundtest (`test-roms/PCE_SOUNDTEST-LICENSE.txt`).
+- `test-roms/pce-bench.pce` — self-built GPL CPU throughput
+  benchmark (`test-rom/bench.asm` + `make_bench.py`): no display,
+  broad opcode mix with RAM checksum. Gate baseline (frame 200,
+  PCE_RAM state hash must stay `4F197837EC15C173`): 1,123,095
+  cycles/guest frame before the memory-handler IWRAM move below,
+  841,844 after. See `test-roms/PCE-BENCH-LICENSE.txt`.
 
 Harness check (SuperCard/Chis model):
 
@@ -150,6 +156,18 @@ note. Hand adaptations on top of the conversion are also marked
   cart.s) to preserve the ROM build's fixed `lsr#13` row shift
   exactly; re-enabling it with the store now landing in IWRAM is
   part of the pending row-offset investigation below.
+- IWRAM-resident memory dispatch: `ram_R`/`ram_W`/`rom_R0`–`R7`/
+  `cdram_W`/`scdram_W`/`sram_R`/`sram_W` (memory.s `wram_code2`)
+  moved from ROM to IWRAM by removing the memory.s override in
+  `tools/sdt2gas.py`. `memset_`/`memorr_` stay in ROM
+  (`rom_code` AREA split in the saved pristine memory.s copy —
+  ROM callers use `bl`, which cannot reach IWRAM). Gate-measured:
+  bench ROM period 1,123,095 → 841,844 cycles (−25%, state hash
+  unchanged), smoke period 581,771 → 560,813 (VRAM hash unchanged).
+  Regeneration note: `work/pce-build/reconvert.sh` copies
+  `work/pce-build/memory-pristine.s` over the d69c565 restore
+  before conversion (same pattern as cart/vdc); without that copy
+  the AREA split is lost and ROM `bl memset_` sites fail to link.
 - IWRAM budget: PCE_RAM moved 0x3004E00 → 0x3005A00
   (ch0waveform follows at PCE_RAM−0x100; the last $200 step made
   room for the IWRAM render cluster above), and the PCE-RAM tail buffers that moved to
@@ -178,8 +196,9 @@ note. Hand adaptations on top of the conversion are also marked
 - Performance baseline (smoke ROM, harness model, guest frame 200):
   originally 841,624 cycles/frame endframe→endframe (gate-measured),
   of which ≈641k is emulation work and ≈200k is waitframe poll
-  spin at that phase. With the IWRAM render cluster and the pacing
-  fix below the period is 581,771 cycles (≈ work only). Fixed-frame
+  spin at that phase. With the IWRAM render cluster, the pacing
+  fix below, and the memory-handler move the period is 560,813
+  cycles (≈ work only). Fixed-frame
   guest counts are quantized by the poll in the overrun regime —
   use gate cycles for before/after comparisons. chrfinish
   (entry→scan exit) was 86,595 cycles before the IWRAM move,

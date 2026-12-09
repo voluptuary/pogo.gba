@@ -86,7 +86,7 @@ rom_W: @ write ROM address (SF2 needs this)
 
 
  @ ----------------------------------------------------------------------------
-	.section .text,"ax",%progbits
+	.section .iwram.wram_code2,"ax",%progbits
  @ ----------------------------------------------------------------------------
 	.type ram_R,%function
 ram_R: @ ram read ($0000-$1FFF)
@@ -204,6 +204,12 @@ sram_W: @ sram write
 	strneb r0,[r1]
 	mov pc,lr
  @ ----------------------------------------------------------------------------
+ @ Modified in this repository: memset_/memorr_ stay in rom_code
+ @ (ROM): ROM-resident callers (vdc_init, chrfinish setup) use bl,
+ @ which cannot reach IWRAM. The dispatch trampolines above
+ @ (ram_R/W, rom_R0-7, cdram/scdram/sram) moved to IWRAM by
+ @ removing the memory.s wram_code2->ROM converter override.
+	.section .text,"ax",%progbits
 	.type memset_,%function
 memset_: @ r0=dest r1=data r2=word count
  @ 	exit with r0 & r1 unchanged, r2=0
