@@ -254,8 +254,9 @@ note. Hand adaptations on top of the conversion are also marked
   garbage strips and globals0 is corrupted in a regular pattern
   (alternating pointer-like and descending `vram_w_adr`-encoded
   fields across slots ~1152–1228, frame/scanline/lastbank slots
-  holding a constant globals pointer) — suggests a backwards fill
-  or DMA loop with MAWR-encoded values landing in globals0.
+  holding a constant `&vdcRegPtrL` pointer) — suggests a backwards
+  fill or DMA loop with MAWR-encoded values landing in globals0;
+  onset is within ~35 guest frames of launch (init uploads).
   Reproduces with soundmode=OFF (default) at 3000+ host frames;
   with soundmode=DS the counter runs sane (8726 frames/6000 host,
   non-silent WAV) — mode- or timing-dependent, unisolated.
