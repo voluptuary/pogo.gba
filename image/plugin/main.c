@@ -23,7 +23,7 @@
 
 #ifndef IMAGE_VERSION_STRING
 /* Keep in sync with the image-v<version> release tag. */
-#define IMAGE_VERSION_STRING "1.0.1"
+#define IMAGE_VERSION_STRING "1.0.2"
 #endif
 #ifndef IMAGE_BUILD_NUMBER
 #define IMAGE_BUILD_NUMBER 0
@@ -548,26 +548,59 @@ static uint16_t g_render_prev;
 static int g_last_pct;
 static int g_spin;
 
+/* Spinner glyphs drawn as explicit strokes: the full font has no
+ * backslash glyph (its tile shows an unrelated blob), which made
+ * the '\' frame render as a stray '?' (owner report). Modified in
+ * this repository. Frames: 0='-' 1='\' 2='|' 3='/' in an 8x8 cell. */
+static void draw_spinner_glyph(int x, int y, int frame, uint16_t fg)
+{
+    int i;
+    switch (frame & 3) {
+    case 0:
+        fill_rect(x, y + 3, 8, 2, fg);
+        break;
+    case 1:
+        for (i = 0; i < 8; i++) {
+            fill_rect(x + i, y + i, 1, 1, fg);
+            if (i < 7) fill_rect(x + i, y + i + 1, 1, 1, fg);
+        }
+        break;
+    case 2:
+        fill_rect(x + 3, y, 2, 8, fg);
+        break;
+    default:
+        for (i = 0; i < 8; i++) {
+            fill_rect(x + i, y + 7 - i, 1, 1, fg);
+            if (i < 7) fill_rect(x + i, y + 6 - i, 1, 1, fg);
+        }
+        break;
+    }
+}
+
 static void draw_rendering_popup(int pct)
 {
-    static const char spin_chars[] = "-\\|/-\\|/";
-    char sp[2];
     int digits = (pct >= 100) ? 3 : (pct >= 10) ? 2 : 1;
-    fill_rect(45, 60, 150, 40, MENU_BG);
-    fill_rect(45, 60, 150, 1, TEXT_NORMAL);
-    fill_rect(45, 99, 150, 1, TEXT_NORMAL);
-    fill_rect(45, 60, 1, 40, TEXT_NORMAL);
-    fill_rect(194, 60, 1, 40, TEXT_NORMAL);
-    draw_str(53, 64, "RENDERING", TEXT_NORMAL, 1);
-    sp[0] = spin_chars[(g_spin >> 1) & 7];
-    sp[1] = 0;
-    draw_str(125, 64, sp, TEXT_HILITE, 1);
+    if (g_last_pct < 0) {
+        /* first draw for this render: full box (Modified in this
+         * repository: later updates are partial, see below) */
+        fill_rect(45, 60, 150, 40, MENU_BG);
+        fill_rect(45, 60, 150, 1, TEXT_NORMAL);
+        fill_rect(45, 99, 150, 1, TEXT_NORMAL);
+        fill_rect(45, 60, 1, 40, TEXT_NORMAL);
+        fill_rect(194, 60, 1, 40, TEXT_NORMAL);
+        draw_str(53, 64, "RENDERING", TEXT_NORMAL, 1);
+        fill_rect(53, 82, 134, 1, TEXT_NORMAL);
+        fill_rect(53, 90, 134, 1, TEXT_NORMAL);
+        fill_rect(53, 82, 1, 9, TEXT_NORMAL);
+        fill_rect(186, 82, 1, 9, TEXT_NORMAL);
+    } else {
+        /* partial update only: spinner cell + percent text */
+        fill_rect(125, 64, 8, 8, MENU_BG);
+        fill_rect(150, 64, 40, 8, MENU_BG);
+    }
+    draw_spinner_glyph(125, 64, g_spin & 3, TEXT_HILITE);
     menu_draw_u32(150, 64, (uint32_t)pct, TEXT_HILITE);
     draw_str(150 + digits * 8, 64, "%", TEXT_HILITE, 1);
-    fill_rect(53, 82, 134, 1, TEXT_NORMAL);
-    fill_rect(53, 90, 134, 1, TEXT_NORMAL);
-    fill_rect(53, 82, 1, 9, TEXT_NORMAL);
-    fill_rect(186, 82, 1, 9, TEXT_NORMAL);
     if (pct > 0)
         fill_rect(55, 84, (130 * pct) / 100, 5, TEXT_HILITE);
 }
@@ -575,20 +608,31 @@ static void draw_rendering_popup(int pct)
 /* Called from the view sink during decode (~every 0.5% of pixels):
  * redraws the popup and polls for the L+R menu combo so the menu
  * stays responsive while a large image is rendering. */
+static int g_spin_frame;
+static int g_spin_vc_prev;
+static int g_frame_count;
+
 static void render_progress(void *ctx, uint32_t done, uint32_t total)
 {
     uint16_t keys;
-    int pct;
+    int pct, vc;
     (void)ctx;
     keys = keys_now();
     if (menu_lr_combo(keys, g_render_prev)) g_view.abort = 1;
     g_render_prev = keys;
     pct = total ? (int)(((uint64_t)done * 100u) / total) : 100;
+    /* Modified in this repository: throttle popup redraws to
+     * ~10 fps by VCOUNT frame counting (previously every percent
+     * change at decode speed, which flashed badly on small
+     * files). Key polling above stays unthrottled. */
+    vc = REG_VCOUNT;
+    if (vc < g_spin_vc_prev) g_frame_count++;
+    g_spin_vc_prev = vc;
+    if (g_frame_count - g_spin_frame < 6) return;
+    g_spin_frame = g_frame_count;
     g_spin++;
-    if (pct != g_last_pct || (g_spin & 7) == 0) {
-        g_last_pct = pct;
-        draw_rendering_popup(pct);
-    }
+    g_last_pct = pct;
+    draw_rendering_popup(pct);
 }
 
 static void stretch_blit_from_cache(void)
@@ -627,6 +671,7 @@ static int view_render(ImgReader *r, int src_w, int src_h)
     fill_rect(0, 0, 240, 160, MENU_BG);
     g_last_pct = -1;
     g_spin = 0;
+    g_spin_frame = g_frame_count;
     g_render_prev = keys_now();
     draw_rendering_popup(0);
     if (img_seek(r, 0) != 0) return IMG_ERR_IO;
