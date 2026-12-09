@@ -5,6 +5,8 @@ Credit to all original authors.
 
 Additions:
     
+- Standardized the in-game menu bottom line to this repository's PocketNES style: main-menu footer now shows `PocketNES <version> (<build>)` with a git-count build number from the Makefile.
+
 - Fixed Makefile and linker scripts (.ld) to compile under modern devkitARM using a Docker container (devkitpro/devkitarm).
 
 - Fixed strict C99/C23 pointer errors and inline assembly clobber list errors.
