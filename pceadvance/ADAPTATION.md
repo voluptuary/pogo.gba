@@ -176,13 +176,22 @@ note. Hand adaptations on top of the conversion are also marked
   self-modify documented above, `ystart`/scaled-mode row offset,
   dotiles decode). Physical GBA/card behaviour is UNVERIFIED.
 - Performance baseline (smoke ROM, harness model, guest frame 200):
-  total 841,624 cycles/frame endframe→endframe (gate-measured),
-  of which ≈641k is emulation work and ≈200k is waitframe VCOUNT
-  poll spin at that phase (the poll discards partial host frames
-  when emulation overruns; fixed-frame guest counts are therefore
-  a quantized, phase-sensitive metric — use gate cycles for
-  before/after comparisons). chrfinish (entry→scan exit) was
-  86,595 cycles before the IWRAM move above, 26,598 after.
+  originally 841,624 cycles/frame endframe→endframe (gate-measured),
+  of which ≈641k is emulation work and ≈200k is waitframe poll
+  spin at that phase. With the IWRAM render cluster and the pacing
+  fix below the period is 581,771 cycles (≈ work only). Fixed-frame
+  guest counts are quantized by the poll in the overrun regime —
+  use gate cycles for before/after comparisons. chrfinish
+  (entry→scan exit) was 86,595 cycles before the IWRAM move,
+  26,598 after.
+- Frame pacing: the run-loop VBlank poll (l01 in h6280.s) returns
+  immediately when entered already in VBlank (emulation overran
+  the sync point) instead of discarding the rest of the host frame
+  waiting for the next VBlank; when ahead it still syncs to
+  VBlank. Slomo (novblankwait==2) keeps the full double wait
+  (state 3 inserted). Emulated cycles per guest frame unchanged;
+  only host pacing changed. Smoke run-frame count 1640 → 2220
+  per 6000 host frames, capture pixel-identical.
 - Several writable variables that lived in ROM text in the original
   IWRAM-resident build had to move to RAM (vdcRegPtrL/H, tmapadr,
   oldtilerow, sheight); more may exist (e.g. SIO vars in io.s,

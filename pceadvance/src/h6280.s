@@ -1718,18 +1718,46 @@ l01:
  @ Modified in this repository: poll VCOUNT for VBlank instead of
  @ BIOS IntrWait SWI (see the waitframe note in io.s). Clobbers
  @  r0-r3 like the SWI did; r4 (novblankwait) is preserved.
+ @ Modified in this repository: pacing. When emulation overruns the
+ @ host frame, the unconditional waitact+waitblk below discarded the
+ @ remainder of the current host frame waiting for the next VBlank
+ @ (quantized guest rate, ~200k wasted cycles/frame at smoke phase).
+ @ Normal mode now returns immediately if already in VBlank at poll
+ @ entry (late: start catch-up frame now); when ahead it still syncs
+ @ to VBlank. Slomo (2) keeps the full double wait via state 3.
+ @ Emulated cycles per guest frame are unchanged.
 	ldr r0,=0x4000006 @  VCOUNT
-l01a:
+	teq r4,#2
+	beq l01full
+	teq r4,#3
+	beq l01full3
 	ldrh r1,[r0]
 	cmp r1,#160
-	bhs l01a
-l01b:
+	bhs l03
+l01blk:
 	ldrh r1,[r0]
 	cmp r1,#160
-	blo l01b
-	teq r4,#2 @ Slomo?
-	moveq r4,#0
-	beq l01
+	blo l01blk
+	b l03
+l01full:
+	ldrh r1,[r0]
+	cmp r1,#160
+	bhs l01full
+l01fullb:
+	ldrh r1,[r0]
+	cmp r1,#160
+	blo l01fullb
+	mov r4,#3
+	b l01
+l01full3:
+	ldrh r1,[r0]
+	cmp r1,#160
+	bhs l01full3
+l01full3b:
+	ldrh r1,[r0]
+	cmp r1,#160
+	blo l01full3b
+	mov r4,#0
 
 l03:
 	.endif
@@ -1813,6 +1841,7 @@ VBL_Check:
 	str addy,[globalptr,#1164]
 	str addy,[globalptr,#1168]
 	b checkirqdisable
+	.ltorg
 
 lineVBL_to_SPR: @ ------------------------
 	ldr r0,[globalptr,#1188]
@@ -1935,7 +1964,6 @@ checkirqs:
 	.type default_scanlinehook,%function
 default_scanlinehook:
 	fetch 0
-	.ltorg
 
  @ 	tst r0,#0x10
  @ 	ldrne r12,=RES_VECTOR		;Reset Vector
