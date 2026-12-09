@@ -88,6 +88,18 @@ plus harness counters narrowed the hardware-only freeze:
   reverted fix set and build 026. GAS cause remains open: 023
   black is now explained by its CR gates alone, so the stack
   change was never isolated on hardware.
+- **devkitPro revival (027, staged):** branch `gas-revival`
+  carries the GAS tree (`7274213`) with CR gates reverted to
+  upstream logic, timer auto-clear removed, TIMER_W1 reload
+  kept, and stock devkitARM stack tops
+  (`__sp_irq=0x3007FA0`/`__sp_usr=0x3007F00`). Candidate
+  `candidate/pceadvance/pce-027-gas-revival.gba` (`b214c9bc…`)
+  is harness-identical to the SDT builds (smoke VRAM = SuperFW
+  binary, corrected irqtest `$66`, fixed-smoke joypad scrolls;
+  measured user-stack depth 172 B of the 256 B between PCE_RAM
+  end `0x3007E00` and `__sp_usr`). **Pending owner Bonk test on
+  GB Micro; promote `gas-revival` to main only if it loads.**
+  Until then main keeps the SDT canonical tree (026 proven).
 
 ## Build
 
@@ -181,10 +193,10 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   (`candidate/pceadvance/pce-026-sdt-timerreload.gba`, sha256
   `bf719fc6…`) differs from hardware-proven 021 only by this
   fix (plus top-of-file comments); harness smoke VRAM
-  byte-identical to the SuperFW binary, irqtest `$66`. Hardware
-  confirmation (Bonk) pending owner test; if 026 blacks on Bonk,
-  the reload interaction with `irq_scanlinehook` expiry math is
-  the next suspect and verbatim 021 stands.
+  byte-identical to the SuperFW binary, irqtest `$66`.
+  **Owner-verified on GB Micro + SuperChis: 026 loads Bonk
+  (2026-12-09).** This SDT tree is the hardware-proven canonical
+  build.
 - **Beep ROM corruption (unisolated):** with soundmode OFF the
   beep ROM corrupts globals0 in a regular pattern (alternating
   `&vdcRegPtrL` pointers and descending MAWR-encoded fields,
@@ -199,9 +211,8 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   there by enabling the self-modify store; in this build the
   store lands naturally since code runs from RAM copies).
   Hardware load/gameplay on GB Micro + SuperChis is owner-
-  confirmed for 021 (see above; Bonk also re-confirmed working
-  on 021, black on 022/023 — both carry the wrong CR gates);
-  026's reload fix is UNVERIFIED on hardware pending owner test.
+  confirmed for 021 and 026 (see above; Bonk black on 022/023 —
+  both carry the wrong CR gates).
 - CD-ROM games need a System Card BIOS (not available); the CD
   path is untested. Multiboot client (`mbclient.c`, `bootclient*`)
   is built verbatim from upstream.
