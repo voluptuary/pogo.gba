@@ -5,7 +5,7 @@ Credit to all original authors.
 
 Additions:
     
-- Standardized the in-game menu bottom line to this repository's PocketNES style: main-menu footer now shows `PocketNES <version> (<build>)` with a git-count build number from the Makefile.
+- Standardized the in-game menu bottom line: name and version now centered (no build number), matching this repository's other plugins.
 
 - Fixed Makefile and linker scripts (.ld) to compile under modern devkitARM using a Docker container (devkitpro/devkitarm).
 
