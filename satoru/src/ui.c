@@ -699,6 +699,9 @@ char *const paltxt[]=
 //char *const dmamodetxt[]={"Buffered", "Direct to VRAM", "WayForward"};
 
 #define EMUNAME "Satoru"
+#ifndef SATORU_BUILD_NUMBER
+#define SATORU_BUILD_NUMBER 0
+#endif
 char *const palnumtxt[]={"0","1","2","3"};
 EWRAM_BSS u8 fs_rate;	//full screen: 0 auto (every 2nd frame, every 4th while behind), else every fs_rate-th frame (fullscreen.s)
 EWRAM_BSS u8 fs_linepal_off;	//full screen: 1 = no per-line palettes (fullscreen.s fs_palrec)
@@ -721,7 +724,19 @@ char *const hacknames[]={"jr nz","jr z", "jr nc", "jr c"};
 
 void draw_menu_header(void)	//the menus' first line (drawui1, the ROM menu's drawmenu in main.c)
 {
-	strcpy(str, EMUNAME " " VERSION);
+	char rev[11];
+	char tmp[12];
+	int n = 0, i, tn = 0;
+	u32 v = SATORU_BUILD_NUMBER;
+	if (v == 0) rev[n++] = '0';
+	while (v) { rev[n++] = (char)('0' + v % 10); v /= 10; }
+	for (i = 0; i < n; i++) tmp[tn++] = rev[n - 1 - i];
+	tmp[tn] = 0;
+	/* PocketNES-style bottom line (standardized): name,
+	 * version and build, left-aligned. */
+	strcpy(str, EMUNAME " " VERSION " (");
+	strcat(str, tmp);
+	strcat(str, ") ");
 	strcat(str, L->on);
 	strcat(str, hostname[(u32)gbaversion]);
 	drawtext(0, str, -1);
@@ -732,17 +747,23 @@ void drawui1()
 	cls(1);
 	if (main_ui_selection < 0)
 		return;
-	strcpy(str, EMUNAME " " VERSION);
-	strcat(str, L->on);
-	strcat(str, hostname[(u32)gbaversion]);
 	{
-		char line[32];
-		int len = strlen(str);
-		int pad = len < 29 ? (29 - len) / 2 : 0;
-		for (int i = 0; i < pad; ++i)
-			line[i] = ' ';
-		strcpy(line + pad, str);
-		drawtext(19, line, -1);
+		char rev[11];
+		char tmp[12];
+		int n = 0, i, tn = 0;
+		u32 v = SATORU_BUILD_NUMBER;
+		if (v == 0) rev[n++] = '0';
+		while (v) { rev[n++] = (char)('0' + v % 10); v /= 10; }
+		for (i = 0; i < n; i++) tmp[tn++] = rev[n - 1 - i];
+		tmp[tn] = 0;
+		/* PocketNES-style bottom line (standardized): name,
+		 * version and build, left-aligned at column 1. */
+		strcpy(str, " " EMUNAME " " VERSION " (");
+		strcat(str, tmp);
+		strcat(str, ") ");
+		strcat(str, L->on);
+		strcat(str, hostname[(u32)gbaversion]);
+		drawtext(19, str, -1);
 	}
 	const char *names[] = {
 		L->save, L->load, L->display, L->palette, L->buttons, L->other,
@@ -752,7 +773,8 @@ void drawui1()
 	//First-level entries that open another menu end with an arrow.
 	static const unsigned char submenu[T_CLOCK + 1] = {
 		[T_SAVE] = 1, [T_LOAD] = 1, [T_DISPLAY] = 1,
-		[T_BUTTONS] = 1, [T_OPTIONS] = 1, [T_SPEED] = 1, [T_SRAM] = 1, [T_CLOCK] = 1
+		[T_BUTTONS] = 1, [T_OPTIONS] = 1, [T_SPEED] = 1, [T_SRAM] = 1, [T_CLOCK] = 1,
+		[T_CREDITS] = 1
 	};
 	for (int i = 0; i < grid_visible(); ++i)
 	{

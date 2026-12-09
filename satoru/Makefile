@@ -81,6 +81,12 @@ CFLAGS	:=	-g -Wall -Os\
 
 CFLAGS	+=	$(INCLUDE)
 
+BUILD_NUMBER := $(shell git -C .. rev-list --count HEAD 2>/dev/null)
+ifeq ($(strip $(BUILD_NUMBER)),)
+BUILD_NUMBER := 0
+endif
+CFLAGS	+=	-DSATORU_BUILD_NUMBER=$(BUILD_NUMBER)
+
 CXXFLAGS := $(CFLAGS) \
  			-fno-rtti -fno-exceptions
 
