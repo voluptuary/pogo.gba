@@ -46,6 +46,9 @@ loadcart ;called from C:  r0=rom number, r1=emuflags
 	ldmfd sp!,{r0-r1}
 	str r0,romnumber
 	str r1,emuflags
+;Modified in this repository: force chrfinish convergence after load.
+	mov r0,#0
+	strb r0,chrsettle
 
 	ldr r1,=pogoshell
 	ldrb r1,[r1]
@@ -533,6 +536,9 @@ ls3	mov r1,r3
 	ldrb r0,vdcctrl1	;prep buffered DMA stuff
 	bl VDC_CR_L_W
 	bl newX
+;Modified in this repository: force chrfinish convergence after loadstate.
+	mov r0,#0
+	strb r0,chrsettle
 ;	bl resetBGCHR
 
 	ldmfd sp!,{r4-r7,globalptr,lr}
@@ -593,7 +599,7 @@ chrfinish	;end of frame...  finish up BGxCNTBUFF
 
 	ldrb r0,chrmemreload
 	cmp r0,#0
-	bne notreload
+	bne chrchk
 	strb r0,chrmemalloc
 	ldr r0,=TILEREMAPLUT
 	mov r1,#-1
@@ -605,6 +611,19 @@ chrfinish	;end of frame...  finish up BGxCNTBUFF
 	ldr r1,=0x20202020
 	mov r2,#128		;512/4 entries
 	bl memorr_		;clear map
+;Modified in this repository: LUT reload forces chrfinish renders.
+	mov r0,#0
+	strb r0,chrsettle
+chrchk
+	ldrb r0,chrsettle
+	cmp r0,#3
+	bhs chrfexit
+	add r0,r0,#1
+	strb r0,chrsettle
+	b chrdoit
+chrfexit
+	ldmfd sp!,{r3-r9,r11,pc}
+chrdoit
 notreload
 	ldr r3,=TILEREMAPLUT
 	ldr r1,=scrollbuff

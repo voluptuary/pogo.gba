@@ -686,6 +686,9 @@ vramdmaloop
 	subs r2,r2,#1
 	bpl vramdmaloop
 
+;Modified in this repository: VRAM DMA changed PCE VRAM, force chrfinish.
+	mov r0,#0
+	strb r0,chrsettle
 	strb r2,dmalength
 	str r5,dmadestination
 	mov r4,r4,lsr#17
@@ -1207,6 +1210,9 @@ VRW_add
 	movmi r0,#-1
 	ldrmi r1,=DIRTYSPRITES
 	strmib r0,[r1,r2,lsr#22]	;write to dirtymap
+;Modified in this repository: VRAM write, force chrfinish.
+	mov r1,#0
+	strb r1,chrsettle
 
 	mov pc,lr
 
@@ -1314,7 +1320,14 @@ scrollXfinish				;newframe jumps here
 	ldr r2,scrollbuff
 	add r1,r2,r1,lsl#2		;r1=end
 	add r2,r2,addy,lsl#2	;r2=base
-sx1	strh r0,[r2],#-4		;fill backwards from scanline to lastline
+sx1	ldrh r3,[r2]
+	cmp r3,r0
+	strh r0,[r2],#-4		;fill backwards from scanline to lastline
+	beq sx1done
+;Modified in this repository: scroll entry changed, force chrfinish.
+	mov r3,#0
+	strb r3,chrsettle
+sx1done
 	cmp r2,r1
 	bpl sx1
 	mov pc,lr
@@ -1356,8 +1369,14 @@ scrollYfinish				;newframe jumps here
 	add r2,r2,#2			;r2+=2, flag Y write
 	add r1,r2,r1,lsl#2		;r1=end
 	add r2,r2,addy,lsl#2	;r2=base
-sy1
+sy1	ldrh r3,[r2]
+	cmp r3,r0
 	strh r0,[r2],#-4		;fill backwards from scanline to lastline
+	beq sy1done
+;Modified in this repository: scroll entry changed, force chrfinish.
+	mov r3,#0
+	strb r3,chrsettle
+sy1done
 	cmp r2,r1
 	bpl sy1
 	mov pc,lr
