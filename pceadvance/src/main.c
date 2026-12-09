@@ -65,20 +65,9 @@ void C_entry() {
 	gbaversion=CheckGBAVersion();
 	vblankfptr=&vbldummy;
 	vdc_init();
-	REG_IME=0; /* Modified: IRQs masked until loadcart done (handler goes live with run) */
 	g_tgcdbase=&TGCD_D_Header;
 
 	if(pogoshell){
-		/* Modified in this repository: upstream Pogoshell table scan
-		 * restored. An earlier adaptation replaced this with a direct
-		 * DSSMM ABI-block parse on the assumption that DSSMM does not
-		 * provide the legacy table; in fact the kernel synthesizes it
-		 * for legacy plugins (the SuperFW-embedded FluBBa binary
-		 * depends on it and runs on SuperChis hardware), while our
-		 * ABI parse hung on hardware whose launch block layout
-		 * differs from the harness kernel's. textstart ends up
-		 * sizeof(romheader) before the ROM base (explicit form of
-		 * upstream's textstart+=16 iso adjustment). */
 		u32 *magptr=(u32*)0x08000000;
 		u32 *fileptr;
 		char *d;
@@ -118,7 +107,7 @@ void C_entry() {
 
 		if(strstr(d,".iso")){						//Check if it's a iso cd-file.
 			g_isobase=(*(u8**)0x0203FBFC);
-			textstart=(*(u8**)0x0203FBFC)-sizeof(romheader)+16;
+			textstart+=16;
 			pogosize=0x40000;}						//CD-ROM System file size
 		else
 			textstart=(*(u8**)0x0203FBFC)-sizeof(romheader);
@@ -155,8 +144,7 @@ void C_entry() {
 		if(!i)i=1;					//Stop PCEAdvance from crashing if there are no ROMS.
 		roms=i;
 	}
-	REG_DISPCNT&=~FORCE_BLANK; /* Modified in this repository: was ==FORCE_BLANK test */
-	if(0)	//is screen OFF?
+	if(REG_DISPCNT==FORCE_BLANK)	//is screen OFF?
 		REG_DISPCNT=0;				//screen ON
 	*MEM_PALETTE=0x7FFF;			//white background
 	REG_BLDCNT=0x00ff;				//brightness decrease all
@@ -166,7 +154,7 @@ void C_entry() {
 	}
 	*MEM_PALETTE=0;					//black background (avoids blue flash when doing multiboot)
 	REG_DISPCNT=0;					//screen ON, MODE0
-	/* vblankfptr goes live in rommenu after loadcart (see below) */
+	vblankfptr=&vblankinterrupt;
 
 	//load font
 	LZ77UnCompVram(&font,(u16*)0x6002400);
@@ -180,9 +168,9 @@ void splash() {
 
 	REG_DISPCNT=FORCE_BLANK;	//screen OFF
 	memcpy((u16*)MEM_VRAM,(u16*)textstart,240*160*2);
-	REG_DISPCNT=BG2_EN|MODE3;
-	REG_BG2CNT=0x0000;
 	waitframe();
+	REG_BG2CNT=0x0000;
+	REG_DISPCNT=BG2_EN|MODE3;
 	for(i=16;i>=0;i--) {	//fade from white
 		setbrightnessall(i);
 		waitframe();
@@ -206,10 +194,7 @@ void rommenu(void) {
 
 	if(pogoshell)
 	{
-		loadcart(0,g_emuflags&0x304);
-		vblankfptr=&vblankinterrupt;
-		REG_IME=1;
-		REG_BG2CNT=0; /* Modified: rommenu leaves BG2CNT=0x4600 (menu BG2, priority 0, SCRbase6) which fronts the emulated BG0 layer with blank/stale tilemap; core rendering uses BG0 only. Menu re-enables BG2 via cls(3) on next entry. */		//Also save country
+		loadcart(0,g_emuflags&0x304);		//Also save country
 	}
 	else
 	{
@@ -224,10 +209,7 @@ void rommenu(void) {
 
 		if(romz>1){
 			i=drawmenu(sel);
-			loadcart(sel,i|(g_emuflags&0x300));
-			vblankfptr=&vblankinterrupt;
-		REG_IME=1;
-		REG_BG2CNT=0; /* Modified: rommenu leaves BG2CNT=0x4600 (menu BG2, priority 0, SCRbase6) which fronts the emulated BG0 layer with blank/stale tilemap; core rendering uses BG0 only. Menu re-enables BG2 via cls(3) on next entry. */  //(keep old gfxmode)
+			loadcart(sel,i|(g_emuflags&0x300));  //(keep old gfxmode)
 			lastselected=sel;
 			for(i=0;i<8;i++)
 			{
@@ -253,10 +235,7 @@ void rommenu(void) {
 			selectedrom=sel%=romz;
 			if(lastselected!=sel) {
 				i=drawmenu(sel);
-				loadcart(sel,i|(g_emuflags&0x300));
-				vblankfptr=&vblankinterrupt;
-		REG_IME=1;
-		REG_BG2CNT=0; /* Modified: rommenu leaves BG2CNT=0x4600 (menu BG2, priority 0, SCRbase6) which fronts the emulated BG0 layer with blank/stale tilemap; core rendering uses BG0 only. Menu re-enables BG2 via cls(3) on next entry. */  //(keep old gfxmode)
+				loadcart(sel,i|(g_emuflags&0x300));  //(keep old gfxmode)
 				lastselected=sel;
 			}
 			run(0);

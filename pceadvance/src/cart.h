@@ -1,7 +1,6 @@
-@ Modified in this repository: converted from ARM SDT assembly to
-@ GNU as (see tools/sdt2gas.py and ../ADAPTATION.md).
-	.extern loadcart
-	.extern _43
-	.extern _53
-	.extern mirrorPCE
-	.extern chrfinish
+	IMPORT loadcart
+	IMPORT _43
+	IMPORT _53
+	IMPORT mirrorPCE
+	IMPORT chrfinish
+	END

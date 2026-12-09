@@ -1,293 +1,289 @@
-@ Modified in this repository: converted from ARM SDT assembly to
-@ GNU as (see tools/sdt2gas.py and ../ADAPTATION.md).
-	.set DEBUG, 0
-	.set SAFETY, 0
+		GBLL DEBUG
+		GBLL SAFETY
 
-	.set DEBUG, 0
+DEBUG		SETL {FALSE}
 
- @ BUILD		SETS "DEBUG"/"GBA"	(defined at cmdline)
- @ ----------------------------------------------------------------------------
+;BUILD		SETS "DEBUG"/"GBA"	(defined at cmdline)
+;----------------------------------------------------------------------------
 
- @ Modified in this repository: PCE_RAM moved up (IWRAM code grew in the
- @ GAS conversion) and the oam_buffer3/yscale tail buffers moved to EWRAM
- @ to fit the budget. PCE_RAM moved up a further $200 when the chrfinish
- @ tslo2/trloop cluster moved to IWRAM (wram_code2). See ../ADAPTATION.md.
-	.equ ch0waveform, 0x3005D00 @ = PCE_RAM-0x100
-	.equ PCE_RAM, 0x3005E00 @ keep $200 byte aligned for h6280 stack shit
-	.equ CHR_DECODE, 0x02002600 @ EWRAM (was PCE_RAM+0x2000)
-	.equ PCE_PALETTE, 0x02002C00 @ EWRAM (was PCE_RAM+0x2000)
-	.equ OAM_BUFFER1, 0x02002A00 @ EWRAM (was PCE_RAM+0x2800)
-	.equ OAM_BUFFER2, 0x02002200 @ EWRAM (was PCE_RAM+0x2A00)
-	.equ OAM_BUFFER3, 0x02002000 @ EWRAM (was PCE_RAM+0x2C00)
-	.equ YSCALE_EXTRA, 0x02002400 @ EWRAM
-	.equ YSCALE_LOOKUP, YSCALE_EXTRA+0x50
- @ ?				EQU YSCALE_LOOKUP+0x200		; was 0x100
+ch0waveform		EQU 0x3004D00
+PCE_RAM			EQU 0x3004E00			;keep $200 byte aligned for h6280 stack shit
+CHR_DECODE		EQU PCE_RAM+0x2000
+PCE_PALETTE 	EQU CHR_DECODE+0x400
+OAM_BUFFER1		EQU PCE_PALETTE+0x400
+OAM_BUFFER2		EQU OAM_BUFFER1+0x200
+OAM_BUFFER3		EQU OAM_BUFFER2+0x200
+YSCALE_EXTRA	EQU OAM_BUFFER3+0x200
+YSCALE_LOOKUP	EQU YSCALE_EXTRA+0x50
+;?				EQU YSCALE_LOOKUP+0x200		; was 0x100
 
-	.equ PCE_VRAM, 0x2040000-0x10000 @ 64k
-	.equ MAPPED_RGB, PCE_VRAM-512*2 @ PCE palette lookup
-	.equ MAPPED_BNW, MAPPED_RGB-512*2 @ PCE palette lookup
-	.equ PCEPALBUFF, MAPPED_BNW-512*2 @ PCE palette buffer, also in GBA.h
-	.equ VDCBUFF1, PCEPALBUFF-240*2
-	.equ VDCBUFF2, VDCBUFF1-240*2
-	.equ VDCBUFF3, VDCBUFF2-240*2
-	.equ BG0CNTBUFF1, VDCBUFF3-240*2
-	.equ BG0CNTBUFF2, BG0CNTBUFF1-240*2
-	.equ DMA3BUFF, BG0CNTBUFF2-164*2
-	.equ SCROLLBUFF1, DMA3BUFF-240*4
-	.equ SCROLLBUFF2, SCROLLBUFF1-240*4
-	.equ DMA0BUFF, SCROLLBUFF2-164*4
-	.equ DIRTYSPRITES, DMA0BUFF-512
-	.equ TILEREMAPLUT, DIRTYSPRITES-128
-	.equ MEMMAPTBL_, TILEREMAPLUT-256*4
-	.equ RDMEMTBL_, MEMMAPTBL_-256*4
-	.equ WRMEMTBL_, RDMEMTBL_-256*4
-	.equ SPRTILELUT, WRMEMTBL_-768*4
-	.equ FREQTBL, SPRTILELUT-4096*2
-	.equ PCMWAVSIZE, 528
-	.equ PCMWAV, FREQTBL-PCMWAVSIZE*4
-	.equ END_OF_EXRAM, PCMWAV-0x2A00 @ -0x2A00 room left for code.
-	.equ PCE_CD_RAM, END_OF_EXRAM-0x10000 @ 64k
-	.equ CD_PCM_RAM, PCE_CD_RAM-0x10000 @ 64k
+PCE_VRAM		EQU 0x2040000-0x10000	;64k
+MAPPED_RGB		EQU PCE_VRAM-512*2		;PCE palette lookup
+MAPPED_BNW		EQU MAPPED_RGB-512*2	;PCE palette lookup
+PCEPALBUFF		EQU MAPPED_BNW-512*2	;PCE palette buffer, also in GBA.h
+VDCBUFF1		EQU PCEPALBUFF-240*2
+VDCBUFF2		EQU VDCBUFF1-240*2
+VDCBUFF3		EQU VDCBUFF2-240*2
+BG0CNTBUFF1		EQU VDCBUFF3-240*2
+BG0CNTBUFF2		EQU BG0CNTBUFF1-240*2
+DMA3BUFF		EQU BG0CNTBUFF2-164*2
+SCROLLBUFF1		EQU DMA3BUFF-240*4
+SCROLLBUFF2		EQU SCROLLBUFF1-240*4
+DMA0BUFF		EQU SCROLLBUFF2-164*4
+DIRTYSPRITES	EQU DMA0BUFF-512
+TILEREMAPLUT	EQU DIRTYSPRITES-128
+MEMMAPTBL_		EQU TILEREMAPLUT-256*4
+RDMEMTBL_		EQU MEMMAPTBL_-256*4
+WRMEMTBL_		EQU RDMEMTBL_-256*4
+SPRTILELUT		EQU WRMEMTBL_-768*4
+FREQTBL			EQU SPRTILELUT-4096*2
+PCMWAVSIZE		EQU 528
+PCMWAV			EQU FREQTBL-PCMWAVSIZE*4
+END_OF_EXRAM	EQU PCMWAV-0x2A00					;-0x2A00 room left for code.
+PCE_CD_RAM		EQU END_OF_EXRAM-0x10000	;64k
+CD_PCM_RAM		EQU PCE_CD_RAM-0x10000		;64k
 
-	.equ AGB_IRQVECT, 0x3007FFC
-	.equ AGB_PALETTE, 0x5000000
-	.equ AGB_VRAM, 0x6000000
-	.equ AGB_OAM, 0x7000000
-	.equ AGB_SRAM, 0xE000000
-	.equ AGB_BG, AGB_VRAM+0xe000
-	.equ DEBUGSCREEN, AGB_VRAM+0x3800
+AGB_IRQVECT		EQU 0x3007FFC
+AGB_PALETTE		EQU 0x5000000
+AGB_VRAM		EQU 0x6000000
+AGB_OAM			EQU 0x7000000
+AGB_SRAM		EQU 0xE000000
+AGB_BG			EQU AGB_VRAM+0xe000
+DEBUGSCREEN		EQU AGB_VRAM+0x3800
 
-	.equ REG_BASE, 0x4000000
-	.equ REG_DISPCNT, 0x00
-	.equ REG_DISPSTAT, 0x04
-	.equ REG_VCOUNT, 0x06
-	.equ REG_BG0CNT, 0x08
-	.equ REG_BG1CNT, 0x0A
-	.equ REG_BG2CNT, 0x0C
-	.equ REG_BG3CNT, 0x0E
-	.equ REG_BG0HOFS, 0x10
-	.equ REG_BG0VOFS, 0x12
-	.equ REG_BG1HOFS, 0x14
-	.equ REG_BG1VOFS, 0x16
-	.equ REG_BG2HOFS, 0x18
-	.equ REG_BG2VOFS, 0x1A
-	.equ REG_BG3HOFS, 0x1C
-	.equ REG_BG3VOFS, 0x1E
-	.equ REG_WIN0H, 0x40
-	.equ REG_WIN1H, 0x42
-	.equ REG_WIN0V, 0x44
-	.equ REG_WIN1V, 0x46
-	.equ REG_WININ, 0x48
-	.equ REG_WINOUT, 0x4A
-	.equ REG_BLDCNT, 0x50
-	.equ REG_BLDALPHA, 0x52
-	.equ REG_BLDY, 0x54
-	.equ REG_SG1CNT_L, 0x60
-	.equ REG_SG1CNT_H, 0x62
-	.equ REG_SG1CNT_X, 0x64
-	.equ REG_SG2CNT_L, 0x68
-	.equ REG_SG2CNT_H, 0x6C
-	.equ REG_SG3CNT_L, 0x70
-	.equ REG_SG3CNT_H, 0x72
-	.equ REG_SG3CNT_X, 0x74
-	.equ REG_SG4CNT_L, 0x78
-	.equ REG_SG4CNT_H, 0x7c
-	.equ REG_SGCNT_L, 0x80
-	.equ REG_SGCNT_H, 0x82
-	.equ REG_SGCNT_X, 0x84
-	.equ REG_SGBIAS, 0x88
-	.equ REG_SGWR0_L, 0x90
-	.equ REG_FIFO_A_L, 0xA0
-	.equ REG_FIFO_A_H, 0xA2
-	.equ REG_FIFO_B_L, 0xA4
-	.equ REG_FIFO_B_H, 0xA6
-	.equ REG_DM0SAD, 0xB0
-	.equ REG_DM0DAD, 0xB4
-	.equ REG_DM0CNT_L, 0xB8
-	.equ REG_DM0CNT_H, 0xBA
-	.equ REG_DM1SAD, 0xBC
-	.equ REG_DM1DAD, 0xC0
-	.equ REG_DM1CNT_L, 0xC4
-	.equ REG_DM1CNT_H, 0xC6
-	.equ REG_DM2SAD, 0xC8
-	.equ REG_DM2DAD, 0xCC
-	.equ REG_DM2CNT_L, 0xD0
-	.equ REG_DM2CNT_H, 0xD2
-	.equ REG_DM3SAD, 0xD4
-	.equ REG_DM3DAD, 0xD8
-	.equ REG_DM3CNT_L, 0xDC
-	.equ REG_DM3CNT_H, 0xDE
-	.equ REG_TM0D, 0x100
-	.equ REG_TM0CNT, 0x102
-	.equ REG_IE, 0x200
-	.equ REG_IF, 0x4000202
-	.equ REG_P1, 0x4000130
-	.equ REG_P1CNT, 0x132
-	.equ REG_WAITCNT, 0x4000204
+REG_BASE		EQU 0x4000000
+REG_DISPCNT		EQU 0x00
+REG_DISPSTAT	EQU 0x04
+REG_VCOUNT		EQU 0x06
+REG_BG0CNT		EQU 0x08
+REG_BG1CNT		EQU 0x0A
+REG_BG2CNT		EQU 0x0C
+REG_BG3CNT		EQU 0x0E
+REG_BG0HOFS		EQU 0x10
+REG_BG0VOFS		EQU 0x12
+REG_BG1HOFS		EQU 0x14
+REG_BG1VOFS		EQU 0x16
+REG_BG2HOFS		EQU 0x18
+REG_BG2VOFS		EQU 0x1A
+REG_BG3HOFS		EQU 0x1C
+REG_BG3VOFS		EQU 0x1E
+REG_WIN0H		EQU 0x40
+REG_WIN1H		EQU 0x42
+REG_WIN0V		EQU 0x44
+REG_WIN1V		EQU 0x46
+REG_WININ		EQU 0x48
+REG_WINOUT		EQU 0x4A
+REG_BLDCNT		EQU 0x50
+REG_BLDALPHA	EQU 0x52
+REG_BLDY		EQU 0x54
+REG_SG1CNT_L	EQU 0x60
+REG_SG1CNT_H	EQU 0x62
+REG_SG1CNT_X	EQU 0x64
+REG_SG2CNT_L	EQU 0x68
+REG_SG2CNT_H	EQU 0x6C
+REG_SG3CNT_L	EQU 0x70
+REG_SG3CNT_H	EQU 0x72
+REG_SG3CNT_X	EQU 0x74
+REG_SG4CNT_L	EQU 0x78
+REG_SG4CNT_H	EQU 0x7c
+REG_SGCNT_L		EQU 0x80
+REG_SGCNT_H		EQU 0x82
+REG_SGCNT_X		EQU 0x84
+REG_SGBIAS		EQU 0x88
+REG_SGWR0_L		EQU 0x90
+REG_FIFO_A_L	EQU 0xA0
+REG_FIFO_A_H	EQU 0xA2
+REG_FIFO_B_L	EQU 0xA4
+REG_FIFO_B_H	EQU 0xA6
+REG_DM0SAD		EQU 0xB0
+REG_DM0DAD		EQU 0xB4
+REG_DM0CNT_L	EQU 0xB8
+REG_DM0CNT_H	EQU 0xBA
+REG_DM1SAD		EQU 0xBC
+REG_DM1DAD		EQU 0xC0
+REG_DM1CNT_L	EQU 0xC4
+REG_DM1CNT_H	EQU 0xC6
+REG_DM2SAD		EQU 0xC8
+REG_DM2DAD		EQU 0xCC
+REG_DM2CNT_L	EQU 0xD0
+REG_DM2CNT_H	EQU 0xD2
+REG_DM3SAD		EQU 0xD4
+REG_DM3DAD		EQU 0xD8
+REG_DM3CNT_L	EQU 0xDC
+REG_DM3CNT_H	EQU 0xDE
+REG_TM0D		EQU 0x100
+REG_TM0CNT		EQU 0x102
+REG_IE			EQU 0x200
+REG_IF			EQU 0x4000202
+REG_P1			EQU 0x4000130
+REG_P1CNT		EQU 0x132
+REG_WAITCNT		EQU 0x4000204
 
-	.equ REG_SIOMULTI0, 0x20 @ +100
-	.equ REG_SIOMULTI1, 0x22 @ +100
-	.equ REG_SIOMULTI2, 0x24 @ +100
-	.equ REG_SIOMULTI3, 0x26 @ +100
-	.equ REG_SIOCNT, 0x28 @ +100
-	.equ REG_SIOMLT_SEND, 0x2a @ +100
-	.equ REG_RCNT, 0x34 @ +100
+REG_SIOMULTI0	EQU 0x20 ;+100
+REG_SIOMULTI1	EQU 0x22 ;+100
+REG_SIOMULTI2	EQU 0x24 ;+100
+REG_SIOMULTI3	EQU 0x26 ;+100
+REG_SIOCNT		EQU 0x28 ;+100
+REG_SIOMLT_SEND	EQU 0x2a ;+100
+REG_RCNT		EQU 0x34 ;+100
 
- @ r0,r1,r2=temp regs
-	pce_nz .req r3 @ bit 31=N, Z=1 if bits 0-7=0
-	pce_rmem .req r4 @ readmem_tbl
-	pce_a .req r5 @ bits 0-23=0, also used to clear bytes in memory (vdc.s)
-	pce_x .req r6 @ bits 0-23=0
-	pce_y .req r7 @ bits 0-23=0
-	cycles .req r8
-	pce_pc .req r9
-	globalptr .req r10 @ =wram_globals* ptr
-	pce_optbl .req r10
-	pce_zpage .req r11 @ =PCE_RAM
-	addy .req r12 @ keep this at r12 (scratch for APCS)
- @ r13=SP
- @ r14=LR
- @ r15=PC
- @ ----------------------------------------------------------------------------
+		;r0,r1,r2=temp regs
+pce_nz		RN r3 ;bit 31=N, Z=1 if bits 0-7=0
+pce_rmem	RN r4 ;readmem_tbl
+pce_a		RN r5 ;bits 0-23=0, also used to clear bytes in memory (vdc.s)
+pce_x		RN r6 ;bits 0-23=0
+pce_y		RN r7 ;bits 0-23=0
+cycles		RN r8
+pce_pc		RN r9
+globalptr	RN r10 ;=wram_globals* ptr
+pce_optbl	RN r10
+pce_zpage	RN r11 ;=PCE_RAM
+addy		RN r12 ;keep this at r12 (scratch for APCS)
+		;r13=SP
+		;r14=LR
+		;r15=PC
+;----------------------------------------------------------------------------
 
-	.equ pce_ram, 0
-	.equ pce_palette, 8192
- @ chr_decode/oam_buffer1 moved to EWRAM (see top).
-	.equ chr_decode, CHR_DECODE
-	.equ oam_buffer1, OAM_BUFFER1
- @ oam_buffer2 moved to EWRAM (see top).
-	.equ oam_buffer2, OAM_BUFFER2
- @ oam_buffer3/yscale_extra/yscale_lookup moved to EWRAM (see top).
-	.equ yscale_lookup, YSCALE_LOOKUP
+ MAP 0,pce_zpage
+pce_ram # 0x2000
+chr_decode # 0x400
+pce_palette # 0x400
+oam_buffer1 # 0x200
+oam_buffer2 # 0x200
+oam_buffer3 # 0x200
+yscale_extra # 0x50	;(240-160) extra 80 is for scrolling unscaled sprites
+yscale_lookup # 0x100	;sprite Y LUT
 
- @ pce_sram # 0x2000
- @ everything in wram_globals* areas:
+;pce_sram # 0x2000
+;everything in wram_globals* areas:
 
-	.equ opz, 0
-	.equ readmem_tbl, 1024
-	.equ writemem_tbl, 1056
-	.equ memmap_tbl, 1088
-	.equ mapperdata, 1120
-	.equ cpuregs, 1128
-	.equ pce_s, 1156
-	.equ lastbank, 1160
-	.equ nexttimeout, 1164
-	.equ nexttimeout_, 1168
-	.equ oldcycles, 1172
-	.equ scanline, 1176
-	.equ scanlinehook, 1180
-	.equ frame, 1184
-	.equ cyclesperscanline, 1188
-	.equ lastscanline, 1192
-	.equ vblscanlinegfx, 1196
-	.equ vblscanlinecpu, 1200
-	.equ highcycles, 1204
-	.equ hackflags, 1208
- @ vdc.s (wram_globals1)
-	.equ fpsvalue, 1212
-	.equ AGBjoypad, 1216
-	.equ PCEjoypad, 1220
-	.equ adjustblend, 1224
-	.equ windowtop, 1228
-	.equ hcenter, 1244
-	.equ palettePtr, 1248
-	.equ vram_w_adr, 1252
-	.equ vram_r_adr, 1256
-	.equ readlatch, 1260
-	.equ timCycles, 1264
-	.equ rasterCompare, 1268
-	.equ rasterCompareCPU, 1272
-	.equ scrollX, 1276
-	.equ scrollY, 1280
-	.equ satAddr, 1284
-	.equ sprite0y, 1288
-	.equ dmasource, 1292
-	.equ dmadestination, 1296
-	.equ vdcvdw, 1300
+ MAP 0,globalptr	;h6280.s
+opz # 256*4
+readmem_tbl # 8*4
+writemem_tbl # 8*4
+memmap_tbl # 8*4
+mapperdata # 8
+cpuregs # 7*4
+pce_s # 4
+lastbank # 4
+nexttimeout # 4
+nexttimeout_ # 4
+oldcycles # 4
+scanline # 4
+scanlinehook # 4
+frame # 4
+cyclesperscanline # 4
+lastscanline # 4
+vblscanlinegfx # 4
+vblscanlinecpu # 4
+highcycles # 4
+hackflags # 4
+			;vdc.s (wram_globals1)
+fpsvalue # 4
+AGBjoypad # 4
+PCEjoypad # 4
+adjustblend # 4
+windowtop # 16
+hcenter # 4
+palettePtr # 4
+vram_w_adr # 4
+vram_r_adr # 4
+readlatch # 4
+timCycles # 4
+rasterCompare # 4
+rasterCompareCPU # 4
+scrollX # 4
+scrollY # 4
+satAddr # 4
+sprite0y # 4
+dmasource # 4
+dmadestination # 4
+vdcvdw # 4
 
-	.equ writelatch, 1304
-	.equ dmalength, 1305
-	.equ sprite0x, 1306
-	.equ vdcRegister, 1307
-	.equ vramaddrinc, 1308
-	.equ vdcstat, 1309
-	.equ mwreg, 1310
-	.equ vdcburst, 1311
-	.equ vdcctrl0frame, 1312
-	.equ vdcctrl1, 1313
-	.equ irqDisable, 1314
-	.equ irqPending, 1315
-	.equ timerLatch, 1316
-	.equ timerEnable, 1317
-	.equ iobuffer, 1318
-	.equ bramaccess, 1319
-	.equ vdchdw, 1320
-	.equ vdcvds, 1321
-	.equ vdcvsw, 1322
-	.equ vdcvcr, 1323
-	.equ ystart, 1324 @ 13 scaled PCE screen starts on this line
-	.equ dmacr, 1325
-	.equ dmairq, 1326
-	.equ dosprdma, 1327
-	.equ sprmemalloc, 1328
-	.equ sprmemreload, 1329
-	.equ chrmemalloc, 1330
-	.equ chrmemreload, 1331
- @  # 3 ;align
- @ cart.s (wram_globals2)
-	.equ rombase, 1332
-	.equ romnumber, 1336
-	.equ emuflags, 1340
-	.equ BGmirror, 1344
+writelatch # 1
+dmalength # 1
+sprite0x # 1
+vdcRegister # 1
+vramaddrinc # 1
+vdcstat # 1
+mwreg # 1
+vdcburst # 1
+vdcctrl0frame # 1
+vdcctrl1 # 1
+irqDisable # 1
+irqPending # 1
+timerLatch # 1
+timerEnable # 1
+iobuffer # 1
+bramaccess # 1
+vdchdw # 1
+vdcvds # 1
+vdcvsw # 1
+vdcvcr # 1
+ystart # 1		;13 scaled PCE screen starts on this line
+dmacr # 1
+dmairq # 1
+dosprdma # 1
+sprmemalloc # 1
+sprmemreload # 1
+chrmemalloc # 1
+chrmemreload # 1
+; # 3 ;align
+			;cart.s (wram_globals2)
+rombase # 4
+romnumber # 4
+emuflags # 4
+BGmirror # 4
 
-	.equ rommask, 1348
-	.equ isobase, 1352
-	.equ tgcdbase, 1356
-	.equ ACC_RAMp, 1360
-	.equ SCD_RAMp, 1364
+rommask # 4
+isobase # 4
+tgcdbase # 4
+ACC_RAMp # 4
+SCD_RAMp # 4
 
-	.equ BGoffset1, 1368
-	.equ BGoffset2, 1372
-	.equ BGoffset3, 1376
-	.equ cartflags, 1380
-	.equ xcentering, 1381
+BGoffset1 # 4
+BGoffset2 # 4
+BGoffset3 # 4
+cartflags # 1
+xcentering # 1
 
-	# 2 @ align
- @ ----------------------------------------------------------------------------
-	.equ RES_VECTOR, 0xfffe @  RESET interrupt vector address
-	.equ NMI_VECTOR, 0xfffc @  NMI interrupt vector address
-	.equ TIM_VECTOR, 0xfffa @  TIMER interrupt vector address
-	.equ IRQ_VECTOR, 0xfff8 @  VDC interrupt vector address
-	.equ BRK_VECTOR, 0xfff6 @  BRK interrupt vector address
- @ -----------------------------------------------------------cartflags
-	.equ SRAM, 0x02 @ save SRAM
- @ -----------------------------------------------------------emuflags
-	.equ USEPPUHACK, 1 @ use $2002 hack
-	.equ NOCPUHACK, 2 @ don't use JMP hack
-	.equ USCOUNTRY, 4 @ 0=JAP 1=US
- @ ?				EQU 16
-	.equ FOLLOWMEM, 32 @ 0=follow sprite, 1=follow mem
+ # 2 ;align
+;----------------------------------------------------------------------------
+RES_VECTOR		EQU 0xfffe ; RESET interrupt vector address
+NMI_VECTOR		EQU 0xfffc ; NMI interrupt vector address
+TIM_VECTOR		EQU 0xfffa ; TIMER interrupt vector address
+IRQ_VECTOR		EQU 0xfff8 ; VDC interrupt vector address
+BRK_VECTOR		EQU 0xfff6 ; BRK interrupt vector address
+;-----------------------------------------------------------cartflags
+SRAM			EQU 0x02 ;save SRAM
+;-----------------------------------------------------------emuflags
+USEPPUHACK		EQU 1	;use $2002 hack
+NOCPUHACK		EQU 2	;don't use JMP hack
+USCOUNTRY		EQU 4	;0=JAP 1=US
+;?				EQU 16
+FOLLOWMEM       EQU 32  ;0=follow sprite, 1=follow mem
 
- @ bits 8-15=scale type
+				;bits 8-15=scale type
 
-	.equ UNSCALED_NOAUTO, 0 @ display types
-	.equ UNSCALED_AUTO, 1
-	.equ SCALED, 2
-	.equ SCALED_SPRITES, 3
+UNSCALED_NOAUTO	EQU 0	;display types
+UNSCALED_AUTO	EQU 1
+SCALED			EQU 2
+SCALED_SPRITES	EQU 3
 
- @ bits 16-31=sprite follow val
+				;bits 16-31=sprite follow val
 
- @ ----------------------------------------------------------------------------
-	.equ CYC_SHIFT, 8
-	.equ CYCLE, 1<<CYC_SHIFT @ one cycle (455*CYCLE cycles per scanline)
+;----------------------------------------------------------------------------
+CYC_SHIFT		EQU 8
+CYCLE			EQU 1<<CYC_SHIFT ;one cycle (455*CYCLE cycles per scanline)
 
- @ cycle flags- (stored in cycles reg for speed)
+;cycle flags- (stored in cycles reg for speed)
 
-	.equ CYC_C, 0x01 @ Carry bit
-	.equ CYC_I, 0x04 @ IRQ mask
-	.equ CYC_D, 0x08 @ Decimal bit
-	.equ CYC_V, 0x40 @ Overflow bit
-	.equ CYC_MASK, CYCLE-1 @ Mask
- @ ----------------------------------------------------------------------------
+CYC_C			EQU 0x01	;Carry bit
+CYC_I			EQU 0x04	;IRQ mask
+CYC_D			EQU 0x08	;Decimal bit
+CYC_V			EQU 0x40	;Overflow bit
+CYC_MASK		EQU CYCLE-1	;Mask
+;----------------------------------------------------------------------------
 
+		END
 

@@ -1,6 +1,3 @@
-/* Modified in this repository: GCC inline-asm spelling in restart(),
- * and exit() now returns via the DSSMM plugin exit (pce_exit, see
- * ../plugin_exit.c) instead of the legacy visoly doReset. */
 #include <stdio.h>
 #include <string.h>
 
@@ -20,7 +17,7 @@ int SendMBImageToClient(void);	//mbclient.c
 
 //----asm calls------
 void resetSIO(u32);			//io.s
-void pce_exit(void);			//io.s
+void doReset(void);			//io.s
 void suspend(void);			//io.s
 void waitframe(void);		//io.s
 int gettime(void);			//io.s
@@ -422,7 +419,8 @@ void multiboot() {
 void restart() {
 	writeconfig();					//save any changes
 	scrolll(1);
-	__asm volatile("ldr r0,=0x3007FB8; mov sp,r0" ::: "r0", "sp");		//stack reset (__sp_usr in gba_pce.ld)
+	__asm {mov r0,#0x3007f00}		//stack reset
+	__asm {mov sp,r0}
 	rommenu();
 }
 void exit() {
@@ -432,7 +430,7 @@ void exit() {
 	REG_BG0HOFS=0;
 	REG_BG0VOFS=0;
 	REG_BLDCNT=0;					//no blending
-	pce_exit();
+	doReset();
 }
 
 void sleep() {

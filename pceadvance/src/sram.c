@@ -6,11 +6,7 @@
 #define SRAMSAVE 1
 #define CONFIGSAVE 2
 
-/* Modified in this repository: BUFFER1 scratch now lives in EWRAM
- * .sbss instead of at Image$$RO$$Limit (the SDT end-of-RO-image
- * address), which in the DSSMM ROM-window layout is not writable
- * scratch. See ../ADAPTATION.md. */
-static u8 configbuf[128] __attribute__((section(".sbss")));
+extern u8 Image$$RO$$Limit;
 extern u8 g_cartflags;	//(from iNES header)
 extern char g_scaling;	//(cart.s) current display mode
 extern char flicker;	//from vdc.s
@@ -58,7 +54,7 @@ typedef struct {		//(modified stateheader)
 } configdata;
 
 //we have a big chunk of memory starting at Image$$RO$$Limit free to use
-#define BUFFER1 (configbuf)
+#define BUFFER1 (&Image$$RO$$Limit)
 
 
 //quick & dirty rom checksum

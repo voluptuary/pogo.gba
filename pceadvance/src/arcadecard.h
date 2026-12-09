@@ -1,12 +1,11 @@
-@ Modified in this repository: converted from ARM SDT assembly to
-@ GNU as (see tools/sdt2gas.py and ../ADAPTATION.md).
-	.extern ARCADE_R
-	.extern ARCADE_W
-	.extern AC00_R
-	.extern AC10_R
-	.extern AC20_R
-	.extern AC30_R
-	.extern AC00_W
-	.extern AC10_W
-	.extern AC20_W
-	.extern AC30_W
+	IMPORT ARCADE_R
+	IMPORT ARCADE_W
+	IMPORT AC00_R
+	IMPORT AC10_R
+	IMPORT AC20_R
+	IMPORT AC30_R
+	IMPORT AC00_W
+	IMPORT AC10_W
+	IMPORT AC20_W
+	IMPORT AC30_W
+	END

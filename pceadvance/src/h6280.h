@@ -1,9 +1,8 @@
-@ Modified in this repository: converted from ARM SDT assembly to
-@ GNU as (see tools/sdt2gas.py and ../ADAPTATION.md).
-	.extern wram_globals0_base
-	.extern pce_reset
-	.extern checkirqdisable
-	.extern cpustate
-	.extern rommap
-	.extern mapperstate
-	.extern dontstop
+	IMPORT |wram_globals0$$Base|
+	IMPORT pce_reset
+	IMPORT checkirqdisable
+	IMPORT cpustate
+	IMPORT rommap
+	IMPORT mapperstate
+	IMPORT dontstop
+	END
