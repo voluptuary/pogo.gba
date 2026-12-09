@@ -192,7 +192,7 @@ static void pce_menu_bottom(void)
 {
     /* Standardized bottom line: plugin name and release
      * version, centered (no git build number). */
-    const char *s = "PCEAdvance v7.7.1";
+    const char *s = "PCEAdvance v7.7.2";
     int len = 0;
     while (s[len]) len++;
     pce_draw_str((240 - len * 8) / 2, 152, s, PCE_TEXT_NORMAL, 1);
@@ -259,22 +259,52 @@ static void pce_menu_line(int i, int y, const char *s)
     pce_linecache_ok[i] = 1;
 }
 
+/* Two-tone variant of pce_menu_line (label at x=8, highlighted
+ * value at the x=72 column) sharing the same per-line cache and
+ * band erase, so info pages draw exactly like selectable pages.
+ * Modified in this repository: About page formatting fix. */
+static void pce_menu_line2(int i, int y, const char *label, const char *value)
+{
+    unsigned char sel = (i == selected) ? 1 : 0;
+    char key[32];
+    int li, n = 0;
+    const char *a;
+    if (pce_linecache_ok[i] && pce_linecache_sel[i] == sel) {
+        int same = 1;
+        for (a = label; *a; a++) if (pce_linecache[i][n++] != *a) same = 0;
+        if (pce_linecache[i][n++] != 1) same = 0;
+        for (a = value; *a; a++) if (pce_linecache[i][n++] != *a) same = 0;
+        if (same && pce_linecache[i][n] == 0) return;
+    }
+    pce_fill_rect(0, y - 2, 240, 11, PCE_MENU_BG);
+    if (sel)
+        pce_draw_str(0, y, "*", PCE_TEXT_HILITE, 1);
+    pce_draw_str(8, y, label, sel ? PCE_TEXT_HILITE : PCE_TEXT_NORMAL, 1);
+    if (value[0])
+        pce_draw_str(8 + 8 * 8, y, value, PCE_TEXT_HILITE, 1);
+    n = 0;
+    for (a = label; *a && n < 30; a++) key[n++] = *a;
+    if (n < 31) key[n++] = 1;
+    for (a = value; *a && n < 31; a++) key[n++] = *a;
+    key[n] = 0;
+    for (li = 0; li < 31 && key[li]; li++) pce_linecache[i][li] = key[li];
+    pce_linecache[i][li] = 0;
+    pce_linecache_sel[i] = sel;
+    pce_linecache_ok[i] = 1;
+}
+
 extern char *const hostname[];
 
 void aboutmenu(void)
 {
-    int y = 44;
     u32 key, prevkey;
     pce_menu_begin(5,"About");
-    pce_draw_str(8, y, "VERSION ", PCE_TEXT_NORMAL, 1);
-    pce_draw_str(8 + 8 * 8, y, "7.7.1", PCE_TEXT_HILITE, 1);
-    y += 14;
-    pce_draw_str(8, y, "PC ENGINE EMULATOR FOR DSSMM", PCE_TEXT_NORMAL, 1); y += 10;
-    pce_draw_str(8, y, "BASE: FLUBBA PCEADVANCE", PCE_TEXT_NORMAL, 1); y += 10;
-    pce_draw_str(8, y, "CORE ORIGIN: LOOPY POCKETNES", PCE_TEXT_NORMAL, 1); y += 10;
-    pce_draw_str(8, y, "HOST:   ", PCE_TEXT_NORMAL, 1);
-    pce_draw_str(8 + 8 * 8, y, hostname[gbaversion], PCE_TEXT_HILITE, 1); y += 10;
-    pce_draw_str(8, y, "PLUGIN PORT: MERKIN", PCE_TEXT_NORMAL, 1);
+    pce_menu_line2(0, 61, "VERSION", "7.7.2");
+    pce_menu_line2(1, 71, "PC ENGINE EMULATOR FOR DSSMM", "");
+    pce_menu_line2(2, 81, "BASE: FLUBBA PCEADVANCE", "");
+    pce_menu_line2(3, 91, "CORE ORIGIN: LOOPY POCKETNES", "");
+    pce_menu_line2(4, 101, "HOST:", hostname[gbaversion]);
+    pce_menu_line2(5, 111, "PLUGIN PORT: MERKIN", "");
     prevkey = ~REG_P1;
     for (;;) {
         u32 pressed;

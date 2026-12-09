@@ -697,6 +697,54 @@ dmprefill
 	strb r0,[r6],#1
 	subs r1,r1,#1
 	bpl dmprefill
+;Modified in this repository: unrolled burst path for inc->inc DMAs
+;whose whole range stays inside VRAM (no wrap, no sign-skipped
+;stores); every other case falls through to the original loop.
+;Tail converts pointers back to the loop's src<<17/dst<<16
+;representations so exit state (r2/r4/r5) is identical.
+	cmp r7,#0
+	ble vramdmaloop
+	cmp r8,#0
+	ble vramdmaloop
+	mov r0,r5,lsr#16		;dst0 word addr
+	add r0,r0,r2
+	cmp r0,#0x8000
+	bhs vramdmaloop
+	mov r0,r4,lsr#17		;src0 word addr
+	add r0,r0,r2
+	cmp r0,#0x8000
+	bhs vramdmaloop
+	mov r4,r4,lsr#16		;src word addr
+	add r4,r3,r4,lsl#1	;src byte ptr
+	mov r5,r5,lsr#15		;dst byte offset
+	add r5,r3,r5		;dst byte ptr
+	cmp r2,#7
+	blt dma_tailconv
+dvmaburst
+	ldrh r0,[r4],#2
+	strh r0,[r5],#2
+	ldrh r0,[r4],#2
+	strh r0,[r5],#2
+	ldrh r0,[r4],#2
+	strh r0,[r5],#2
+	ldrh r0,[r4],#2
+	strh r0,[r5],#2
+	ldrh r0,[r4],#2
+	strh r0,[r5],#2
+	ldrh r0,[r4],#2
+	strh r0,[r5],#2
+	ldrh r0,[r4],#2
+	strh r0,[r5],#2
+	ldrh r0,[r4],#2
+	strh r0,[r5],#2
+	subs r2,r2,#8
+	cmp r2,#7
+	bge dvmaburst
+dma_tailconv
+	sub r4,r4,r3
+	mov r4,r4,lsl#16		;src byte offset<<16 = src<<17
+	sub r5,r5,r3
+	mov r5,r5,lsl#15		;dst byte offset<<15 = dst<<16
 vramdmaloop
 	mov r4,r4,lsr#16
 	movs r5,r5,asr#15
