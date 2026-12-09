@@ -233,9 +233,12 @@ note. Hand adaptations on top of the conversion are also marked
   distinguish from upstream quirks. Physical GBA/card behaviour
   is UNVERIFIED.
 - Beep ROM (`pce-soundtest-beep.pce`): display is bottom-clipped
-  garbage strips and the frame counter global reads garbage
-  (0x030054F0-ish pointer value) — possible wild-write in a
-  VDC DMA/sprite path, unisolated. Smoke/bench unaffected.
+  garbage strips and globals0 is corrupted in a regular pattern
+  (alternating pointer-like and descending `vram_w_adr`-encoded
+  fields across slots ~1152–1228, frame/scanline/lastbank slots
+  holding a constant globals pointer) — suggests a backwards fill
+  or DMA loop with MAWR-encoded values landing in globals0;
+  unisolated. Smoke/bench unaffected.
 - Performance baseline (smoke ROM, harness model, guest frame 200):
   originally 841,624 cycles/frame endframe→endframe (gate-measured),
   of which ≈641k is emulation work and ≈200k is waitframe poll
