@@ -36,6 +36,47 @@ playable**. The SDT build path is therefore proven on hardware;
 the GAS-conversion defect remains isolated to the conversion/
 adaptation layer (see git history milestones 001–020).
 
+### devkitPro conversion divergence — root-cause investigation (2026-12-09)
+
+Binary comparison SDT 021 vs GAS 020/013 (entry, header, startup)
+plus harness counters narrowed the hardware-only freeze:
+
+- Eliminated: header/checksum (both correct), `__libc_init_array`
+  (empty range in GAS), WAITCNT value (ablation 020 still froze;
+  kernel leaves 0x4000 in both), startup timer/VRAM clears
+  (ablations 019/020 still froze), ROM-window scalar stores
+  (identical dropped count in harness for GAS and SDT builds;
+  SDT's identical RTC-probe store at `0x080000C8` is
+  hardware-proven safe by 021).
+- **Prime suspect found: squeezed IRQ stack reserve.** The custom
+  `gba_pce.ld` set `__sp_irq=0x03007FF8` / `__sp_usr=0x03007FB8` —
+  only **64 bytes** between user-stack top and IRQ-stack top,
+  versus stock devkitARM `gba_cart.ld` (`__sp_irq=0x03007FA0`,
+  `__sp_usr=0x03007F00`, 160-byte reserve) used by the
+  hardware-proven gbavid/a26 plugins. Real BIOS IRQ entry plus
+  the handler pushes registers on the IRQ stack; exceeding 64 B
+  overwrites live user-stack frames at the top of the user stack
+  (outermost return addresses), producing a wild return/freeze
+  under IRQ load (timers/VBlank during loadcart). mGBA's HLE BIOS
+  stack usage is smaller/different, consistent with the GAS
+  builds passing every harness test. The squeezed layout was
+  present from the first adaptation commit (`ac978cb`), matching
+  freezing from milestone 001/002 onward. SDT uses a single
+  `0x03007F00` stack with ~4 KiB below it (PCE_RAM ends
+  `0x3006E00`), so it cannot collide this way.
+- Discriminator built: GAS tree at `7274213` rebuilt in
+  `work/gas-rebuild/` with **only** the stack tops restored to
+  stock (`__sp_irq=0x03007FA0`, `__sp_usr=0x03007F00`), staged as
+  `candidate/pceadvance/pce-023-gas-stackfix.gba` (sha256
+  `b7cc3200…`): harness smoke loads with VRAM byte-identical to
+  the SuperFW binary, irqtest reaches phase `$66`. **Hardware
+  verification pending owner test (smoke first): if 023 loads,
+  the IRQ-reserve squeeze was the conversion defect and a
+  devkitPro build can be trusted with stock stack layout; if it
+  still freezes, next suspects are ROM-window execution timing
+  and PCE_RAM/stack adjacency (user stack is only 256 B above
+  PCE_RAM end `0x3007E00` in this layout).
+
 ## Build
 
 Requires ARM SDT 2.51 under Wine (proprietary toolchain, not
