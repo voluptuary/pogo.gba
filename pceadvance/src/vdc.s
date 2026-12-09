@@ -674,12 +674,34 @@ DMALen_H_W		;12 DMA Length Reg, this starts the transfer.
 	mov r4,r4,lsl#17
 	ldr r5,dmadestination
 	ldr r6,=DIRTYSPRITES
+;Modified in this repository: prefill dirtymap for the whole dest
+;range once (was one strb per word in the loop). Range clamped
+;to the loop's stored range (dest<0x8000, index=wordaddr>>6);
+;extra marks on wrap are harmless (chrfinish re-renders).
+	mov r0,r5,lsr#16		;dst0 word addr
+	cmp r8,#0
+	movlt r1,r0		;dec: hi=dst0
+	sublt r0,r0,r2		;dec: lo=dst0-len
+	addge r1,r0,r2		;inc: hi=dst0+len
+	cmp r0,#0
+	movlt r0,#0
+	ldr r12,=0x7FFF
+	cmp r1,r12
+	movhi r1,r12
+	mov r1,r1,lsr#6		;last dirty idx
+	mov r0,r0,lsr#6		;first dirty idx
+	add r6,r6,r0
+	sub r1,r1,r0
+	mov r0,#-1
+dmprefill
+	strb r0,[r6],#1
+	subs r1,r1,#1
+	bpl dmprefill
 vramdmaloop
 	mov r4,r4,lsr#16
 	movs r5,r5,asr#15
 	ldrplh r0,[r3,r4]			;read from virtual PCE_VRAM
 	strplh r0,[r3,r5]			;write to virtual PCE_VRAM
-	strplb r1,[r6,r5,lsr#7]		;write to dirtymap, r1=-1.
 
 	add r4,r7,r4,lsl#16
 	add r5,r8,r5,lsl#15
@@ -1396,8 +1418,13 @@ sprDMA_W			;sprite DMA transfer
 	streqb r0,dosprdma
 
 	ldr r0,satAddr
+;Modified in this repository: mask SATB address to 15 bits
+;(PCE VRAM is 32K words; guest hi-byte bits above bit14 are
+;ignored by hardware - prevents reads past the PCE VRAM buffer)
+	mov r0,r0,lsl#17
+	mov r0,r0,lsr#16		;byte offset
 	ldr r1,=PCE_VRAM
-	add r0,r1,r0,lsl#1	;r0=DMA source
+	add r0,r1,r0	;r0=DMA source
 	ldr r1,pceoambuffer	;destination
 	mov r2,#0x80		;length/4
 
