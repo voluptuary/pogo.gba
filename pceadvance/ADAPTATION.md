@@ -255,3 +255,23 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
 - Sound output uses the original PSG/DirectSound mixing; audio
   quality/sync in the harness is not yet verified for this build
   (WAV capture via `POGO_CAPTURE_AUDIO` works on the GAS build).
+
+## devkitPro conversion — abandoned (owner direction, 2026-12-09)
+
+All devkitPro/GAS conversion attempts (script-converted,
+clean-converted, and hand-converted trees; candidates 027–036)
+freeze on GB Micro + SuperChis hardware (black or white screen,
+varying by build) despite passing every mGBA harness gate, while
+the SDT builds (021 verbatim, 026 with TIMER_W1 reload fix) load
+smoke and play Bonk on the same hardware. Root cause was not
+isolated (candidates investigated and eliminated: CR gates —
+that was a real bug in 022/023/024 but 027+ with correct gates
+still froze; stack reserve; WAITCNT; startup clears; IntrWait vs
+VCOUNT; LZ77; readconfig; Sound_reset_). Per owner direction the
+conversion effort is abandoned and its branches
+(`gas-revival`, `gas-clean`, `gas-manual`), candidate binaries
+(027–036) and scratch trees have been deleted. Development
+continues on this SDT tree only: `make -C pceadvance` (Wine +
+ARM SDT 2.51 from `work/sdt-dl/`, gitignored) reproduces the
+hardware-proven 026 binary byte-for-byte (`bf719fc6…`, staged as
+`candidate/pceadvance/pce-026-sdt-timerreload.gba`).
