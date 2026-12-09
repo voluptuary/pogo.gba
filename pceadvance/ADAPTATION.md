@@ -169,6 +169,17 @@ note. Hand adaptations on top of the conversion are also marked
   `work/pce-build/memory-pristine.s` over the d69c565 restore
   before conversion (same pattern as cart/vdc); without that copy
   the AREA split is lost and ROM `bl memset_` sites fail to link.
+- Joypad state in RAM: `joycfg`/`nrplayers`/`joySerial`/
+  `joy0state`–`joy4state`/`joyempty`/`joyselect`/`joywrite` were
+  DCB/DCD data in io.s `rom_code` (ROM) — JOYP_W writes and xmit's
+  joy0state updates were silently dropped, so guest joypad input
+  never worked in this adaptation (Button I / DPad both dead).
+  Moved to `wram_code1` (IWRAM) with JOYP_W/JOYP_R in
+  `wram_code2`; verified Button I BG-cycle and DPad scroll in the
+  harness (smoke captures). Gate: bench unchanged (842,628 →
+  842,630, state hash identical), smoke VRAM hash unchanged.
+  (One filed pristine-io.s comment line must not start with
+  `;in ` — the converter mangles it into a label.)
 - IWRAM-resident IO dispatch + tile decode: io.s `wram_code1`
   (`IO_R`/`IO_W` dispatchers, TIMER/IRQ handlers) moved ROM →
   IWRAM by removing the io.s converter override (dispatch is

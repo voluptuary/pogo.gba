@@ -762,6 +762,11 @@ sendreset: @ exits with r1=emuflags, r4=REG_SIOCNT, Z=1 if send was OK
 	mov pc,lr
 	.ltorg
 
+ @ Modified in this repository: joypad state vars moved from rom_code
+ @ (ROM, writes silently dropped) to wram_code1 (IWRAM). JOYP_W
+ @ writes joywrite/joyselect/joySerial and xmit writes joy0state;
+ @ previously in ROM none of that landed (broken joypad input).
+	.section .iwram.wram_code1,"ax",%progbits
 	.type joycfg,%function
 joycfg: .word 0x40ff01ff @ byte0=auto mask, byte1=(saves R), byte2=R auto mask
  @ bit 31=single/multi, 30,29=1P/2P, 27=(multi) link active, 24=reset signal received
@@ -778,6 +783,7 @@ joywrite: .byte 0
 .byte 0
 .byte 0
 .byte 0
+	.section .text,"ax",%progbits
 ssba2rs12: .byte 0x00
 .byte 0x02
 .byte 0x01
@@ -811,6 +817,9 @@ dulr2ldru: .byte 0x00
 .byte 0x0d
 .byte 0x0f
  @ ----------------------------------------------------------------------------
+ @ Modified in this repository: JOYP_W/JOYP_R moved to IWRAM
+ @ (wram_code2) with their state vars (see above).
+	.section .iwram.wram_code2,"ax",%progbits
 JOYP_W: @ $1000-$13ff
  @ ----------------------------------------------------------------------------
 	strb r0,[globalptr,#1318]
