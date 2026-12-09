@@ -29,10 +29,15 @@ embedded upstream binary finds ROMs on the same hardware).
 **Hardware confirmation (owner, GB Micro + SuperChis, 2026-12-09):**
 the verbatim build 021 (`candidate/pceadvance/pce-021-sdt.gba`,
 sha256 `51588325…`) loads the smoke ROM (menu hotkeys and exit to
-SuperFW work; guest inputs unresponsive on smoke — the same
-behavior as the SuperFW-embedded binary, so a shared upstream/ROM
-quirk, not this build) and **Bonk's Adventure loads and is
-playable**. The SDT build path is therefore proven on hardware;
+SuperFW work) and **Bonk's Adventure loads and is playable**.
+(Smoke guest inputs were unresponsive on 021 and on the SuperFW
+binary alike: root-caused 2026-12-09 to a multitap pad-select bug
+in the smoke ROM itself — its poll never reset the pad counter,
+so it read empty pads 2–5 forever. Fixed in `test-rom/smoke.asm`
+by inserting the write-`$01`-then-`$03` select reset at the start
+of `readjoy`; ROM rebuilt, sha256 `3cc893ac…`. Harness-verified on
+022: Right→scrollx, Down→scrolly, Button I→bg cycle, idle joy
+`$00`; hardware retest pending with 022.) The SDT build path is therefore proven on hardware;
 the GAS-conversion defect remains isolated to the conversion/
 adaptation layer (see git history milestones 001–020).
 

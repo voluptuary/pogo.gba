@@ -194,6 +194,15 @@ up_no_wrap:
         rts
 
 readjoy:
+        ; Reset the multitap pad select to pad 1 first: the $1000
+        ; write transition 1 -> 3 resets the counter (without it,
+        ; every poll's 0 -> 1 transition advances the select and
+        ; the routine ends up reading empty pads 2-5 forever).
+        lda     #$01
+        sta     $1000
+        lda     #$03
+        sta     $1000
+        jsr     joydelay
         lda     #$01
         sta     $1000
         jsr     joydelay
