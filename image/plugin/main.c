@@ -345,9 +345,9 @@ static void draw_controls_page(void)
     };
     int i;
     menu_frame("Controls");
-    draw_str(16, 38, "WHILE VIEWING:", TEXT_HILITE, 1);
+    draw_str(8, 38, "WHILE VIEWING:", TEXT_HILITE, 1);
     for (i = 0; i < 5; i++)
-        draw_str(16, 54 + i * 10, lines[i], TEXT_NORMAL, 1);
+        draw_str(8, 54 + i * 10, lines[i], TEXT_NORMAL, 1);
 }
 
 static void run_controls_menu(void)
@@ -370,15 +370,15 @@ static void run_about_menu(void)
     int y = 44;
     uint16_t prev;
     menu_frame("About");
-    draw_str(16, y, "VERSION ", TEXT_NORMAL, 1);
-    draw_str(16 + 8 * 8, y, IMAGE_VERSION_STRING, TEXT_HILITE, 1);
+    draw_str(8, y, "VERSION ", TEXT_NORMAL, 1);
+    draw_str(8 + 8 * 8, y, IMAGE_VERSION_STRING, TEXT_HILITE, 1);
     y += 14;
-    draw_str(16, y, "IMAGE VIEWER FOR DSSMM", TEXT_NORMAL, 1); y += 10;
-    draw_str(16, y, "FORMATS: JPG BMP GIF PNG", TEXT_NORMAL, 1); y += 10;
-    draw_str(16, y, "JPEG: BASELINE (TJPGDEC)", TEXT_NORMAL, 1); y += 10;
-    draw_str(16, y, "SD CORE: GBASD BY XINON232", TEXT_NORMAL, 1); y += 10;
-    draw_str(16, y, "FATFS: CHAN", TEXT_NORMAL, 1); y += 10;
-    draw_str(16, y, "PLUGIN PORT: MERKIN", TEXT_NORMAL, 1);
+    draw_str(8, y, "IMAGE VIEWER FOR DSSMM", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "FORMATS: JPG BMP GIF PNG", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "JPEG: BASELINE (TJPGDEC)", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "SD CORE: GBASD BY XINON232", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "FATFS: CHAN", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "PLUGIN PORT: MERKIN", TEXT_NORMAL, 1);
     prev = keys_now();
     for (;;) {
         uint16_t keys, pressed;
