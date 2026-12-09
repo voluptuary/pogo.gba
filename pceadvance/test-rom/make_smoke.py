@@ -83,7 +83,7 @@ def build_font():
                 if ch == "#":
                     byte |= 1 << (7 - c)
             plane0.append(byte)
-        out += bytes(plane0) + bytes(8)  # plane1 all zero (colour 1)
+        out += bytes(plane0) + bytes(24)  # planes 1-3 all zero (colour 1); full 32-byte PCE tile
     return bytes(out)
 
 

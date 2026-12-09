@@ -73,7 +73,7 @@ vdc_done:
         st0     #0
         lda     #$00
         sta     $0002
-        lda     #$08
+        lda     #$10
         sta     $0003
         st0     #2
         lda     #<font_data
@@ -82,7 +82,7 @@ vdc_done:
         sta     $2021
         lda     #$00
         sta     $2022
-        lda     #$02
+        lda     #$04
         sta     $2023
         jsr     upload_loop
 
