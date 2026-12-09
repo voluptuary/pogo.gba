@@ -14,6 +14,7 @@
 	.extern pogoshell @ from main.c
 	.extern pogosize @ from main.c
 
+	.global chrsettle
 	.global loadcart
 	.global _43
 	.global _53
@@ -51,6 +52,11 @@ loadcart: @ called from C:  r0=rom number, r1=emuflags
 	ldmfd sp!,{r0-r1}
 	str r0,[globalptr,#1336]
 	str r1,[globalptr,#1340]
+	mov r0,#0
+	stmfd sp!,{r2}
+	ldr r2,=chrsettle
+	str r0,[r2]
+	ldmfd sp!,{r2}
 
 	ldr r1,=pogoshell
 	ldrb r1,[r1]
@@ -655,6 +661,11 @@ ls3: mov r1,r3
 	bl newX
  @ 	bl resetBGCHR
 
+	mov r0,#0
+	stmfd sp!,{r2}
+	ldr r2,=chrsettle
+	str r0,[r2]
+	ldmfd sp!,{r2}
 	ldmfd sp!,{r4-r7,globalptr,lr}
 	bx lr
 
@@ -723,7 +734,7 @@ chrfinish: @ end of frame...  finish up BGxCNTBUFF
 
 	ldrb r0,[globalptr,#1331]
 	cmp r0,#0
-	bne notreload
+	bne chrchk
 	strb r0,[globalptr,#1330]
 	ldr r0,=TILEREMAPLUT
 	mov r1,#-1
@@ -735,7 +746,27 @@ chrfinish: @ end of frame...  finish up BGxCNTBUFF
 	ldr r1,=0x20202020
 	mov r2,#128 @ 512/4 entries
 	bl memorr_ @ clear map
-notreload:
+	mov r0,#0
+	stmfd sp!,{r2}
+	ldr r2,=chrsettle
+	str r0,[r2]
+	ldmfd sp!,{r2}
+chrchk:
+	stmfd sp!,{r2}
+	ldr r2,=chrsettle
+	ldr r0,[r2]
+	ldmfd sp!,{r2}
+	cmp r0,#3
+	bhs chrfexit
+	add r0,r0,#1
+	stmfd sp!,{r2}
+	ldr r2,=chrsettle
+	str r0,[r2]
+	ldmfd sp!,{r2}
+	b chrdoit
+chrfexit:
+	ldmfd sp!,{r3-r9,r11,pc}
+chrdoit:
 	ldr r3,=TILEREMAPLUT
 	ldr r1,=scrollbuff
 	ldr r8,[r1]
@@ -1115,5 +1146,10 @@ g_scalingx:
 oldtilerow: .word 0
 sheight: .word 0
 tmapadr: .word 0x06000000 @ xcentering
+ @ Modified in this repository: chrsettle counts chrfinish renders
+ @ since the last scroll-entry or PCE_VRAM change (writers store 0:
+ @ VRAM_H_W, VDC DMA, newX/newY fills on change). At >=3 every
+ @ rotating tilemap buffer is current and chrfinish skips.
+chrsettle: .word 0
  @ ----------------------------------------------------------------------------
 

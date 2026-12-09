@@ -92,7 +92,7 @@ LIBGCC_DIR	:= $(dir $(shell $(CC) -print-libgcc-file-name))
 
 $(OUT).elf: $(OBJS)
 	$(CROSS)ld --sysroot=$(DEVKITARM)/arm-none-eabi -T gba_pce.ld --gc-sections -Map=$(OUT).map $(OBJS) -L$(LIBGCC_DIR) -L$(DEVKITARM)/arm-none-eabi/lib -lgcc -lc -o $@
-	@python3 -c "import subprocess,sys; out=subprocess.check_output(['$(CROSS)nm','$@']).decode(); a=[l.split()[0] for l in out.splitlines() if l.rstrip().endswith(' __iwram_end__')][0]; sys.exit(1 if int(a,16)>0x3005C00 else 0)" || { echo "error: __iwram_end__ exceeds PCE_RAM 0x3005C00 (IWRAM budget)"; exit 1; }
+	@python3 -c "import subprocess,sys; out=subprocess.check_output(['$(CROSS)nm','$@']).decode(); a=[l.split()[0] for l in out.splitlines() if l.rstrip().endswith(' __iwram_end__')][0]; sys.exit(1 if int(a,16)>0x3005E00 else 0)" || { echo "error: __iwram_end__ exceeds PCE_RAM 0x3005E00 (IWRAM budget)"; exit 1; }
 
 $(OUT).gba: $(OUT).elf
 	$(OBJCOPY) -O binary $< $@

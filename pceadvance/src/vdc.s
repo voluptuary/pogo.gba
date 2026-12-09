@@ -970,6 +970,11 @@ vramdmaloop:
 	subs r2,r2,#1
 	bpl vramdmaloop
 
+	mov r0,#0
+	stmfd sp!,{r2}
+	ldr r2,=chrsettle
+	str r0,[r2]
+	ldmfd sp!,{r2}
 	strb r2,[globalptr,#1305]
 	str r5,[globalptr,#1296]
 	mov r4,r4,lsr#17
@@ -1641,6 +1646,11 @@ VRW_add:
 	ldrmi r1,=DIRTYSPRITES
 	strmib r0,[r1,r2,lsr#22] @ write to dirtymap
 
+	mov r1,#0
+	stmfd sp!,{r2}
+	ldr r2,=chrsettle
+	str r1,[r2]
+	ldmfd sp!,{r2}
 	mov pc,lr
 
  @ ----------------------------------------------------------------------------
@@ -1764,7 +1774,16 @@ scrollXfinish: @ newframe jumps here
 	ldmfd sp!,{r1}
 	add r1,r2,r1,lsl#2 @ r1=end
 	add r2,r2,addy,lsl#2 @ r2=base
-sx1: strh r0,[r2],#-4 @ fill backwards from scanline to lastline
+sx1: ldrh r3,[r2]
+	cmp r3,r0
+	strh r0,[r2],#-4 @ fill backwards from scanline to lastline
+	beq sx1done
+	mov r3,#0
+	stmfd sp!,{r2}
+	ldr r2,=chrsettle
+	str r3,[r2]
+	ldmfd sp!,{r2}
+sx1done:
 	cmp r2,r1
 	bpl sx1
 	mov pc,lr
@@ -1810,7 +1829,16 @@ scrollYfinish: @ newframe jumps here
 	add r1,r2,r1,lsl#2 @ r1=end
 	add r2,r2,addy,lsl#2 @ r2=base
 sy1:
+	ldrh r3,[r2]
+	cmp r3,r0
 	strh r0,[r2],#-4 @ fill backwards from scanline to lastline
+	beq sy1done
+	mov r3,#0
+	stmfd sp!,{r2}
+	ldr r2,=chrsettle
+	str r3,[r2]
+	ldmfd sp!,{r2}
+sy1done:
 	cmp r2,r1
 	bpl sy1
 	mov pc,lr
@@ -2046,6 +2074,7 @@ luthit16:
 	strb r2,[r3] @ clear dirtymap
 	strb r4,[r3,#2] @ clear dirtymap
 	b do16
+	.ltorg
 
 cachehit00:
 	ldrb r2,[r8,r1] @ check dirtymap
@@ -2166,7 +2195,6 @@ noluthit32:
 	movne r3,#0xab
 	strneb r3,[globalptr,#1329]
 	b do32
-	.ltorg
 luthit32:
 	stmfd sp!,{r0-r6,lr}
 

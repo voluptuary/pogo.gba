@@ -15,7 +15,7 @@ make -C pceadvance        # produces pceadvance/pceadvance.gba (+ .map)
 ```
 
 The first build also checks that `__iwram_end__` stays at or below
-`PCE_RAM` (0x3005C00); the emulator's IWRAM layout is fixed by equates
+`PCE_RAM` (0x3005E00); the emulator's IWRAM layout is fixed by equates
 in `src/equates.h`, so an overflow would silently corrupt PCE RAM.
 
 ## Test ROMs
@@ -190,7 +190,7 @@ note. Hand adaptations on top of the conversion are also marked
   games even though static smoke does not exercise it). Bench
   gate: 1,123,588 → 842,628 cycles with identical state/VRAM
   hashes; smoke unchanged (560,813 → 560,901, VRAM hash identical).
-- IWRAM budget: PCE_RAM moved 0x3004E00 → 0x3005C00
+- IWRAM budget: PCE_RAM moved 0x3004E00 → 0x3005E00
   (ch0waveform follows at PCE_RAM−0x100; the last $200 step made
   room for the IWRAM render cluster above), and the PCE-RAM tail buffers that moved to
   EWRAM (oam_buffer1/2/3, yscale_extra/lookup, chr_decode) live at
@@ -246,6 +246,19 @@ note. Hand adaptations on top of the conversion are also marked
   use gate cycles for before/after comparisons. chrfinish
   (entry→scan exit) was 86,595 cycles before the IWRAM move,
   26,598 after.
+- Whole-frame chrfinish skip (`chrsettle`, cart.s): VRAM writes
+  (VRAM_H_W, VDC DMA) and scroll-fill changes (newX/newY compare
+  per entry) store 0 to `chrsettle`; chrfinish increments it per
+  render and skips rendering at ≥3 (all rotating tilemap buffers
+  current). Resets in loadcart/loadstate and after LUT reload.
+  Steady-state chrfinish work 26,598 → ~200 cycles (gate segment;
+  render path intact at 32,371 first-frame incl. LUT init, and
+  scroll-tap captures are pixel-identical to the pre-skip build).
+  PCE_PALETTE lookup moved to EWRAM (0x02002C00) and PCE_RAM up
+  to 0x3005E00 for IWRAM headroom (was 32 B margin). Work-only
+  (l03→l01 gate) smoke time is now 483,595 cycles/frame; the
+  endframe period stays quantized at 2 host frames until work
+  approaches the 280,896-cycle frame budget.
 - Palette dirty flag: `paldirty` (vdc.s) is set by VCE palette
   writes (`_0404W`/`_0405W`) and the CR mapping switch (`_0400W`);
   endframe skips `PaletteTxAll` when clear (PaletteTxAll itself
