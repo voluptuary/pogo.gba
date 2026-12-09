@@ -250,6 +250,19 @@ note. Hand adaptations on top of the conversion are also marked
   beep ROM produces non-silent WAV (`POGO_CAPTURE_AUDIO`, peak
   24576) and its frame counter runs sane; the pcmmix volume
   self-patches still land in ROM (mixer code not yet in IWRAM).
+- VDC interrupt enables corrected: VDC_Check/VBL_Check gated the
+  vsync status bit and IRQ pending on CR bit3 (burst) instead of
+  bit5 (VSYNC IRQ enable), and irq_scanlinehook gated raster on
+  CR bit2 (interlace) instead of bit4 (RCR IRQ), with raster
+  status on bit2 instead of bit4. Guests polling VDC status or
+  waiting on VSYNC/raster IRQs hung forever (reproduced with the
+  GPL `pce-irqtest.pce` ROM: all three phases hung pre-fix, pass
+  post-fix with vsync/raster counts advancing; smoke capture
+  pixel-identical). This matches the reported Bonk's Adventure
+  black-screen freeze on GB Micro/SuperChis hardware (guest waits
+  for VBlank IRQ before enabling display); hardware confirmation
+  pending. Raster status bit is now bit4 per PCE spec (DMA
+  completion still signals bit4 as upstream — documented ambiguity).
 - Beep ROM (`pce-soundtest-beep.pce`): display is bottom-clipped
   garbage strips and globals0 is corrupted in a regular pattern
   (alternating pointer-like and descending `vram_w_adr`-encoded

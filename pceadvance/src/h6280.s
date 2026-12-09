@@ -1815,10 +1815,12 @@ lineVBL: @ ------------------------
 	ldr pc,[globalptr,#1180]
 
 VDC_Check:
-	ldrb r0,[globalptr,#1313]
-	tst r0,#0x08 @ vbl IRQ?
-	movne r2,#0x20
-	strneb r2,[globalptr,#1309] @ vbl irq
+ @ Modified in this repository: vsync status bit sets every frame
+ @ regardless of IRQ enable (was gated on CR bit3/burst, so guests
+ @ polling VDC status or waiting on VSYNC IRQ hung - e.g. Bonk's
+ @ Adventure black-screen freeze on hardware). CR bit5 is VSYNC IRQ.
+	mov r2,#0x20
+	strb r2,[globalptr,#1309] @ vbl irq
 
 	add cycles,cycles,#7*3*CYCLE
 
@@ -1832,7 +1834,7 @@ VBL_Check:
 	sub cycles,cycles,#7*3*CYCLE
 
 	ldrb r0,[globalptr,#1313]
-	tst r0,#0x08 @ vbl IRQ?
+	tst r0,#0x20 @ vbl IRQ enable (CR bit5)
 	ldrneb r2,[globalptr,#1315]
 	orrne r2,r2,#2
 	strneb r2,[globalptr,#1315]
@@ -1910,11 +1912,11 @@ irq_scanlinehook:
 	bne noRasterCmp
 
 	ldrb r0,[globalptr,#1313]
-	ands r0,r0,#0x04
+	ands r0,r0,#0x10 @ RCR IRQ enable (CR bit4)
 	beq noRasterCmp
 
 	ldrb r0,[globalptr,#1309]
-	orr r0,r0,#0x04
+	orr r0,r0,#0x10 @ raster status bit4
 	strb r0,[globalptr,#1309] @ raster compare irq
 	ldrb r0,[globalptr,#1315]
 	orr r0,r0,#2
