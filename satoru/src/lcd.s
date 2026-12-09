@@ -2522,7 +2522,7 @@ _add_ui_border_2:
 	cmp r12,#1	@only UI visible?
 	biceq r2,r2,#0x0008 @no dark for BG3
 0:
-	ldr r12,=ui_icons	@the clock menu's sprites show outside the game's window too
+	ldr r12,=ui_icons	@the icon menu's sprites show outside the game's window too
 	ldr r12,[r12]
 	cmp r12,#0
 	ldrneh r12,[r3,#REG_WININ+2]	@(WINOUT)
@@ -3252,7 +3252,34 @@ mode3_sprites:	@sprites make mode 3 longer (about 6 dots each, up to 10 a line).
 	str r1,[r0]
 	ldr r0,=FF41_hack_setmode0
 	str r2,[r0]
+	and r0,r1,#0xF00		@mode0_start, as in updatespeed
+	and r1,r1,#0xFF
+	mov r0,r0,lsr#7
+	mov r1,r1,ror r0
+	ldr r0,=mode0_start
+	str r1,[r0]
 	bx lr
+
+ob_split_conv:	@ob_show, the sprite size having been switched at line r0 (OL_SSPLIT): sprites that
+	@start above that line have the other size than the frame's end (r6, r7). One at a time by dm_conv.
+	@in: as dm_conv
+	stmfd sp!,{r4,r8,r11,lr}
+	add r4,r0,#16
+	mov r8,r9
+	mov r11,r6
+1:	ldrb r0,[addy]
+	mov r6,r11
+	cmp r0,r4
+	eorlo r6,r6,#0x8000
+	cmp r6,#0
+	mvneq r7,#0
+	mvnne r7,#1
+	add r9,addy,#4
+	bl_long dm_conv
+	cmp addy,r8
+	bne 1b
+	ldmfd sp!,{r4,r8,r11,pc}
+	.ltorg
 	.popsection
 
 
@@ -3275,7 +3302,7 @@ OAMfinish:@		transfer OAM from GB to GBA
 	movne r6,#0x8000
 	mvneq r7,#0
 	mvnne r7,#1
-dm_conv:	@ob_show: addy = GB OAM entries, r9 = their end, r2 = GBA OAM, r5-r7 as here
+dm_conv:	@ob_show, ob_split_conv: addy = GB OAM entries, r9 = their end, r2 = GBA OAM, r5-r7 as here
 dm11:
 	ldr r3,[addy],#4
 	ands r0,r3,#0xff
@@ -4104,6 +4131,21 @@ FF40_W_onoff:	@from FF40_W: LCDC bit 7 changed. r0 = new LCDC, r1 = old; r2 free
 	ldmfd sp!,{r1}
 	ldr pc,=FF40_W_onoff_done
 FF40_W_rare:	@from FF40_W: r0 = new LCDC, r1 = old, r2 = changed bits (free)
+	tst r2,#0x04		@sprite size switched while lines are drawn: Donkey Kong 2001's map has 8x8
+	beq 3f			@sprites down to line 20 (the place's name) and 8x16 below. The GBA's
+	tst r2,#0x80		@sprites get their size once a frame, from the LCDC of the frame's end:
+	bne 3f			@the name was 16 lines high, each letter with the next tile under it.
+	tst r0,#0x80		@OL_SPLIT = the first line with the new size; ob_show gives the sprites
+	beq 3f			@of a sprite DMA's band that start above it the other size (ob_split_conv)
+	stmfd sp!,{r1,r2}
+	ldrb_ r1,scanline
+	cmp r1,#143
+	addlo r1,r1,#1
+	ldrlo r2,=objl_state
+	strlob r1,[r2,#OL_SPLIT]
+	ldmfd sp!,{r1,r2}
+3:	tst r2,#0xD8
+	ldreq pc,=FF40_W_onoff_done
 	tst r2,#0x58		@BG/window map or tile data switched in VBlank: a hi-colour game may show
 	beq FF40_W_onoff		@its other buffer, with other line palettes (Jungle Book's film flips every
 	stmfd sp!,{r0-r2}		@4th frame; it was scrambled for 2 frames). The line palettes reused from
@@ -4148,7 +4190,7 @@ FF40W_entry:
 	orrne cycles,#CYC_LCD_ENABLED
 	biceq cycles,#CYC_LCD_ENABLED
 	eor r2,r1,r0
-	tst r2,#0xD8		@LCD turned on or off, BG/window map or tile data switched? (ROM)
+	tst r2,#0xDC		@LCD turned on or off, BG/window map, tile data or sprite size switched? (ROM)
 	ldrne pc,=FF40_W_rare
 FF40_W_onoff_done:
 	stmfd sp!,{r0,lr}
@@ -5959,10 +6001,20 @@ bgp_reset:	@CPU reset, and from C (cleanup_ewram) after save code used the EWRAM
 	strb r1,[r0,#CP_SKIP]
 	str r1,[r0,#CP_SHOW]
 	str r1,[r0,#CP_DISPLAY]
+	ldr r2,=_scanlinehook		@full screen: the buffers are its back buffer (FS_BK0,
+	ldr r2,[r2]			@fullscreen.s), where an entry written is the first pixel of
+	ldr r3,=full_line_hook		@line 54, shown with the next sprite that moves there; and
+	cmp r2,r3			@save code may have run over it. No entries then, and every
+	ldrne r3,=fs_idle_hook		@line is drawn again (FS_VCHG)
+	cmpne r2,r3
+	ldreq r2,=FS_VCHG_ADDR
+	streq r2,[r2]
+	beq 0f
 	strb r1,[r0,#CP_BUFS]		@entry 0 starts at line 0
 	ldr r2,=CP_BUFSIZE
 	add r2,r2,#CP_BUFS
 	strb r1,[r0,r2]
+0:
 	ldr r0,=objl_state		@per-line sprites: learning, nothing to show, DMA3 is
 	strb r1,[r0,#OL_MODE]		@apply16's
 	strb r1,[r0,#OL_DONE]
@@ -6404,6 +6456,9 @@ cgbp_line7:	@do_gba_hdma: per-line palettes for this frame? in: r2=REG_BASE (kep
  OL_HDMA	= 16		@1: DMA3 copies the table's entries (from the next frame on, if
 				@just set). apply16 reads it
  OL_GBC		= 17		@for objl_conv: gbcmode
+ OL_SPLIT	= 18		@sprite bands (their state is full): first line after LCDC bit 2 (sprite
+				@size) was switched during this frame's lines, 0 = none (FF40_W_rare)
+ OL_SSPLIT	= 19		@	that of the frame on screen (ob_frame; ob_show)
  OL_TALL	= 20		@	attribute 0 shape bit (0x8000 for 8x16 sprites)
  OL_TMASK	= 24		@	tile mask (~1 for 8x16 sprites)
  OL_REARM	= 28		@frame learning resumes (waiting)
@@ -6731,6 +6786,10 @@ ob_frame:	@line 144, as the OAM buffers swap: the frame's sprite bands go to the
 	ldr r2,=oband_state
 	mov r1,#0			@the next frame's OAM from VBlank: not yet
 	strb r1,[r2,#OB_VBL]
+	ldr r12,=objl_state		@the line the sprite size was switched at (FF40_W_rare)
+	ldrb r0,[r12,#OL_SPLIT]
+	strb r0,[r12,#OL_SSPLIT]
+	strb r1,[r12,#OL_SPLIT]
 	ldrb r0,[r2,#OB_FIRST]
 	ldrb r1,[r2,#OB_SFIRST]
 	orrs r1,r1,r0
@@ -6792,8 +6851,14 @@ ob_show:	@vblank, after display_sprites: the band sprites of the frame on screen
 	movne r6,#0x8000
 	mvneq r7,#0
 	mvnne r7,#1
+	ldr r0,=objl_state		@the size was switched during the lines (Donkey Kong 2001's map
+	ldrb r0,[r0,#OL_SSPLIT]		@shows the place's name from an OAM of its own, with 8x8 sprites)
+	cmp r0,#0
+	bne 5f
 	bl_long dm_conv
-	ldr r9,=oband_state
+	b 6f
+5:	bl_long ob_split_conv
+6:	ldr r9,=oband_state
 3:	ldrb r1,[r9,#OB_SHOWN]		@hide the rest shown last time
 	strb r8,[r9,#OB_SHOWN]
 	mov r3,#AGB_OAM
@@ -8266,20 +8331,8 @@ _FF44_PC_2:
 	.word 0
 _FF44_handler_2:
 	.word 0
-globals_gap:	@48 bytes (equates.h): jr_wrap lives here, the rest is free
-jr_wrap:	@re-encode gb_pc after a JR wrapped past $0000 or $FFFF, keeps r0
-@----------------------------------------------------------------------------
-	ldr_ r1,lastbank
-	sub r1,gb_pc,r1
-	mov r1,r1,lsl#16
-	mov gb_pc,r1,lsr#16
-	and r1,gb_pc,#0xF000
-	adr_ r2,memmap_tbl
-	ldr r2,[r2,r1,lsr#10]
-	str_ r2,lastbank
-	add gb_pc,gb_pc,r2
-	bx lr
-	.skip 48-(.-globals_gap)
+globals_gap:	@48 bytes (equates.h), free
+	.skip 48
 
 
 

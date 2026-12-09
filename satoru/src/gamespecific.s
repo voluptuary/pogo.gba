@@ -217,7 +217,8 @@ _FC:@	Shantae Speed Hack (off-page call)
 	@.text
 	
 @----------------------------------------------------------------------------
-_FD:@	Shantae Speed Hack (replaces 5 instructions)
+_ED_wf:@	Shantae Speed Hack (replaces 5 instructions). Opcode $ED: it was $FD, which is now the
+	@one illegal opcode that no hack takes in any game (hack_mul16 leaves $ED to these games)
 @----------------------------------------------------------------------------
 	@1314:
 	@push de	16
@@ -847,7 +848,7 @@ game_specific_hacks_reset:
 	str r1,[r10,r0,lsl#2]
 	subs r2,r2,#1
 	bgt 0b
-	@the illegal opcodes hang (_lockup, gbz80.s): the ten bytes above and $ED
+	@the illegal opcodes hang (_lockup, gbz80.s): the ten bytes above and $FD, which no hack takes
 	ldr r1,=_lockup
 	ldr r12,=wayforward_hack_bytes
 	mov r2,#10
@@ -855,7 +856,7 @@ game_specific_hacks_reset:
 	str r1,[r10,r0,lsl#2]
 	subs r2,r2,#1
 	bgt 9b
-	str r1,[r10,#0xED*4]
+	str r1,[r10,#0xFD*4]
 	
 	bl hack_get_game_number
 	ldrpl pc,[pc,r0,lsl#2]
@@ -911,6 +912,7 @@ hack_table:
 	.word hack_ntnew		@digimon 2 (unl)
 	.word hack_ntnew		@digimon 4 (unl)
 	.word hack_chongwu		@chong wu xiao jing ling (unl)
+	.word hack_nodelay		@shengui diguo zhi emo cheng (unl)
 	
 hack_game_names:
 	.asciz "SHANTAE"
@@ -963,6 +965,7 @@ hack_game_names:
 	.asciz "DIGIMON 2     "	@NT "new" mapper: 8KB ROM banks (hack_ntnew)
 	.asciz "DIGIMON 4     "
 	.asciz "DIGIMON"		@Chong Wu Xiao Jing Ling: its mapper check at the start (hack_chongwu)
+	.asciz "EMO  -by WS    "	@Shengui Diguo Zhi Emo Cheng: sums bank 0, so no delay loop patch (hack_nodelay)
 	.byte 0
 	.align 2
 	
@@ -1579,6 +1582,26 @@ hack_ntnew:	@NT "new" carts: their mapper's write handlers over MBC5's (mappers.
 	str_ r1,writemem_tbl+12
 	b hack_done
 
+hack_nodelay:	@Shengui Diguo Zhi Emo Cheng (Unl): sums $0200-$3FFF at the start (bank $1C:4D0C, to $D7D7)
+	@and clears its RAM after the intro when the sum is not $87D1 (bank $34:4AC7), which left the
+	@screen white: hack_delay had put $F4 over the two dec bc at 13B1 and 13B9. $F4 gets a handler
+	@of its own here, so hack_delay leaves the ROM alone. Three other games carry the same title
+	@(Castlevania EMO Demo, Pian Wai Zhang Huang Jin Tai Yang, Yong Zhe Dou E Long VIII): they
+	@have their loops elsewhere and keep the patch. Both ways go on as a game without an entry
+	@(hack_countwait), as before
+	ldr_ r1,memmap_tbl+0
+	add r1,r1,#0x1300
+	ldrb r0,[r1,#0xB1]
+	ldrb r2,[r1,#0xB9]
+	cmp r0,#0x0B
+	cmpeq r2,#0x0B
+	bne hack_countwait
+	adr r1,_F4_nodelay
+	str r1,[r10,#0xF4*4]
+	b hack_countwait
+_F4_nodelay:
+	ldr pc,0f
+0:	.word _lockup
 hack_cphlpoll:	@cp (hl) with the wait check (_BE_poll, io.s)
 	ldr r1,=_BE_poll
 	str r1,[r10,#0xBE*4]
@@ -2086,10 +2109,10 @@ _EB_addwait:	@ld a,(nn) at the head of "ld a,(nn) / add a,n / ld (nn),a / ldh a,
 	fetch 16
 	
 wayforward_hack_bytes:
-	.byte 0xFC,0xEB,0xEC,0xFD,0xE3,0xE4,0xDB,0xDD,0xD3,0xF4
+	.byte 0xFC,0xEB,0xEC,0xED,0xE3,0xE4,0xDB,0xDD,0xD3,0xF4
 	.byte 0,0
 wayforward_hack_instructions:
-	.word  _FC, _EB, _EC, _FD, _E3, _E4, _DB, _DD, _D3, _F4
+	.word  _FC, _EB, _EC, _ED_wf, _E3, _E4, _DB, _DD, _D3, _F4
 wayforward_hack_addresses:
 	@      call    rng     memcpy  ai_1    ai_2    ai_3    ai_4    ai_5    ai_6    ai_7
 	@shantae
@@ -2116,9 +2139,10 @@ wayforward_misc_addresses:
 	.short 0xC460, 0xC274
 	
 _EB_incwait:	@inc (hl) at the head of "inc (hl) / ld a,(nn) / or a / jr z,-7" (hack_incwait). While (nn)
-	@is 0 nothing but the line's end can end the loop, so the passes that end within the line, 44
-	@cycles each, are done at once: (hl) gets their number added. Then the inc (hl) itself runs as
-	@it is (the pass across the line's end). HL and nn must be in $C000-$CFFF, else it is a plain inc (hl)
+	@is 0 nothing but the line's end can end the loop, so the passes that start within the line, 44
+	@cycles each, are done at once: (hl) gets their number added, the last of them runs across the
+	@line's end, and the CPU is left at the loop's head as the jr z leaves it (A = 0, Z set).
+	@HL and nn must be in $C000-$CFFF, else it is a plain inc (hl)
 	ldrb r0,[gb_pc,#1]
 	ldrb r1,[gb_pc,#2]
 	orr r0,r0,r1,lsl#8
@@ -2132,11 +2156,10 @@ _EB_incwait:	@inc (hl) at the head of "inc (hl) / ld a,(nn) / or a / jr z,-7" (h
 	cmp r1,#0
 	bne 1f
 	mov r1,cycles,asr#4
-	cmp r1,#44
-	blt 1f
 	ldr r0,=1489			@passes: x*1489/65536 <= x/44
 	mul r1,r0,r1
 	mov r1,r1,lsr#16
+	add r1,r1,#1			@and the one that runs across the line's end
 	add r2,r2,gb_hl,lsr#16
 	ldrb r0,[r2]
 	add r0,r0,r1
@@ -2144,6 +2167,10 @@ _EB_incwait:	@inc (hl) at the head of "inc (hl) / ld a,(nn) / or a / jr z,-7" (h
 	add r0,r1,r1,lsl#1		@44*passes = 4*(11*passes)
 	add r0,r0,r1,lsl#3
 	sub cycles,cycles,r0,lsl#6
+	sub gb_pc,gb_pc,#1		@at the loop's head again
+	mov gb_a,#0
+	mov gb_flg,#PSR_Z
+	fetch 0				@to the line's end (or here once more, where 1489/65536 fell short)
 1:	ldr pc,[gb_optbl,#0x34*4]
 	.ltorg
 _pokevram:
@@ -2165,7 +2192,8 @@ _pokevram_notaligned:
 	.align 2
 hack_mul16:	@every game (from hack_done): the 16x16 multiply loop "L: sla e / rl d / jr nc,+1 / add hl,bc / add hl,hl /
 	@dec a / jr nz,L" in bank 0 (165 ROMs: Microsoft Puzzle Collection, Puzzled, Logical, Flintstones,
-	@ATV Racing...): its sla e becomes $ED (_ED_mul16). Searched 4 bytes at a time for a $CB
+	@ATV Racing...): its sla e becomes $ED (_ED_mul16), unless the game's own hack has taken $ED (the
+	@WayForward games, _ED_wf). Searched 4 bytes at a time for a $CB
 	ldr_ r4,memmap_tbl+0
 	add r5,r4,#0x4000
 	sub r5,r5,#16
@@ -2195,6 +2223,12 @@ hack_mul16:	@every game (from hack_done): the 16x16 multiply loop "L: sla e / rl
 	add r1,r1,#1
 	cmp r1,#11
 	blo 1b
+	ldr r0,[r10,#0xED*4]
+	ldr r1,=_lockup
+	ldr r2,=_ED_mul16
+	cmp r0,r1
+	cmpne r0,r2
+	bne 2f
 	ldr_ r2,memmap_tbl+0
 	sub r1,r3,r2
 	mov r0,#0xED
