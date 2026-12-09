@@ -139,6 +139,18 @@ plus harness counters narrowed the hardware-only freeze:
 
 ## Build
 
+> **Build hygiene (2026-12-09, SDT audit 043):** `make` now tracks
+> header deps (`src/*.h`) for all objects. Before this fix,
+> candidates 039-042 were incremental stale-object mixes:
+> `equates.h` changes (CD buffer relocation in 039) did not
+> rebuild untouched objects, e.g. `cdrom.o` still referenced the
+> pre-039 CD_PCM_RAM address while `cart.o` used the new one.
+> Clean rebuilds (`rm src/*.o`) are the trustworthy baseline;
+> 026 also reproduces bit-identical from clean objects, 043 is
+> the first clean-built post-menu candidate (`8fa62106…`,
+> behaviorally identical gates to 042).
+
+
 Requires ARM SDT 2.51 under Wine (proprietary toolchain, not
 vendored here):
 

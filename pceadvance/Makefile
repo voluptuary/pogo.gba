@@ -33,10 +33,17 @@ CCFLAGS   := -c -Ospace -apcs 3/interwork -Isrc -DPCEADVANCE_BUILD_NUMBER=$(BUIL
 
 all: pceadvance.gba
 
-$(SRC)/%.o: $(SRC)/%.s
+# Header deps (SDT audit 043): .s files INCLUDE equates.h (+macros)
+# and .c files include gba.h/font8x8n.h; without these deps,
+# incremental builds silently kept stale objects assembled
+# against old equates (candidates 039-042 were such mixes -
+# e.g. cdrom.o still referenced pre-039 CD buffer addresses).
+HEADERS := $(wildcard $(SRC)/*.h)
+
+$(SRC)/%.o: $(SRC)/%.s $(HEADERS)
 	cd $(SRC) && $(WINE) $(BIN)/armasm.exe $(ASMFLAGS) -o $(notdir $@) $(notdir $<)
 
-$(SRC)/%.o: $(SRC)/%.c
+$(SRC)/%.o: $(SRC)/%.c $(HEADERS)
 	cd $(SRC) && $(WINE) $(BIN)/armcc.exe $(CCFLAGS) -o $(notdir $@) $(notdir $<)
 
 pceadvance.gba: $(OBJS)
