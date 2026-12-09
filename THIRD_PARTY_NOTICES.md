@@ -207,11 +207,13 @@ source, comply with all applicable licenses.
   NGPGBA above; no separate license statement for PCEAdvance 7.5 was
   found in the restored tree, so this import is handled under
   FluBBa's SOURCE.TXT terms with credits retained.)
-- **Local modifications:** none at import (pristine subtree). The
-  original builds with ARM SDT 2.50 project files
-  (`pceadvance/src/pceadvance.apj`, `bootclient.apj`); building it
-  with the current toolchain and adapting it to a PogoShell plugin
-  is future work, not part of this import.
+- **Local modifications:** the imported tree was pristine at import.
+  It has since been adapted in place into a DSSMM PogoShell plugin:
+  SDT assembly converted to GNU as (`pceadvance/tools/sdt2gas.py`),
+  DSSMM startup/exit/link glue added alongside `src/`, and targeted
+  fixes listed in `pceadvance/ADAPTATION.md` (each marked
+  "Modified in this repository" at the site). Upstream history
+  remains reachable ancestors of `main` via the subtree merge.
 
 ## gbaSD (SD card access for GBA flashcarts)
 

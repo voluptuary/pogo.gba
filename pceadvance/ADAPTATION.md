@@ -1,0 +1,169 @@
+# PCEAdvance DSSMM plugin adaptation
+
+This plugin is PCEAdvance v7.5 (upstream commit `2403e5f`, imported by
+history-preserving subtree merge — see `THIRD_PARTY_NOTICES.md`)
+adapted in place into a DSSMM PogoShell plugin. The emulator sources
+in `src/` were converted from ARM SDT assembly to GNU as by
+`tools/sdt2gas.py`; the plugin glue (DSSMM startup, kernel exit,
+multiboot stubs, linker script, Makefile) lives alongside `src/`.
+
+## Build
+
+```sh
+source work/offline/devkitpro/devkitarm.sh
+make -C pceadvance        # produces pceadvance/pceadvance.gba (+ .map)
+```
+
+The first build also checks that `__iwram_end__` stays at or below
+`PCE_RAM` (0x3005800); the emulator's IWRAM layout is fixed by equates
+in `src/equates.h`, so an overflow would silently corrupt PCE RAM.
+
+## Test ROMs
+
+- `test-roms/pce-smoke.pce` — self-built GPL smoke ROM
+  (`test-rom/smoke.asm` + `make_smoke.py`, assembled with the vendored
+  `pceas`; see `test-roms/PCE-SMOKE-LICENSE.txt`).
+- `test-roms/pce-soundtest-beep.pce` — MIT-licensed sound test from
+  pce-devel/PCE_Soundtest (`test-roms/PCE_SOUNDTEST-LICENSE.txt`).
+
+Harness check (SuperCard/Chis model):
+
+```sh
+PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
+  PLUGIN_NAME=pce TEST_FRAMES=6000 TEST_OUT=work/pce-test/run \
+  bash scripts/test-plugin.sh
+```
+
+## Conversion (SDT → GNU as)
+
+`tools/sdt2gas.py` is a one-shot converter (run it on pristine
+sources: it is *not* idempotent — restore the listed files from git
+plus the saved pristine copies under `work/pce-build/` first; see
+`work/pce-build/reconvert.sh` for the exact sequence used during
+development). Files converted: `arcadecard/cart/cdrom/h6280/io/
+memory/sound/vdc.s` and the asm headers. Not converted (excluded from
+the build): `boot.s` (replaced by `plugin-startup.S`),
+`bootclient*.s` (multiboot client; stubbed in `plugin_stubs.c`),
+`visoly.s` (legacy PogoShell exit, replaced by `plugin_exit.c`),
+`vdc_new.s` (unused upstream alternate core).
+
+Mechanical transforms include: AREA→sections, EXPORT/IMPORT,
+INCLUDE, DCB/DCW/DCD, EQU/SETA/GBLL, MACRO/MEND (`$param`→`\param`),
+MAP allocations, SDT conditionals (`[ ] |`→`.if/.else/.endif`),
+`%F/%B` locals, `2_` binaries, `RN` register aliases (`.req`),
+`%` reserves, and addressing-mode expansions for SDT's bare-symbol
+loads/stores and MAP-relative addressing. Two expansions matter for
+correctness and are worth knowing when reading the converted code:
+
+- MAP symbols are `basereg+offset` (two families: `globalptr` for the
+  wram_globals tables, `pce_zpage` for the PCE-RAM buffers). Bare
+  loads/stores become `[base,#off]`; `adr`/`add` forms become
+  immediate-add decompositions (no literal pools).
+- SDT bare-symbol loads/stores (`ldr reg,label`) become
+  `stmfd sp!,{scr}; ldr scr,=label; op reg,[scr]; ldmfd sp!,{scr}`
+  with `scr` ∈ {r1,r2}. The scratch is push/pop-preserved because
+  r12 is the live `addy` alias and r1/r2 hold live values around
+  these loads (clobbering r2 in irqhandler once broke REG_IF
+  clearing and looped the IRQ dispatcher). The address load is
+  always a plain `ldr<cond>` — never `ldrb/ldrh`, which would
+  truncate the pointer.
+
+Converted files carry a top-of-file "Modified in this repository"
+note. Hand adaptations on top of the conversion are also marked
+`Modified in this repository` at each site.
+
+## Plugin glue
+
+- `plugin-startup.S` (from `gbavid/plugin/startup.S`): ROM startup
+  preserving the DSSMM argument block at 0x0203FBF8, clearing only
+  .bss/.sbss, copying .data/.iwram/.ewram, calling `C_entry`. System
+  stack from the linker script (`__sp_usr`); the PocketNES-derived
+  font/fontpal blobs from the original `boot.s` are incbin'd here.
+  It also clears kernel-leftover timer enables, REG_P1CNT, IE and IF
+  (the DSSMM kernel can leave Timer1 running; `vdc_init` enables its
+  IE bit before the sound state exists).
+- `plugin_exit.c`: menu exit back to the kernel (SuperCard stub /
+  firmware-map fallback, EZ-Flash kernel trampoline), adapted from
+  gbavid. Cart detection comes from `gbavid/gbaSD`.
+- `plugin_stubs.c`: multiboot-client stubs (`mb_header`,
+  `max_multiboot_size`, `SendMBImageToClient` returns link error).
+- `gba_pce.ld`: based on devkitARM `gba_cart.ld` with three changes:
+  wram_globals0/1/2 placed contiguously (SDT MAP offsets assume
+  globals1 follows globals0), .bss/.data in EWRAM, and stack tops
+  just below `__irq_flags`. **Link with `ld --sysroot=...` directly**
+  (see the Makefile comment): the gcc driver specs inject
+  `gba_cart.ld` and ld merges the scripts, and without `--sysroot`
+  ld also picks up a default script — both corrupt `ABSOLUTE(.)`
+  symbol values.
+- `Makefile`: devkitARM only. gbaSD section placement for the tight
+  IWRAM budget: EZ driver outer functions in ROM, per-command/probe
+  code in EWRAM (must be RAM while the kernel page is mapped);
+  SuperCard sector writer in EWRAM (`GBASD_SC_WRITE_IN_EWRAM`);
+  SuperCard SD reader renamed to EWRAM (SD mode remaps the ROM
+  window, not EWRAM).
+
+## Emulator adaptations (beyond the mechanical conversion)
+
+- `C_entry` Pogoshell scan replaced with direct DSSMM ABI parsing
+  (gamesize, gameaddr, filename strings from the 0x0203FBF8 block).
+  The old scan walked a Pogoshell filesystem-table layout that
+  DSSMM does not provide.
+- `CheckGBAVersion` computes the BIOS checksum directly instead of
+  SWI 0x0D (the harness HLE BIOS never returns from that SWI).
+- `waitframe` and the run-loop VBlank wait poll VCOUNT instead of
+  BIOS IntrWait SWI 0x04 (same HLE limitation with a custom IRQ
+  vector installed).
+- C_entry unblocks the display unconditionally
+  (`REG_DISPCNT &= ~FORCE_BLANK`): the DSSMM kernel leaves
+  forced-blank set, which the original equality test
+  (`REG_DISPCNT==FORCE_BLANK`) missed when other DISPCNT bits were
+  also set, leaving the LCD blanked with VCOUNT halted and hanging
+  every VCOUNT poll. (`FORCE_BLANK` in `gba.h` stays 0x80, matching
+  the hardware-verified `a26/screenmode.h`.)
+- IRQ masking: IME is masked after `vdc_init` and restored only once
+  `loadcart` has completed and the VBlank handler is armed
+  (`vblankfptr=&vblankinterrupt` moved to just after each `loadcart`
+  call in rommenu).
+- `vdcRegPtrL/H` storage moved from the VDC_W dispatch table (ROM)
+  to wram_globals1 RAM: as ROM the `_VDC0W` stores were silently
+  dropped (EZ-Flash, harness), breaking all VDC data transfers.
+  Same treatment for `tmapadr`/`oldtilerow`/`sheight` (cart.s vars
+  that were in ROM text; now word-aligned in wram_globals2).
+- `sprDMA_W` uses DMA3 instead of BIOS CpuFastSet SWI 0x0C (HLE BIOS
+  does not reliably return from it in IRQ context).
+- `VDC_reset_` zeroes SCROLLBUFF1/2: the tslo2 sentinel scan assumes
+  zeroed first-frame entries; kernel residue in EWRAM can make it
+  run off the table. The scan itself is also hard-bounded to the
+  240-entry table (limit reloaded per iteration; tsbo2 clobbers r2).
+- IWRAM budget: PCE_RAM moved 0x3004E00 → 0x3005800
+  (ch0waveform follows), and the PCE-RAM tail buffers that moved to
+  EWRAM (oam_buffer1/2/3, yscale_extra/lookup, chr_decode) live at
+  0x02002000+ — deliberately below CD_PCM_RAM scratch
+  (0x02007288+), which loadcart memsets during BRAM init. An earlier
+  placement at 0x02008xxx collided with that scratch and silently
+  zeroed CHR_DECODE after vdc_init built it.
+- `sram.c`: `BUFFER1` scratch moved from `Image$$RO$$Limit` (SDT
+  end-of-image, not writable scratch in this layout) to a `.sbss`
+  buffer.
+- `ui.c`: GCC inline-asm spelling for the stack reset in
+  `restart()`; `exit()` returns via `pce_exit()`; stack top matches
+  `__sp_usr` from `gba_pce.ld`.
+
+## Known issues (harness verification in progress)
+
+- Emulation runs in the mGBA harness (smoke and soundtest ROMs reach
+  the run loop, frames advance), but display rendering is not yet
+  correct: tilemap rows are partially skipped (the tslo2 sentinel
+  scan is hard-bounded to the scroll table; see the bound note
+  above) and the visible output is garbled/striped. Physical GBA/card
+  behaviour is UNVERIFIED.
+- Several writable variables that lived in ROM text in the original
+  IWRAM-resident build had to move to RAM (vdcRegPtrL/H, tmapadr,
+  oldtilerow, sheight); more may exist (e.g. SIO vars in io.s,
+  PSG buffer pointers in sound.s) — audit pending.
+- CD-ROM games need a System Card BIOS (not available); the CD path
+  is untested.
+- Multiboot client is stubbed (link error path only).
+- Sound output uses the original PSG/DirectSound mixing; audio
+  quality/sync in the harness is not yet verified against the
+  upstream PCEAdvance75_EZ4_Bin release binary.

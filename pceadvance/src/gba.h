@@ -36,7 +36,7 @@ typedef struct {
 #define MODE5 5
 #define OBJ_H_STOP 0x20
 #define OBJ_1D 0x40
-#define FORCE_BLANK 0x80
+#define FORCE_BLANK 0x80 /* Modified in this repository: restored; a26/screenmode.h (hardware-verified) uses 0x80 */
 #define BG0_EN 0x100
 #define BG1_EN 0x200
 #define BG2_EN 0x400

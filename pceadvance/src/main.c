@@ -65,55 +65,52 @@ void C_entry() {
 	gbaversion=CheckGBAVersion();
 	vblankfptr=&vbldummy;
 	vdc_init();
+	REG_IME=0; /* Modified: IRQs masked until loadcart done (handler goes live with run) */
 	g_tgcdbase=&TGCD_D_Header;
 
 	if(pogoshell){
-		u32 *magptr=(u32*)0x08000000;
-		u32 *fileptr;
-		char *d;
-		char *s=(char*)0x0203fc08;
-
-		while(*magptr!=0xfab0babe && magptr < (u32*)0x0a000000){
-			magptr+=0x8000/4;						//Find the filesys root
+		/* Modified in this repository: DSSMM ABI direct parse instead of
+		 * the Pogoshell filesystem-table scan. The DSSMM launch block at
+		 * 0x0203FBF8 carries [0]=ROM size, [1]=ROM load address and the
+		 * plugin/file[/fullpath] strings at +16; the old scan walked a
+		 * Pogoshell table layout DSSMM does not provide and could run
+		 * off into unmapped memory. Semantics are unchanged: textstart
+		 * ends up 48 bytes (sizeof(romheader)) before the ROM base so
+		 * loadcart's findrom()+48 lands on the image start. */
+		u32 *ram=(u32*)0x0203FBF8;
+		u8 *gameaddr=(u8*)ram[1];
+		char *s=(char*)&ram[4];
+		char *fname=s;
+		int i;
+		for(i=0;i<3;i++){
+			char *next=s;
+			while(*next) next++;
+			if(next==s) break;
+			fname=s;
+			s=next+1;
 		}
-		magptr+=2;
-		fileptr=magptr;
-
-		do s++; while(*s);							//Command name (pce.bin)
-		s++;
-		if(strncmp(s,"/rom/",5)==0) s+=5;
-		while(1){
-			s++;									//First Directory
-			d=s;									//First Directory
-			while(*s!='/' && *s){s++;}				//Argument (/directory/.../romfile.pce)
-			if(!*s)
-				break;
-			*s=0;									//Terminate directory name.
-			while(strcmp((char*)magptr,d)){			//find directory
-				magptr+=10;
-			}
-			magptr = (u32*)((u8*)fileptr + magptr[9]);
+		{
+			char *base=fname;
+			char *q;
+			for(q=fname;*q;q++)
+				if(*q=='/' || *q=='\\') base=q+1;
+			pogosize=ram[0];
+			if(strstr(base,"(J)") || strstr(base,"(j)"))
+				g_emuflags &= ~USCOUNTRY;
+			else
+				g_emuflags |= USCOUNTRY;
+			roms=1;
+			if(strstr(base,".iso")){
+				g_isobase=gameaddr;
+				textstart=gameaddr-sizeof(romheader)+16;
+				pogosize=0x40000;
+			} else
+				textstart=gameaddr-sizeof(romheader);
+			memset(pogoshell_romname,0,32);
+			for(i=0;i<31 && base[i];i++)
+				pogoshell_romname[i]=base[i];
+			memcpy(mb_header.name,pogoshell_romname,32);
 		}
-		while(strcmp((char*)magptr,d)){				//find file
-			magptr+=10;
-		}
-		pogosize=magptr[8];							//file size
-		if(strstr(d,"(J)") || strstr(d,"(j)"))		//Check if it's a Japanese rom.
-			g_emuflags &= ~USCOUNTRY;
-		else
-			g_emuflags |= USCOUNTRY;
-
-		roms=1;
-
-		if(strstr(d,".iso")){						//Check if it's a iso cd-file.
-			g_isobase=(*(u8**)0x0203FBFC);
-			textstart+=16;
-			pogosize=0x40000;}						//CD-ROM System file size
-		else
-			textstart=(*(u8**)0x0203FBFC)-sizeof(romheader);
-
-		memcpy(pogoshell_romname,d,32);
-		memcpy(mb_header.name,d,32);
 	}
 	else
 	{
@@ -144,7 +141,8 @@ void C_entry() {
 		if(!i)i=1;					//Stop PCEAdvance from crashing if there are no ROMS.
 		roms=i;
 	}
-	if(REG_DISPCNT==FORCE_BLANK)	//is screen OFF?
+	REG_DISPCNT&=~FORCE_BLANK; /* Modified in this repository: was ==FORCE_BLANK test */
+	if(0)	//is screen OFF?
 		REG_DISPCNT=0;				//screen ON
 	*MEM_PALETTE=0x7FFF;			//white background
 	REG_BLDCNT=0x00ff;				//brightness decrease all
@@ -154,7 +152,7 @@ void C_entry() {
 	}
 	*MEM_PALETTE=0;					//black background (avoids blue flash when doing multiboot)
 	REG_DISPCNT=0;					//screen ON, MODE0
-	vblankfptr=&vblankinterrupt;
+	/* vblankfptr goes live in rommenu after loadcart (see below) */
 
 	//load font
 	LZ77UnCompVram(&font,(u16*)0x6002400);
@@ -168,9 +166,9 @@ void splash() {
 
 	REG_DISPCNT=FORCE_BLANK;	//screen OFF
 	memcpy((u16*)MEM_VRAM,(u16*)textstart,240*160*2);
-	waitframe();
-	REG_BG2CNT=0x0000;
 	REG_DISPCNT=BG2_EN|MODE3;
+	REG_BG2CNT=0x0000;
+	waitframe();
 	for(i=16;i>=0;i--) {	//fade from white
 		setbrightnessall(i);
 		waitframe();
@@ -194,7 +192,10 @@ void rommenu(void) {
 
 	if(pogoshell)
 	{
-		loadcart(0,g_emuflags&0x304);		//Also save country
+		loadcart(0,g_emuflags&0x304);
+		vblankfptr=&vblankinterrupt;
+		REG_IME=1;
+		REG_BG2CNT=0; /* Modified: rommenu leaves BG2CNT=0x4600 (menu BG2, priority 0, SCRbase6) which fronts the emulated BG0 layer with blank/stale tilemap; core rendering uses BG0 only. Menu re-enables BG2 via cls(3) on next entry. */		//Also save country
 	}
 	else
 	{
@@ -209,7 +210,10 @@ void rommenu(void) {
 
 		if(romz>1){
 			i=drawmenu(sel);
-			loadcart(sel,i|(g_emuflags&0x300));  //(keep old gfxmode)
+			loadcart(sel,i|(g_emuflags&0x300));
+			vblankfptr=&vblankinterrupt;
+		REG_IME=1;
+		REG_BG2CNT=0; /* Modified: rommenu leaves BG2CNT=0x4600 (menu BG2, priority 0, SCRbase6) which fronts the emulated BG0 layer with blank/stale tilemap; core rendering uses BG0 only. Menu re-enables BG2 via cls(3) on next entry. */  //(keep old gfxmode)
 			lastselected=sel;
 			for(i=0;i<8;i++)
 			{
@@ -235,7 +239,10 @@ void rommenu(void) {
 			selectedrom=sel%=romz;
 			if(lastselected!=sel) {
 				i=drawmenu(sel);
-				loadcart(sel,i|(g_emuflags&0x300));  //(keep old gfxmode)
+				loadcart(sel,i|(g_emuflags&0x300));
+				vblankfptr=&vblankinterrupt;
+		REG_IME=1;
+		REG_BG2CNT=0; /* Modified: rommenu leaves BG2CNT=0x4600 (menu BG2, priority 0, SCRbase6) which fronts the emulated BG0 layer with blank/stale tilemap; core rendering uses BG0 only. Menu re-enables BG2 via cls(3) on next entry. */  //(keep old gfxmode)
 				lastselected=sel;
 			}
 			run(0);
