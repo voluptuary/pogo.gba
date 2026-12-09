@@ -20,10 +20,18 @@ source, comply with all applicable licenses.
 - **Upstream project:** Satoru (Game Boy / Game Boy Color emulator for GBA)
 - **Upstream author:** Excalica
 - **Upstream source:** https://github.com/Excalica/Satoru
-- **Imported revision:** `305237271e9bd91ca5405f877e5163e3a6fa0bcc`
-  (upstream `v0.99-rc1`, 2026-12-05), merged history-preserving into
-  `satoru/` (subtree merge; upstream commits are ancestors of `main`).
-  Previous import was upstream `4436f2b` ("Version v0.9-rc1").
+- **Imported revision:** `4520562ee516fee2a5747e7a5e1e920065a87273`
+  (upstream master including the `v1.0` tag `e790a53`, 2026-12-08),
+  merged history-preserving into `satoru/` (subtree merge; upstream
+  commits are ancestors of `main`). Previous import was upstream
+  `305237271e9bd91ca5405f877e5163e3a6fa0bcc` ("v0.99-rc1"), before
+  that `4436f2b` ("Version v0.9-rc1"). The v1.0 bring-in includes
+  the fullscreen renderer's changed-lines redraw (fixing the grey
+  hash marks at the top left on SuperChis Prime / EZ-Flash Omega DE
+  with the DSSMM plugin, Pokémon Trading Card Game, reported by
+  Merkin), CPU-core shortcuts, and the JR sled linker sections;
+  upstream `tools/`, `docs/`, `.github/` and README translations
+  remain excluded per the Merkin slimming, `PERMISSIONS.md` kept.
 - **Local changes on top (Merkin's Mix, reapplied on the import):** text
   main menu instead of icon tiles; Display-menu palette row and preview
   fixes; shoulder-button hotkey on release; `DATA2` trimmed to
