@@ -69,48 +69,62 @@ void C_entry() {
 	g_tgcdbase=&TGCD_D_Header;
 
 	if(pogoshell){
-		/* Modified in this repository: DSSMM ABI direct parse instead of
-		 * the Pogoshell filesystem-table scan. The DSSMM launch block at
-		 * 0x0203FBF8 carries [0]=ROM size, [1]=ROM load address and the
-		 * plugin/file[/fullpath] strings at +16; the old scan walked a
-		 * Pogoshell table layout DSSMM does not provide and could run
-		 * off into unmapped memory. Semantics are unchanged: textstart
-		 * ends up 48 bytes (sizeof(romheader)) before the ROM base so
-		 * loadcart's findrom()+48 lands on the image start. */
-		u32 *ram=(u32*)0x0203FBF8;
-		u8 *gameaddr=(u8*)ram[1];
-		char *s=(char*)&ram[4];
-		char *fname=s;
-		int i;
-		for(i=0;i<3;i++){
-			char *next=s;
-			while(*next) next++;
-			if(next==s) break;
-			fname=s;
-			s=next+1;
+		/* Modified in this repository: upstream Pogoshell table scan
+		 * restored. An earlier adaptation replaced this with a direct
+		 * DSSMM ABI-block parse on the assumption that DSSMM does not
+		 * provide the legacy table; in fact the kernel synthesizes it
+		 * for legacy plugins (the SuperFW-embedded FluBBa binary
+		 * depends on it and runs on SuperChis hardware), while our
+		 * ABI parse hung on hardware whose launch block layout
+		 * differs from the harness kernel's. textstart ends up
+		 * sizeof(romheader) before the ROM base (explicit form of
+		 * upstream's textstart+=16 iso adjustment). */
+		u32 *magptr=(u32*)0x08000000;
+		u32 *fileptr;
+		char *d;
+		char *s=(char*)0x0203fc08;
+
+		while(*magptr!=0xfab0babe && magptr < (u32*)0x0a000000){
+			magptr+=0x8000/4;						//Find the filesys root
 		}
-		{
-			char *base=fname;
-			char *q;
-			for(q=fname;*q;q++)
-				if(*q=='/' || *q=='\\') base=q+1;
-			pogosize=ram[0];
-			if(strstr(base,"(J)") || strstr(base,"(j)"))
-				g_emuflags &= ~USCOUNTRY;
-			else
-				g_emuflags |= USCOUNTRY;
-			roms=1;
-			if(strstr(base,".iso")){
-				g_isobase=gameaddr;
-				textstart=gameaddr-sizeof(romheader)+16;
-				pogosize=0x40000;
-			} else
-				textstart=gameaddr-sizeof(romheader);
-			memset(pogoshell_romname,0,32);
-			for(i=0;i<31 && base[i];i++)
-				pogoshell_romname[i]=base[i];
-			memcpy(mb_header.name,pogoshell_romname,32);
+		magptr+=2;
+		fileptr=magptr;
+
+		do s++; while(*s);							//Command name (pce.bin)
+		s++;
+		if(strncmp(s,"/rom/",5)==0) s+=5;
+		while(1){
+			s++;									//First Directory
+			d=s;									//First Directory
+			while(*s!='/' && *s){s++;}				//Argument (/directory/.../romfile.pce)
+			if(!*s)
+				break;
+			*s=0;									//Terminate directory name.
+			while(strcmp((char*)magptr,d)){			//find directory
+				magptr+=10;
+			}
+			magptr = (u32*)((u8*)fileptr + magptr[9]);
 		}
+		while(strcmp((char*)magptr,d)){				//find file
+			magptr+=10;
+		}
+		pogosize=magptr[8];							//file size
+		if(strstr(d,"(J)") || strstr(d,"(j)"))		//Check if it's a Japanese rom.
+			g_emuflags &= ~USCOUNTRY;
+		else
+			g_emuflags |= USCOUNTRY;
+
+		roms=1;
+
+		if(strstr(d,".iso")){						//Check if it's a iso cd-file.
+			g_isobase=(*(u8**)0x0203FBFC);
+			textstart=(*(u8**)0x0203FBFC)-sizeof(romheader)+16;
+			pogosize=0x40000;}						//CD-ROM System file size
+		else
+			textstart=(*(u8**)0x0203FBFC)-sizeof(romheader);
+
+		memcpy(pogoshell_romname,d,32);
+		memcpy(mb_header.name,d,32);
 	}
 	else
 	{

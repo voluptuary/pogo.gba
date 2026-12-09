@@ -111,10 +111,18 @@ note. Hand adaptations on top of the conversion are also marked
 
 ## Emulator adaptations (beyond the mechanical conversion)
 
-- `C_entry` Pogoshell scan replaced with direct DSSMM ABI parsing
-  (gamesize, gameaddr, filename strings from the 0x0203FBF8 block).
-  The old scan walked a Pogoshell filesystem-table layout that
-  DSSMM does not provide.
+- `C_entry` Pogoshell scan restored (upstream logic verbatim,
+  only the iso `textstart` assignment made explicit). An earlier
+  adaptation replaced it with a direct DSSMM ABI-block parse
+  (0x0203FBF8 gamesize/gameaddr/strings) on the assumption that
+  DSSMM does not provide the legacy table — wrong: the kernel
+  synthesizes the table for legacy plugins (the SuperFW-embedded
+  FluBBa binary depends on it and runs on SuperChis/GB Micro),
+  while our ABI parse hung on hardware whose launch block differs
+  from the harness kernel's (black-screen freeze on GB Micro,
+  all milestones). With the scan restored, VRAM dumps are
+  byte-identical to the SuperFW binary under identical harness
+  runs. Hardware confirmation (Bonk) pending owner test.
 - `CheckGBAVersion` computes the BIOS checksum directly instead of
   SWI 0x0D (the harness HLE BIOS never returns from that SWI).
 - `waitframe` and the run-loop VBlank wait poll VCOUNT instead of
