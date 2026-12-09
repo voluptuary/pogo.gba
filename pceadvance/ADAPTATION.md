@@ -97,9 +97,28 @@ plus harness counters narrowed the hardware-only freeze:
   is harness-identical to the SDT builds (smoke VRAM = SuperFW
   binary, corrected irqtest `$66`, fixed-smoke joypad scrolls;
   measured user-stack depth 172 B of the 256 B between PCE_RAM
-  end `0x3007E00` and `__sp_usr`). **Pending owner Bonk test on
-  GB Micro; promote `gas-revival` to main only if it loads.**
+  end `0x3007E00` and `__sp_usr`). **Owner results: 027 black on
+  Bonk; 028 (027 + SDT IRQ transplant: IRQ-unmasked mode, no IME
+  masking, SWI helpers) shows a white screen.** The piled-on GAS
+  tree is therefore not promotable; see clean conversion below.
   Until then main keeps the SDT canonical tree (026 proven).
+- **Clean conversion of 026 (029, staged):** per owner direction,
+  branch `gas-clean` (`5d1afe7`) re-converts the proven 026 SDT
+  sources with the mechanical converter and only
+  conversion-necessary fixes (GAS IWRAM image exceeds upstream
+  PCE_RAM, so the ac978cb layout-fit moves; RAM-state moves for
+  vdcRegPtr/joypad/oldtilerow-class vars; scrollbuff sentinel +
+  hard-bound scan; converter uncommenting of `; bl newX` in
+  `newframe` re-commented — that bug wedges the first frame via
+  lr clobber; stock stacks; System mode IRQ-unmasked `0x9F` so
+  BIOS IntrWait matches the SDT/kernel environment). Upstream
+  logic otherwise verbatim (SWI helpers, scan load path, no IME
+  masking, no DMA3, no optimizations). Candidate
+  `candidate/pceadvance/pce-029-gas-clean.gba` (`3c1eff0e…`):
+  harness smoke loads (VRAM diff 393 vs SuperFW — chrshift-class
+  rendering fidelity still open), corrected irqtest `$66`,
+  joypad OK. **Pending owner hardware test (smoke, then Bonk);
+  promote `gas-clean` only if it loads.**
 
 ## Build
 
