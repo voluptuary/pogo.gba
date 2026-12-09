@@ -17,7 +17,7 @@
 #ifndef GBAVID_VERSION_STRING
 /* Keep in sync with the gbavid-v<version> release tag so the About
  * screen never lags the published build. */
-#define GBAVID_VERSION_STRING "1.0.2"
+#define GBAVID_VERSION_STRING "1.0.3"
 #endif
 #ifndef GBAVID_BUILD_NUMBER
 #define GBAVID_BUILD_NUMBER 0
@@ -563,7 +563,7 @@ static int menu_lr_combo(uint16_t keys, uint16_t prev)
            ((prev & (KEY_L | KEY_R)) != (KEY_L | KEY_R));
 }
 
-static void menu_draw_u32(int x, int y, uint32_t v, uint16_t fg)
+static int menu_draw_u32(int x, int y, uint32_t v, uint16_t fg)
 {
     char tmp[11];
     char rev[11];
@@ -573,19 +573,62 @@ static void menu_draw_u32(int x, int y, uint32_t v, uint16_t fg)
     for (i = 0; i < n; i++) tmp[i] = rev[n - 1 - i];
     tmp[n] = 0;
     draw_str(x, y, tmp, fg, 1);
+    return x + n * 8;
+}
+
+/* PocketNES-style bottom line: plugin name, version and build
+ * (standardized across this repository's plugins). */
+static void menu_bottom(void)
+{
+    int x;
+    draw_str(8, 150, "GBAVID " GBAVID_VERSION_STRING " (", TEXT_NORMAL, 1);
+    x = 8 + 15 * 8;
+    x = menu_draw_u32(x, 150, (uint32_t)GBAVID_BUILD_NUMBER, TEXT_NORMAL);
+    draw_str(x, 150, ")", TEXT_NORMAL, 1);
 }
 
 static void menu_frame(const char *title)
 {
     fill_rect(0, 0, 240, 160, RGB15(1, 2, 6));
-    draw_str(8, 6, "GBAVID", TEXT_NORMAL, 2);
-    draw_str(8, 26, title, TEXT_NORMAL, 1);
+    if (title) draw_str(8, 6, title, TEXT_NORMAL, 1);
+    menu_bottom();
 }
 
-static void menu_footer(const char *s)
+/* PocketNES-style list line (standardized): '*' indicator at
+ * x=8 when selected, text at x=16, no selection bar. Cached so
+ * navigation repaints only changed lines (no full redraw). */
+static char menu_linecache[8][32];
+static uint8_t menu_linecache_sel[8];
+static uint8_t menu_linecache_ok[8];
+
+static int menu_streq(const char *a, const char *b)
 {
-    draw_str(8, 150, s, TEXT_NORMAL, 1);
+    while (*a && *a == *b) { a++; b++; }
+    return *a == *b;
 }
+
+static void menu_lines_invalidate(void)
+{
+    int i;
+    for (i = 0; i < 8; i++) menu_linecache_ok[i] = 0;
+}
+
+static void menu_line(int idx, int y, const char *s, int sel)
+{
+    int li;
+    if (menu_linecache_ok[idx] && menu_linecache_sel[idx] == (uint8_t)sel &&
+        menu_streq(menu_linecache[idx], s))
+        return;
+    fill_rect(8, y - 2, 224, 11, RGB15(1, 2, 6));
+    if (sel) draw_str(8, y, "*", TEXT_HILITE, 1);
+    draw_str(16, y, s, sel ? TEXT_HILITE : TEXT_NORMAL, 1);
+    for (li = 0; li < 31 && s[li]; li++) menu_linecache[idx][li] = s[li];
+    menu_linecache[idx][li] = 0;
+    menu_linecache_sel[idx] = (uint8_t)sel;
+    menu_linecache_ok[idx] = 1;
+}
+
+static int controls_framed;
 
 static void draw_controls_page(int page)
 {
@@ -622,20 +665,26 @@ static void draw_controls_page(int page)
     static const int counts[3] = { 7, 7, 4 };
     char pb[9];
     int i;
-    menu_frame("CONTROLS");
+    {
+        if (!controls_framed) { menu_frame("Controls"); controls_framed = 1; }
+        else {
+            fill_rect(168, 6, 64, 8, RGB15(1, 2, 6));
+            fill_rect(8, 36, 224, 100, RGB15(1, 2, 6));
+        }
+    }
     pb[0] = 'P'; pb[1] = 'A'; pb[2] = 'G'; pb[3] = 'E'; pb[4] = ' ';
     pb[5] = (char)('1' + page); pb[6] = '/'; pb[7] = '3'; pb[8] = 0;
-    draw_str(172, 26, pb, TEXT_NORMAL, 1);
+    draw_str(172, 6, pb, TEXT_NORMAL, 1);
     draw_str(16, 38, heads[page], TEXT_HILITE, 1);
     for (i = 0; i < counts[page]; i++)
         draw_str(16, 54 + i * 11, pages[page][i], TEXT_NORMAL, 1);
-    menu_footer("L/R/A NEXT  B BACK");
 }
 
 static void run_controls_menu(void)
 {
     int page = 0;
     uint16_t prev = keys_now();
+    controls_framed = 0;
     draw_controls_page(page);
     for (;;) {
         uint16_t keys, pressed;
@@ -659,7 +708,7 @@ static void run_about_menu(void)
 {
     int y = 44;
     uint16_t prev;
-    menu_frame("ABOUT");
+    menu_frame("About");
     draw_str(16, y, "VERSION ", TEXT_NORMAL, 1);
     draw_str(16 + 8 * 8, y, GBAVID_VERSION_STRING, TEXT_HILITE, 1);
     y += 10;
@@ -673,7 +722,6 @@ static void run_about_menu(void)
     draw_str(16, y, "SC DRIVER: GUILLEN FANDOS", TEXT_NORMAL, 1); y += 10;
     draw_str(16, y, "FATFS: CHAN", TEXT_NORMAL, 1); y += 10;
     draw_str(16, y, "PLUGIN PORT: MERKIN", TEXT_NORMAL, 1);
-    menu_footer("B OR L+R BACK");
     prev = keys_now();
     for (;;) {
         uint16_t keys, pressed;
@@ -689,22 +737,15 @@ static void run_about_menu(void)
 /* Returns 1 if EXIT was selected, 0 to resume playback/browser. */
 static int run_gbavid_menu(void)
 {
-    static const char *const items[] = { "RESUME", "CONTROLS", "ABOUT", "EXIT" };
+    static const char *const items[] = { "Resume", "Controls->", "About->", "Exit" };
     int sel = 0;
     uint16_t prev = keys_now();
+    menu_frame(0);
+    menu_lines_invalidate();
     for (;;) {
         int i, chosen = 0, done = 0;
-        menu_frame("MENU");
-        for (i = 0; i < 4; i++) {
-            int y = 54 + i * 16;
-            if (i == sel) {
-                fill_rect(50, y - 2, 140, 11, RGB15(10, 16, 28));
-                draw_str(52, y, ">", TEXT_HILITE, 1);
-            }
-            draw_str(64, y, items[i],
-                     (i == sel) ? TEXT_HILITE : TEXT_NORMAL, 1);
-        }
-        menu_footer("UP/DN SELECT  A OK  B BACK");
+        for (i = 0; i < 4; i++)
+            menu_line(i, 54 + i * 16, items[i], i == sel);
         while (!done) {
             uint16_t keys, pressed;
             wait_vblank();
@@ -719,8 +760,8 @@ static int run_gbavid_menu(void)
         }
         if (!chosen) continue;
         if (sel == 0) return 0;
-        if (sel == 1) { run_controls_menu(); prev = keys_now(); continue; }
-        if (sel == 2) { run_about_menu(); prev = keys_now(); continue; }
+        if (sel == 1) { run_controls_menu(); prev = keys_now(); menu_frame(0); menu_lines_invalidate(); continue; }
+        if (sel == 2) { run_about_menu(); prev = keys_now(); menu_frame(0); menu_lines_invalidate(); continue; }
         return 1;
     }
 }
