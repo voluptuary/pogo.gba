@@ -67,7 +67,7 @@ const MItem mainItems[] = {
 	{"About->", ui8},
 	{"Sleep", gbaSleep},
 	{"Reset Console", resetConsole},
-	{"Exit", ui10},
+	{"Exit", exitEmulator},
 };
 const MItem fileItems[] = {
 	{"Load Game->", selectGame},
