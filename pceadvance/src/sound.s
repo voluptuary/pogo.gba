@@ -17,7 +17,7 @@
 	.global Vbl_Sound_1
 	.global Vbl_Sound_2
 
-	.section .text,"ax",%progbits
+	.section .iwram.wram_code2,"ax",%progbits
  @ ----------------------------------------------------------------------------
  @  r0 = sample reg1.
  @  r1 = sample reg2/volume.
@@ -538,7 +538,7 @@ PSGMixer:
 	str lr,[sp,#-4]!
 	add lr,r11,r0
  @ 	mov r11,r11						;no$gba break
-	b pcmmix
+	ldr pc,=pcmmix @ Modified in this repository: pcmmix now in IWRAM (branch range)
 0:
  @ 	mov r11,r11						;no$gba break
 	ldr r0,=pcm0currentaddr @ counters

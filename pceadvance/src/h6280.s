@@ -2130,12 +2130,18 @@ novblankwait: .byte 0
  @ ----------------------------------------------------------------------------
 	.section .iwram.wram_code0,"ax",%progbits
 
+ @ Modified in this repository: pce_reset (cold, load-time only) moved
+ @ to ROM (rom_code2) to free IWRAM for the pcmmix loop; the
+ @ VDC_reset_ call uses an adr/ldr-pc veneer (ROM->IWRAM range).
+	.section .text.rom_code2,"ax",%progbits
 	.type pce_reset,%function
 pce_reset: @ called by loadcart (r0-r9 are free to use)
  @ ----------------------------------------------------------------------------
 	str lr,[sp,#-4]!
 
-	bl VDC_reset_
+	ldr lr,=pce_reset_vdc_ret
+	ldr pc,=VDC_reset_
+pce_reset_vdc_ret:
 	bl IO_reset_
 	bl Sound_reset_
 	bl CD_reset_
@@ -2247,6 +2253,7 @@ nr0:
 	add r0,r0,#1024
 	stmia r0,{pce_nz-pce_pc}
 	ldr pc,[sp],#4
+	.section .iwram.wram_code0,"ax",%progbits
 	.section .text,"aw",%progbits
 normalops:
 .word _10

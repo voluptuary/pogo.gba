@@ -232,6 +232,15 @@ note. Hand adaptations on top of the conversion are also marked
   fed by this adaptation; needs an upstream-hardware reference to
   distinguish from upstream quirks. Physical GBA/card behaviour
   is UNVERIFIED.
+- PCM mixer in IWRAM: `pcmmix` (sound.s `wram_code2`, converter
+  override removed) moved ROM → IWRAM so its self-modifying
+  per-channel volume patches (`vol*_L/R` movs idioms written by
+  Vbl_Sound_2) actually land; the ROM→IWRAM call uses an
+  `ldr pc,=pcmmix` veneer. Funded by moving cold `pce_reset`
+  (load-time only, h6280.s) IWRAM → ROM (`rom_code2` AREA) with an
+  adr/ldr-pc veneer for its VDC_reset_ call. Beep DS-mode WAV
+  nonzero samples 213,786 → 369,015 (PCM path now active); smoke
+  capture unchanged.
 - Sound variables in RAM: the whole `SoundVariables` block
   (PSG channel state, soundmode, mixer pointers) was in rom_code
   (ROM) — writes were silently dropped, so sound could never be
