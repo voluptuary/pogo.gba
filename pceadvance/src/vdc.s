@@ -1344,11 +1344,14 @@ scrollXfinish				;newframe jumps here
 	add r2,r2,addy,lsl#2	;r2=base
 sx1	ldrh r3,[r2]
 	cmp r3,r0
-	strh r0,[r2],#-4		;fill backwards from scanline to lastline
-	beq sx1done
+	beq sx1eq
 ;Modified in this repository: scroll entry changed, force chrfinish.
+	strh r0,[r2],#-4		;fill backwards from scanline to lastline
 	mov r3,#0
 	strb r3,chrsettle
+	b sx1done
+sx1eq
+	sub r2,r2,#4
 sx1done
 	cmp r2,r1
 	bpl sx1
@@ -1393,11 +1396,14 @@ scrollYfinish				;newframe jumps here
 	add r2,r2,addy,lsl#2	;r2=base
 sy1	ldrh r3,[r2]
 	cmp r3,r0
-	strh r0,[r2],#-4		;fill backwards from scanline to lastline
-	beq sy1done
+	beq sy1eq
 ;Modified in this repository: scroll entry changed, force chrfinish.
+	strh r0,[r2],#-4		;fill backwards from scanline to lastline
 	mov r3,#0
 	strb r3,chrsettle
+	b sy1done
+sy1eq
+	sub r2,r2,#4
 sy1done
 	cmp r2,r1
 	bpl sy1
