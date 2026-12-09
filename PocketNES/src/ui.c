@@ -214,7 +214,7 @@ void drawui1()
 		/* Standardized bottom line (this repository's plugins):
 		 * name and version centered. */
 		char line[32];
-		int len = strlen_(str);
+		int len = strlen(str);
 		int pad = len < 29 ? (29 - len) / 2 : 0;
 		int i;
 		for (i = 0; i < pad; ++i) line[i] = ' ';
