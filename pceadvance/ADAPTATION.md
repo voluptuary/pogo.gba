@@ -211,10 +211,26 @@ note. Hand adaptations on top of the conversion are also marked
   the run loop, frames advance). Smoke text is legible but has
   systematic glyph substitutions (e.g. E renders as F), occasional
   multicolour speckle tiles, and the first tile column is
-  half-cropped by the 8 px centering offset; tile decode/row-offset
-  root cause is unconfirmed (suspects: the disabled `chrshift`
-  self-modify documented above, `ystart`/scaled-mode row offset,
-  dotiles decode). Physical GBA/card behaviour is UNVERIFIED.
+  half-cropped by the 8 px centering offset. Root-cause isolation
+  (2026-12-09, VRAM dumps via the runner's new VRAM span support):
+  PCE_VRAM font/tilemap uploads, CHR_DECODE, and dotiles decode are
+  all byte-exact vs simulation, and the GBA tilemap produced by
+  tslo2/trloop matches a faithful Python simulation of the pristine
+  logic byte-for-byte at both the current fixed `lsr#13` and at the
+  `chrshifttbl` `lsr#12` for smoke's mwreg — so execution is
+  faithful and the divergence is in shift/display-scroll
+  parameters. A/B captures: fixed shift13 (current build) looks
+  correct at scroll 0 but stretches rows (source row halving) and
+  mangles glyphs when scrollY≠0; enabling the chrshift store
+  (shift12) is clean when scrolled but mangles glyphs and
+  compresses spacing at scroll 0. Remaining suspects: DMA0
+  HOFS/VOFS scroll data (dmascrollbuff/ctrl1finish fills, incl.
+  the pattern-init tail entries) and scaled-mode line stepping.
+  Physical GBA/card behaviour is UNVERIFIED.
+- Beep ROM (`pce-soundtest-beep.pce`): display is bottom-clipped
+  garbage strips and the frame counter global reads garbage
+  (0x030054F0-ish pointer value) — possible wild-write in a
+  VDC DMA/sprite path, unisolated. Smoke/bench unaffected.
 - Performance baseline (smoke ROM, harness model, guest frame 200):
   originally 841,624 cycles/frame endframe→endframe (gate-measured),
   of which ≈641k is emulation work and ≈200k is waitframe poll
