@@ -1804,6 +1804,9 @@ dmabgrbuff DCD BG0CNTBUFF2
 pceoambuffer DCD OAM_BUFFER1	;1->2->1.. (loop)
 tmpoambuffer DCD OAM_BUFFER2	;pceoam->tmpoam->dmaoam
 dmaoambuffer DCD OAM_BUFFER3	;triple buffered hell!!!
+	EXPORT pcevdcbuffer
+	EXPORT tmpvdcbuffer
+	EXPORT dmavdcbuffer
 pcevdcbuffer DCD VDCBUFF1		;1->2->1.. (loop)
 tmpvdcbuffer DCD VDCBUFF2		;pcevdc->tmpvdc->dmavdc
 dmavdcbuffer DCD VDCBUFF3		;triple buffered hell!!!
@@ -1865,6 +1868,8 @@ vdcstate
 	DCB 0 ;sprmemalloc
 	DCB 0 ;sprmemreload
 	DCB 0 ;chrmemalloc
+	EXPORT g_chrmemreload
+g_chrmemreload
 	DCB 0 ;chrmemreload
 ;...update load/savestate if you move things around in here
 ;----------------------------------------------------------------------------

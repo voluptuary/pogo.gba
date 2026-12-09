@@ -256,6 +256,42 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   quality/sync in the harness is not yet verified for this build
   (WAV capture via `POGO_CAPTURE_AUDIO` works on the GAS build).
 
+### MODE3 menu (gbavid/image style) + EWRAM buffer relocation (2026-12-09, milestone 039, branch `sdt-opt`)
+
+- Menu rewritten from BG2 tilemap to a MODE3 bitmap in gbavid/image
+  style (helpers ported from `gbavid/plugin/main.c`; PocketNES
+  `font8x8n` const data in `src/font8x8n.h`). Items/actions/input
+  logic unchanged; new Controls submenu (B/A autofire, controller,
+  swap A-B); About page (VERSION 7.7.0, BUILD = `git rev-list`
+  count via Makefile `PCEADVANCE_BUILD_NUMBER`, credits);
+  XGFLASH2 header line dropped; emuname `PogoPCE`→`PCEAdvance`.
+- **CD_PCM_RAM overlap (load-bearing):** upstream places
+  CD_PCM_RAM (64K ADPCM temp at 0x2007288) overlapping the ROexec
+  tail, and loadcart memsets 8K of it on every load. On 038
+  everything needed fits below 0x2007288; menu growth (+0x680 ui
+  code) pushed `memory.o` (`memset_`/`bytecopy_`) into the zone,
+  so loadcart zeroed the executing memset code and hung
+  (BIOS-halt PC, r0=r1=CD_PCM_RAM). Fix: END_OF_EXRAM margin
+  0x2A00→0x800 in `equates.h` lifts PCE_CD_RAM/CD_PCM_RAM above
+  ROexec (039: ROlimit 0x2008934, CD_PCM_RAM 0x2009488, spare
+  0xB54 — watch on future RO growth). This also explains the
+  earlier reverted buffer-move attempt (EWRAM buffers at
+  0x2008000 sat inside the memset zone).
+- **DISPCNT buffer patch:** `vblankinterrupt` reloads DISPCNT per
+  scanline (HBLANK DMA3) from `pcevdcbuffer`/`tmpvdcbuffer`/
+  `dmavdcbuffer`. ui() saves all three (1440 B to the
+  END_OF_EXRAM..PCMWAV EWRAM gap at 0x2029488), patches entries
+  to MODE3|BG2, restores them at exit. Do not call `endframe()`
+  at exit from ui context (tested: wild return ~600 frames
+  later); the restore + next guest endframe suffices.
+- **Exit re-render:** the MODE3 framebuffer overwrites the VRAM
+  tile cache, BG2 tile0 and the LZ77 font tiles. Exit restores
+  the buffers, sets `g_chrmemreload=0` and calls `chrfinish()`
+  (full tile re-render), zeroes the BG2 tile0 area and re-uploads
+  the font. Verified in harness: smoke/bench gates identical to
+  038; menu pages and exit-to-game clean. **Hardware test
+  pending** (menu open/navigate/exit + Bonk on GB Micro).
+
 ## devkitPro conversion — abandoned (owner direction, 2026-12-09)
 
 All devkitPro/GAS conversion attempts (script-converted,

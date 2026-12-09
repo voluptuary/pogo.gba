@@ -59,11 +59,14 @@ void swapAB(void);
 void controller(void);
 void vblset(void);
 void restart(void);
+void aboutmenu(void);
+void controlsmenu(void);
 void exit(void);
 void multiboot(void);
 void scrolll(int f);
 void scrollr(void);
 void drawui1(void);
+void drawui0(void);
 void drawui2(void);
 void drawui3(void);
 void subui(int menunr);
@@ -84,12 +87,154 @@ void timerset(void);
 
 void writeconfig(void);	//sram.c
 
-#define MENU2ITEMS 6			//othermenu items
+/* ---- PocketNES-style MODE3 bitmap menu (gbavid/image style) ----
+ * Ported from gbavid/plugin/main.c (menu_frame/menu_footer/draw_str/
+ * fill_rect/shade15, this repository): full-screen Mode3 bitmap,
+ * big plugin title + page title header, selection bar with ">"
+ * cursor, footer hints, About page with VERSION/BUILD/credits.
+ * Menu items, settings actions and input handling are unchanged
+ * from upstream PCEAdvance; only rendering moved from the BG2
+ * tilemap (drawtext/cls) to direct bitmap drawing. */
+#ifndef PCE_RGB15
+#define PCE_RGB15(r, g, b) ((u16)((r) | ((g) << 5) | ((b) << 10)))
+#endif
+#define PCE_TEXT_NORMAL PCE_RGB15(31, 31, 31)
+#define PCE_TEXT_HILITE PCE_RGB15(23, 31, 31)
+#define PCE_MENU_BG PCE_RGB15(1, 2, 6)
+#define PCE_MENU_BAR PCE_RGB15(10, 16, 28)
+#define PCE_VRAM_FB ((volatile u16 *)0x06000000)
+#ifndef PCEADVANCE_BUILD_NUMBER
+#define PCEADVANCE_BUILD_NUMBER 0
+#endif
+
+#include "font8x8n.h"
+
+static void pce_fill_rect(int x, int y, int w, int h, u16 color)
+{
+    int rx, ry;
+    if (x < 0) { w += x; x = 0; }
+    if (y < 0) { h += y; y = 0; }
+    if (x + w > 240) w = 240 - x;
+    if (y + h > 160) h = 160 - y;
+    if (w <= 0 || h <= 0) return;
+    for (ry = y; ry < y + h; ry++) {
+        volatile u16 *row = &PCE_VRAM_FB[ry * 240 + x];
+        for (rx = 0; rx < w; rx++) row[rx] = color;
+    }
+}
+
+/* Luminance ramp of PocketNES palette 4 (see gbavid/plugin/main.c). */
+static u16 pce_shade15(u16 c, unsigned n)
+{
+    static const u8 ramp[16] = {
+        0, 0, 15, 18, 22, 25, 28, 30, 31, 31, 31, 31, 31, 31, 31, 31
+    };
+    unsigned k = ramp[n & 15];
+    return PCE_RGB15(((c & 31) * k) / 31, (((c >> 5) & 31) * k) / 31,
+                     (((c >> 10) & 31) * k) / 31);
+}
+
+static void pce_draw_char(int x, int y, char c, u16 fg, int scale)
+{
+    const u8 *glyph;
+    int row, col;
+    if (c >= 'a' && c <= 'z') c -= 32;
+    if (c < 32 || c > 95) c = '?';
+    glyph = font8x8n[c - 32];
+    for (row = 0; row < 8; row++) {
+        for (col = 0; col < 8; col++) {
+            unsigned nib = (glyph[row * 4 + (col >> 1)] >> (4 * (col & 1))) & 0xFu;
+            if (nib)
+                pce_fill_rect(x + col * scale, y + row * scale, scale, scale, pce_shade15(fg, nib));
+        }
+    }
+}
+
+static void pce_draw_str(int x, int y, const char *s, u16 fg, int scale)
+{
+    while (*s) {
+        pce_draw_char(x, y, *s++, fg, scale);
+        x += 8 * scale;
+    }
+}
+
+static void pce_menu_draw_u32(int x, int y, u32 v, u16 fg)
+{
+    char tmp[11];
+    char rev[11];
+    int n = 0, i;
+    if (v == 0) rev[n++] = '0';
+    while (v) { rev[n++] = (char)('0' + v % 10); v /= 10; }
+    for (i = 0; i < n; i++) tmp[i] = rev[n - 1 - i];
+    tmp[n] = 0;
+    pce_draw_str(x, y, tmp, fg, 1);
+}
+
+static void pce_menu_frame(const char *title)
+{
+    pce_fill_rect(0, 0, 240, 160, PCE_MENU_BG);
+    pce_draw_str(8, 6, "PCEADVANCE", PCE_TEXT_NORMAL, 2);
+    pce_draw_str(8, 26, title, PCE_TEXT_NORMAL, 1);
+}
+
+static void pce_menu_footer(const char *s)
+{
+    pce_draw_str(8, 150, s, PCE_TEXT_NORMAL, 1);
+}
+
+extern int selected;
+
+static void pce_menu_line(int i, int y, const char *s)
+{
+    if (i == selected) {
+        pce_fill_rect(50, y - 2, 176, 11, PCE_MENU_BAR);
+        pce_draw_str(52, y, ">", PCE_TEXT_HILITE, 1);
+    }
+    pce_draw_str(64, y, s, (i == selected) ? PCE_TEXT_HILITE : PCE_TEXT_NORMAL, 1);
+}
+
+extern char *const hostname[];
+
+void aboutmenu(void)
+{
+    int y = 44;
+    u32 key, prevkey;
+    pce_menu_frame("ABOUT");
+    pce_draw_str(16, y, "VERSION ", PCE_TEXT_NORMAL, 1);
+    pce_draw_str(16 + 8 * 8, y, "7.7.0", PCE_TEXT_HILITE, 1);
+    y += 10;
+    pce_draw_str(16, y, "BUILD ", PCE_TEXT_NORMAL, 1);
+    pce_menu_draw_u32(16 + 6 * 8, y, (u32)PCEADVANCE_BUILD_NUMBER, PCE_TEXT_HILITE);
+    y += 14;
+    pce_draw_str(16, y, "PC ENGINE EMULATOR FOR DSSMM", PCE_TEXT_NORMAL, 1); y += 10;
+    pce_draw_str(16, y, "BASE: FLUBBA PCEADVANCE", PCE_TEXT_NORMAL, 1); y += 10;
+    pce_draw_str(16, y, "CORE ORIGIN: LOOPY POCKETNES", PCE_TEXT_NORMAL, 1); y += 10;
+    pce_draw_str(16, y, "HOST:   ", PCE_TEXT_NORMAL, 1);
+    pce_draw_str(16 + 8 * 8, y, hostname[gbaversion], PCE_TEXT_HILITE, 1); y += 10;
+    pce_draw_str(16, y, "PLUGIN PORT: MERKIN", PCE_TEXT_NORMAL, 1);
+    pce_menu_footer("B OR L+R BACK");
+    prevkey = ~REG_P1;
+    for (;;) {
+        u32 pressed;
+        waitframe();
+        key = ~REG_P1;
+        if (((key & (L_BTN + R_BTN)) == (L_BTN + R_BTN)) &&
+            ((prevkey & (L_BTN + R_BTN)) != (L_BTN + R_BTN))) return;
+        pressed = key & ~prevkey;
+        prevkey = key;
+        if (pressed & B_BTN) return;
+    }
+}
+
+
+#define MENU0ITEMS 4			//controlsmenu items
+#define MENU2ITEMS 5			//othermenu items
 #define MENU3ITEMS 4			//displaymenu items
-#define CARTMENUITEMS 10		//mainmenuitems when running from cart (not multiboot)
-#define MULTIBOOTMENUITEMS 9	//"" when running from multiboot
-const fptr fnlist1[]={autoBset,autoAset,controller,ui3,ui2,soundset,multiboot,sleep,restart,exit};
-const fptr fnlist2[]={vblset,fpsset,sleepset,ewramset,swapAB,timerset};
+#define CARTMENUITEMS 9		//mainmenuitems when running from cart (not multiboot)
+#define MULTIBOOTMENUITEMS 8	//"" when running from multiboot
+const fptr fnlist1[]={controlsmenu,ui3,ui2,soundset,multiboot,sleep,restart,aboutmenu,exit};
+const fptr fnlist0[]={autoBset,autoAset,controller,swapAB};
+const fptr fnlist2[]={vblset,fpsset,sleepset,ewramset,timerset};
 const fptr fnlist3[]={display,flickset,brightset,centerset};
 
 int selected;//selected menuitem.  used by all menus.
@@ -123,6 +268,14 @@ u32 getmenuinput(int menuitems) {
 	return keyhit;
 }
 
+extern unsigned int pcevdcbuffer;
+extern unsigned int tmpvdcbuffer;
+extern unsigned int dmavdcbuffer;
+extern unsigned char g_chrmemreload;
+extern void chrfinish(void);
+extern u32 font;
+void LZ77UnCompVram(u32 *source,u16 *destination);
+
 void ui() {
 	int key,soundvol,oldsel,tm0cnt,i;
 	ewram=((REG_WRWAITCTL & 0x0F000000) == 0x0E000000)?1:0;
@@ -141,14 +294,34 @@ void ui() {
 	REG_TM0CNT=0;				//stop sound (directsound)
 
 	selected=0;
+	/* Modified in this repository: MODE3 bitmap menu (gbavid/image
+	 * style) replaces the BG2 tilemap menu + slide animation. */
+	REG_DISPCNT=BG2_EN|MODE3;
+	/* Modified in this repository: the VBLANK/HBLANK DMA in
+	 * vblankinterrupt reloads DISPCNT per scanline from the VDC
+	 * buffers (pcevdcbuffer/tmpvdcbuffer/dmavdcbuffer) every frame,
+	 * including while this menu loops. Point all three buffers at
+	 * MODE3|BG2 so the bitmap menu stays on screen; endframe()
+	 * refills them from guest CR writes after menu exit. */
+	{
+		/* Save the guest DISPCNT buffers (EWRAM gap END_OF_EXRAM..
+		 * PCMWAV, equates.h) and restore them at exit; the MODE3
+		 * framebuffer has overwritten the VRAM tile cache, so also
+		 * force a full chrfinish re-render via chrmemreload. */
+		unsigned int *bufs[3];
+		volatile unsigned short *savebuf=(volatile unsigned short*)0x02029488;
+		int bi, li;
+		bufs[0]=(unsigned int*)pcevdcbuffer;
+		bufs[1]=(unsigned int*)tmpvdcbuffer;
+		bufs[2]=(unsigned int*)dmavdcbuffer;
+		for(bi=0;bi<3;bi++)
+			for(li=0;li<240;li++) {
+				savebuf[bi*240+li]=((volatile unsigned short*)bufs[bi])[li];
+				((volatile unsigned short*)bufs[bi])[li]=(unsigned short)(BG2_EN|MODE3);
+			}
+	}
 	drawui1();
 	initpalette();
-	for(i=0;i<8;i++)
-	{
-		waitframe();
-		setdarknessgs(i);		//Darken game screen
-		REG_BG2HOFS=224-i*32;	//Move screen right
-	}
 
 	oldkey=~REG_P1;			//reset key input
 	do {
@@ -163,13 +336,23 @@ void ui() {
 			drawui1();
 	} while(!(key&(B_BTN+R_BTN+L_BTN)));
 	writeconfig();			//save any changes
-	for(i=1;i<9;i++)
-	{
-		waitframe();
-		setdarknessgs(8-i);	//Lighten screen
-		REG_BG2HOFS=i*32;	//Move screen left
-	}
 	PaletteTxAll();			//restore PCE palette
+	{
+		unsigned int *bufs[3];
+		volatile unsigned short *savebuf=(volatile unsigned short*)0x02029488;
+		int bi, li;
+		bufs[0]=(unsigned int*)pcevdcbuffer;
+		bufs[1]=(unsigned int*)tmpvdcbuffer;
+		bufs[2]=(unsigned int*)dmavdcbuffer;
+		for(bi=0;bi<3;bi++)
+			for(li=0;li<240;li++)
+				((volatile unsigned short*)bufs[bi])[li]=savebuf[bi*240+li];
+	}
+	g_chrmemreload=0;			//force chrfinish tile re-render (framebuffer overwrote tile cache)
+	chrfinish();
+	{ int ti; volatile unsigned int *t0=(volatile unsigned int*)0x06000000;
+	  for(ti=0;ti<8;ti++) t0[ti]=0; }	//BG2 tile0 (blank after cls(3)) was framebuffer pixels
+	LZ77UnCompVram(&font,(u16*)0x6002400);	//font tiles were framebuffer pixels too
 	oambufferready=1;
 	while(key&(B_BTN)) {
 		waitframe();		//(polling REG_P1 too fast seems to cause problems)
@@ -186,23 +369,25 @@ void subui(int menunr) {
 	selected=0;
 	if(menunr==2)drawui2();
 	if(menunr==3)drawui3();
-	scrolll(0);
+	if(menunr==4)drawui0();
 	oldkey=~REG_P1;			//reset key input
 	do {
 		if(menunr==2)key=getmenuinput(MENU2ITEMS);
 		if(menunr==3)key=getmenuinput(MENU3ITEMS);
+		if(menunr==4)key=getmenuinput(MENU0ITEMS);
 		if(key&(A_BTN)) {
 			oldsel=selected;
 			if(menunr==2)fnlist2[selected]();
 			if(menunr==3)fnlist3[selected]();
+			if(menunr==4)fnlist0[selected]();
 			selected=oldsel;
 		}
 		if(key&(A_BTN+UP+DOWN+LEFT+RIGHT)) {
 			if(menunr==2)drawui2();
 			if(menunr==3)drawui3();
+			if(menunr==4)drawui0();
 		}
 	} while(!(key&(B_BTN+R_BTN+L_BTN)));
-	scrollr();
 	while(key&(B_BTN)) {
 		waitframe();		//(polling REG_P1 too fast seems to cause problems)
 		key=~REG_P1;
@@ -215,12 +400,8 @@ void ui2() {
 void ui3() {
 	subui(3);
 }
-
-void text(int row,char *str) {
-	drawtext(row+10-mainmenuitems/2,str,selected==row);
-}
-void text2(int row,char *str) {
-	drawtext(35+row+2,str,selected==row);
+void controlsmenu() {
+	subui(4);
 }
 
 
@@ -238,104 +419,112 @@ char *const brightxt[]={"I","II","III","IIII","IIIII"};
 char *const memtxt[]={"Normal","Turbo"};
 char *const hostname[]={"Crap","Prot","GBA","GBP","NDS"};
 char *const ctrltxt[]={"1P","2P","Link2P","Link3P","Link4P"};
-char *const disptxt[]={"UNSCALED","UNSCALED (Auto)","SCALED","SCALED (w/sprites)"};
+char *const disptxt[]={"UNSCALED","UNSCALED AUTO","SCALED","SCALED+SPR"};
 char *const flicktxt[]={"No Flicker","Flicker"};
 char *const soundtxt[]={"OFF","ON","ON(Mixer)"};
 char *const centxt[]={"Centered","Manual","Auto"};
-char *const cntrtxt[]={"Pc-Engine (J)","TurboGrafx 16 (U)"};
+char *const cntrtxt[]={"Pc-Engine (J)","TG-16 (U)"};
 char *const enabtxt[]={"Disabled","Enabled"};
-char *const emuname[]={"      PCEAdvance ","         PogoPCE "};
+char *const emuname[]={"      PCEAdvance ","      PCEAdvance "};
 void drawui1() {
-	int i=0;
 	char str[30];
 
-	cls(1);
-	drawtext(18,"Powered by XGFLASH2.com 2005",0);
-	if(pogoshell) i=1;
-	strmerge(str,emuname[i],"v7.5 on ");
-	strmerge(str,str,hostname[gbaversion]);
-	drawtext(19,str,0);
-
-	strmerge(str,"B autofire: ",autotxt[autoB]);
-	text(0,str);
-	strmerge(str,"A autofire: ",autotxt[autoA]);
-	text(1,str);
-	strmerge(str,"Controller: ",ctrltxt[(joycfg>>29)-2]);
-	text(2,str);
-	text(3,"Display->");
-	text(4,"Other Settings->");
+	/* Modified in this repository: MODE3 bitmap menu in gbavid/image
+	 * style (see helpers above). Items/actions unchanged; the old
+	 * XGFLASH2 header line is gone and control-related settings
+	 * moved into the Controls submenu. */
+	pce_menu_frame("MENU");
+	pce_menu_line(0,46,"Controls->");
+	pce_menu_line(1,56,"Display->");
+	pce_menu_line(2,66,"Other Settings->");
 	strmerge(str,"Sound: ",soundtxt[soundmode]);
-	text(5,str);
-	text(6,"Link Transfer");
-	text(7,"Sleep");
-	text(8,"Restart");
+	pce_menu_line(3,76,str);
+	pce_menu_line(4,86,"Link Transfer");
+	pce_menu_line(5,96,"Sleep");
+	pce_menu_line(6,106,"Restart");
+	pce_menu_line(7,116,"About");
 	if(mainmenuitems!=MULTIBOOTMENUITEMS) {
-		text(9,"Exit");
+		pce_menu_line(8,126,"Exit");
 	}
+	pce_menu_footer("UP/DN SELECT  A OK  B BACK");
+}
+
+void drawui0() {
+	char str[30];
+
+	pce_menu_frame("CONTROLS");
+	strmerge(str,"B autofire: ",autotxt[autoB]);
+	pce_menu_line(0,54,str);
+	strmerge(str,"A autofire: ",autotxt[autoA]);
+	pce_menu_line(1,70,str);
+	strmerge(str,"Controller: ",ctrltxt[(joycfg>>29)-2]);
+	pce_menu_line(2,86,str);
+	strmerge(str,"Swap A-B: ",autotxt[(joycfg>>10)&1]);
+	pce_menu_line(3,102,str);
+	pce_menu_footer("UP/DN SELECT A CHANGE B BACK");
 }
 
 void drawui2() {
 	char str[30];
 
-	cls(2);
-	drawtext(32,"       Other Settings",0);
+	pce_menu_frame("OTHER SETTINGS");
 	strmerge(str,"VSync: ",vsynctxt[novblankwait]);
-	text2(0,str);
+	pce_menu_line(0,54,str);
 	strmerge(str,"FPS-Meter: ",autotxt[fpsenabled]);
-	text2(1,str);
+	pce_menu_line(1,70,str);
 	strmerge(str,"Autosleep: ",sleeptxt[stime]);
-	text2(2,str);
+	pce_menu_line(2,86,str);
 	strmerge(str,"EWRAM speed: ",memtxt[ewram]);
-	text2(3,str);
-	strmerge(str,"Swap A-B: ",autotxt[(joycfg>>10)&1]);
-	text2(4,str);
+	pce_menu_line(3,102,str);
 	strmerge(str,"TimerIRQ: ",enabtxt[timermask]);
-	text2(5,str);
+	pce_menu_line(4,118,str);
 	strmerge(str,"Machine: ",cntrtxt[(g_emuflags & 4)>>2]);		//USCOUNTRY=4
-	text2(6,str);
+	pce_draw_str(64,134,str,PCE_TEXT_NORMAL,1);
+	pce_menu_footer("UP/DN SELECT A CHANGE B BACK");
 }
 
 void drawui3() {
 	char str[30];
 
-	cls(2);
-	drawtext(32,"      Display Settings",0);
+	pce_menu_frame("DISPLAY SETTINGS");
 	strmerge(str,"Display: ",disptxt[g_scaling&3]);
-	text2(0,str);
+	pce_menu_line(0,54,str);
 	strmerge(str,"Scaling: ",flicktxt[flicker]);
-	text2(1,str);
+	pce_menu_line(1,70,str);
 	strmerge(str,"Gamma: ",brightxt[gammavalue]);
-	text2(2,str);
+	pce_menu_line(2,86,str);
 	strmerge(str,"HScroll: ",centxt[g_scalingx&1]);
-	text2(3,str);
+	pce_menu_line(3,102,str);
+	pce_menu_footer("UP/DN SELECT A CHANGE B BACK");
 }
 
 void drawclock() {
 
-    char str[30];
-    char *s=str+20;
+    char str[9];
     int timer,mod;
 
     if(rtc)
     {
-	strcpy(str,"                    00:00:00");
+	/* Modified in this repository: MODE3 clock (gbavid header style,
+	 * top-right next to the page title). Digit extraction unchanged. */
+	str[0]='0'; str[1]='0'; str[2]=':'; str[3]='0';
+	str[4]='0'; str[5]=':'; str[6]='0'; str[7]='0'; str[8]=0;
 	timer=gettime();
 	mod=(timer>>4)&3;				//Hours.
-	*(s++)=(mod+'0');
+	str[0]=(mod+'0');
 	mod=(timer&15);
-	*(s++)=(mod+'0');
-	s++;
-	mod=(timer>>12)&15;				//Minutes.
-	*(s++)=(mod+'0');
+	str[1]=(mod+'0');
+	mod=(timer>>12)&15;			//Minutes.
+	str[3]=(mod+'0');
 	mod=(timer>>8)&15;
-	*(s++)=(mod+'0');
-	s++;
-	mod=(timer>>20)&15;				//Seconds.
-	*(s++)=(mod+'0');
+	str[4]=(mod+'0');
+	mod=(timer>>20)&15;			//Seconds.
+	str[6]=(mod+'0');
 	mod=(timer>>16)&15;
-	*(s++)=(mod+'0');
+	str[7]=(mod+'0');
 
-	drawtext(0,str,0);
+	pce_fill_rect(168,26,64,8,PCE_MENU_BG);
+	pce_draw_str(168,26,str,PCE_TEXT_NORMAL,1);
     }
 }
 
@@ -402,15 +591,17 @@ void brightset() {
 
 void multiboot() {
 	int i;
-	cls(1);
-	drawtext(9,"          Sending...",0);
+	/* Modified in this repository: MODE3 status page (gbavid style). */
+	pce_menu_frame("LINK TRANSFER");
+	pce_draw_str(16,54,"Sending...",PCE_TEXT_NORMAL,1);
 	i=SendMBImageToClient();
 	if(i) {
+		pce_fill_rect(16,54,208,8,PCE_MENU_BG);
 		if(i<3)
-			drawtext(9,"         Link error.",0);
+			pce_draw_str(16,54,"Link error.",PCE_TEXT_NORMAL,1);
 		else
-			drawtext(9,"  Game is too big to send.",0);
-		if(i==2) drawtext(10,"       (Check cable?)",0);
+			pce_draw_str(16,54,"Game is too big to send.",PCE_TEXT_NORMAL,1);
+		if(i==2) pce_draw_str(16,66,"(Check cable?)",PCE_TEXT_NORMAL,1);
 		for(i=0;i<90;i++)			//wait a while
 			waitframe();
 	}
@@ -418,7 +609,9 @@ void multiboot() {
 
 void restart() {
 	writeconfig();					//save any changes
-	scrolll(1);
+	/* Modified in this repository: back to tilemap mode for rommenu
+	 * (MODE3 menu replaced the old slide animation). */
+	REG_DISPCNT=BG2_EN|MODE0;
 	__asm {mov r0,#0x3007f00}		//stack reset
 	__asm {mov sp,r0}
 	rommenu();

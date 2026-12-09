@@ -28,7 +28,8 @@ OBJS      := $(SRC)/boot.o $(SRC)/io.o $(SRC)/main.o $(SRC)/cart.o \
 
 ASMFLAGS  := -APCS 3/interwork -CPU ARM7TDMI -ARCH 4T -LIttleend \
              -PreDefine 'BUILD SETS "GBA"'
-CCFLAGS   := -c -Ospace -apcs 3/interwork -Isrc
+BUILD_NUMBER := $(shell git rev-list --count HEAD)
+CCFLAGS   := -c -Ospace -apcs 3/interwork -Isrc -DPCEADVANCE_BUILD_NUMBER=$(BUILD_NUMBER)
 
 all: pceadvance.gba
 

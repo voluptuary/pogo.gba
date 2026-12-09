@@ -39,7 +39,15 @@ SPRTILELUT		EQU WRMEMTBL_-768*4
 FREQTBL			EQU SPRTILELUT-4096*2
 PCMWAVSIZE		EQU 528
 PCMWAV			EQU FREQTBL-PCMWAVSIZE*4
-END_OF_EXRAM	EQU PCMWAV-0x2A00					;-0x2A00 room left for code.
+;Modified in this repository: margin 0x2A00->0x800 lifts PCE_CD_RAM/
+;CD_PCM_RAM (64K each, below) above the ROexec image. Upstream
+;placement (CD_PCM_RAM at 0x2007288) overlapped the ROexec tail;
+;the larger MODE3 menu (ui.o code+font constdata) pushed
+;memory.o (memset_/bytecopy_) into that overlap, so loadcart's
+;CD_PCM_RAM memset zeroed the executing memset code and hung.
+;New CD_PCM_RAM=0x2009468 sits above ROlimit (0x2008814 on the
+;menu build); see ADAPTATION.md (SDT audit).
+END_OF_EXRAM	EQU PCMWAV-0x800					;-0x800 room left for code.
 PCE_CD_RAM		EQU END_OF_EXRAM-0x10000	;64k
 CD_PCM_RAM		EQU PCE_CD_RAM-0x10000		;64k
 
