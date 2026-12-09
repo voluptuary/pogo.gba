@@ -246,8 +246,8 @@ BGoffset2 # 4
 BGoffset3 # 4
 cartflags # 1
 xcentering # 1
-
- # 2 ;align
+paldirty # 1		;optimization flag (Modified in this repository)
+chrsettle # 1		;optimization counter (Modified in this repository)
 ;----------------------------------------------------------------------------
 RES_VECTOR		EQU 0xfffe ; RESET interrupt vector address
 NMI_VECTOR		EQU 0xfffc ; NMI interrupt vector address

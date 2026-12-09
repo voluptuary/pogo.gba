@@ -110,6 +110,9 @@ VDC_reset_	;called with CPU reset
 	mov r1,#0
 	str r1,windowtop
 	str r1,hcenter
+;Modified in this repository: force first palette transfer.
+	mov r1,#1
+	strb r1,paldirty
 
 	ldr r0,=vdcstate
 	mov r2,#21				;21*4
@@ -407,6 +410,9 @@ _0400W		;VCE CR - dotclock, interlace, color.
 	ldrne r1,=MAPPED_BNW
 	ldr r0,=MappedColorPtr
 	str r1,[r0]
+;Modified in this repository: mark palette dirty (mapped-RGB switch).
+	mov r1,#1
+	strb r1,paldirty
 	mov pc,lr
 ;----------------------------------------------------------------------------
 _0402W		;VCE Color Table Address L
@@ -430,6 +436,9 @@ _0404W		;VCE Color Table Data L
 	ldr r1,palettePtr
 	ldr r2,=PCE_PALETTE
 	strb r0,[r2,r1,lsr#22]	;store in pce palette
+;Modified in this repository: mark palette dirty.
+	mov r1,#1
+	strb r1,paldirty
 	mov pc,lr
 ;	b PaletteTx
 ;----------------------------------------------------------------------------
@@ -440,6 +449,9 @@ _0405W		;VCE Color Table Data H
 	str r2,palettePtr
 	ldr r2,=PCE_PALETTE+1
 	strb r0,[r2,r1,lsr#22]	;store in pce palette
+;Modified in this repository: mark palette dirty.
+	mov r1,#1
+	strb r1,paldirty
 	mov pc,lr
 ;	b PaletteTx
 
@@ -963,7 +975,11 @@ endframe	;called just before screen end (~line 240)	(r0-r2 safe to use)
 ;--------------------------
 	bl sprDMA_do
 ;--------------------------
-	bl PaletteTxAll
+;Modified in this repository: skip palette transfer when unchanged
+;(_0404W/_0405W/_0400W set paldirty; PaletteTxAll clears it).
+	ldrb r0,paldirty
+	cmp r0,#0
+	blne PaletteTxAll
 ;--------------------------
 	ldrb r0,vdcburst
 	cmp r0,#0
@@ -1051,6 +1067,9 @@ PalCpy2
 	str r0,[r1,r3]			;Destination
 	movhi pc,r6				;loop to PalCpy or PalCpy2
 
+;Modified in this repository: palette copy done, clear dirty flag.
+	mov r1,#0
+	strb r1,paldirty
 	ldmfd sp!,{r4-r7}
 	bx lr
 MappedColorPtr

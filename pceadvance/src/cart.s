@@ -926,6 +926,8 @@ g_cartflags
 	DCB 0 ;cartflags
 g_scalingx
 	DCB 0 ;xcentering
+	DCB 0 ;paldirty (optimization flag, equates.h)
+	DCB 0 ;chrsettle (optimization counter, equates.h)
 ;----------------------------------------------------------------------------
 	END
 
