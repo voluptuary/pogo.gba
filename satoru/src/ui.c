@@ -238,14 +238,14 @@ static const tile_t tiles_cart[] = {
 #if GOMULTIBOOT
 	{T_MBOOT,go_multiboot},
 #endif
-	{T_RESTART,restart}, {T_EXIT,exit_}, {T_CREDITS,credits}};
+	{T_RESTART,restart}, {T_CREDITS,credits}, {T_EXIT,exit_}};
 static const tile_t tiles_multi[] = {
 	{T_DISPLAY,ui3}, {T_BUTTONS,ui5}, {T_OPTIONS,ui2}, {T_SPEED,ui4},
 	{T_LANG,langset}, {T_CLOCK,rtc_menu},
 #if MULTIBOOT
 	{T_LINK,multiboot},
 #endif
-	{T_SLEEP,sleep_}, {T_RESTART,restart}, {T_EXIT,exit_}, {T_CREDITS,credits}};
+	{T_SLEEP,sleep_}, {T_RESTART,restart}, {T_CREDITS,credits}, {T_EXIT,exit_}};
 #define UI_MB ((u32)textstart<0x8000000)		//running from RAM (multiboot): no cart SRAM
 #define grid (UI_MB ? tiles_multi : tiles_cart)
 #define grid_n ((int)(UI_MB ? ARRSIZE(tiles_multi) : ARRSIZE(tiles_cart)))
@@ -699,9 +699,6 @@ char *const paltxt[]=
 //char *const dmamodetxt[]={"Buffered", "Direct to VRAM", "WayForward"};
 
 #define EMUNAME "Satoru"
-#ifndef SATORU_BUILD_NUMBER
-#define SATORU_BUILD_NUMBER 0
-#endif
 char *const palnumtxt[]={"0","1","2","3"};
 EWRAM_BSS u8 fs_rate;	//full screen: 0 auto (every 2nd frame, every 4th while behind), else every fs_rate-th frame (fullscreen.s)
 EWRAM_BSS u8 fs_linepal_off;	//full screen: 1 = no per-line palettes (fullscreen.s fs_palrec)
@@ -724,21 +721,7 @@ char *const hacknames[]={"jr nz","jr z", "jr nc", "jr c"};
 
 void draw_menu_header(void)	//the menus' first line (drawui1, the ROM menu's drawmenu in main.c)
 {
-	char rev[11];
-	char tmp[12];
-	int n = 0, i, tn = 0;
-	u32 v = SATORU_BUILD_NUMBER;
-	if (v == 0) rev[n++] = '0';
-	while (v) { rev[n++] = (char)('0' + v % 10); v /= 10; }
-	for (i = 0; i < n; i++) tmp[tn++] = rev[n - 1 - i];
-	tmp[tn] = 0;
-	/* PocketNES-style bottom line (standardized): name,
-	 * version and build, left-aligned. */
-	strcpy(str, EMUNAME " " VERSION " (");
-	strcat(str, tmp);
-	strcat(str, ") ");
-	strcat(str, L->on);
-	strcat(str, hostname[(u32)gbaversion]);
+	strcpy(str, EMUNAME " " VERSION);
 	drawtext(0, str, -1);
 }
 
@@ -748,22 +731,17 @@ void drawui1()
 	if (main_ui_selection < 0)
 		return;
 	{
-		char rev[11];
-		char tmp[12];
-		int n = 0, i, tn = 0;
-		u32 v = SATORU_BUILD_NUMBER;
-		if (v == 0) rev[n++] = '0';
-		while (v) { rev[n++] = (char)('0' + v % 10); v /= 10; }
-		for (i = 0; i < n; i++) tmp[tn++] = rev[n - 1 - i];
-		tmp[tn] = 0;
-		/* PocketNES-style bottom line (standardized): name,
-		 * version and build, left-aligned at column 1. */
-		strcpy(str, " " EMUNAME " " VERSION " (");
-		strcat(str, tmp);
-		strcat(str, ") ");
-		strcat(str, L->on);
-		strcat(str, hostname[(u32)gbaversion]);
-		drawtext(19, str, -1);
+		/* PocketNES-style bottom line (standardized): plugin
+		 * name and release version, centered. */
+		char line[32];
+		int len, pad, i;
+		strcpy(str, EMUNAME " " VERSION);
+		len = strlen(str);
+		pad = len < 29 ? (29 - len) / 2 : 0;
+		for (i = 0; i < pad; ++i)
+			line[i] = ' ';
+		strcpy(line + pad, str);
+		drawtext(19, line, -1);
 	}
 	const char *names[] = {
 		L->save, L->load, L->display, L->palette, L->buttons, L->other,
