@@ -238,6 +238,9 @@ static uint8_t *plugin_ram_span(struct GBA *gba, uint32_t address, uint32_t size
     if (address >= 0x06000000u && size <= 0x18000u &&
         address - 0x06000000u <= 0x18000u - size)
         return (uint8_t *)gba->video.vram + (address - 0x06000000u);
+    if (address >= 0x05000000u && size <= 0x400u &&
+        address - 0x05000000u <= 0x400u - size)
+        return (uint8_t *)gba->video.palette + (address - 0x05000000u);
     return NULL;
 }
 

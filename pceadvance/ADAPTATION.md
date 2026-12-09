@@ -232,13 +232,25 @@ note. Hand adaptations on top of the conversion are also marked
   fed by this adaptation; needs an upstream-hardware reference to
   distinguish from upstream quirks. Physical GBA/card behaviour
   is UNVERIFIED.
+- Sound variables in RAM: the whole `SoundVariables` block
+  (PSG channel state, soundmode, mixer pointers) was in rom_code
+  (ROM) — writes were silently dropped, so sound could never be
+  enabled and PSG state never updated. Moved to a new
+  `wram_globals3` IWRAM section (sound.s AREA split; regeneration
+  via `work/pce-build/sound-pristine.s`). With soundmode=DS the
+  beep ROM produces non-silent WAV (`POGO_CAPTURE_AUDIO`, peak
+  24576) and its frame counter runs sane; the pcmmix volume
+  self-patches still land in ROM (mixer code not yet in IWRAM).
 - Beep ROM (`pce-soundtest-beep.pce`): display is bottom-clipped
   garbage strips and globals0 is corrupted in a regular pattern
   (alternating pointer-like and descending `vram_w_adr`-encoded
   fields across slots ~1152–1228, frame/scanline/lastbank slots
   holding a constant globals pointer) — suggests a backwards fill
-  or DMA loop with MAWR-encoded values landing in globals0;
-  unisolated. Smoke/bench unaffected.
+  or DMA loop with MAWR-encoded values landing in globals0.
+  Reproduces with soundmode=OFF (default) at 3000+ host frames;
+  with soundmode=DS the counter runs sane (8726 frames/6000 host,
+  non-silent WAV) — mode- or timing-dependent, unisolated.
+  Smoke/bench unaffected.
 - Performance baseline (smoke ROM, harness model, guest frame 200):
   originally 841,624 cycles/frame endframe→endframe (gate-measured),
   of which ≈641k is emulation work and ≈200k is waitframe poll

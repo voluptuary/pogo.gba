@@ -1049,6 +1049,11 @@ noisefreqs:
 .byte 103
 
  @ ----------------------------------------------------------------------------
+ @ Modified in this repository: SoundVariables block (PSG state,
+ @ soundmode, mixer pointers) moved from rom_code (ROM, writes were
+ @ silently dropped - sound could never be enabled and PSG state
+ @ never updated) to wram_globals3 (IWRAM, after globals2).
+	.section .iwram.wram_globals3,"aw",%progbits
 SoundVariables:
 psgchannel: .byte 0 @ channel select
 globalbalance: .byte 0
@@ -1105,7 +1110,6 @@ pcm7currentaddr: .word 0 @ current addr
 
 
 
-	.type soundmode,%function
 soundmode: .word 0 @ soundmode (OFF/GB/DS)
 mixrate: .word 924 @ mixrate (532=high, 924=low)
 mixlength: .word 304 @ mixlength (528=high, 304=low)
