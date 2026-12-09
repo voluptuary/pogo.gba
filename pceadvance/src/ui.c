@@ -134,13 +134,28 @@ static u16 pce_shade15(u16 c, unsigned n)
                      (((c >> 10) & 31) * k) / 31);
 }
 
+/* Full Goomba/PocketNES font tile lookup (standardized):
+ * distinct lowercase glyphs, same mapping as a26's
+ * goomba_lookup. Tiles are the decompressed font2 set. */
+static int pce_font_tile(unsigned char c)
+{
+    if (c < 32) return 0;
+    if (c < 43) {
+        static const char map[] = {'*','|',';','@','\\','~','^','`','{','}','\x7f'};
+        c = (unsigned char)map[c - 32];
+    }
+    {
+        int t = (int)c - 42;
+        if (t > 85 || t < 0) t = 0;
+        return t;
+    }
+}
+
 static void pce_draw_char(int x, int y, char c, u16 fg, int scale)
 {
     const u8 *glyph;
     int row, col;
-    if (c >= 'a' && c <= 'z') c -= 32;
-    if (c < 32 || c > 95) c = '?';
-    glyph = font8x8n[c - 32];
+    glyph = font8x8n[pce_font_tile((unsigned char)c)];
     for (row = 0; row < 8; row++) {
         for (col = 0; col < 8; col++) {
             unsigned nib = (glyph[row * 4 + (col >> 1)] >> (4 * (col & 1))) & 0xFu;
@@ -175,11 +190,12 @@ static int pce_menu_draw_u32(int x, int y, u32 v, u16 fg)
  * repository's plugins): name, version and build. */
 static void pce_menu_bottom(void)
 {
-    int x;
-    pce_draw_str(8, 150, "PCEADVANCE 7.7.1 (", PCE_TEXT_NORMAL, 1);
-    x = 8 + 18 * 8;
-    x = pce_menu_draw_u32(x, 150, (u32)PCEADVANCE_BUILD_NUMBER, PCE_TEXT_NORMAL);
-    pce_draw_str(x, 150, ")", PCE_TEXT_NORMAL, 1);
+    /* Standardized bottom line: plugin name and release
+     * version, centered (no git build number). */
+    const char *s = "PCEAdvance v7.7.1";
+    int len = 0;
+    while (s[len]) len++;
+    pce_draw_str((240 - len * 8) / 2, 152, s, PCE_TEXT_NORMAL, 1);
 }
 
 extern int selected;
@@ -215,9 +231,9 @@ static void pce_menu_begin(int pageid, const char *title)
         pce_fill_rect(0, 0, 240, 160, PCE_MENU_BG);
     } else {
         /* erase only the title, body and footer bands */
-        pce_fill_rect(8, 6, 232, 8, PCE_MENU_BG);
-        pce_fill_rect(8, 44, 232, 100, PCE_MENU_BG);
-        pce_fill_rect(8, 150, 232, 8, PCE_MENU_BG);
+        pce_fill_rect(0, 6, 240, 8, PCE_MENU_BG);
+        pce_fill_rect(0, 32, 240, 112, PCE_MENU_BG);
+        pce_fill_rect(0, 150, 240, 10, PCE_MENU_BG);
     }
     pce_page_id = pageid;
     if (title) pce_draw_str(8, 6, title, PCE_TEXT_NORMAL, 1);
@@ -232,11 +248,11 @@ static void pce_menu_line(int i, int y, const char *s)
         pce_streq(pce_linecache[i], s))
         return;
     /* PocketNES-style line (standardized): erase the line band,
-     * '*' indicator at x=8 when selected, text at x=16. */
-    pce_fill_rect(8, y - 2, 224, 11, PCE_MENU_BG);
+     * '*' indicator at x=0 when selected, text at x=8. */
+    pce_fill_rect(0, y - 2, 240, 11, PCE_MENU_BG);
     if (sel)
-        pce_draw_str(8, y, "*", PCE_TEXT_HILITE, 1);
-    pce_draw_str(16, y, s, sel ? PCE_TEXT_HILITE : PCE_TEXT_NORMAL, 1);
+        pce_draw_str(0, y, "*", PCE_TEXT_HILITE, 1);
+    pce_draw_str(8, y, s, sel ? PCE_TEXT_HILITE : PCE_TEXT_NORMAL, 1);
     for (li = 0; li < 31 && s[li]; li++) pce_linecache[i][li] = s[li];
     pce_linecache[i][li] = 0;
     pce_linecache_sel[i] = sel;
@@ -252,9 +268,6 @@ void aboutmenu(void)
     pce_menu_begin(5,"About");
     pce_draw_str(16, y, "VERSION ", PCE_TEXT_NORMAL, 1);
     pce_draw_str(16 + 8 * 8, y, "7.7.1", PCE_TEXT_HILITE, 1);
-    y += 10;
-    pce_draw_str(16, y, "BUILD ", PCE_TEXT_NORMAL, 1);
-    pce_menu_draw_u32(16 + 6 * 8, y, (u32)PCEADVANCE_BUILD_NUMBER, PCE_TEXT_HILITE);
     y += 14;
     pce_draw_str(16, y, "PC ENGINE EMULATOR FOR DSSMM", PCE_TEXT_NORMAL, 1); y += 10;
     pce_draw_str(16, y, "BASE: FLUBBA PCEADVANCE", PCE_TEXT_NORMAL, 1); y += 10;
@@ -495,17 +508,17 @@ void drawui1() {
 	 * XGFLASH2 header line is gone and control-related settings
 	 * moved into the Controls submenu. */
 	pce_menu_begin(2,0);
-	pce_menu_line(0,46,"Controls->");
-	pce_menu_line(1,56,"Display->");
-	pce_menu_line(2,66,"Other Settings->");
+	pce_menu_line(0,36,"Controls->");
+	pce_menu_line(1,46,"Display->");
+	pce_menu_line(2,56,"Other Settings->");
 	strmerge(str,"Sound: ",soundtxt[soundmode]);
-	pce_menu_line(3,76,str);
-	pce_menu_line(4,86,"Link Transfer");
-	pce_menu_line(5,96,"Sleep");
-	pce_menu_line(6,106,"Restart");
-	pce_menu_line(7,116,"About");
+	pce_menu_line(3,66,str);
+	pce_menu_line(4,76,"Link Transfer");
+	pce_menu_line(5,86,"Sleep");
+	pce_menu_line(6,96,"Restart");
+	pce_menu_line(7,106,"About");
 	if(mainmenuitems!=MULTIBOOTMENUITEMS) {
-		pce_menu_line(8,126,"Exit");
+		pce_menu_line(8,116,"Exit");
 	}
 }
 
@@ -514,13 +527,13 @@ void drawui0() {
 
 	pce_menu_begin(1,"Controls");
 	strmerge(str,"B autofire: ",autotxt[autoB]);
-	pce_menu_line(0,54,str);
+	pce_menu_line(0,61,str);
 	strmerge(str,"A autofire: ",autotxt[autoA]);
-	pce_menu_line(1,70,str);
+	pce_menu_line(1,71,str);
 	strmerge(str,"Controller: ",ctrltxt[(joycfg>>29)-2]);
-	pce_menu_line(2,86,str);
+	pce_menu_line(2,81,str);
 	strmerge(str,"Swap A-B: ",autotxt[(joycfg>>10)&1]);
-	pce_menu_line(3,102,str);
+	pce_menu_line(3,91,str);
 }
 
 void drawui2() {
@@ -528,17 +541,17 @@ void drawui2() {
 
 	pce_menu_begin(3,"Other Settings");
 	strmerge(str,"VSync: ",vsynctxt[novblankwait]);
-	pce_menu_line(0,54,str);
+	pce_menu_line(0,56,str);
 	strmerge(str,"FPS-Meter: ",autotxt[fpsenabled]);
-	pce_menu_line(1,70,str);
+	pce_menu_line(1,66,str);
 	strmerge(str,"Autosleep: ",sleeptxt[stime]);
-	pce_menu_line(2,86,str);
+	pce_menu_line(2,76,str);
 	strmerge(str,"EWRAM speed: ",memtxt[ewram]);
-	pce_menu_line(3,102,str);
+	pce_menu_line(3,86,str);
 	strmerge(str,"TimerIRQ: ",enabtxt[timermask]);
-	pce_menu_line(4,118,str);
+	pce_menu_line(4,96,str);
 	strmerge(str,"Machine: ",cntrtxt[(g_emuflags & 4)>>2]);		//USCOUNTRY=4
-	pce_menu_line(5,134,str);
+	pce_menu_line(5,112,str);
 }
 
 void drawui3() {
@@ -546,13 +559,13 @@ void drawui3() {
 
 	pce_menu_begin(4,"Display Settings");
 	strmerge(str,"Display: ",disptxt[g_scaling&3]);
-	pce_menu_line(0,54,str);
+	pce_menu_line(0,61,str);
 	strmerge(str,"Scaling: ",flicktxt[flicker]);
-	pce_menu_line(1,70,str);
+	pce_menu_line(1,71,str);
 	strmerge(str,"Gamma: ",brightxt[gammavalue]);
-	pce_menu_line(2,86,str);
+	pce_menu_line(2,81,str);
 	strmerge(str,"HScroll: ",centxt[g_scalingx&1]);
-	pce_menu_line(3,102,str);
+	pce_menu_line(3,91,str);
 }
 
 void drawclock() {
