@@ -117,17 +117,25 @@ plus harness counters narrowed the hardware-only freeze:
   `candidate/pceadvance/pce-029-gas-clean.gba` (`3c1eff0e…`):
   harness smoke loads (VRAM diff 393 vs SuperFW — chrshift-class
   rendering fidelity still open), corrected irqtest `$66`,
-  joypad OK. **Owner result: 029 white-screen freeze on
-  hardware** (unblanked white = hang in/around the C_entry fade
-  loop's first waitframe). Discriminator 030 (029 + VCOUNT
-  waitframe only) is staged (`candidate/pceadvance/pce-030-gas-vcount.gba`,
-  `e1e8e06b…`, harness-identical). **Per owner direction
-  (2026-12-09) the script conversion is abandoned; branch
-  `gas-manual` hand-converts the 026 sources line by line**
-  (headers done + verified-assembling in `2ad7f8d`;
-  h6280mac.h and the .s files remain, each to be verified
-  against SDT listings). Neither GAS branch is promoted; main
-  keeps the SDT canonical tree (026 proven).
+  joypad OK. **Owner results: 029 white-screen freeze; 030
+  black again.** **Per owner direction (2026-12-09) the script
+  conversion is abandoned; branch `gas-manual` hand-converted
+  the 026 sources line by line** (headers/map offsets/macros
+  hand-written; memory/arcadecard/io/sound/cart/cdrom
+  hand-written; vdc/h6280 hand-audited line-by-line against
+  pristine SDT with upstream SWI helpers and CR gates).
+  Key manual-conversion findings: converter uncommented
+  `; bl newX` in newframe (lr-clobber wedge); missing
+  `.type %function` on C-called asm exports breaks Thumb→ARM
+  veneers (fade-loop white freeze in the manual tree, fixed);
+  PCE_RAM layout fit to 0x3005E00 + PCE_PALETTE to EWRAM.
+  Candidate `candidate/pceadvance/pce-031-manual.gba`
+  (`961ec0db…`): harness smoke loads (VRAM diff 866 vs SuperFW —
+  rendering fidelity still open), corrected irqtest `$66`,
+  joypad OK. **Pending owner hardware test (smoke, then Bonk);
+  promote `gas-manual` only if it loads.** Neither earlier GAS
+  branch is promoted; main keeps the SDT canonical tree (026
+  proven).
 
 ## Build
 
