@@ -3,11 +3,11 @@
 ; Minimal bank-0 program for diagnosing VDC interrupt/status paths
 ; in the PCEAdvance plugin adaptation: phases record progress in
 ; RAM $2010-$2014 (read back via harness IWRAM dump of PCE_RAM):
-;   $2011 = $11  status-poll phase passed (vsync bit seen, CR=0x00)
+;   $2011 = $11  status-poll phase passed (vsync bit seen, CR=0x88)
 ;   $2010 = count of VBlank IRQs delivered (handler increments)
-;   $2011 = $22  VBlank IRQ phase passed (CR=0xA0, burst off)
+;   $2011 = $22  VBlank IRQ phase passed (CR=0x88: BG+VBIRQ enable)
 ;   $2012 = count of raster IRQs delivered
-;   $2011 = $33  raster IRQ phase passed (RCR=100, CR=0xB0)
+;   $2011 = $33  raster IRQ phase passed (RCR=100, CR=0x8C: +RCR IRQ)
 ;   $2011 = $44  DMA-complete IRQ phase passed (DMACR bit1, VSYNC/RCR off)
 ;   $2017 = guest timer IRQ count
 ;   $2011 = $55  timer IRQ phase passed ($0403 enable)
@@ -44,12 +44,16 @@ reset:
         stz     $2000
         tii     $2000,$2001,$1fff
 
-        ; VDC CR (reg5) = $00: everything off (burst off, IRQs off)
+        ; VDC CR (reg5) = $88: BG on + VSYNC IRQ enable (CR bit3).
+        ; (Real HuC6270: CR bit3 = VB IRQ enable, bit2 = RCR IRQ
+        ; enable; status VD=0x20 sets when bit3 is set - verified
+        ; against Mednafen's HuC6270 core, 2026-12-09.)
         st0     #5
-        stz     $0002
+        lda     #$88
+        sta     $0002
         stz     $0003
 
-        ; Phase 0: poll VDC status (port $0000) for vsync bit $20.
+        ; Phase 0: poll VDC status (port $0000) for vsync bit $20 (CR=$88).
         ; Bounded spin counter at $2015/$2016 (low/high) so a hang
         ; here is distinguishable from a pass.
         stz     $2015
@@ -67,9 +71,9 @@ phase0_ok:
         lda     #$11
         sta     $2011
 
-        ; Phase 1: VBlank IRQ. CR=$A0 (BG on + VSYNC IRQ on, burst off).
+        ; Phase 1: VBlank IRQ. CR=$88 (BG on + VSYNC IRQ enable).
         st0     #5
-        lda     #$a0
+        lda     #$88
         sta     $0002
         stz     $0003
         cli
@@ -84,9 +88,9 @@ wait1:
         lda     #100
         sta     $0002
         stz     $0003
-        ; CR=$B0 (BG + VSYNC IRQ + RCR IRQ, burst off)
+        ; CR=$8C (BG + VSYNC IRQ + RCR IRQ enables)
         st0     #5
-        lda     #$b0
+        lda     #$8c
         sta     $0002
         stz     $0003
 wait2:
@@ -234,7 +238,7 @@ irq1_handler:
         pha
         lda     $0000           ; status (read clears bits)
         sta     $2014
-        and     #$10
+        and     #$04                ; VDCS_RR raster status bit
         bne     irq_raster
         inc     $2010
         pla
@@ -246,6 +250,9 @@ irq_raster:
 
 timer_handler:
         pha
+        lda     #$00
+        sta     $1403               ; acknowledge timer IRQ (pending
+                                    ; bit2 clears on $1403 write)
         inc     $2019
         bne     timerdone
         inc     $201a

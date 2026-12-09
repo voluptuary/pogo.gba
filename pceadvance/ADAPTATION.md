@@ -79,13 +79,15 @@ plus harness counters narrowed the hardware-only freeze:
   the IRQ-reserve squeeze is eliminated as the sole cause.**
   Note 023's base tree also contains the IRQ/timer fixes below,
   shared with 022, which itself boots black on hardware (021
-  verbatim works). Single-fix ablations staged to isolate the
-  culprit fix group (harness-verified: 024 CR-only reaches
-  irqtest phase `$44` with timer storm, 025 timer-only stuck at
-  `$11`, both smoke VRAM-identical to SuperFW):
-  `candidate/pceadvance/pce-024-sdt-cronly.gba` (`98832efd…`)
-  and `candidate/pceadvance/pce-025-sdt-timeronly.gba`
-  (`e41d1eb3…`). GAS cause remains open pending those results.
+  verbatim works). Single-fix ablations were staged
+  (`pce-024-sdt-cronly.gba` `98832efd…`, `pce-025-sdt-timeronly.gba`
+  `e41d1eb3…`); the culprit was then identified from the
+  Mednafen HuC6270 reference — the CR gates in 022/024 (and in
+  023's GAS base) use EX bits 5/4 instead of the real VSYNC/RCR
+  enables bit3/bit2, which blacks Bonk. See Known issues for the
+  reverted fix set and build 026. GAS cause remains open: 023
+  black is now explained by its CR gates alone, so the stack
+  change was never isolated on hardware.
 
 ## Build
 
@@ -143,29 +145,46 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
 
 ## Known issues
 
-- **VDC interrupt enable bits + timer reload/pending (upstream
-  bugs, fixed in this build as minimal direct SDT edits, marked
-  `Modified in this repository` in `src/h6280.s`/`src/io.s`):**
-  upstream `VDC_Check`/`VBL_Check` gated vsync status/pending on
-  CR bit3 (burst) instead of bit5 (VSYNC IRQ), and
-  `irq_scanlinehook` gated raster on CR bit2 instead of bit4 with
-  raster status on bit2 instead of bit4; `TIMER_W1` tested
-  `r1,#0` (always zero, so the counter never reloaded on enable);
-  `irq6280` never cleared timer pending (re-delivery after RTI).
-  Fixes: vsync status sets every frame, VSYNC pending gated on
-  CR bit5, raster gated/status on CR bit4, TIMER_W1 tests the
-  rising-edge bits (`tst r0,#1` after the bic), `irq6280` clears
-  timer pending bit on delivery (r12==TIM_VECTOR). Harness
-  evidence (`pce-irqtest.pce`, Chis model): verbatim 021 stuck at
-  phase `$11` (vsync IRQ never delivered, timer count 0); fixed
-  build (`candidate/pceadvance/pce-022-sdt-irqfix.gba`, sha256
-  `16bd6822…`) reaches phase `$66`, timer count 11,466 @1500
-  frames → 50,001 @3000 frames with the liveness counter
-  advancing (finite cadence, main thread progresses), and smoke
-  VRAM is byte-identical to the SuperFW-embedded upstream binary
-  (0/98,304 diff bytes). Hardware confirmation of the fixes
-  (games polling VDC status / waiting on VSYNC or raster IRQs) is
-  pending owner test of 022; physical behaviour UNVERIFIED.
+- **VDC CR/status bits: upstream was correct; an earlier "fix"
+  based on a wrong spec broke Bonk (reverted).** Authoritative
+  reference (Mednafen Beetle-PCE HuC6270 core, fetched
+  2026-12-09): CR bit7=BG enable, bit6=sprite enable (burst
+  mode = neither set), bits5–4=EX external sync, **bit3=VSYNC
+  IRQ enable, bit2=RCR IRQ enable**, bit1=sprite-overflow IRQ,
+  bit0=sprite0 IRQ; status: `0x01` sprite0, `0x02` overflow,
+  `0x04` RCR, `0x08` SAT-DMA complete, `0x10` VRAM-DMA complete,
+  `0x20` VSYNC. Upstream `VDC_Check`/`VBL_Check` (bit3 gate,
+  status `0x20`) and `irq_scanlinehook` (bit2 gate, status
+  `0x04`) match this exactly. Builds 022/024 gated on bits5/4
+  (EX bits) from a faulty spec recollection and boot black with
+  Bonk on hardware while passing harness tests whose guest ROM
+  (`pce-irqtest.pce`) encoded the same wrong spec — circular
+  validation. All CR changes reverted to verbatim upstream;
+  irqtest rewritten to the real spec (CR `$88`/`$8C`, raster
+  status `$04`) plus a proper `$1403` timer ack. Discrimination
+  (harness): corrected irqtest reaches phase `$66` on verbatim
+  021 and on 026, stuck at `$11` on 022.
+- **Timer pending auto-clear removed (also wrong).** Upstream
+  protocol is guest-acked: VDC pending clears on status-port
+  read (`_VDC0R`), timer pending on `$1403` write (`_IRQ3W`);
+  guests identify the IRQ1 source from pending bits, so
+  clearing timer pending at delivery in `irq6280` (022/025)
+  could misroute handlers. Removed; irqtest handler now acks
+  `$1403` like real games (021 then also reaches `$66` — the
+  earlier "timer storm" was the test guest not acking).
+- **Timer reload (kept, sole remaining source delta vs 021):**
+  `TIMER_W1` tested `r1,#0` (always zero, counter never
+  reloaded on enable); Mednafen `TimerWrite` reloads on the
+  0→1 enable edge (`timer_value = timer_load`), confirming a
+  real upstream bug. Fix: `tst r0,#1` after the bic (rising-edge
+  bits), marked in `src/io.s`. Build 026
+  (`candidate/pceadvance/pce-026-sdt-timerreload.gba`, sha256
+  `bf719fc6…`) differs from hardware-proven 021 only by this
+  fix (plus top-of-file comments); harness smoke VRAM
+  byte-identical to the SuperFW binary, irqtest `$66`. Hardware
+  confirmation (Bonk) pending owner test; if 026 blacks on Bonk,
+  the reload interaction with `irq_scanlinehook` expiry math is
+  the next suspect and verbatim 021 stands.
 - **Beep ROM corruption (unisolated):** with soundmode OFF the
   beep ROM corrupts globals0 in a regular pattern (alternating
   `&vdcRegPtrL` pointers and descending MAWR-encoded fields,
@@ -180,8 +199,9 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   there by enabling the self-modify store; in this build the
   store lands naturally since code runs from RAM copies).
   Hardware load/gameplay on GB Micro + SuperChis is owner-
-  confirmed for 021 (see above); 022's fixes are UNVERIFIED on
-  hardware pending owner test.
+  confirmed for 021 (see above; Bonk also re-confirmed working
+  on 021, black on 022/023 — both carry the wrong CR gates);
+  026's reload fix is UNVERIFIED on hardware pending owner test.
 - CD-ROM games need a System Card BIOS (not available); the CD
   path is untested. Multiboot client (`mbclient.c`, `bootclient*`)
   is built verbatim from upstream.
