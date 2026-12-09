@@ -56,6 +56,12 @@ ifneq ($(filter %_mb,$(OUTPUT)),)
 endif
 
 CFLAGS	+=	$(INCLUDE) $(FLAGS)
+
+BUILD_NUMBER := $(shell git -C .. rev-list --count HEAD 2>/dev/null)
+ifeq ($(strip $(BUILD_NUMBER)),)
+BUILD_NUMBER := 0
+endif
+CFLAGS	+=	-DNGPGBA_BUILD_NUMBER=$(BUILD_NUMBER)
 CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions
 
 ASFLAGS	:=	-g $(ARCH) $(INCLUDE) $(FLAGS)

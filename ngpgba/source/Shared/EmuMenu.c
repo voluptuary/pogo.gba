@@ -15,6 +15,15 @@
 
 #define MENU_MAX_DEPTH (8)
 
+/* Keep in sync with the ngpgba-v<version> release tag and
+ * EMUVERSION in Gui.c. */
+#ifndef NGPGBA_VERSION_STRING
+#define NGPGBA_VERSION_STRING "0.6.3"
+#endif
+#ifndef NGPGBA_BUILD_NUMBER
+#define NGPGBA_BUILD_NUMBER 0
+#endif
+
 extern const Menu *const menus[];
 
 static void exitUI(void);
@@ -395,6 +404,25 @@ void setupSubMenuText(void) {
 void setupSubMenu(const char *menuString) {
 	int len = strlen(menuString);
 	menuItemRow = 0;
+	if (selectedMenu == 1) {
+		/* PocketNES-style main page (standardized across this
+		 * repository's plugins): no centered header; the bottom
+		 * line carries plugin name, version and build. */
+		char buf[32];
+		char rev[11];
+		char tmp[12];
+		int n = 0, i, tn = 0;
+		u32 v = NGPGBA_BUILD_NUMBER;
+		if (v == 0) rev[n++] = '0';
+		while (v) { rev[n++] = (char)('0' + v % 10); v /= 10; }
+		for (i = 0; i < n; i++) tmp[tn++] = rev[n - 1 - i];
+		tmp[tn] = 0;
+		strcpy(buf, "NGPGBA " NGPGBA_VERSION_STRING " (");
+		strcat(buf, tmp);
+		strcat(buf, ") on GBA");
+		drawText(buf, 19);
+		return;
+	}
 	drawItemXY(menuString, (28-len)/2, 0, 0);
 }
 

@@ -19,7 +19,7 @@
 #include "K2GE/Version.h"
 #include "SN76496/Version.h"
 
-#define EMUVERSION "V0.6.2 2026-12-07"
+#define EMUVERSION "V0.6.3 2026-12-09"
 
 void hacksInit(void);
 
@@ -59,10 +59,10 @@ const MItem dummyItems[] = {
 };
 const MItem mainItems[] = {
 	{"File->", ui2},
-	{"Controller->", ui3},
+	{"Controls->", ui3},
 	{"Display->", ui4},
 	{"Machine->", ui5},
-	{"Settings->", ui6},
+	{"Other Settings->", ui6},
 	{"Debug->", ui7},
 	{"About->", ui8},
 	{"Sleep", gbaSleep},
@@ -123,7 +123,7 @@ const MItem quitItems[] = {
 const Menu menu0 = MENU_M("", uiNullNormal, dummyItems);
 Menu menu1 = MENU_M("Main Menu", uiAuto, mainItems);
 const Menu menu2 = MENU_M("File Handling", uiAuto, fileItems);
-const Menu menu3 = MENU_M("Controller Settings", uiAuto, ctrlItems);
+const Menu menu3 = MENU_M("Controls", uiAuto, ctrlItems);
 const Menu menu4 = MENU_M("Display Settings", uiAuto, displayItems);
 const Menu menu5 = MENU_M("Machine Settings", uiAuto, machineItems);
 const Menu menu6 = MENU_M("Other Settings", uiAuto, setItems);
