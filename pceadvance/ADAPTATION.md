@@ -222,11 +222,16 @@ note. Hand adaptations on top of the conversion are also marked
   parameters. A/B captures: fixed shift13 (current build) looks
   correct at scroll 0 but stretches rows (source row halving) and
   mangles glyphs when scrollY≠0; enabling the chrshift store
-  (shift12) is clean when scrolled but mangles glyphs and
-  compresses spacing at scroll 0. Remaining suspects: DMA0
-  HOFS/VOFS scroll data (dmascrollbuff/ctrl1finish fills, incl.
-  the pattern-init tail entries) and scaled-mode line stepping.
-  Physical GBA/card behaviour is UNVERIFIED.
+  (shift12) is clean when scrolled but mangles glyphs at scroll 0
+  (with correct scaled spacing); unscaled mode under shift13 also
+  stretches. Remaining suspects: DMA0 HOFS/VOFS scroll data
+  (dmascrollbuff/ctrl1finish fills, incl. the pattern-init tail
+  entries) and scaled-mode line stepping. No fix applied: both
+  shift variants are byte-faithful executions of the upstream
+  logic, so the artifact is in upstream scaled-mode parameters as
+  fed by this adaptation; needs an upstream-hardware reference to
+  distinguish from upstream quirks. Physical GBA/card behaviour
+  is UNVERIFIED.
 - Beep ROM (`pce-soundtest-beep.pce`): display is bottom-clipped
   garbage strips and the frame counter global reads garbage
   (0x030054F0-ish pointer value) — possible wild-write in a
