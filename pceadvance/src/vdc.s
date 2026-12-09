@@ -912,6 +912,9 @@ DMACtl_L_W: @ 0F DMA Control Reg
 	strneb r0,[globalptr,#1327]
 	mov pc,lr
  @ ----------------------------------------------------------------------------
+ @ Modified in this repository: VDC DMA register handlers + transfer
+ @ loop moved to IWRAM (wram_code1) with the other VDC handlers.
+	.section .iwram.wram_code1,"ax",%progbits
 DMASrc_L_W: @ 10 DMA Source Reg
  @ ----------------------------------------------------------------------------
 	strb r0,[globalptr,#1292]

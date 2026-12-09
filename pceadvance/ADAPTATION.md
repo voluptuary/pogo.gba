@@ -27,11 +27,11 @@ in `src/equates.h`, so an overflow would silently corrupt PCE RAM.
   pce-devel/PCE_Soundtest (`test-roms/PCE_SOUNDTEST-LICENSE.txt`).
 - `test-roms/pce-bench.pce` — self-built GPL CPU throughput
   benchmark (`test-rom/bench.asm` + `make_bench.py`): no display,
-  broad opcode mix (incl. a VDC VRAM-write loop) with RAM checksum.
-  Gate baseline (frame 200, PCE_RAM state hash must stay
-  `CCBAF80F423063FF`): 1,123,588 cycles/guest frame before the
-  io-handler IWRAM move below, 842,628 after. See
-  `test-roms/PCE-BENCH-LICENSE.txt`.
+  broad opcode mix (incl. VDC VRAM-write and VDC DMA loops) with
+  RAM checksum. Gate baseline (frame 200, PCE_RAM state hash must
+  stay `0B8BB7FAED3DB545`): with the DMA block, 1,124,021
+  cycles/guest frame with the DMA cluster in ROM, 859,553 after
+  the IWRAM move below. See `test-roms/PCE-BENCH-LICENSE.txt`.
 
 Harness check (SuperCard/Chis model):
 
@@ -246,6 +246,11 @@ note. Hand adaptations on top of the conversion are also marked
   use gate cycles for before/after comparisons. chrfinish
   (entry→scan exit) was 86,595 cycles before the IWRAM move,
   26,598 after.
+- IWRAM-resident VDC DMA: DMASrc/Dst/Len register handlers and
+  the `vramdmaloop` transfer loop moved ROM → IWRAM
+  (`wram_code1` AREA split in vdc.s; dispatch is table-based via
+  vdcRegPtrL/H). Bench gate (with per-iteration DMA block):
+  1,124,021 → 859,553 cycles, PCE_RAM state hash unchanged.
 - Whole-frame chrfinish skip (`chrsettle`, cart.s): VRAM writes
   (VRAM_H_W, VDC DMA) and scroll-fill changes (newX/newY compare
   per entry) store 0 to `chrsettle`; chrfinish increments it per

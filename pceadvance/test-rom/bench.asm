@@ -189,6 +189,24 @@ vram_loop:
         sta     $0003
         dex
         bpl     vram_loop
+        ; --- VDC DMA transfer (16 words VRAM $0900 -> $0A00) ---
+        st0     #16
+        lda     #$00
+        sta     $0002
+        lda     #$09
+        sta     $0003
+        st0     #17
+        lda     #$00
+        sta     $0002
+        lda     #$0a
+        sta     $0003
+        st0     #19
+        stz     $0002
+        stz     $0003
+        st0     #18
+        lda     #$0f
+        sta     $0002
+        stz     $0003
         ; --- subroutine ---
         jsr     sub1
         ; --- indirect jump through RAM pointer ---
