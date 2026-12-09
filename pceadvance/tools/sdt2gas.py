@@ -417,7 +417,6 @@ def convert_file(path):
     text_sec = '\t.section .text,"ax",%progbits'
     state["area_override"] = {
         "sound.s": {"wram_code2": text_sec},
-        "io.s": {"wram_code1": text_sec},
         "cart.s": {"wram_code4": text_sec},
     }.get(os.path.basename(path), {})
     state["global_labels"] = {

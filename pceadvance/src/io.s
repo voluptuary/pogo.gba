@@ -886,7 +886,7 @@ joyreadptr:
  @ --------------------------------------------------
 	@ INCLUDE visoly.s excluded from the plugin build
 	@ (legacy Pogoshell exit replaced by plugin exit)
-	.section .text,"ax",%progbits
+	.section .iwram.wram_code1,"ax",%progbits
  @ -- - - - - - - - - - - - - - - - - - - - - -
 
 	.type thumbcall_r1,%function

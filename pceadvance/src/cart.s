@@ -897,6 +897,10 @@ flush: @ update pce_pc & lastbank
 
 
  @ ----------------------------------------------------------------------------
+ @ Modified in this repository: RedrawTiles/dotiles decode cluster
+ @ moved to IWRAM (wram_code2) with the tslo2 cluster (see
+ @ ADAPTATION.md). Called only via the tslo2exit veneer.
+	.section .iwram.wram_code2,"ax",%progbits
 RedrawTiles:
  @ ----------------------------------------------------------------------------
 	mov addy,lr
@@ -949,6 +953,7 @@ chr1:
 
 	mov pc,lr
  @ ----------------------------------------------------------------------------
+	.section .text,"ax",%progbits
  @ chrfinish2	;end of frame...  finish up BGxCNTBUFF, set tileset depending on tile number
  @ ----------------------------------------------------------------------------
  @ Modified in this repository: tslo2/trloop cluster moved to IWRAM

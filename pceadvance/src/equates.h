@@ -12,8 +12,8 @@
  @ GAS conversion) and the oam_buffer3/yscale tail buffers moved to EWRAM
  @ to fit the budget. PCE_RAM moved up a further $200 when the chrfinish
  @ tslo2/trloop cluster moved to IWRAM (wram_code2). See ../ADAPTATION.md.
-	.equ ch0waveform, 0x3005900 @ = PCE_RAM-0x100
-	.equ PCE_RAM, 0x3005A00 @ keep $200 byte aligned for h6280 stack shit
+	.equ ch0waveform, 0x3005B00 @ = PCE_RAM-0x100
+	.equ PCE_RAM, 0x3005C00 @ keep $200 byte aligned for h6280 stack shit
 	.equ CHR_DECODE, 0x02002600 @ EWRAM (was PCE_RAM+0x2000)
 	.equ PCE_PALETTE, PCE_RAM+0x2000
 	.equ OAM_BUFFER1, 0x02002A00 @ EWRAM (was PCE_RAM+0x2800)

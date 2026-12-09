@@ -174,6 +174,21 @@ copy_loop:
         sta     $2200,x
         dex
         bpl     copy_loop
+        ; --- VDC VRAM data writes (MAWR + data port loop) ---
+        st0     #0
+        lda     #$00
+        sta     $0002
+        lda     #$08
+        sta     $0003
+        st0     #2
+        ldx     #$20
+vram_loop:
+        txa
+        sta     $0002
+        lda     #$5a
+        sta     $0003
+        dex
+        bpl     vram_loop
         ; --- subroutine ---
         jsr     sub1
         ; --- indirect jump through RAM pointer ---

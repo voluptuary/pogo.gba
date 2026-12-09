@@ -15,7 +15,7 @@ make -C pceadvance        # produces pceadvance/pceadvance.gba (+ .map)
 ```
 
 The first build also checks that `__iwram_end__` stays at or below
-`PCE_RAM` (0x3005A00); the emulator's IWRAM layout is fixed by equates
+`PCE_RAM` (0x3005C00); the emulator's IWRAM layout is fixed by equates
 in `src/equates.h`, so an overflow would silently corrupt PCE RAM.
 
 ## Test ROMs
@@ -27,10 +27,11 @@ in `src/equates.h`, so an overflow would silently corrupt PCE RAM.
   pce-devel/PCE_Soundtest (`test-roms/PCE_SOUNDTEST-LICENSE.txt`).
 - `test-roms/pce-bench.pce` — self-built GPL CPU throughput
   benchmark (`test-rom/bench.asm` + `make_bench.py`): no display,
-  broad opcode mix with RAM checksum. Gate baseline (frame 200,
-  PCE_RAM state hash must stay `4F197837EC15C173`): 1,123,095
-  cycles/guest frame before the memory-handler IWRAM move below,
-  841,844 after. See `test-roms/PCE-BENCH-LICENSE.txt`.
+  broad opcode mix (incl. a VDC VRAM-write loop) with RAM checksum.
+  Gate baseline (frame 200, PCE_RAM state hash must stay
+  `CCBAF80F423063FF`): 1,123,588 cycles/guest frame before the
+  io-handler IWRAM move below, 842,628 after. See
+  `test-roms/PCE-BENCH-LICENSE.txt`.
 
 Harness check (SuperCard/Chis model):
 
@@ -168,7 +169,17 @@ note. Hand adaptations on top of the conversion are also marked
   `work/pce-build/memory-pristine.s` over the d69c565 restore
   before conversion (same pattern as cart/vdc); without that copy
   the AREA split is lost and ROM `bl memset_` sites fail to link.
-- IWRAM budget: PCE_RAM moved 0x3004E00 → 0x3005A00
+- IWRAM-resident IO dispatch + tile decode: io.s `wram_code1`
+  (`IO_R`/`IO_W` dispatchers, TIMER/IRQ handlers) moved ROM →
+  IWRAM by removing the io.s converter override (dispatch is
+  table-based; the section has no `bl`), and cart.s
+  `RedrawTiles`/`dotiles` moved to `wram_code2` with the tslo2
+  cluster (called only via the tslo2-exit veneer; decode cost is
+  per dirty tile group, so this matters for scrolling/uploading
+  games even though static smoke does not exercise it). Bench
+  gate: 1,123,588 → 842,628 cycles with identical state/VRAM
+  hashes; smoke unchanged (560,813 → 560,901, VRAM hash identical).
+- IWRAM budget: PCE_RAM moved 0x3004E00 → 0x3005C00
   (ch0waveform follows at PCE_RAM−0x100; the last $200 step made
   room for the IWRAM render cluster above), and the PCE-RAM tail buffers that moved to
   EWRAM (oam_buffer1/2/3, yscale_extra/lookup, chr_decode) live at
@@ -197,8 +208,8 @@ note. Hand adaptations on top of the conversion are also marked
   originally 841,624 cycles/frame endframe→endframe (gate-measured),
   of which ≈641k is emulation work and ≈200k is waitframe poll
   spin at that phase. With the IWRAM render cluster, the pacing
-  fix below, and the memory-handler move the period is 560,813
-  cycles (≈ work only). Fixed-frame
+  fix below, and the memory/io-handler moves the period is
+  ≈560,900 cycles (≈ work only). Fixed-frame
   guest counts are quantized by the poll in the overrun regime —
   use gate cycles for before/after comparisons. chrfinish
   (entry→scan exit) was 86,595 cycles before the IWRAM move,
