@@ -158,7 +158,7 @@ static void pce_draw_str(int x, int y, const char *s, u16 fg, int scale)
     }
 }
 
-static void pce_menu_draw_u32(int x, int y, u32 v, u16 fg)
+static int pce_menu_draw_u32(int x, int y, u32 v, u16 fg)
 {
     char tmp[11];
     char rev[11];
@@ -168,11 +168,18 @@ static void pce_menu_draw_u32(int x, int y, u32 v, u16 fg)
     for (i = 0; i < n; i++) tmp[i] = rev[n - 1 - i];
     tmp[n] = 0;
     pce_draw_str(x, y, tmp, fg, 1);
+    return x + n * 8;
 }
 
-static void pce_menu_footer(const char *s)
+/* PocketNES-style bottom line (standardized across this
+ * repository's plugins): name, version and build. */
+static void pce_menu_bottom(void)
 {
-    pce_draw_str(8, 150, s, PCE_TEXT_NORMAL, 1);
+    int x;
+    pce_draw_str(8, 150, "PCEADVANCE 7.7.1 (", PCE_TEXT_NORMAL, 1);
+    x = 8 + 18 * 8;
+    x = pce_menu_draw_u32(x, 150, (u32)PCEADVANCE_BUILD_NUMBER, PCE_TEXT_NORMAL);
+    pce_draw_str(x, 150, ")", PCE_TEXT_NORMAL, 1);
 }
 
 extern int selected;
@@ -194,7 +201,7 @@ static int pce_streq(const char *a, const char *b)
     return *a == *b;
 }
 
-static void pce_menu_begin(int pageid, const char *title, const char *footer)
+static void pce_menu_begin(int pageid, const char *title)
 {
     int i;
     if (pageid == pce_page_id) return;
@@ -206,16 +213,15 @@ static void pce_menu_begin(int pageid, const char *title, const char *footer)
          * incremental so entering/leaving submenus does not
          * flash a full-screen repaint) */
         pce_fill_rect(0, 0, 240, 160, PCE_MENU_BG);
-        pce_draw_str(8, 6, "PCEADVANCE", PCE_TEXT_NORMAL, 2);
     } else {
         /* erase only the title, body and footer bands */
-        pce_fill_rect(8, 26, 232, 8, PCE_MENU_BG);
+        pce_fill_rect(8, 6, 232, 8, PCE_MENU_BG);
         pce_fill_rect(8, 44, 232, 100, PCE_MENU_BG);
         pce_fill_rect(8, 150, 232, 8, PCE_MENU_BG);
     }
     pce_page_id = pageid;
-    pce_draw_str(8, 26, title, PCE_TEXT_NORMAL, 1);
-    if (footer) pce_draw_str(8, 150, footer, PCE_TEXT_NORMAL, 1);
+    if (title) pce_draw_str(8, 6, title, PCE_TEXT_NORMAL, 1);
+    pce_menu_bottom();
 }
 
 static void pce_menu_line(int i, int y, const char *s)
@@ -225,11 +231,12 @@ static void pce_menu_line(int i, int y, const char *s)
     if (pce_linecache_ok[i] && pce_linecache_sel[i] == sel &&
         pce_streq(pce_linecache[i], s))
         return;
-    /* erase previous contents of this line (bar or plain), redraw */
-    pce_fill_rect(50, y - 2, 176, 11, sel ? PCE_MENU_BAR : PCE_MENU_BG);
+    /* PocketNES-style line (standardized): erase the line band,
+     * '*' indicator at x=8 when selected, text at x=16. */
+    pce_fill_rect(8, y - 2, 224, 11, PCE_MENU_BG);
     if (sel)
-        pce_draw_str(52, y, ">", PCE_TEXT_HILITE, 1);
-    pce_draw_str(64, y, s, sel ? PCE_TEXT_HILITE : PCE_TEXT_NORMAL, 1);
+        pce_draw_str(8, y, "*", PCE_TEXT_HILITE, 1);
+    pce_draw_str(16, y, s, sel ? PCE_TEXT_HILITE : PCE_TEXT_NORMAL, 1);
     for (li = 0; li < 31 && s[li]; li++) pce_linecache[i][li] = s[li];
     pce_linecache[i][li] = 0;
     pce_linecache_sel[i] = sel;
@@ -242,9 +249,9 @@ void aboutmenu(void)
 {
     int y = 44;
     u32 key, prevkey;
-    pce_menu_begin(5,"ABOUT","B OR L+R BACK");
+    pce_menu_begin(5,"About");
     pce_draw_str(16, y, "VERSION ", PCE_TEXT_NORMAL, 1);
-    pce_draw_str(16 + 8 * 8, y, "7.7.0", PCE_TEXT_HILITE, 1);
+    pce_draw_str(16 + 8 * 8, y, "7.7.1", PCE_TEXT_HILITE, 1);
     y += 10;
     pce_draw_str(16, y, "BUILD ", PCE_TEXT_NORMAL, 1);
     pce_menu_draw_u32(16 + 6 * 8, y, (u32)PCEADVANCE_BUILD_NUMBER, PCE_TEXT_HILITE);
@@ -255,7 +262,6 @@ void aboutmenu(void)
     pce_draw_str(16, y, "HOST:   ", PCE_TEXT_NORMAL, 1);
     pce_draw_str(16 + 8 * 8, y, hostname[gbaversion], PCE_TEXT_HILITE, 1); y += 10;
     pce_draw_str(16, y, "PLUGIN PORT: MERKIN", PCE_TEXT_NORMAL, 1);
-    pce_menu_footer("B OR L+R BACK");
     prevkey = ~REG_P1;
     for (;;) {
         u32 pressed;
@@ -488,7 +494,7 @@ void drawui1() {
 	 * style (see helpers above). Items/actions unchanged; the old
 	 * XGFLASH2 header line is gone and control-related settings
 	 * moved into the Controls submenu. */
-	pce_menu_begin(2,"MENU","UP/DN SELECT  A OK  B BACK");
+	pce_menu_begin(2,0);
 	pce_menu_line(0,46,"Controls->");
 	pce_menu_line(1,56,"Display->");
 	pce_menu_line(2,66,"Other Settings->");
@@ -506,7 +512,7 @@ void drawui1() {
 void drawui0() {
 	char str[30];
 
-	pce_menu_begin(1,"CONTROLS","UP/DN SELECT A CHANGE B BACK");
+	pce_menu_begin(1,"Controls");
 	strmerge(str,"B autofire: ",autotxt[autoB]);
 	pce_menu_line(0,54,str);
 	strmerge(str,"A autofire: ",autotxt[autoA]);
@@ -520,7 +526,7 @@ void drawui0() {
 void drawui2() {
 	char str[30];
 
-	pce_menu_begin(3,"OTHER SETTINGS","UP/DN SELECT A CHANGE B BACK");
+	pce_menu_begin(3,"Other Settings");
 	strmerge(str,"VSync: ",vsynctxt[novblankwait]);
 	pce_menu_line(0,54,str);
 	strmerge(str,"FPS-Meter: ",autotxt[fpsenabled]);
@@ -538,7 +544,7 @@ void drawui2() {
 void drawui3() {
 	char str[30];
 
-	pce_menu_begin(4,"DISPLAY SETTINGS","UP/DN SELECT A CHANGE B BACK");
+	pce_menu_begin(4,"Display Settings");
 	strmerge(str,"Display: ",disptxt[g_scaling&3]);
 	pce_menu_line(0,54,str);
 	strmerge(str,"Scaling: ",flicktxt[flicker]);
@@ -576,8 +582,8 @@ void drawclock() {
 
 	if (!pce_streq(str, pce_lastclock)) {
 	int ci; for (ci = 0; ci < 8; ci++) pce_lastclock[ci] = str[ci]; pce_lastclock[8] = 0;
-	pce_fill_rect(168,26,64,8,PCE_MENU_BG);
-	pce_draw_str(168,26,str,PCE_TEXT_NORMAL,1);
+	pce_fill_rect(168,6,64,8,PCE_MENU_BG);
+	pce_draw_str(168,6,str,PCE_TEXT_NORMAL,1);
 	}
     }
 }
@@ -646,7 +652,7 @@ void brightset() {
 void multiboot() {
 	int i;
 	/* Modified in this repository: MODE3 status page (gbavid style). */
-	pce_menu_begin(6,"LINK TRANSFER",0);
+	pce_menu_begin(6,"Link Transfer");
 	pce_draw_str(16,54,"Sending...",PCE_TEXT_NORMAL,1);
 	i=SendMBImageToClient();
 	if(i) {
