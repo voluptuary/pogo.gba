@@ -20,12 +20,17 @@ source, comply with all applicable licenses.
 - **Upstream project:** Satoru (Game Boy / Game Boy Color emulator for GBA)
 - **Upstream author:** Excalica
 - **Upstream source:** https://github.com/Excalica/Satoru
-- **Imported revision:** `4520562ee516fee2a5747e7a5e1e920065a87273`
-  (upstream master including the `v1.0` tag `e790a53`, 2026-12-08),
-  merged history-preserving into `satoru/` (subtree merge; upstream
-  commits are ancestors of `main`). Previous import was upstream
-  `305237271e9bd91ca5405f877e5163e3a6fa0bcc` ("v0.99-rc1"), before
-  that `4436f2b` ("Version v0.9-rc1"). The v1.0 bring-in includes
+- **Imported revision:** `cc01649130ea887c663dfc8fe34a573db7689c36`
+  (upstream master at the `v1.01` tag, 2026-12-09), subtree-merged
+  into `satoru/` on top of the previous import
+  `4520562ee516fee2a5747e7a5e1e920065a87273` (upstream `v1.0` tag
+  `e790a53`, 2026-12-08); upstream commits are ancestors. Previous
+  imports were upstream `305237271e9bd91ca5405f877e5163e3a6fa0bcc`
+  ("v0.99-rc1"), before that `4436f2b` ("Version v0.9-rc1"). The
+  v1.01 bring-in adds upstream's fullscreen/io/lcd/sgb/state
+  fixes and timeout handling; our in-game version is aligned to
+  upstream (`VERSION "v1.01"` — this repository previously
+  versioned ahead with v1.0.1). The v1.0 bring-in includes
   the fullscreen renderer's changed-lines redraw (fixing the grey
   hash marks at the top left on SuperChis Prime / EZ-Flash Omega DE
   with the DSSMM plugin, Pokémon Trading Card Game, reported by
