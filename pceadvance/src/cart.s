@@ -784,9 +784,14 @@ notreload:
 	ldr r1,=chrshifttbl
 	ldr r1,[r1,r2,lsr#2]
 	ldr r0,=chrshift
-	str r1,[r0]
+ @ Modified in this repository: chrshift self-modify store disabled.
+ @ The tslo2 cluster now runs from IWRAM (wram_code2) where the store
+ @ would succeed and change the row shift from the ROM-build's fixed
+ @ lsr#13; rendering/back-compat investigation pending (see
+ @ ADAPTATION.md). The load above is retained as a no-op placeholder.
+ @ str r1,[r0]
 	ldr r11,=0x0ff00ff0
-	b tslo2
+	b tslo2veneer
 chrshifttbl:
 	add r5,r5,r0,lsr#13 @ 3=32, 4=64, 5=128.
 	add r5,r5,r0,lsr#12 @ 3=32, 4=64, 5=128.
@@ -946,6 +951,14 @@ chr1:
  @ ----------------------------------------------------------------------------
  @ chrfinish2	;end of frame...  finish up BGxCNTBUFF, set tileset depending on tile number
  @ ----------------------------------------------------------------------------
+ @ Modified in this repository: tslo2/trloop cluster moved to IWRAM
+ @ (wram_code2) for speed (ROM-resident loop cost ~60k cycles/frame in
+ @ the harness model; gate-measured). ROM->IWRAM branch range requires
+ @ the tslo2veneer trampoline; the IWRAM->ROM RedrawTiles call below
+ @ uses an adr/ldr-pc veneer. See ADAPTATION.md.
+tslo2veneer:
+	ldr pc,=tslo2
+	.section .iwram.wram_code2,"ax",%progbits
 tslo2:
 	ldr r0,[r8],#4 @ x & y offset
 	add r0,r0,r4,lsl#16
@@ -969,7 +982,9 @@ tsbo1:
 	cmp r4,r5 @ 160*4/3=213.33333
 	bne tslo2
 
-	bl RedrawTiles
+	ldr lr,=tslo2ret
+	ldr pc,=RedrawTiles
+tslo2ret:
 	ldmfd sp!,{r3-r9,r11,pc}
 
 tsbo2:
@@ -1061,6 +1076,7 @@ outofchrmem2:
 
  @ ----------------------------------------------------------------------------
  @ ----------------------------------------------------------------------------
+	.section .text,"ax",%progbits
 	.section .iwram.wram_globals2,"aw",%progbits
 
 romstart:

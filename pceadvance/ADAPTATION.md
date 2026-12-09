@@ -15,7 +15,7 @@ make -C pceadvance        # produces pceadvance/pceadvance.gba (+ .map)
 ```
 
 The first build also checks that `__iwram_end__` stays at or below
-`PCE_RAM` (0x3005800); the emulator's IWRAM layout is fixed by equates
+`PCE_RAM` (0x3005A00); the emulator's IWRAM layout is fixed by equates
 in `src/equates.h`, so an overflow would silently corrupt PCE RAM.
 
 ## Test ROMs
@@ -131,12 +131,28 @@ note. Hand adaptations on top of the conversion are also marked
   that were in ROM text; now word-aligned in wram_globals2).
 - `sprDMA_W` uses DMA3 instead of BIOS CpuFastSet SWI 0x0C (HLE BIOS
   does not reliably return from it in IRQ context).
-- `VDC_reset_` zeroes SCROLLBUFF1/2: the tslo2 sentinel scan assumes
-  zeroed first-frame entries; kernel residue in EWRAM can make it
-  run off the table. The scan itself is also hard-bounded to the
-  240-entry table (limit reloaded per iteration; tsbo2 clobbers r2).
-- IWRAM budget: PCE_RAM moved 0x3004E00 → 0x3005800
-  (ch0waveform follows), and the PCE-RAM tail buffers that moved to
+- `VDC_reset_` initializes SCROLLBUFF1/2 to the tslo2 sentinel
+  pattern (entry = `(−line)<<16`, X = 0; matching newY's
+  `scrollY+1−line` fill for scrollY = 0): the tslo2 scan looks for
+  an entry matching oldtilerow, and kernel residue in EWRAM can
+  otherwise make the first frame's scan run off the table. The scan
+  itself is also hard-bounded to the 240-entry table (limit
+  reloaded per iteration; tsbo2 clobbers r2).
+- IWRAM-resident render loop: the tslo2/tsbo2/trloop cluster moved
+  from ROM (.text) to IWRAM (`wram_code2` in cart.s), with a ROM
+  trampoline (`tslo2veneer`) for the ROM→IWRAM entry branch and an
+  `adr`/`ldr pc` veneer for the IWRAM→ROM `RedrawTiles` call (ARM
+  branch range is ±32 MB; ROM↔IWRAM distance is 80 MB). Gate
+  measurement (SuperCard runner `plugin_gate`, smoke ROM frame 200,
+  chrfinish entry → scan exit): 86,595 → 26,598 cycles (−60k per
+  guest frame), VRAM hash unchanged. The `chrshift` self-modify
+  store in chrfinish setup is disabled (commented, marked in
+  cart.s) to preserve the ROM build's fixed `lsr#13` row shift
+  exactly; re-enabling it with the store now landing in IWRAM is
+  part of the pending row-offset investigation below.
+- IWRAM budget: PCE_RAM moved 0x3004E00 → 0x3005A00
+  (ch0waveform follows at PCE_RAM−0x100; the last $200 step made
+  room for the IWRAM render cluster above), and the PCE-RAM tail buffers that moved to
   EWRAM (oam_buffer1/2/3, yscale_extra/lookup, chr_decode) live at
   0x02002000+ — deliberately below CD_PCM_RAM scratch
   (0x02007288+), which loadcart memsets during BRAM init. An earlier
@@ -152,11 +168,21 @@ note. Hand adaptations on top of the conversion are also marked
 ## Known issues (harness verification in progress)
 
 - Emulation runs in the mGBA harness (smoke and soundtest ROMs reach
-  the run loop, frames advance), but display rendering is not yet
-  correct: tilemap rows are partially skipped (the tslo2 sentinel
-  scan is hard-bounded to the scroll table; see the bound note
-  above) and the visible output is garbled/striped. Physical GBA/card
-  behaviour is UNVERIFIED.
+  the run loop, frames advance). Smoke text is legible but has
+  systematic glyph substitutions (e.g. E renders as F), occasional
+  multicolour speckle tiles, and the first tile column is
+  half-cropped by the 8 px centering offset; tile decode/row-offset
+  root cause is unconfirmed (suspects: the disabled `chrshift`
+  self-modify documented above, `ystart`/scaled-mode row offset,
+  dotiles decode). Physical GBA/card behaviour is UNVERIFIED.
+- Performance baseline (smoke ROM, harness model, guest frame 200):
+  total 841,624 cycles/frame endframe→endframe (gate-measured),
+  of which ≈641k is emulation work and ≈200k is waitframe VCOUNT
+  poll spin at that phase (the poll discards partial host frames
+  when emulation overruns; fixed-frame guest counts are therefore
+  a quantized, phase-sensitive metric — use gate cycles for
+  before/after comparisons). chrfinish (entry→scan exit) was
+  86,595 cycles before the IWRAM move above, 26,598 after.
 - Several writable variables that lived in ROM text in the original
   IWRAM-resident build had to move to RAM (vdcRegPtrL/H, tmapadr,
   oldtilerow, sheight); more may exist (e.g. SIO vars in io.s,
