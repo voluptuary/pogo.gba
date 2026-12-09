@@ -13,9 +13,47 @@
 #include "Gfx.h"
 #include "io.h"
 #include "Sound.h"
+#include "Equates.h"	// Modified in this repository: emuFlags bits for the PogoShell loader below.
 
 static void checkTimeOut(void);
 static void setupGraphics(void);
+
+/* Modified in this repository: derive emuFlags from the ROM file
+ * name exactly like FluBBa's builder does for embedded ROMs
+ * (extension -> GG/SG/SC/Coleco mode bits, "(j)" -> COUNTRY).
+ * The PogoShell ABI path previously passed 0, so GG games whose
+ * header byte is not a GG system byte (e.g. WingWarriors.gg has
+ * 0x4C) were detected as SMS: SMS scaling and 1-byte CRAM palette
+ * handling then garbled GG colors/display. */
+static int emuFlagsForRomName(const char *name) {
+	int flags = 0;
+	const char *ext = strrchr(name, '.');
+	if (ext != NULL) {
+		char e[8];
+		int i = 0;
+		while (ext[i] != '\0' && i < (int)sizeof(e) - 1) {
+			char c = ext[i];
+			e[i] = (char)((c >= 'A' && c <= 'Z') ? c + ('a' - 'A') : c);
+			i++;
+		}
+		e[i] = '\0';
+		if (strcmp(e, ".gg") == 0) flags |= GG_MODE;
+		else if (strcmp(e, ".sg") == 0) flags |= SG_MODE;
+		else if (strcmp(e, ".sc") == 0) flags |= SC_MODE;
+		else if (strcmp(e, ".col") == 0 || strcmp(e, ".rom") == 0) flags |= COL_MODE;
+	}
+	{
+		const char *p;
+		for (p = name; *p != '\0'; p++) {
+			if ((p[0] == '(' || p[0] == '[') &&
+			    (p[1] == 'j' || p[1] == 'J') && p[2] == ')') {
+				flags |= COUNTRY;
+				break;
+			}
+		}
+	}
+	return flags;
+}
 
 bool powerIsOn = true;
 bool gameInserted = false;
@@ -72,7 +110,7 @@ int main(int argc, char **argv) {
 		if (pogoFile != NULL) {
 			// Modified in this repository: remember the game name for the About page.
 			strlcpy(currentFilename, pogoFile->name, sizeof(currentFilename));
-			loadROM(pogoFile->romPtr, pogoFile->size, 0);
+			loadROM(pogoFile->romPtr, pogoFile->size, emuFlagsForRomName(pogoFile->name));	// Modified in this repository: extension-derived flags (see helper above).
 		}
 		else {
 			infoOutput("No roms found.");

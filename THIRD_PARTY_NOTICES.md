@@ -313,6 +313,18 @@ source, comply with all applicable licenses.
   Used only as a headless desktop reference for NGP/NGPC behaviour,
   like Stella for Atari; see `docs/provenance/ngpcraft-reference.md`.
 
+## Gearsystem emulator (desktop diagnostic reference, not vendored)
+
+- **Path:** `work/gearsystem-emu/` (git-ignored local clone; not committed)
+- **Source:** <https://github.com/drhelius/Gearsystem> at
+  `82c7ed2319afab047633a9df4a72b18ac03fe1df`.
+- **License:** GPL-3.0 (Ignacio Sanchez, drhelius); license text in
+  the clone's `LICENSE`. Used only as a headless desktop reference
+  for SMS/GG/SG-1000 behaviour, like Stella for Atari; the repo's
+  own runner `scripts/gearsystem_reference.cpp` links the upstream
+  core at build time inside ignored `work/`. See
+  `docs/provenance/gearsystem-reference.md`.
+
 ## a26 / Atari 2600 GBA plugin
 
 - **Path:** `a26/`

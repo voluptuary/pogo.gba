@@ -18,6 +18,21 @@ vendored submodule pins. This file records only the local delta.
 - `source/Shared/FileHelper.c` `getPogoFile()`: DSSMM PogoShell ABI
   first (`{filesize, addr, 0xFAB0BABE, 2}` at `0x0203FBF8`, cmdline
   at `0x0203FC08`), bounded legacy scan retained below.
+- `source/Main.c` `emuFlagsForRomName()`: the ABI load path derives
+  emuFlags from the ROM filename exactly like FluBBa's builder
+  (`.gg`→`GG_MODE`, `.sg`→`SG_MODE`, `.sc`→`SC_MODE`,
+  `.col`/`.rom`→`COL_MODE`, `(j)`→`COUNTRY`) instead of passing 0.
+  Without this, GG ROMs whose header byte is not a GG system byte
+  (e.g. WingWarriors.gg has `0x4C`) were detected as SMS on
+  hardware: SMS scaling tables and 1-byte CRAM palette handling
+  garbled GG colors/display. `loadCart` additionally syncs
+  `GG_MODE` when the header itself detects GG.
+- `source/Cart.s` `checkMachine`/`checkForHeader`: fall back to
+  `romSpacePtr` when `romBase` is still 0 (loadROM calls
+  checkMachine before loadCart sets romBase). Without this the
+  header byte was read from BIOS padding at `0x7FFF`, making
+  detection depend on the host BIOS byte (masked by mGBA,
+  wrong on hardware).
 - `source/Cart.s`: upstream `MiniBios.sms` (Power Base Converter
   mini BIOS, copyrighted, excluded by upstream `.gitignore`) is
   replaced by an original minimal boot BIOS written for this
@@ -67,6 +82,12 @@ source work/offline/devkitpro/devkitarm.sh
 make -C s8gba clean && make -C s8gba -j4
 ```
 
+Note: the upstream Makefile has no dependency from `Main.o` to the
+grit-generated `EmuFont.h`, so a parallel build can race it
+("EmuFont.h: No such file or directory"); just rerun `make`
+(the header exists after the first attempt) or build with `-j1`
+for clean builds.
+
 Harness verification follows the generic DSSMM playbook in
 `../harnesses/README.md` (plugin name for staging: `sms.gba`;
 ROM extensions `.sms`/`.gg`/`.sg`/`.sc`). Menu captures are
@@ -76,6 +97,10 @@ writes guest RAM on its first frame. Test ROMs used: the
 in-repo original `../test-roms/s8-smoke.sms` and retrobrews/
 sms-games homebrew staged under ignored `../work/` only
 (per-game distribution rights — do not commit/redistribute).
+Desktop reference: Gearsystem headless captures via
+`../scripts/capture-gearsystem-reference.sh` (see
+`../docs/provenance/gearsystem-reference.md`); GG rendering
+(WingWarriors) and SMS gameplay (2048) match the reference.
 
 Boot/display (fixed 2026-12-09): games now boot and render in
 the harness — 2048 title + gameplay (B = SMS Button 1 starts),

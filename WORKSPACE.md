@@ -93,6 +93,10 @@ State-sensitive comparisons need reproducible game state/input and TV standard; 
 
 Ngpcraft is the NGPC equivalent of the Stella reference: native-core headless captures via `scripts/capture-ngpcraft-reference.sh` (clone pinned under ignored `work/ngpcraft-emu`, cmake build offline, `scripts/ngpcraft_reference.py` runner). Fresh-clone offline setup, exact run procedure, and verified Sonic behaviour are in `docs/provenance/ngpcraft-reference.md`. Diagnostic only, never GBA timing evidence.
 
+## Gearsystem reference (SMS/GG/SG-1000 desktop diagnostic)
+
+Gearsystem is the SMS-like-systems equivalent of the Stella reference: native-core headless captures via `scripts/capture-gearsystem-reference.sh` (clone pinned under ignored `work/gearsystem-emu`, `g++` build offline, `scripts/gearsystem_reference.cpp` runner). Fresh-clone offline setup, exact run procedure, key-injection format, and verified WingWarriors/2048 behaviour are in `docs/provenance/gearsystem-reference.md`. Diagnostic only, never GBA timing evidence.
+
 ## Optional homebrew / PocketNES control
 
 RetroBrew catalog commit `0e16f397...`; `.bin` → `.a26` via `scripts/stage-homebrew-rom.sh` under ignored `work/`; rights vary, do not redistribute (see `docs/provenance/atari2600-homebrew-roms.md`).

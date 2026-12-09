@@ -1,0 +1,147 @@
+// Modified in this repository: headless desktop-reference runner
+// for Gearsystem (drhelius/Gearsystem, GPL-3.0), built against the
+// pinned upstream core cloned under ignored work/gearsystem-emu.
+// Diagnostic/visual reference only, like Stella for Atari: never
+// GBA timing evidence. See docs/provenance/gearsystem-reference.md.
+//
+// Usage: gearsystem_reference <rom> <frames> <out.ppm> [keys]
+//   keys: comma list of "first-last:mask" holds or "frame:mask"
+//         taps (1 frame), mask bits are Gearsystem GS_Keys:
+//         Up=0x01 Down=0x02 Left=0x04 Right=0x08
+//         SMS Button1 (Key_1)=0x10 Button2 (Key_2)=0x20 Start/Pause=0x80
+// Output: P6 PPM of the native packed framebuffer, plus one
+// stdout line: gearsystem system=N w=W h=H active=x0,y0,x1,y1 region=R
+// system: 0=SMS 1=GG 2=SG-1000 3=GG-in-SMS-mode (Gearsystem runtime info)
+
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
+
+#include "GearsystemCore.h"
+
+// The core's Log() references this flag, normally defined by the
+// desktop application (platforms/shared/desktop/application.cpp,
+// which we do not link): provide it here, logging stays enabled.
+bool g_mcp_stdio_mode = false;
+
+struct KeySpan {
+	int first;
+	int last;
+	int mask;
+};
+
+static bool parse_keys(const char *s, std::vector<KeySpan> &out) {
+	if (s == nullptr || *s == '\0')
+		return true;
+	std::string text(s);
+	size_t pos = 0;
+	while (pos < text.size()) {
+		size_t comma = text.find(',', pos);
+		std::string item = text.substr(pos, comma == std::string::npos ? std::string::npos : comma - pos);
+		size_t colon = item.find(':');
+		if (colon == std::string::npos)
+			return false;
+		std::string range = item.substr(0, colon);
+		int mask = (int)strtol(item.substr(colon + 1).c_str(), nullptr, 0);
+		size_t dash = range.find('-');
+		int first = (int)strtol(range.c_str(), nullptr, 10);
+		int last = first;
+		if (dash != std::string::npos)
+			last = (int)strtol(range.substr(dash + 1).c_str(), nullptr, 10);
+		out.push_back({first, last, mask});
+		if (comma == std::string::npos)
+			break;
+		pos = comma + 1;
+	}
+	return true;
+}
+
+int main(int argc, char **argv) {
+	if (argc < 4) {
+		fprintf(stderr, "usage: %s <rom> <frames> <out.ppm> [keys]\n", argv[0]);
+		return 2;
+	}
+	const char *rom_path = argv[1];
+	int frames = atoi(argv[2]);
+	const char *out_path = argv[3];
+	std::vector<KeySpan> keys;
+	if (argc > 4 && !parse_keys(argv[4], keys)) {
+		fprintf(stderr, "invalid key list: %s\n", argv[4]);
+		return 2;
+	}
+
+	FILE *f = fopen(rom_path, "rb");
+	if (f == nullptr) {
+		fprintf(stderr, "cannot open ROM: %s\n", rom_path);
+		return 2;
+	}
+	fseek(f, 0, SEEK_END);
+	long size = ftell(f);
+	fseek(f, 0, SEEK_SET);
+	std::vector<u8> rom((size_t)size);
+	if (size > 0 && fread(rom.data(), 1, (size_t)size, f) != (size_t)size) {
+		fprintf(stderr, "short read on ROM: %s\n", rom_path);
+		fclose(f);
+		return 2;
+	}
+	fclose(f);
+
+	GearsystemCore core;
+	core.Init(GS_PIXEL_RGBA8888);
+	if (!core.LoadROMFromBuffer(rom.data(), (int)rom.size(), nullptr, rom_path)) {
+		fprintf(stderr, "Gearsystem failed to load ROM: %s\n", rom_path);
+		return 1;
+	}
+
+	const int max_pixels = GS_RESOLUTION_MAX_WIDTH_WITH_OVERSCAN * GS_RESOLUTION_MAX_HEIGHT_WITH_OVERSCAN;
+	std::vector<u8> fb((size_t)max_pixels * 4, 0);
+	std::vector<s16> audio(8192, 0);
+	const int key_bits[7] = {Key_Up, Key_Down, Key_Left, Key_Right, Key_1, Key_2, Key_Start};
+	int cur_mask = 0;
+	for (int frame = 0; frame < frames; frame++) {
+		int want = 0;
+		for (const KeySpan &k : keys) {
+			if (frame >= k.first && frame <= k.last)
+				want |= k.mask;
+		}
+		if (want != cur_mask) {
+			for (int b : key_bits) {
+				if ((want & b) && !(cur_mask & b))
+					core.KeyPressed(Joypad_1, (GS_Keys)b);
+				else if (!(want & b) && (cur_mask & b))
+					core.KeyReleased(Joypad_1, (GS_Keys)b);
+			}
+			cur_mask = want;
+		}
+		int samples = 0;
+		core.RunToVBlank(fb.data(), audio.data(), &samples);
+	}
+
+	GS_RuntimeInfo info;
+	memset(&info, 0, sizeof(info));
+	core.GetRuntimeInfo(info);
+	const char *system_name = info.system_type == 1 ? "GG" :
+	                          info.system_type == 2 ? "SG-1000" :
+	                          info.system_type == 3 ? "GG-SMS-mode" : "SMS";
+	printf("gearsystem system=%d (%s) w=%d h=%d active=%d,%d,%d,%d region=%s\n",
+	       info.system_type, system_name, info.screen_width, info.screen_height,
+	       info.active_region[0], info.active_region[1], info.active_region[2], info.active_region[3],
+	       info.region == Region_PAL ? "PAL" : "NTSC");
+
+	FILE *out = fopen(out_path, "wb");
+	if (out == nullptr) {
+		fprintf(stderr, "cannot open output: %s\n", out_path);
+		return 2;
+	}
+	fprintf(out, "P6\n%d %d\n255\n", info.screen_width, info.screen_height);
+	int pixels = info.screen_width * info.screen_height;
+	for (int i = 0; i < pixels; i++) {
+		fputc(fb[(size_t)i * 4 + 0], out);
+		fputc(fb[(size_t)i * 4 + 1], out);
+		fputc(fb[(size_t)i * 4 + 2], out);
+	}
+	fclose(out);
+	return 0;
+}

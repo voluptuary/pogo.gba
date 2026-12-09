@@ -376,6 +376,7 @@ tbLoop1:
 	ldreq r1,g_BIOSBASE_COLECO	;@ COLECO
 	cmp r9,#HW_GG
 	ldreq r1,g_BIOSBASE_GG		;@ GG
+	orreq r0,r0,#GG_MODE		;@ Modified in this repository: header-detected GG must also set GG_MODE (drives GG scaling tables + frame-line setup; embedded ROMs carry it in header flags, the PogoShell ABI path supplies it from the extension).
 	bicne r2,r2,#0x40			;@ X as Start/Pause only on HW_GG
 	bicne r0,r0,#GG_MODE
 	cmpne r9,#HW_SMS2
@@ -584,6 +585,8 @@ cartInitSRAM:
 checkMachine:				;@ Returns machine in r0.
 ;@----------------------------------------------------------------------------
 	ldr r0,romBase
+	tst r0,r0
+	ldreq r0,romSpacePtr		;@ Modified in this repository: loadROM calls checkMachine before loadCart sets romBase; without this the header byte was read from BIOS padding at 0x7FFF, making machine detection depend on the host BIOS byte (wrong on hardware).
 	add r0,r0,#0x8000
 	ldrb r2,[r0,#-1]
 	and r2,r2,#0xF0
@@ -657,6 +660,8 @@ checkForHeader:				;@ Returns r0=0 if header found.
 	bic r3,#SRAMFLAG
 
 	ldr r1,romBase
+	tst r1,r1
+	ldreq r1,romSpacePtr		;@ Modified in this repository: see checkMachine above.
 	add r1,r1,#0x8000
 	ldr r0,[r1,#-0x10]
 	ldr r2,=0x20524D54			;@ "TMR "
