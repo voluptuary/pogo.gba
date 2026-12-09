@@ -1,17 +1,18 @@
-	IMPORT void
-	IMPORT empty_R
-	IMPORT empty_W
-	IMPORT empty_IO_W
-	IMPORT ram_R
-	IMPORT ram_W
-	IMPORT sram_R
-	IMPORT sram_W
-	IMPORT sram_W2
-	IMPORT cdram_W
-	IMPORT scdram_W
-	IMPORT rom_R0
-	IMPORT rom_W
-	IMPORT bytecopy_
-	IMPORT memset_
-	IMPORT memorr_
-	END
+@ Modified in this repository: converted from ARM SDT assembly to
+@ GNU as (see tools/sdt2gas.py and ../ADAPTATION.md).
+	.extern void
+	.extern empty_R
+	.extern empty_W
+	.extern empty_IO_W
+	.extern ram_R
+	.extern ram_W
+	.extern sram_R
+	.extern sram_W
+	.extern sram_W2
+	.extern cdram_W
+	.extern scdram_W
+	.extern rom_R0
+	.extern rom_W
+	.extern bytecopy_
+	.extern memset_
+	.extern memorr_
