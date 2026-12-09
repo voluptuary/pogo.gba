@@ -188,7 +188,15 @@ rawBios:
 //	.incbin "COLECO.ROM"
 #endif // EMBEDDED_ROM
 miniBios:
-	.incbin "MiniBios.sms"
+@Modified in this repository: the upstream MiniBios.sms (Sega Power
+@Base Converter mini BIOS) is copyrighted and not vendored here
+@(upstream .gitignore excludes *.sms). Stubbed with zeros for the
+@PogoShell plugin build: games boot from cartridge ROM as usual;
+@BIOS-area reads return 0 (region detection defaults). Real BIOS
+@support can be re-added by providing a MiniBios.sms at build time
+@and restoring the .incbin below.
+@	.incbin "MiniBios.sms"
+	.space 2048,0
 mdBios:
 	.byte 0x21, 0x01, 0xE1	;@ LD HL, $E101
 	.byte 0x25				;@ DEC H

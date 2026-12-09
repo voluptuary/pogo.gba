@@ -70,6 +70,8 @@ int main(int argc, char **argv) {
 	else {
 		const PogoFile *pogoFile = getPogoFile();
 		if (pogoFile != NULL) {
+			// Modified in this repository: remember the game name for the About page.
+			strlcpy(currentFilename, pogoFile->name, sizeof(currentFilename));
 			loadROM(pogoFile->romPtr, pogoFile->size, 0);
 		}
 		else {

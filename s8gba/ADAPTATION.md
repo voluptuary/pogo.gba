@@ -1,0 +1,71 @@
+# S8GBA in pogo.gba — PogoShell plugin adaptation
+
+<!-- Modified in this repository: added for the PogoShell/DSSMM plugin conversion. -->
+
+Upstream FluBBaOfWard/S8GBA (Sega 8-bit: SG-1000/SC-3000/Mark III/
+Master System/Game Gear/Othello/Coleco, Z80 + SegaVDP + SN76496) was
+imported by history-preserving subtree merge at `ef82d70`; see the
+S8GBA entry in `../THIRD_PARTY_NOTICES.md` for provenance and the
+vendored submodule pins. This file records only the local delta.
+
+## Plugin conversion (same pattern as NGPGBA/Satoru)
+
+- `Makefile`: cartridge builds link with the repository
+  `gba_cart.specs`/`gba_cart.ld` (newlib malloc/reent `.data` in
+  EWRAM, IWRAM stack-headroom assert), then `gbafix` and
+  `patch-crt0.py` (skips crt0's whole-EWRAM clear so the DSSMM
+  PogoShell ABI block at `0x0203FBF8` survives into `main()`).
+- `source/Shared/FileHelper.c` `getPogoFile()`: DSSMM PogoShell ABI
+  first (`{filesize, addr, 0xFAB0BABE, 2}` at `0x0203FBF8`, cmdline
+  at `0x0203FC08`), bounded legacy scan retained below.
+- `source/Cart.s`: upstream `MiniBios.sms` (Power Base Converter
+  mini BIOS, copyrighted, excluded by upstream `.gitignore`) is
+  stubbed with 2048 zero bytes; games boot from cartridge ROM and a
+  real BIOS can be restored by providing `MiniBios.sms` at build
+  time (see comment at the site). No BIOS files are vendored.
+
+## Menu standardization (PocketNES style, repo-wide rule)
+
+Shared FluBBa menu already matches the base style (`*` marker in
+column 0, gray normal / light-blue selected, `->` submenu marks).
+Local changes:
+
+- Main page: no centered "Main Menu" header; centered bottom line
+  `S8GBA v1.1.9` (`Shared/EmuMenu.c` `setupSubMenu()`, menu 1).
+- Names: "Controller->" → "Controls->" (page "Controls"),
+  "Settings->" → "Other Settings->" (page already "Other Settings").
+- Exit: main-menu "Exit" (last item) calls `exitEmulator()`
+  directly — no confirmation page (NGPGBA pattern).
+- About page: game name from `currentFilename` (set from the
+  PogoFile name in `main()`); upstream appended an uninitialized
+  catalog buffer. `resetConsole()` now closes the menu after
+  `loadCart()` (matches `loadROM()` ending). "SMS 2 Buttton" typo
+  fixed.
+
+## Build / test
+
+Offline host toolchain (see `../WORKSPACE.md`):
+
+```
+source work/offline/devkitpro/devkitarm.sh
+make -C s8gba clean && make -C s8gba -j4
+```
+
+Harness verification follows the generic DSSMM playbook in
+`../harnesses/README.md` (plugin name for staging: `sms.gba`;
+ROM extensions `.sms`/`.gg`/`.sg`/`.sc`). Menu captures are
+verified in the Chis harness with `load_failures=0`, and a
+plugin-gate debug run proved the Z80 executes guest code and
+writes guest RAM on its first frame. Test ROMs used: the
+in-repo original `../test-roms/s8-smoke.sms` and retrobrews/
+sms-games homebrew staged under ignored `../work/` only
+(per-game distribution rights — do not commit/redistribute).
+
+Known issue (2026-12-09): the game picture is black in the
+harness for every ROM tried, identically for a vanilla upstream
+build with the ROM embedded — so it is upstream behavior in
+this environment, not the conversion. NGPGBA renders in the
+same harness. Physical GBA results remain `UNVERIFIED` until
+owner-tested (`candidate/s8gba/{sms,gg,sg,sc}.gba` staged for
+`SYSTEM\PLUG\`); do not publish a release until the game
+screen is hardware-confirmed.

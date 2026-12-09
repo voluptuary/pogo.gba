@@ -3,6 +3,7 @@
 
 #include "Gui.h"
 #include "Shared/EmuMenu.h"
+#include "Shared/FileHelper.h"	// Modified in this repository: currentFilename for About page.
 #include "Shared/EmuSettings.h"
 #include "Main.h"
 #include "FileHandling.h"
@@ -71,18 +72,21 @@ static void ui11(void);
 const MItem dummyItems[] = {
 	{"", uiDummy},
 };
+/* Modified in this repository: PocketNES-standardized names across
+ * this repository's plugins (Controls, Other Settings) and direct
+ * Exit (no confirmation page; same exitEmulator() path as NGPGBA). */
 const MItem mainItems[] = {
 	{"File->", ui2},
-	{"Controller->", ui3},
+	{"Controls->", ui3},
 	{"Display->", ui4},
 	{"Machine->", ui5},
-	{"Settings->", ui6},
+	{"Other Settings->", ui6},
 	{"Debug->", ui7},
 	{"About->", ui8},
 	{"Sleep", gbaSleep},
 	{"Power On/Off", powerOnOff},
 	{"Reset Console", resetConsole},
-	{"Quit Emulator", ui10},
+	{"Exit", exitEmulator},
 };
 const MItem fileItems[] = {
 	{"Load Game->", selectGame},
@@ -149,14 +153,14 @@ const MItem quitItems[] = {
 const Menu menu0 = MENU_M("", uiNullNormal, dummyItems);
 Menu menu1 = MENU_M("Main Menu", uiAuto, mainItems);
 const Menu menu2 = MENU_M("File Handling", uiAuto, fileItems);
-const Menu menu3 = MENU_M("Controller Settings", uiAuto, ctrlItems);
+const Menu menu3 = MENU_M("Controls", uiAuto, ctrlItems);	// Modified in this repository: standardized name.
 const Menu menu4 = MENU_M("Display Settings", uiAuto, displayItems);
 const Menu menu5 = MENU_M("Machine Settings", uiAuto, machineItems);
 const Menu menu6 = MENU_M("Other Settings", uiAuto, setItems);
 const Menu menu7 = MENU_M("Debug", uiAuto, debugItems);
 const Menu menu8 = MENU_M("About", uiAbout, dummyItems);
 const Menu menu9 = MENU_M("Load Game", setupSubMenuText, fnList9);
-const Menu menu10 = MENU_M("Quit Emulator?", uiAuto, quitItems);
+const Menu menu10 = MENU_M("Exit?", uiAuto, quitItems);	// Modified in this repository: kept for menu table completeness; main-menu Exit now leaves directly.
 const Menu menu11 = MENU_M("Select Machine", uiSelectMachine, fnList11);
 const Menu menu12 = MENU_M("Delete NVRAM", setupSubMenuText, dummyItems);
 const Menu menu13 = MENU_M("Delete States", setupSubMenuText, dummyItems);
@@ -171,7 +175,7 @@ const char *const dispTxt[] = {"Unscaled", "Scaled to fit", "Scaled to aspect"};
 const char *const machTxt[] = {"Auto", "SG-1000", "SC-3000", "OMV", "SG-1000 II", "Mark III", "Master System", "Master System 2", "Game Gear", "Mega Drive", "Coleco"/*, "MSX", "Sord M5"*/};
 const char *const bordTxt[] = {"Black", "Border Color", "None"};
 const char *const cntrTxt[] = {"Auto", "US (NTSC)", "Europe (PAL)", "Japan (NTSC)"};
-const char *const joypadTxt[] = {"Auto", "SMS 2 Buttton", "MD 3 Button", "MD 6 Button"};
+const char *const joypadTxt[] = {"Auto", "SMS 2 Button", "MD 3 Button", "MD 6 Button"};	// Modified in this repository: upstream typo fix.
 const char *const biosTxt[] = {"Off", "Auto", "On"};
 
 /// This is called at the start of the emulator
@@ -260,14 +264,14 @@ void powerOnOff() {
 void resetConsole() {
 	checkMachine();
 	loadCart(gEmuFlags);
+	closeMenu();	// Modified in this repository: resume emulation (matches loadROM()'s ending; NGPGBA pattern).
 }
 
 void updateGameInfo() {
-	char catalog[8];
-//	strlMerge(gameInfoString, "Game Name: ", ngpHeader->name, sizeof(gameInfoString));
-	strlcat(gameInfoString, " #", sizeof(gameInfoString));
-//	short2HexStr(catalog, ngpHeader->catalog);
-	strlcat(gameInfoString, catalog, sizeof(gameInfoString));
+	/* Modified in this repository: upstream appended an uninitialized
+	 * catalog buffer to gameInfoString. Show the loaded game name
+	 * (PogoFile name set in main(), embedded name set by browse). */
+	strlcpy(gameInfoString, currentFilename, sizeof(gameInfoString));
 }
 
 /**

@@ -146,9 +146,22 @@ DEPENDS	:=	$(OFILES:.o=.d)
 #---------------------------------------------------------------------------------
 # main targets
 #---------------------------------------------------------------------------------
+# Modified in this repository (pogo.gba): PogoShell/DSSMM plugin build -
+# link cartridge builds with the repository gba_cart.ld via
+# gba_cart.specs (newlib malloc/reent data in EWRAM; stack assert),
+# gbafix the header, and skip crt0's whole-EWRAM clear so the DSSMM
+# PogoShell ABI block at 0x0203FBF8 survives into main() (see
+# patch-crt0.py and Shared/FileHelper.c getPogoFile()).
 $(OUTPUT).gba	:	$(OUTPUT).elf
+	$(SILENTCMD)$(OBJCOPY) -O binary $< $@
+	@echo built ... $(notdir $@)
+	$(SILENTCMD)gbafix $@ -t$(GAME_TITLE) -c$(GAME_CODE) -m$(MAKER_CODE)
+	python3 ../patch-crt0.py $@
 
 $(OUTPUT).elf	:	$(OFILES)
+	$(SILENTMSG) linking cartridge
+	$(ADD_COMPILE_COMMAND) end
+	$(SILENTCMD)$(LD) -specs=../gba_cart.specs $(LDFLAGS) $(OFILES) $(LIBPATHS) $(LIBS) -o $@
 
 
 #---------------------------------------------------------------------------------

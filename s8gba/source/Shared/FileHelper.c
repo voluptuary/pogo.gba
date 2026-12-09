@@ -1,3 +1,4 @@
+// Modified in this repository; see Git history for details.
 #include <gba.h>
 
 #include <string.h>
@@ -118,6 +119,24 @@ const char *romNameFromPos(int pos) {
 }
 
 const PogoFile *getPogoFile() {
+	// Modified in this repository: DSSMM PogoShell ABI first ({filesize, addr,
+	// 0xFAB0BABE, 2} at 0x0203FBF8, cmdline at 0x0203FC08); the legacy scan
+	// below finds nothing on DSSMM kernels.
+	{
+		const volatile u32 *abi = (const volatile u32 *)0x0203FBF8;
+		if (abi[2] == 0xFAB0BABE && abi[3] == 2 && abi[0] != 0 &&
+		    (abi[1] & 3) == 0 && abi[1] >= 0x08000000 && abi[0] <= 0x08E00000 && abi[1] <= 0x08E00000 - abi[0]) {
+			const char *s = (const char *)0x0203FC08;
+			pogoFile.romPtr = (u8 *)abi[1];
+			pogoFile.size = abi[0];
+			memset(pogoFile.name, 0, sizeof(pogoFile.name));
+			while (*s) s++;				// Skip plugin name
+			s++;					// Skip '\0' and '/' separator is part of next string
+			if (*s == '/') s++;
+			strncpy(pogoFile.name, s, sizeof(pogoFile.name) - 1);
+			return &pogoFile;
+		}
+	}
 	u32 temp = (u32)(*(u8 **)0x0203FBFC);
 	char pogoshell = ((temp & 0xFE000000) == 0x08000000)?1:0;
 
@@ -143,18 +162,22 @@ const PogoFile *getPogoFile() {
 			if (!*s)
 				break;
 			*s = 0;									// Terminate directory name.
-			while (strcmp((char *)magPtr, d)) {		// Find directory
+			while (magPtr < (u32 *)0x0A000000 - 10 && strcmp((char *)magPtr, d)) {		// Find directory
 				magPtr += 10;
 			}
+			if (magPtr >= (u32 *)0x0A000000 - 10) return NULL;
 			magPtr = (u32 *)((u8 *)filePtr + magPtr[9]);
+			if (magPtr >= (u32 *)0x0A000000) return NULL;
 		}
-		while (strcmp((char *)magPtr, d)) {			// Find file
+		while (magPtr < (u32 *)0x0A000000 - 10 && strcmp((char *)magPtr, d)) {			// Find file
 			magPtr += 10;
 		}
+		if (magPtr >= (u32 *)0x0A000000 - 10) return NULL;
 		pogoFile.size = magPtr[8];					// File size
 
 		pogoFile.romPtr = (*(u8 **)0x0203FBFC);
-		memcpy(&pogoFile.name, d, 32);
+		memset(pogoFile.name, 0, sizeof(pogoFile.name));
+		strncpy(pogoFile.name, d, sizeof(pogoFile.name) - 1);
 		return &pogoFile;
 	}
 	return NULL;
