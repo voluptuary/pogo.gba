@@ -1617,7 +1617,9 @@ bank_search_vram1:
 	subs r7,r7,#1
 	bne 0b
 	@Is old_bank already in bg_victim_map[0..31]?
-	ldr r3,=0x02028220
+	ldr r3,=bg_reload_state
+	add r3,r3,#0x27000
+	add r3,r3,#0x190
 	mov r7,#32
 1:
 	ldrb r12,[r3],#1
@@ -1626,7 +1628,9 @@ bank_search_vram1:
 	subs r7,r7,#1
 	bne 1b
 	@Store old_bank into victim slot bg_victim_cursor
-	ldr r3,=0x02028220
+	ldr r3,=bg_reload_state
+	add r3,r3,#0x27000
+	add r3,r3,#0x190
 	ldrb r7,[r3,#32]		@bg_victim_cursor (0..31)
 	strb r4,[r3,r7]
 	add r12,r7,#1
@@ -1638,7 +1642,9 @@ bank_search_vram1:
 	ldrlo r0,=0x0600A000
 	addlo r0,r0,r7,lsl#11
 	subhs r7,r7,#4
-	ldrhs r0,=0x02028800
+	ldrhs r0,=bg_reload_state
+	addhs r0,r0,#0x27000
+	addhs r0,r0,#0x770
 	addhs r0,r0,r7,lsl#11
 	mov r1,agbptr
 	mov r2,#2048
@@ -1660,7 +1666,9 @@ bank_search_loop_vram1:
 	ldrb r7,[r4,#96]
 	cmp r7,#0
 	bxeq lr
-	ldr r3,=0x02028220
+	ldr r3,=bg_reload_state
+	add r3,r3,#0x27000
+	add r3,r3,#0x190
 	mov r7,#32
 victim_search_loop_vram1:
 	ldrb r4,[r3],#1
@@ -1677,7 +1685,9 @@ found_victim_bank_vram1:
 	ldrlo r1,=0x0600A000
 	addlo r1,r1,r7,lsl#11
 	subhs r7,r7,#4
-	ldrhs r1,=0x02028800
+	ldrhs r1,=bg_reload_state
+	addhs r1,r1,#0x27000
+	addhs r1,r1,#0x770
 	addhs r1,r1,r7,lsl#11
 	b 0f
 found_matching_bank_vram1:
@@ -1716,7 +1726,9 @@ bg_victim_reset:
 	ldr r0,=bg_reload_state
 	mvn r1,#0
 	strb r1,[r0,#95]		@bg_reload_state[95] = 0xFF (initialized magic)
-	ldr r0,=0x02028220
+	ldr r0,=bg_reload_state
+	add r0,r0,#0x27000
+	add r0,r0,#0x190
 	mov r2,#32
 1:
 	str r1,[r0],#4

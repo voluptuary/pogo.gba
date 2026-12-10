@@ -2762,6 +2762,15 @@ scale75_exit:
 	ldmfd sp!,{r10,pc}
 
 check_spr_scale_mode:
+	ldrb_ r1,has_vram	@CHR-RAM games: the cache clearing below assumes the
+	cmp r1,#0
+	bxne lr		@bankable im_lazy path can repopulate _agb_real_bg_map
+	@and spr_cache_disp; CHR-RAM has no such path (bankable_vrom=0),
+	@and the dirty-tile renderer matches slots BY _agb_real_bg_map,
+	@so clearing it (or marking every tile dirty first) leaves all
+	@tiles unrendered - solid backdrop (Zelda pink, Metroid black).
+	@Sprite-size toggles on CHR-RAM games keep the existing cache,
+	@as they did before this function existed.
 	ldr r0,=_scaling
 	ldrb r0,[r0]
 	and r0,r0,#3
