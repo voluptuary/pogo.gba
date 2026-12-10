@@ -1500,6 +1500,37 @@ static u8* decompress_rom(u8 *nes_header, u8 *cachebase, int page_size, int comp
 			}
 		}
 	}
+	//Copy the first 128K of PRG ROM to EWRAM and point those banks at the
+	//copy (restored from GamingFanboy365's PocketNES, whose loader kept
+	//this USE_ACCELERATION block active; Dwedit's restructured loader
+	//commented it out, leaving guest code executing straight from the
+	//cartridge window).  On RAM-window flash carts at fast wait states
+	//those window reads further into the cartridge are marginal and
+	//return garbage at random - the guest then executes garbage and
+	//wedges on a black screen at load (Abadox, Zelda, BurgerTime on
+	//EZ-Flash Omega DE / SuperChis; GamingFanboy365's build, which kept
+	//the EWRAM copy, loads them fine on the same hardware).  Code in
+	//EWRAM cannot misread.  The SRAM menu code reuses this EWRAM
+	//(BUFFER1-3), so redecompress() re-runs this copy on menu exit via
+	//init_cache -> here; memcpy_if_okay skips it while a savestate is
+	//loading (do_not_decompress), where the banks stay assigned to the
+	//cartridge copy instead.
+	if (comptype==0 && compdest!=cachebase)
+	{
+		int pages_to_copy=rompages;
+		if (rompages > 8 && rompages<=16 && page_size==32)
+		{
+			pages_to_copy=8;
+		}
+		if (pages_to_copy<=8)
+		{
+			u8 *src=compdest+(cartflags&TRAINER ? 512 : 0);
+			if (memcpy_if_okay(cachebase,src,pages_to_copy*16384))
+			{
+				assign_prg_pages2(cachebase,0,pages_to_copy*PRG_16);
+			}
+		}
+	}
 	if (comptype==2)
 	{
 		u8 *const VRAM=(u8*)0x06000000; //VRAM macro is defined in Libgba, so we #undef-ed it to use it here
