@@ -20,6 +20,10 @@ BIN       := $(SDT_DIR)/Bin
 WINE      ?= wine
 export WINEPREFIX ?= $(ROOT)/work/sdt/wineprefix
 export WINEDEBUG  ?= -all
+# wine refuses to start when WINEPREFIX (including parent dirs) does
+# not exist yet — the fresh-clone case. Create it up front; wine
+# initializes the prefix contents on first use.
+$(shell mkdir -p $(WINEPREFIX))
 
 SRC       := src
 OBJS      := $(SRC)/boot.o $(SRC)/io.o $(SRC)/main.o $(SRC)/cart.o \
