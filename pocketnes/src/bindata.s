@@ -20,7 +20,7 @@ fontpal:
 	.incbin "../src/fontpal.bin"
 
 @The multiboot image is intentionally NOT embedded in the cartridge
-@build (owner direction 2026-12-10, matching GamingFanboy365's layout):
-@the 76KB image only pushed the appended ROM further into the cartridge
-@window and broke its load on RAM-window flash carts.  The standalone
-@multiboot build (Makefile_mb) is unaffected.
+@build (owner direction 2026-12-10): the 76KB image only pushed the
+@appended ROM further into the cartridge window.  The standalone
+@multiboot build (Makefile_mb) is unaffected.  GOMULTIBOOT is 0 in
+@config.h, so the menu's Go Multiboot entry is gone too.

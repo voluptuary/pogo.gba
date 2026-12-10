@@ -21,9 +21,9 @@
 
 extern u8 _agb_real_bg_map[16];
 //The BG-reload victim cache in cart.s lives in the bg_reload_state
-//queue area (state + 0x27190, 32 entries + cursor), not the
-//bg_victim_map .sbss label in cart.s.  Deriving from the state base
-//keeps it correct under EWRAM layout shifts.
+//queue area (state + 0x27190, 32 entries + cursor), not the bg_victim_map
+//.sbss label in cart.s.  Deriving from the state base keeps it correct
+//under EWRAM layout shifts (the probe code in .ewram moved it before).
 extern u8 bg_reload_state[];
 #define BG_VICTIM_MAP (bg_reload_state + 0x27190)
 

@@ -43,7 +43,7 @@
 #define USE_GAME_SPECIFIC_HACKS 1	//Fixes Magic of Scheherazade (rearranges the banks in memory)
 #define USE_ACCELERATION 1	//Copies first 128K of ROM into EWRAM, not sure if this helps performance or not, but it does force 256 byte alignment.
 #define MULTIBOOT 0			//Allows the Link Transfer feature
-#define GOMULTIBOOT 0		//"Go Multiboot" feature (for multiboot builds); off in the cartridge build so the 76KB multiboot image is not embedded in nes.gba (GamingFanboy365 layout: appended ROM sits 76KB lower in the cartridge window)
+#define GOMULTIBOOT 0		//"Go Multiboot" feature (for multiboot builds); off in the cartridge build so the 76KB multiboot image is not embedded in nes.gba
 
 //Other options
 #define CHEATFINDER 1		//Enables the cheat finder

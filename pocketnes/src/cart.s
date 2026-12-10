@@ -462,7 +462,10 @@ lc2:
 	bl ntsc_pal_reset
 	bl timeout_reset
 	bl PPU_reset
-	bl_long display_bg_unpatch	@(MMC5 extended attributes and MMC2 patch display_bg)
+	.if LESSMAPPERS
+	.else
+	bl_long mmc5_unpatch	@(MMC5 extended attributes patch display_bg)
+	.endif
 	bl IO_reset
 	bl Sound_hardware_reset
 	bl sound_reset
@@ -1720,8 +1723,7 @@ bg_reload_reset:
 	subs r2,r2,#4
 	bne 0b
 	mvn r1,#0
-	ldr r0,=last_spr_scale_mode
-	strb r1,[r0]		@last_spr_scale_mode = 0xFF
+	strb r1,[r0,#0x38]		@last_spr_scale_mode = 0xFF
 bg_victim_reset:
 	ldr r0,=bg_reload_state
 	mvn r1,#0
@@ -1757,13 +1759,13 @@ bg_reload_commit_frame:
 	stmia r0,{r2,r3,r7,r9}		@restore agb_bg_map to frame-start state
 	ldr r2,[r4,#24]			@bg_recent_init
 	str_ r2,bg_recent
-	@copy bg_reload_queue to dma_bg_reload_queue (1 entry per iteration)
+	@copy bg_reload_queue to dma_bg_reload_queue (2 entries per iteration)
 	add r6,r4,#0x27000
 	add r8,r6,#0x80
 2:
-	ldmia r6!,{r0,r1}
-	stmia r8!,{r0,r1}
-	subs r5,r5,#1
+	ldmia r6!,{r0,r1,r2,r3}
+	stmia r8!,{r0,r1,r2,r3}
+	subs r5,r5,#2
 	bgt 2b
 	b 1f
 0:
@@ -1774,10 +1776,6 @@ bg_reload_commit_frame:
 	mov r0,#0
 	strh r0,[r4,#0]			@bg_frame_used = 0, bg_reload_count = 0
 	str r0,[r4,#4]			@bg_slot_end_line = 0
-	ldrb_ r0,mapper_number
-	cmp r0,#9
-	cmpne r0,#10
-	bleq_long mm2_spr_latch		@MMC2/MMC4 sprite banks (map9.s)
 	ldmfd sp!,{r2,r4-r9,r12,pc}
 
 	global_func bg_reload_prepare_vblank
@@ -1794,8 +1792,6 @@ bg_reload_prepare_vblank:
 	bics r1,r1,r2
 	ldrneb_ r1,mapper_number
 	cmpne r1,#5
-	cmpne r1,#9		@(MMC2/MMC4 decode into char blocks 2-3, map9.s)
-	cmpne r1,#10
 	beq 0f
 	ldr r1,=rom_is_compressed
 	ldr r1,[r1]
@@ -1873,7 +1869,7 @@ bg_reload_arm_vcount:
 	bxne lr
 	mov r6,#1
 	strb r6,[r4,#99]
-	add r6,r4,#0x27000		@active_bg_reloads_ext (bg_reload_state + 0x27100)
+	add r6,r4,#0x27000
 	add r6,r6,#0x100
 	ldrb r2,[r6,#1]
 	orr r5,r5,#0x20
@@ -1895,7 +1891,7 @@ bg_vcount_handler:
 	stmfd sp!,{r3-r11,lr}
 	ldr globalptr,=GLOBAL_PTR_BASE
 	ldr r4,=bg_reload_state
-	add r7,r4,#0x27000		@active_bg_reloads_ext (bg_reload_state + 0x27100)
+	add r7,r4,#0x27000
 	add r7,r7,#0x100
 0:
 	ldrb r8,[r4,#98]		@active_bg_reload_idx
@@ -1918,7 +1914,7 @@ bg_vcount_handler:
 	add r5,r5,r0,lsl#14		@0x06000000 + slot * 0x4000
 	bl_long im_lazy
 	ldr r4,=bg_reload_state
-	add r7,r4,#0x27000		@active_bg_reloads_ext (bg_reload_state + 0x27100)
+	add r7,r4,#0x27000
 	add r7,r7,#0x100
 1:
 	ldrb r8,[r4,#98]
@@ -1997,7 +1993,6 @@ last_spr_scale_mode:
  nesword3	.req r12
  mask		.req lr	@0xFF
 
-	.global render_tiles
 render_tiles:
 	@in: r2 = chr_decode, r3 = tilecount, r4 = nesptr, r5 = agbptr
 	@regs: r0=dest0, r1=dest1, r6=dest2, r7=pixels0, r8=pixels1, r9=nesword0, r10=nesword1, r11=nesword2, r12=nesword3
