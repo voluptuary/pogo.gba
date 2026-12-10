@@ -227,6 +227,15 @@ source, comply with all applicable licenses.
   fixes listed in `pceadvance/ADAPTATION.md` (each marked
   "Modified in this repository" at the site). Upstream history
   remains reachable ancestors of `main` via the subtree merge.
+- **Build toolchain (not shipped code):** the canonical build uses
+  ARM's proprietary Software Development Toolkit 2.51 (© ARM Ltd)
+  under Wine — the devkitPro/GAS conversion freezes on hardware, see
+  `pceadvance/ADAPTATION.md`. The public archive.org copy (item
+  `arm-sdt-2-51`, sha256 `88cf5797…`) is vendored at
+  `vendor/offline/toolchain/ARM_SDT_251_win32.zip` solely so fresh
+  forks can rebuild offline; setup extracts it to gitignored
+  `work/sdt-dl/`. Compiler runtime code linked into builds is ARM's
+  embedded library, as in FluBBa's original SDT-built binaries.
 
 
 ## S8GBA (Sega 8-bit emulator for GBA)
@@ -409,8 +418,11 @@ source, comply with all applicable licenses.
 - **Contents:** pinned offline build inputs/kernels/firmware used by harnesses.
 - **License/provenance:** recorded in `docs/provenance/` and component source
   locations where available. Do not add proprietary firmware or copyrighted
-  ROMs. If a component has no stated license, treat as GPL-2.0 for repository
-  handling until verified and recorded.
+  ROMs. One build-time exception: the ARM SDT 2.51 toolchain zip (proprietary,
+  archive.org `arm-sdt-2-51`) in `toolchain/`, needed to reproduce the
+  PCEAdvance binary offline; see the PCEAdvance section above and
+  `vendor/offline/README.md`. If a component has no stated license, treat as
+  GPL-2.0 for repository handling until verified and recorded.
 
 ## Repository source availability
 

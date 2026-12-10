@@ -151,18 +151,25 @@ plus harness counters narrowed the hardware-only freeze:
 > behaviorally identical gates to 042).
 
 
-Requires ARM SDT 2.51 under Wine (proprietary toolchain, not
-vendored here):
+Requires ARM SDT 2.51 under Wine. The toolchain zip is vendored in
+this repository (`vendor/offline/toolchain/ARM_SDT_251_win32.zip`,
+archive.org item `arm-sdt-2-51`, sha256 `88cf5797…`) and extracted
+to gitignored `work/sdt-dl/` by the normal offline setup — no
+download needed:
 
 ```sh
-# one-time fetch (archive.org item arm-sdt-2-51), under gitignored work/
-mkdir -p work/sdt-dl
-curl -L -o work/sdt-dl/ARM_SDT_251_win32.zip \
-  https://archive.org/download/arm-sdt-2-51/ARM_SDT_251_win32.zip
-(cd work/sdt-dl && unzip -q ARM_SDT_251_win32.zip)
-
-make -C pceadvance
+python3 scripts/setup-offline-workspace.py   # extracts SDT to work/sdt-dl/
+make -C pceadvance -j1
 ```
+
+Host prerequisite: `wine` with wine32:i386 on Ubuntu (the SDT
+executables are 32-bit; wine64 alone cannot run them — see
+`WORKSPACE.md` → Fresh fork quickstart). Setup also copies
+`MFC42.DLL`/`MSVCRT.DLL` from the archive root into `Bin/` (as the
+SDT installer does; a bare unzip leaves `armasm.exe` unable to load
+`armasm.dll`). To use a different SDT install instead, extract the
+archive.org zip manually into `work/sdt-dl/` and copy those DLLs
+into `ARM251/Bin/`.
 
 `make -C pceadvance` runs `armasm`/`armcc`/`armlink` from
 `work/sdt-dl/ARM_SDT_251/ARM251/Bin` via Wine (prefix
@@ -173,7 +180,10 @@ SETS "GBA"'`, C `-Ospace -apcs 3/interwork`, link
 -bin` (+ embedded lib path). The header (title `PCEAdvance`,
 gamecode `PCEA`, checksum `0x6e`) is in `boot.s`; no `gbafix`
 step is applied. Override `SDT_DIR`/`WINE`/`WINEPREFIX` for other
-installs. The toolchain itself is never committed.
+installs. (The toolchain zip is vendored under `vendor/offline/`
+for offline reproducibility — see `vendor/offline/README.md` and
+`THIRD_PARTY_NOTICES.md`; extracted trees stay in gitignored
+`work/`.)
 
 Layout: RO is linked at EWRAM `0x02000000` and RW at IWRAM
 `0x03000000`; `boot.s` copies RO→EWRAM and RW→IWRAM at startup

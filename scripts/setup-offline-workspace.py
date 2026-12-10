@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -125,6 +126,42 @@ def restore_toolchain() -> Path:
     return env_script
 
 
+SDT_ZIP = VENDOR / "toolchain" / "ARM_SDT_251_win32.zip"
+SDT_DEST = ROOT / "work" / "sdt-dl"
+
+
+def restore_sdt() -> None:
+    """Extract the vendored ARM SDT 2.51 zip for the PCEAdvance build.
+
+    The zip's SHA-256 is covered by vendor/offline/SHA256SUMS (verified
+    by verify_manifest()). Extraction is skipped when the compiler
+    executables are already present, so rerunning setup is cheap.
+    """
+    base = SDT_DEST / "ARM_SDT_251" / "ARM251"
+    compiler = base / "Bin" / "armcc.exe"
+    if not compiler.is_file():
+        if not SDT_ZIP.is_file():
+            raise SystemExit(f"missing vendored SDT archive: {SDT_ZIP}")
+        SDT_DEST.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(SDT_ZIP) as archive:
+            for name in archive.namelist():
+                parts = Path(name).parts
+                if Path(name).is_absolute() or ".." in parts:
+                    raise SystemExit(f"unsafe path in SDT archive: {name}")
+            archive.extractall(SDT_DEST)
+        if not compiler.is_file():
+            raise SystemExit(f"SDT extraction did not produce {compiler}")
+        print("ARM SDT 2.51 restored for PCEAdvance (work/sdt-dl/).")
+    # The SDT installer copies these runtime DLLs next to the tools in
+    # Bin/; a bare unzip leaves them in the ARM251 root and armasm.exe
+    # then fails with "Can't load armasm.dll".
+    for dll in ("MFC42.DLL", "MSVCRT.DLL"):
+        src = base / dll
+        dst = base / "Bin" / dll
+        if src.is_file() and not dst.is_file():
+            shutil.copyfile(src, dst)
+
+
 def main() -> None:
     if platform.system() != "Linux" or platform.machine() not in {"x86_64", "amd64"}:
         raise SystemExit("offline bundles currently target x86_64 Linux")
@@ -137,6 +174,13 @@ def main() -> None:
             "missing host platform tools: " + ", ".join(missing)
             + "; offline bundle currently supplies source and devkitARM, not these host tools"
         )
+    if shutil.which("wine") is None:
+        print(
+            "WARNING: wine not found. Only the PCEAdvance (SDT) build needs it; "
+            "install it with scripts/install-offline-host-tools.sh (Ubuntu: wine "
+            "with wine32:i386 for the 32-bit SDT executables). All other plugins "
+            "build without wine."
+        )
     verify_manifest()
     extract_mgba()
     restore_bundle(
@@ -144,6 +188,7 @@ def main() -> None:
         ROOT / "harnesses" / "third_party" / "dssmm",
         DSSMM_COMMIT,
     )
+    restore_sdt()
     env_script = restore_toolchain()
     restore_bundle(
         VENDOR / "sources" / f"libgba-{LIBGBA_COMMIT}.bundle",

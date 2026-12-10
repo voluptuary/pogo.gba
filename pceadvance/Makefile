@@ -1,10 +1,11 @@
 # PCEAdvance (FluBBa v7.5) DSSMM plugin - original SDT build.
 #
 # Builds the pristine upstream sources with ARM SDT 2.51 (armasm /
-# armcc / armlink) under Wine. The toolchain is proprietary and is
-# NOT vendored in this repository: fetch it once (see ADAPTATION.md)
-# and point SDT_DIR at the extracted tree:
+# armcc / armlink) under Wine. The proprietary toolchain zip is
+# vendored in this repository (vendor/offline/toolchain/) and
+# extracted by scripts/setup-offline-workspace.py to:
 #   work/sdt-dl/ARM_SDT_251/ARM251   (default, gitignored work area)
+# Needs wine with wine32:i386 on Ubuntu (see ADAPTATION.md).
 # Override SDT_DIR / WINE / WINEPREFIX for other installs.
 #
 # Restart note (2026-12-09): the earlier devkitPro/GAS conversion

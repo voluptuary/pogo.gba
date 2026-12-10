@@ -2,6 +2,36 @@
 
 Repository-owned toolchain and pinned sources for the PogoShell plugins in this repo (Atari 2600 `a26/` — the primary focus — plus Satoru `satoru/` and NGPGBA `ngpgba/`) plus the six DSSMM SuperCard/EZ-FLASH profiles (`harnesses/cards.json`). The setup below is plugin-agnostic: build/test scripts honor `PLUGIN_NAME` (default `a26`) and `PLUGIN_SOURCE_DIR` (default `a26`) so another plugin can be selected without editing the scripts. `vendor/offline/README.md` owns revisions/licenses/hashes. No network, pip, external git clone, or container pull for offline qualification. Host: x86_64 Ubuntu 24.04 (apt/dpkg/sudo/kernel supplied by the OS; this repo supplies the workspace software, not an OS). Generated binaries/images/build dirs stay ignored; physical cards unavailable in Codespaces.
 
+## Fresh fork quickstart (no prior knowledge needed)
+
+Supported platform: x86_64 Ubuntu 24.04 with git, Python 3, make and sudo already present (a GitHub Codespace on this repo works as-is). Everything else — compiler toolchain included — is restored from this repository; no network, Docker or container pull is needed to build the plugins. Run exactly:
+
+    scripts/install-offline-host-tools.sh        # sudo apt from the vendored local package repo; also installs wine if missing (see note)
+    python3 scripts/setup-offline-workspace.py  # verifies vendor hashes, restores devkitARM/libgba/Maxmod + ARM SDT 2.51 into work/
+    bash scripts/build-all-plugins.sh           # clean-builds every plugin and checks each SHA-256 against its current release
+
+`build-all-plugins.sh` needs no environment setup (it sources `work/offline/devkitpro/devkitarm.sh` itself), prints PASS/FAIL per plugin, and writes logs to `work/build-all/`. It is the turnkey check that a fresh fork builds everything. Notes:
+
+- **Wine/PCEAdvance:** PCEAdvance is built with the original proprietary ARM SDT 2.51 under Wine (the devkitPro/GAS conversion freezes on hardware — see `pceadvance/ADAPTATION.md`). The SDT zip is vendored at `vendor/offline/toolchain/ARM_SDT_251_win32.zip` and extracted by setup to `work/sdt-dl/`; nothing to download. The 32-bit SDT executables need `wine` **with wine32:i386** on Ubuntu (wine64 alone cannot run them). Codespace images already have this; on bare Ubuntu the install script above attempts it from the distribution archive (the one step that may use the network when wine is absent — wine .debs are not in the vendored package set).
+- **PocketNES needs no Docker.** `source work/offline/devkitpro/devkitarm.sh && make -C pocketnes -j4` produces the release binary byte-for-byte; the source/object order is pinned in `pocketnes/Makefile`/`Makefile_mb` (do not restore `$(wildcard)` — host and container make sort globs differently, which permutes mapper objects and changes the bytes).
+- **AGV Encoder (`gbavid/exe/AGV-Encoder.exe`) is not part of the plugin builds.** The exe is not tracked in git (the shipped copy is in the GBAVID release's `AGV-Encoder.zip`); rebuilding it with `gbavid/exe/build-windows-exe.sh` needs Wine plus a one-time network fetch of Windows Python/PyInstaller/FFmpeg. See `gbavid/exe/README.md`.
+
+Single-plugin builds (after setup; `source work/offline/devkitpro/devkitarm.sh` first):
+
+| Plugin | Command | Output |
+|---|---|---|
+| Atari 2600 (`a26`) | `bash scripts/build-plugin.sh` | `a26/prototype.gba` |
+| S8GBA | `make -C s8gba -j4` | `s8gba/s8gba.gba` |
+| GBAVID | `make -C gbavid/plugin -j4` | `gbavid/plugin/agv.gba` |
+| Image Viewer | `make -C image/plugin -j4` | `image/plugin/image.gba` |
+| NGPGBA | `make -C ngpgba -j4` | `ngpgba/ngpgba.gba` |
+| Satoru (EZ-Flash) | `make -C satoru VARIANT=ezflash -j4` | `satoru/satoru_ezflash.gba` |
+| Satoru (SuperCard) | `make -C satoru VARIANT=supercard -j4` (clean first) | `satoru/satoru_supercard.gba` |
+| PocketNES | `make -C pocketnes -j4` | `pocketnes/pocketnes.gba` |
+| PCEAdvance | `make -C pceadvance -j1` (wine; SDT in `work/sdt-dl/`) | `pceadvance/pceadvance.gba` |
+
+Expected release SHA-256 values are embedded in `scripts/build-all-plugins.sh`. If you change anything under `vendor/offline/`, run `python3 scripts/refresh-vendor-manifest.py` afterwards (offline setup verifies the manifest and fails closed otherwise). Troubleshooting: missing host tools → rerun `scripts/install-offline-host-tools.sh`; missing `work/offline/devkitpro/devkitarm.sh` → rerun `python3 scripts/setup-offline-workspace.py`; PCEAdvance-only failures → check wine/wine32 and `work/build-all/pceadvance.log`. The full harness baseline (mGBA/card models, six-profile gate) is the Bootstrap sequence below.
+
 ## Bootstrap (run once)
 
     scripts/install-offline-host-tools.sh
