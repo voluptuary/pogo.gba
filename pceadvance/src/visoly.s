@@ -9,6 +9,8 @@
 ; re-entered this plugin in the RAM window instead of the kernel.
 ;
 init_flashcart
+	stmfd sp!,{lr}	;save return: bl do_writes/do_reads clobber lr (PocketNES
+				;never returns from VISOLY_START, this plugin must)
 	adr r2,rom_addresses
 	adr r3,data_values
 	mov r4,#0	;number of same address in a run
@@ -17,7 +19,7 @@ init_flashcart
 	bl do_writes
 	mov r1,#14+14	;14 M3 reads, 14 G6 reads
 	bl do_reads
-	bx lr
+	ldmfd sp!,{pc}
 
 do_reads
 	stmfd sp!,{lr}
@@ -51,6 +53,7 @@ get_word
 	bx lr
 1
 	ldr r12,[r2,#-4]	;read old word again
+	sub r4,r4,#1		;decrease remaining count
 	bx lr
 
 get_hword

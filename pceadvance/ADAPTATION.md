@@ -320,19 +320,41 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   the RAM window and it restarted without a game (owner report:
   garbled screen, fade to black, PCEAdvance restarts game-less, on
   both EZ-Flash Omega DE and SuperChis). Now uses PocketNES's
-  exit method verbatim (owner direction): `exit()` keeps its
-  prelude, then `doReset` stops DMA/IME, restores default
-  waitstates, runs the full FluBBa visoly sequence (EZ-Flash
-  page-back writes, SuperCard firmware-map writes, Visoly writes,
-  M3/G6 reads — ported from PocketNES src/visoly.s into SDT
-  syntax in src/visoly.s), clears the soft-reset flag/register
-  with VRAM-clear only, and soft-resets to the cartridge entry
-  (the DSSMM kernel after the writes above). About page
-  reformatted to the repository standard (mixed-case plain
-  lines from y=40, no marker/value column). Harness (Chis full
-  kernel launch): exit reaches the kernel menu; About renders
-  in standard format. Hardware confirmation on EZ Omega DE +
-  SuperChis pending (candidate staged, not published).
+  exit method (owner direction): `exit()` keeps its prelude, then
+  `doReset` stops DMA/IME, restores default waitstates, runs the
+  full FluBBa visoly sequence (EZ-Flash page-back writes,
+  SuperCard firmware-map writes, Visoly writes, M3/G6 reads —
+  ported from PocketNES src/visoly.s into SDT syntax in
+  src/visoly.s), clears the soft-reset flag with VRAM-clear only,
+  and soft-resets to the cartridge entry (the DSSMM kernel after
+  the writes above).
+  Port bugs caught by harness instruction traces: (1) `io.o`
+  lacked a dependency on the INCLUDEd `visoly.s`, so an early
+  candidate silently linked the stale upstream `doReset`
+  (verified absent new tables in the staged harness image);
+  Makefile now has an explicit `io.o` rule. (2) `get_word`
+  repeat path missing `sub r4,r4,#1` (restored). (3)
+  `init_flashcart` ended in `bx lr` with `lr` clobbered by the
+  inner `bl get_word` calls, jumping back into `do_reads`
+  forever (counters decrementing in lockstep past zero);
+  PocketNES never returns from `VISOLY_START` but this plugin
+  must, so `init_flashcart` now saves/restores `lr`.
+  Verified (EZ harness, ezfomegade kernel, real launch
+  navigation): smoke/scroll/sprite/bench launch → run → Exit →
+  kernel save-data dialog → kernel menu → relaunch, failures=0.
+  SC/Chis harness: launch/menu/About OK; Exit completes visoly
+  and reaches the kernel, but the Chis kernel then loops in its
+  IWRAM stub/BIOS wait (white screen) — PocketNES shows the
+  identical SC-harness pattern at exit despite its
+  hardware-proven exit, so the SC post-SoftReset kernel reboot
+  is modelled divergent; physical SuperChis `UNVERIFIED`.
+  About reformatted to the repository standard (left-justified
+  mixed-case lines y=64..88, vertically centered block, no
+  PocketNES-core line). Multiboot removed: Link Transfer menu
+  item/function gone, `mbclient.o` out of build/link
+  (`max_multiboot_size`/`mb_header` defined in `ui.c`).
+  Hardware confirmation on EZ Omega DE + SuperChis pending
+  (candidate `candidate/pce-d02ee10d.gba` staged, not published).
 - **Incremental redraw (040):** per-page line cache in ui.c
   (`pce_menu_begin` draws header/footer once per page;
   `pce_menu_line` repaints only lines whose text/selection

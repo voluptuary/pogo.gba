@@ -27,7 +27,7 @@ $(shell mkdir -p $(WINEPREFIX))
 
 SRC       := src
 OBJS      := $(SRC)/boot.o $(SRC)/io.o $(SRC)/main.o $(SRC)/cart.o \
-             $(SRC)/ui.o $(SRC)/sound.o $(SRC)/mbclient.o $(SRC)/sram.o \
+             $(SRC)/ui.o $(SRC)/sound.o $(SRC)/sram.o \
              $(SRC)/h6280.o $(SRC)/vdc.o $(SRC)/cdrom.o $(SRC)/memory.o \
              $(SRC)/arcadecard.o
 
@@ -45,6 +45,11 @@ all: pceadvance.gba
 # e.g. cdrom.o still referenced pre-039 CD buffer addresses).
 HEADERS := $(wildcard $(SRC)/*.h)
 
+# io.s INCLUDEs visoly.s: explicit rule so visoly.s edits always relink io.o
+# (a plain prerequisite here would hijack $< and assemble visoly.s alone).
+$(SRC)/io.o: $(SRC)/io.s $(SRC)/visoly.s $(HEADERS)
+	cd $(SRC) && $(WINE) $(BIN)/armasm.exe $(ASMFLAGS) -o io.o io.s
+
 $(SRC)/%.o: $(SRC)/%.s $(HEADERS)
 	cd $(SRC) && $(WINE) $(BIN)/armasm.exe $(ASMFLAGS) -o $(notdir $@) $(notdir $<)
 
@@ -55,7 +60,7 @@ pceadvance.gba: $(OBJS)
 	cd $(SRC) && $(WINE) $(BIN)/armlink.exe -ro-base 0x02000000 \
 	  -rw-base 0x03000000 -first 'boot.o(rom_code)' \
 	  -libpath $(SDT_DIR)/lib/embedded -bin -o ../pceadvance.gba \
-	  boot.o io.o main.o cart.o ui.o sound.o mbclient.o sram.o \
+	  boot.o io.o main.o cart.o ui.o sound.o sram.o \
 	  h6280.o vdc.o cdrom.o memory.o arcadecard.o
 
 clean:

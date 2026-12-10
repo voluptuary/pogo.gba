@@ -13,7 +13,8 @@ void setdarknessgs(int dark);
 void setbrightnessall(int light);
 extern char *textstart;
 
-int SendMBImageToClient(void);	//mbclient.c
+u32 max_multiboot_size;	//boot.s imports this (init'd there); multiboot transfer removed
+romheader mb_header;		//main.c pogoshell name storage (was mbclient.c, now removed)
 
 //----asm calls------
 void resetSIO(u32);			//io.s
@@ -62,7 +63,6 @@ void restart(void);
 void aboutmenu(void);
 void controlsmenu(void);
 void exit(void);
-void multiboot(void);
 void scrolll(int f);
 void scrollr(void);
 void drawui1(void);
@@ -305,12 +305,11 @@ void aboutmenu(void)
      * 8px steps, no selection marker or highlighted value column.
      * Modified in this repository. */
     pce_menu_begin(5,"About");
-    pce_draw_str(8, 40, "PC Engine emulator for DSSMM", PCE_TEXT_NORMAL, 1);
-    pce_draw_str(8, 48, "Base: FluBBa PCEAdvance", PCE_TEXT_NORMAL, 1);
-    pce_draw_str(8, 56, "Core origin: Loopy PocketNES", PCE_TEXT_NORMAL, 1);
-    pce_draw_str(8, 64, "Plugin port: Merkin", PCE_TEXT_NORMAL, 1);
+    pce_draw_str(8, 64, "PC Engine emulator for DSSMM", PCE_TEXT_NORMAL, 1);
+    pce_draw_str(8, 72, "Base: FluBBa PCEAdvance", PCE_TEXT_NORMAL, 1);
+    pce_draw_str(8, 80, "Plugin port: Merkin", PCE_TEXT_NORMAL, 1);
     strmerge(str, "Host: ", hostname[gbaversion]);
-    pce_draw_str(8, 72, str, PCE_TEXT_NORMAL, 1);
+    pce_draw_str(8, 88, str, PCE_TEXT_NORMAL, 1);
     prevkey = ~REG_P1;
     for (;;) {
         u32 pressed;
@@ -328,9 +327,9 @@ void aboutmenu(void)
 #define MENU0ITEMS 4			//controlsmenu items
 #define MENU2ITEMS 5			//othermenu items
 #define MENU3ITEMS 4			//displaymenu items
-#define CARTMENUITEMS 9		//mainmenuitems when running from cart (not multiboot)
-#define MULTIBOOTMENUITEMS 8	//"" when running from multiboot
-const fptr fnlist1[]={controlsmenu,ui3,ui2,soundset,multiboot,sleep,restart,aboutmenu,exit};
+#define CARTMENUITEMS 8		//mainmenuitems when running from cart (not multiboot)
+#define MULTIBOOTMENUITEMS 7	//"" when running from multiboot
+const fptr fnlist1[]={controlsmenu,ui3,ui2,soundset,sleep,restart,aboutmenu,exit};
 const fptr fnlist0[]={autoBset,autoAset,controller,swapAB};
 const fptr fnlist2[]={vblset,fpsset,sleepset,ewramset,timerset};
 const fptr fnlist3[]={display,flickset,brightset,centerset};
@@ -549,12 +548,11 @@ void drawui1() {
 	pce_menu_line(2,56,"Other Settings->");
 	strmerge(str,"Sound: ",soundtxt[soundmode]);
 	pce_menu_line(3,66,str);
-	pce_menu_line(4,76,"Link Transfer");
-	pce_menu_line(5,86,"Sleep");
-	pce_menu_line(6,96,"Restart");
-	pce_menu_line(7,106,"About->");
+	pce_menu_line(4,76,"Sleep");
+	pce_menu_line(5,86,"Restart");
+	pce_menu_line(6,96,"About->");
 	if(mainmenuitems!=MULTIBOOTMENUITEMS) {
-		pce_menu_line(8,116,"Exit");
+		pce_menu_line(7,106,"Exit");
 	}
 }
 
@@ -698,24 +696,6 @@ void brightset() {
 	paletteinit();
 	PaletteTxAll();					//make new palette visible
 	initpalette();
-}
-
-void multiboot() {
-	int i;
-	/* Modified in this repository: MODE3 status page (gbavid style). */
-	pce_menu_begin(6,"Link Transfer");
-	pce_draw_str(8,54,"Sending...",PCE_TEXT_NORMAL,1);
-	i=SendMBImageToClient();
-	if(i) {
-		pce_fill_rect(8,54,208,8,PCE_MENU_BG);
-		if(i<3)
-			pce_draw_str(8,54,"Link error.",PCE_TEXT_NORMAL,1);
-		else
-			pce_draw_str(8,54,"Game is too big to send.",PCE_TEXT_NORMAL,1);
-		if(i==2) pce_draw_str(8,66,"(Check cable?)",PCE_TEXT_NORMAL,1);
-		for(i=0;i<90;i++)			//wait a while
-			waitframe();
-	}
 }
 
 void restart() {
