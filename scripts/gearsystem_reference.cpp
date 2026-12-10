@@ -115,6 +115,11 @@ int main(int argc, char **argv) {
 	const int max_pixels = GS_RESOLUTION_MAX_WIDTH_WITH_OVERSCAN * GS_RESOLUTION_MAX_HEIGHT_WITH_OVERSCAN;
 	std::vector<u8> fb((size_t)max_pixels * 4, 0);
 	std::vector<s16> audio(8192, 0);
+	std::vector<s16> *wav_samples = nullptr;
+	std::vector<s16> wav_storage;
+	if (getenv("GEARSYSTEM_DUMP_WAV") != nullptr) {
+		wav_samples = &wav_storage;
+	}
 	const int key_bits[7] = {Key_Up, Key_Down, Key_Left, Key_Right, Key_1, Key_2, Key_Start};
 	int cur_mask = 0;
 	for (int frame = 0; frame < frames; frame++) {
@@ -134,6 +139,12 @@ int main(int argc, char **argv) {
 		}
 		int samples = 0;
 		core.RunToVBlank(fb.data(), audio.data(), &samples);
+		if (wav_samples != nullptr) {
+			for (int i = 0; i < samples; i++) {
+				wav_samples->push_back(audio[(size_t)i * 2 + 0]);
+				wav_samples->push_back(audio[(size_t)i * 2 + 1]);
+			}
+		}
 	}
 
 	if (getenv("GEARSYSTEM_DUMP_VRAM") != nullptr) {
@@ -162,6 +173,32 @@ int main(int argc, char **argv) {
 		const char *spec = getenv("GEARSYSTEM_DUMP_RAM");
 		unsigned addr = (unsigned)strtoul(spec, nullptr, 16);
 		fprintf(stderr, "RAM[%04x]=%02x RAM[%04x]=%02x\n", addr, core.GetMemory()->Read((u16)addr), addr + 1, core.GetMemory()->Read((u16)(addr + 1)));
+	}
+	if (wav_samples != nullptr) {
+		// Gearsystem output sample rate: 44100 Hz stereo s16 (core default).
+		FILE *wf = fopen(getenv("GEARSYSTEM_DUMP_WAV"), "wb");
+		uint32_t data_bytes = (uint32_t)(wav_samples->size() * 2);
+		fwrite("RIFF", 1, 4, wf);
+		uint32_t riff_size = 36 + data_bytes;
+		fwrite(&riff_size, 4, 1, wf);
+		fwrite("WAVEfmt ", 1, 8, wf);
+		uint32_t fmt_size = 16;
+		fwrite(&fmt_size, 4, 1, wf);
+		uint16_t audio_fmt = 1, channels = 2;
+		fwrite(&audio_fmt, 2, 1, wf);
+		fwrite(&channels, 2, 1, wf);
+		uint32_t sample_rate = 44100;
+		fwrite(&sample_rate, 4, 1, wf);
+		uint32_t byte_rate = sample_rate * channels * 2;
+		fwrite(&byte_rate, 4, 1, wf);
+		uint16_t block_align = channels * 2, bits = 16;
+		fwrite(&block_align, 2, 1, wf);
+		fwrite(&bits, 2, 1, wf);
+		fwrite("data", 1, 4, wf);
+		fwrite(&data_bytes, 4, 1, wf);
+		fwrite(wav_samples->data(), 2, wav_samples->size(), wf);
+		fclose(wf);
+		fprintf(stderr, "wav: %zu frames (44100 Hz stereo)\n", wav_samples->size() / 2);
 	}
 	GS_RuntimeInfo info;
 	memset(&info, 0, sizeof(info));

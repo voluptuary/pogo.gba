@@ -37,6 +37,7 @@ SMSFrameRun:
 	stmfd sp!,{lr}
 SMSFrameLoop:
 	ldr vdpptr,=VDP0
+	bl psgAdvanceCycles			;@ Modified in this repository: timestamp base for PSG DAC writes
 	bl VDPDoScanline
 	cmp r0,#0
 	mov r0,#CYCLE_PSL

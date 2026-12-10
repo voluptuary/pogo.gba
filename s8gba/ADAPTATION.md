@@ -137,3 +137,60 @@ was dead (`$FF` forever) while rendering worked. SC-3000
 keyboard code writes its row before every keyboard read, so the
 default is harmless there. Verified: Jet Paco mission start and
 Cheril level start now respond to the stick/buttons.
+
+## Upstream missing-features implementation (2026-12-09)
+
+The upstream README lists three missing items; all three are now
+implemented locally. The upstream `Missing:` list in `README.md`
+is left as-is (upstream text), with a pointer added at the end of
+this document.
+
+### GG EEPROM (93C46) save
+
+- Detection: CRC32 of the ROM against known GG EEPROM titles
+  (plus the repo `test-roms/gg-eeprom-smoke.gg` fixture) in
+  `loadROM` (`source/FileHandling.c`), after `loadCart` (the C
+  `checkMachine()` there is a no-op NGP remnant; `gMachine` is
+  only valid once loadCart's asm checkMachine has run).
+- Serial protocol at `$8000` (DI/SK/CS, DO readback), control
+  `$FFFC` (bit7 init, bit3 enable), direct bytes `$8008-$8087`;
+  state machine in `FileHandling.c`, window/remap in `Cart.s`,
+  write intercept in `Memory.s` (`rom_W` and `ram1_W` — small
+  carts (`romMask<4`) dispatch `$FFFC` through `ram1_W` without
+  bankswitch decode, so both paths are hooked). Data persists in
+  the first 128 bytes of the NVRAM block; slot-2 mirrors refresh
+  on bank changes while enabled.
+- Verified: `gg-eeprom-smoke.gg` passes (serial WRITE `$1234` @5,
+  READ back, direct bytes) in Gearsystem (forced EEPROM mapper)
+  and S8GBA harness runs; game reads verified against the
+  desktop reference during development.
+
+### Pixel-accurate sprite collision + overflow
+
+- `SpriteParserM4` (`source/SegaVDP/SegaVDP.s`) now tests
+  opaque-pixel overlap (plane-OR masks, sign-aware shift)
+  between the first 8 sprites on a line instead of same-column
+  X overlap, and latches overflow independently of collision
+  (previously an already-latched collision skipped overflow
+  detection, and with the sprite-scan setting off — the default
+  — neither flag was ever set; the parser now runs from the
+  scanline hook in both modes, see `RendererGBA.s` earlyFrame).
+- Verified: `test-roms/sms-sprite-collision.sms` produces
+  byte-identical NT results in Gearsystem and S8GBA (band A
+  clear, band B collision, band C overflow).
+
+### Speech samples (PSG DAC playback)
+
+- Guest PSG writes are timestamped (scanline cycle counter,
+  advanced in `cpu.s` `SMSFrameRun`) into a 2048-entry queue in
+  `source/Sound.s`; `soundRender` applies them at their sample
+  positions inside the per-frame mixer render (227 half-cycles
+  per 31536 Hz sample) instead of collapsing each frame to the
+  final register state. This is the mechanism behind sampled
+  speech such as the SEGA chant.
+- Verified: `test-roms/sms-psgdac.sms` envelope step rate in
+  harness audio capture ~300-430/s after the change (was ~100/s;
+  Gearsystem reference ~504/s at its own guest pacing — rates
+  differ because the harness guest runs slower than real time).
+  Physical GBA audio result `UNVERIFIED` until owner-tested
+  (listen for the SEGA chant on a boot ROM).
