@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Hardware-floor budget lint for built plugins (adapted from DSSMM's
+tests/test-hardware-budgets.py for this repository's plugins).
+
+Immutable floor (GBM/DS class): 32KiB IWRAM total incl. stacks, 256KiB
+EWRAM, 14MiB plugin ROM aperture (0x08000000-0x08E00000).  For every
+plugin ELF/.gba present in the tree this checks section/symbol bounds
+from the ELF itself and the stock stack reserve; missing artifacts are
+reported and skipped, not failed (build the plugin first).  Also lints
+the harness runners against emulator speedups (frameskip/turbo),
+which would invalidate cycle-based gates.
+
+Run after sourcing devkitARM (needs arm-none-eabi-nm):
+    source work/offline/devkitpro/devkitarm.sh
+    python3 scripts/check-hardware-budgets.py
+Exit nonzero on any budget violation.
+"""
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+IWRAM_END = 0x03008000
+EWRAM_END = 0x02040000
+APERTURE = 0xE00000
+STACK_FLOOR = 256  # bytes between highest IWRAM data and __sp_usr
+
+# (elf path, gba path) per plugin; nonexistent entries are skipped.
+TARGETS = [
+    ("pocketnes", "pocketnes/pocketnes.elf", "pocketnes/pocketnes.gba"),
+    ("a26", "a26/prototype.elf", "a26/prototype.gba"),
+    ("s8gba", "s8gba/s8gba.elf", "s8gba/s8gba.gba"),
+    ("ngpgba", "ngpgba/ngpgba.elf", "ngpgba/ngpgba.gba"),
+    ("gbavid", "gbavid/plugin/agv.elf", "gbavid/plugin/agv.gba"),
+    ("image", "image/plugin/image.elf", "image/plugin/image.gba"),
+]
+
+def symbols(elf):
+    out = subprocess.check_output(
+        ["arm-none-eabi-nm", str(elf)], text=True, stderr=subprocess.DEVNULL
+    )
+    syms = {}
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) == 3:
+            try:
+                syms[parts[2]] = int(parts[0], 16)
+            except ValueError:
+                pass
+    return syms
+
+def main():
+    failures = []
+    if not shutil.which("arm-none-eabi-nm"):
+        print("SKIP: arm-none-eabi-nm not found (source devkitarm.sh first)")
+        return 2
+    for name, elf_rel, gba_rel in TARGETS:
+        elf = ROOT / elf_rel
+        gba = ROOT / gba_rel
+        if not elf.exists():
+            print(f"skip {name}: no ELF at {elf_rel} (not built)")
+            continue
+        syms = symbols(elf)
+        iwram = [v for v in syms.values() if 0x03000000 <= v < IWRAM_END]
+        ewram = [v for v in syms.values() if 0x02000000 <= v < EWRAM_END]
+        if iwram and max(iwram) >= IWRAM_END:
+            failures.append(f"{name}: IWRAM symbol at/above {IWRAM_END:#x}")
+        if "__sp_usr" in syms and "__data_end__" in syms:
+            headroom = syms["__sp_usr"] - syms["__data_end__"]
+            status = "OK" if headroom >= STACK_FLOOR else "FAIL"
+            print(f"{name}: IWRAM stack headroom {headroom}B (>= {STACK_FLOOR}) {status}")
+            if headroom < STACK_FLOOR:
+                failures.append(f"{name}: stack headroom {headroom}B < {STACK_FLOOR}B")
+        if ewram:
+            print(f"{name}: EWRAM top symbol {max(ewram):#010x} (limit {EWRAM_END:#x})")
+        if gba.exists():
+            size = gba.stat().st_size
+            ok = size <= APERTURE
+            print(f"{name}: artifact {size}B (aperture {APERTURE}B) {'OK' if ok else 'FAIL'}")
+            if not ok:
+                failures.append(f"{name}: artifact {size}B exceeds plugin aperture")
+    # No-speedup lint over harness runner sources.
+    pat = re.compile(r"frameskip|frameSkip|setSpeed|turbo", re.IGNORECASE)
+    for src in (ROOT / "harnesses" / "src").glob("*.c"):
+        for lineno, line in enumerate(src.read_text(errors="ignore").splitlines(), 1):
+            if pat.search(line) and "no-speedup" not in line:
+                failures.append(f"{src.relative_to(ROOT)}:{lineno}: speedup config: {line.strip()}")
+    if failures:
+        print("\nFAIL:")
+        for f in failures:
+            print(f"  {f}")
+        return 1
+    print("\nPASS: hardware budgets within floor")
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())

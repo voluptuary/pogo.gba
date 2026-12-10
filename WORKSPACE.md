@@ -147,6 +147,16 @@ Native Chis Pogo loader/FatFs/ABI fixture (system Python Unicorn + pinned `firmw
 
     PATH=/usr/bin:$PATH python3 harnesses/third_party/dssmm/superfw/scripts/test-native-plugins-arm.py --pack work/pocketnes-control --extension nes --game-bytes 40976
 
+Same replay with DSSMM upstream's IWRAM stack-guard write hook (generic copy in `harnesses/`, vendored original untouched):
+
+    source work/offline/devkitpro/devkitarm.sh
+    PATH=/usr/bin:$PATH python3 harnesses/test-native-plugins-arm.py --pack work/pocketnes-control --extension nes --game-bytes 40976
+
+Hardware-floor budgets lint over built plugin ELFs (IWRAM stack headroom, EWRAM bound, 14MiB aperture, no-speedup lint on harness runners; adapted from DSSMM's `tests/test-hardware-budgets.py`):
+
+    source work/offline/devkitpro/devkitarm.sh
+    python3 scripts/check-hardware-budgets.py
+
 See `docs/provenance/pocketnes-control.md`; physical card behavior remains `UNVERIFIED`.
 
 Satoru (GBC emulator plugin in `satoru/`): build with
