@@ -138,12 +138,16 @@ keyboard code writes its row before every keyboard read, so the
 default is harmless there. Verified: Jet Paco mission start and
 Cheril level start now respond to the stick/buttons.
 
-## Upstream missing-features implementation (2026-12-09)
+## Upstream missing-feature work (2026-12-09)
 
-The upstream README lists three missing items; all three are now
-implemented locally. The upstream `Missing:` list in `README.md`
-is left as-is (upstream text), with a pointer added at the end of
-this document.
+The upstream README lists three missing items. GG EEPROM support
+was implemented and retained below. Pixel-accurate sprite
+collision and timestamped PSG DAC playback were prototyped,
+verified against Gearsystem in the harness, and then removed at
+owner direction after Accurate mode was reported to freeze games;
+only the upstream sprite-scan collision path and direct PSG
+writes remain. The upstream `Missing:` list in `README.md` is
+left as-is (upstream text).
 
 ### GG EEPROM (93C46) save
 
@@ -165,50 +169,14 @@ this document.
   and S8GBA harness runs; game reads verified against the
   desktop reference during development.
 
-### Pixel-accurate sprite collision + overflow
+### Removed Accurate-mode prototypes
 
-- `SpriteParserM4` (`source/SegaVDP/SegaVDP.s`) now tests
-  opaque-pixel overlap (plane-OR masks, sign-aware shift)
-  between the first 8 sprites on a line instead of same-column
-  X overlap, and latches overflow independently of collision
-  (previously an already-latched collision skipped overflow
-  detection, and with the sprite-scan setting off — the default
-  — neither flag was ever set; the parser now runs from the
-  scanline hook in both modes, see `RendererGBA.s` earlyFrame).
-- Verified: `test-roms/sms-sprite-collision.sms` produces
-  byte-identical NT results in Gearsystem and S8GBA (band A
-  clear, band B collision, band C overflow).
-
-### Speech samples (PSG DAC playback)
-
-- Guest PSG writes are timestamped (scanline cycle counter,
-  advanced in `cpu.s` `SMSFrameRun`) into a 2048-entry queue in
-  `source/Sound.s`; `soundRender` applies them at their sample
-  positions inside the per-frame mixer render (227 half-cycles
-  per 31536 Hz sample) instead of collapsing each frame to the
-  final register state. This is the mechanism behind sampled
-  speech such as the SEGA chant.
-- Verified: `test-roms/sms-psgdac.sms` envelope step rate in
-  harness audio capture ~500/s in Accurate mode (was ~100/s
-  collapsed; Gearsystem reference ~504/s at its own guest pacing
-  — rates differ because the harness guest runs slower than
-  real time). Physical GBA audio result `UNVERIFIED` until
-  owner-tested (listen for the SEGA chant on a boot ROM).
-
-### Renderer mode toggle (Performance default)
-
-- Display Settings gains a **Renderer** option
-  (Performance/Accurate, persisted in `cfg.sprites` bit1;
-  old settings files and fresh boots default to Performance).
-- **Performance** (default): direct PSG writes (no DAC queue),
-  no sprite parser — i.e. published v1.1.9 behavior/cost.
-- **Accurate**: timestamped DAC queue + pixel sprite
-  collision/overflow (the implementations above).
-- Matched-state gate (SMS 2048, frames 200→201, identical
-  VRAM hashes): published v1.1.9 377,529 cycles;
-  v1.1.10 Performance 400,759 (+6.1%); Accurate 427,644
-  (+13.3% after parser optimizations: Y-range reject,
-  both-latched early-out, mask_i hoisting, fast paths).
-  Section-layout experiments (parser in IWRAM vs cold handlers
-  in EWRAM) measured worse overall and were reverted; the
-  shipped layout keeps port handlers/scaler in IWRAM.
+Pixel-accurate collision and PSG DAC speech were removed after
+owner hardware testing found that enabling Accurate froze games.
+The shipped code therefore returns to the upstream behavior:
+`SpriteParserM4` performs its original coarse collision check
+only in the existing Perfect Sprites scan path, and PSG writes go
+directly to the SN76496 mixer. There is no Renderer menu option.
+The earlier `sms-sprite-collision.sms` and `sms-psgdac.sms` test
+ROMs remain in `test-roms/` as historical test fixtures, but they
+no longer describe shipped behavior.

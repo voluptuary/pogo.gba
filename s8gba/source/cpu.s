@@ -37,16 +37,6 @@ SMSFrameRun:
 	stmfd sp!,{lr}
 SMSFrameLoop:
 	ldr vdpptr,=VDP0
-;@ Modified in this repository: advance PSG DAC timestamp (Accurate mode only).
-	ldr r0,=gRenderMode
-	ldrb r0,[r0]
-	cmp r0,#0
-	beq 1f
-	ldr r0,=psgCycleCount
-	ldr r1,[r0]
-	add r1,r1,#228
-	str r1,[r0]
-1:
 	bl VDPDoScanline
 	cmp r0,#0
 	mov r0,#CYCLE_PSL
