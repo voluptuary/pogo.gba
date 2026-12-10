@@ -588,6 +588,11 @@ SpriteParserM4:				;@ in r1 = scanline
 	ldrb r0,[vdpptr,#vdpStat]
 	tst r2,#0x40				;@ Check if display is on.
 	bxeq lr
+;@ Modified in this repository: both flags latched -> nothing to do.
+	mov r3,r0,lsr#5
+	and r3,r3,#3
+	cmp r3,#3
+	bxeq lr
 
 	stmfd sp!,{r1,r3-r12}
 	mov r4,r0					;@ r4 = status accumulator
@@ -608,6 +613,10 @@ SpriteParserM4:				;@ in r1 = scanline
 	ldr r2,[vdpptr,#vdpSprStop]
 	mov r6,#0
 	mov r7,#-0x80
+;@ Fast reject: if terminator is the very first SAT entry, no sprites.
+	ldrb r0,[r9]
+	cmp r0,r2
+	beq sc0End
 sp0Loop:
 	ldrb r0,[r9],#1				;@ MasterSystem OBJ, r0=Ypos.
 	cmp r0,r2
@@ -628,11 +637,43 @@ sp0End:
 	and r3,r3,#0x04
 	mov r3,r3,lsl#11
 	add r8,r8,r3				;@ r8 = sprite pattern base ((R6&4)<<11)
-	mov r10,#0					;@ i
+;@ Mode2 flags hoisted: r0-region temps below preserve r5/r6/r8.
+;@ zoom flag -> saved in r9 (reused per-pair below only after masks done).
+	ldrb r3,[vdpptr,#vdpMode2]
+	mov r9,r3,lsr#1
+	and r9,r9,#1				;@ r9 = zoom (mode2 bit0), kept across pair tests in r7? no: see note
+;@ NOTE: zoom needed per mask fetch; keep in r11 instead (fp), 8x16 tile mask in r10? r10 is i.
+;@ Simplest correct: recompute flags from a copy in r9-bit8..9 packed at loop entry:
+;@   r9 packed dx uses bit8 sign; store zoom in r11 (fp) slot instead:
+	mov r10,#0					;@ i (overwrites zoom copy above; flags reloaded below per outer sprite)
 sc1Loop:
 	cmp r10,r6
 	bhs sc0End
 	ldr r2,[r5,r10,lsl#2]		;@ entry_i
+;@ mask_i once per outer sprite -> r7 (preserved across inner loop in r7? inner clobbers r7/r1/r2/r3/r9/r11)
+;@ Inner loop uses r7 as temp, so park mask_i in stack slot via r4-adjacent? Use entry buffer spare:
+;@ store mask_i into buffer word1 of entry_i temporarily is unsafe (next line re-reads buffer? buffer rebuilt each line).
+;@ Instead: compute mask_i here and keep in r11 (fp); inner uses r11 only for sign -> move sign to r9 bit8 as before.
+	mov r7,r2,lsr#16
+	and r7,r7,#0xFF				;@ yoff_i
+	mov r1,r2,lsr#8
+	and r1,r1,#0xFF				;@ tile_i
+	ldrb r3,[vdpptr,#vdpMode2]
+	tst r3,#0x01
+	movne r7,r7,lsr#1			;@ zoom: pattern row = yoff>>1
+	tst r3,#0x02
+	andne r1,r1,#0xFE			;@ 8x16: even tile
+	mov r1,r1,lsl#5
+	add r1,r8,r1
+	mov r7,r7,lsl#2
+	add r1,r1,r7
+	ldrb r11,[r1]
+	ldrb r7,[r1,#1]
+	orr r11,r11,r7
+	ldrb r7,[r1,#2]
+	orr r11,r11,r7
+	ldrb r7,[r1,#3]
+	orr r11,r11,r7				;@ r11 = mask_i
 	mov r0,r10
 sc0Loop:
 	add r0,r0,#1
@@ -648,37 +689,13 @@ sc0Loop:
 	mov r7,r3
 	and r7,r7,#0xFF
 	subs r9,r7,r1				;@ signed dx = Xj-Xi (N if Xj<Xi)
-	mov r11,#0
-	movmi r11,#1				;@ r11 = sign
+	mov r7,#0
+	movmi r7,#1					;@ r7 = sign (temp; mask_i safe in r11)
 	rsbmi r9,r9,#0				;@ r9 = |dx|
 	cmp r9,#8
 	bhs sc0Loop
-	tst r11,#1
+	tst r7,#1
 	orrne r9,r9,#0x100			;@ pack sign into bit8
-scMasks:
-;@ fetch mask_i -> r7, mask_j -> r1. r9 = packed dx (sign bit8).
-;@ mask_i (entry r2):
-	mov r7,r2,lsr#16
-	and r7,r7,#0xFF				;@ yoff_i
-	mov r1,r2,lsr#8
-	and r1,r1,#0xFF				;@ tile_i
-	ldrb r2,[vdpptr,#vdpMode2]
-	tst r2,#0x01
-	movne r7,r7,lsr#1			;@ zoom: pattern row = yoff>>1
-	tst r2,#0x02
-	andne r1,r1,#0xFE			;@ 8x16: even tile
-	mov r1,r1,lsl#5
-	add r1,r8,r1
-	mov r7,r7,lsl#2
-	add r2,r1,r7				;@ r2 = pattern row address (keep in r2: r1 gets reused as data)
-	ldrb r1,[r2]
-	mov r7,r1
-	ldrb r1,[r2,#1]
-	orr r7,r7,r1
-	ldrb r1,[r2,#2]
-	orr r7,r7,r1
-	ldrb r1,[r2,#3]
-	orr r7,r7,r1				;@ r7 = mask_i (plane OR)
 ;@ mask_j (entry r3) -> r1:
 	mov r1,r3,lsr#16
 	and r1,r1,#0xFF				;@ yoff_j
@@ -706,14 +723,14 @@ scMasks:
 	tst r9,#0x100
 	bne scTestRev
 	and r9,r9,#0xFF
-	mov r2,r7,lsl r9
+	mov r2,r11,lsl r9
 	tst r2,r1
 	bne scHit
 	b sc0Loop
 scTestRev:
 	and r9,r9,#0xFF
 	mov r2,r1,lsl r9
-	tst r2,r7
+	tst r2,r11
 	bne scHit
 	b sc0Loop
 scHit:
