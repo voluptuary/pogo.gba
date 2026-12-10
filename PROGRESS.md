@@ -6,6 +6,13 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 
 ## 1. Current task
 
+### PCEAdvance menu Exit + About format (2026-12-10, owner report)
+
+- **Exit broken on DSSMM kernels (owner hardware):** menu Exit garbled, faded black, restarted PCEAdvance without a game (EZ Omega DE + SuperChis). Root cause: upstream `doReset` (visoly.s) writes only Flash2Advance/Visoly registers then soft-resets — nothing maps the DSSMM firmware back in, so BIOS re-enters the plugin in the RAM window. Fix in `pceadvance/src/ui.c`: `pce_return_to_kernel()` — SuperCard DSSMM stub jump (magic/size-guarded, same checks as gbavid/a26; note `size` is the word at image+0xCC, not the magic at +0xA0) then EZ-Flash page-back sequence, upstream `doReset` kept as fallback. Harness (Chis full kernel+SD launch): exit reaches kernel menu (was: blue screen when the size-index bug sent it down the EZ path in the model); smoke launch unchanged (`load_failures=0`).
+- **About submenu format:** rewritten to the repository standard (mixed-case plain lines at y=40 step 8, no selection marker or highlighted value column; footer unchanged). Harness About capture verified.
+- Candidate staged only: `candidate/pce-124e5e64.gba` (clean SDT rebuild from these sources). **No release publish** until owner hardware-confirms Exit on EZ Omega DE + SuperChis. Physical result `UNVERIFIED`.
+
+
 ### PocketNES Abadox random load crash — EWRAM-copy fix (2026-12-10, owner report)
 
 - **Symptom (owner hardware):** Abadox (MMC1, 128K PRG + 128K CHR) sometimes loads, sometimes crashes to a black screen requiring power cycle, on both EZ-Flash Omega DE and SuperChis. Dwedit 2020 release possibly unaffected (owner could not confirm); the "2026-12-07" build (v2.0.x) also reported loading it.

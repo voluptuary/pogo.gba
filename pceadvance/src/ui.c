@@ -86,6 +86,7 @@ void centerset(void);
 void timerset(void);
 
 void writeconfig(void);	//sram.c
+void strmerge(char *dst, char *src1, char *src2);	//defined below
 
 /* ---- PocketNES-style MODE3 bitmap menu (gbavid/image style) ----
  * Ported from gbavid/plugin/main.c (menu_frame/menu_footer/draw_str/
@@ -298,13 +299,18 @@ extern char *const hostname[];
 void aboutmenu(void)
 {
     u32 key, prevkey;
+    char str[30];
+    /* Repository-standard About page (same format as the other
+     * plugins): small title, plain mixed-case lines from y=40 at
+     * 8px steps, no selection marker or highlighted value column.
+     * Modified in this repository. */
     pce_menu_begin(5,"About");
-    pce_menu_line2(0, 61, "VERSION", "7.7.2");
-    pce_menu_line2(1, 71, "PC ENGINE EMULATOR FOR DSSMM", "");
-    pce_menu_line2(2, 81, "BASE: FLUBBA PCEADVANCE", "");
-    pce_menu_line2(3, 91, "CORE ORIGIN: LOOPY POCKETNES", "");
-    pce_menu_line2(4, 101, "HOST:", hostname[gbaversion]);
-    pce_menu_line2(5, 111, "PLUGIN PORT: MERKIN", "");
+    pce_draw_str(8, 40, "PC Engine emulator for DSSMM", PCE_TEXT_NORMAL, 1);
+    pce_draw_str(8, 48, "Base: FluBBa PCEAdvance", PCE_TEXT_NORMAL, 1);
+    pce_draw_str(8, 56, "Core origin: Loopy PocketNES", PCE_TEXT_NORMAL, 1);
+    pce_draw_str(8, 64, "Plugin port: Merkin", PCE_TEXT_NORMAL, 1);
+    strmerge(str, "Host: ", hostname[gbaversion]);
+    pce_draw_str(8, 72, str, PCE_TEXT_NORMAL, 1);
     prevkey = ~REG_P1;
     for (;;) {
         u32 pressed;
@@ -625,8 +631,10 @@ void drawclock() {
 
 	if (!pce_streq(str, pce_lastclock)) {
 	int ci; for (ci = 0; ci < 8; ci++) pce_lastclock[ci] = str[ci]; pce_lastclock[8] = 0;
-	pce_fill_rect(168,6,64,8,PCE_MENU_BG);
-	pce_draw_str(168,6,str,PCE_TEXT_NORMAL,1);
+	pce_fill_rect(168,6,64,8,PCE_MENU_BG);
+
+	pce_draw_str(168,6,str,PCE_TEXT_NORMAL,1);
+
 	}
     }
 }
@@ -724,6 +732,40 @@ void restart() {
 	__asm {mov sp,r0}
 	rommenu();
 }
+/* Kernel return for DSSMM kernels (modified in this repository).
+ * Upstream doReset (visoly.s) only writes Flash2Advance/Visoly cart
+ * registers and soft-resets: on DSSMM kernels nothing maps the
+ * firmware back in, so the BIOS re-enters the plugin in the RAM
+ * window and it restarts without a game.  Same checked return as
+ * gbavid/a26: SuperCard DSSMM return stub first (magic-guarded
+ * reads only), then the EZ-Flash kernel page-back sequence, then
+ * the upstream visoly reset as fallback for other carts.  This
+ * code runs from EWRAM (the plugin's _ro-base layout), so the
+ * cartridge-window remapping underneath cannot fault it. */
+static void pce_return_to_kernel(void)
+{
+	volatile u32 *image = (volatile u32 *)0x09800000;
+	volatile u32 *stub = (volatile u32 *)0x09a00000;
+	u32 size = image[0xcc/4];
+	if (image[0xa0/4] == 0x45505553u && image[0xa4/4] == 0x00574652u &&
+	    size >= 256 && size <= 0x200000 && !(size & 511) && stub[1] == 0x54525344u)
+		((void (*)(void))0x09a00000)();
+	*(volatile u16 *)0x04000208 = 0;	/* IME */
+	*(volatile u16 *)0x04000200 = 0;	/* IE */
+	*(volatile u16 *)0x040000BA = 0;	/* DMA0CNT_H */
+	*(volatile u16 *)0x040000C6 = 0;	/* DMA1CNT_H */
+	*(volatile u16 *)0x040000D2 = 0;	/* DMA2CNT_H */
+	*(volatile u16 *)0x040000DE = 0;	/* DMA3CNT_H */
+	*(volatile u16 *)0x09FE0000 = 0xD200;
+	*(volatile u16 *)0x08000000 = 0x1500;
+	*(volatile u16 *)0x08020000 = 0xD200;
+	*(volatile u16 *)0x08040000 = 0x1500;
+	*(volatile u16 *)0x09880000 = 0x8002;	/* kernel page */
+	*(volatile u16 *)0x09FC0000 = 0x1500;
+	((void (*)(void))0x08000000)();
+	for (;;) {}
+}
+
 void exit() {
 	writeconfig();					//save any changes
 	fadetowhite();
@@ -731,6 +773,7 @@ void exit() {
 	REG_BG0HOFS=0;
 	REG_BG0VOFS=0;
 	REG_BLDCNT=0;					//no blending
+	pce_return_to_kernel();
 	doReset();
 }
 

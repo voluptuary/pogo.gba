@@ -313,6 +313,21 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   the font. Verified in harness: smoke/bench gates identical to
   038; menu pages and exit-to-game clean. **Hardware test
   pending** (menu open/navigate/exit + Bonk on GB Micro).
+- **Kernel exit (2026-12-10):** menu Exit previously fell through to
+  upstream `doReset` (visoly.s), which writes only Flash2Advance/
+  Visoly cart registers and soft-resets — on DSSMM kernels nothing
+  maps the firmware back in, so the BIOS re-entered the plugin in
+  the RAM window and it restarted without a game (owner report:
+  garbled screen, fade to black, PCEAdvance restarts game-less, on
+  both EZ-Flash Omega DE and SuperChis). `exit()` now tries the
+  DSSMM SuperCard return stub first (magic/size-guarded reads at
+  0x09800000/0x09a00000, same pattern as gbavid/a26), then the
+  EZ-Flash kernel page-back sequence, then upstream `doReset` as
+  fallback. About page reformatted to the repository standard
+  (mixed-case plain lines from y=40, no marker/value column).
+  Harness (Chis full kernel launch): exit reaches the kernel menu;
+  About renders in standard format. Hardware confirmation on
+  EZ Omega DE + SuperChis pending (candidate staged, not published).
 - **Incremental redraw (040):** per-page line cache in ui.c
   (`pce_menu_begin` draws header/footer once per page;
   `pce_menu_line` repaints only lines whose text/selection
