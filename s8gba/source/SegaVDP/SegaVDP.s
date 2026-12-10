@@ -575,16 +575,22 @@ frameEndHook:
 ;@----------------------------------------------------------------------------
 SpriteParserM4:				;@ in r1 = scanline
 ;@ check spr collision & overflow.
+;@ Modified in this repository: pixel-accurate collision (opaque-pixel
+;@ overlap between any two of the first 8 sprites on the line) and
+;@ overflow latching independent of collision. Called from the
+;@ scanline hook in both sprite-scan modes (see RendererGBA.s).
+;@ Buffer entry (vdpSpritePosBuffer, 4 bytes/entry):
+;@   bits0-7 Xpos, bits8-15 tile, bits16-23 yoff (row within sprite).
+;@   (SAT halfword layout: [Xpos][tile].)
+;@ Registers on entry to sp0Add: r0=yoff, r7=SAT X/T index offset.
 ;@----------------------------------------------------------------------------
 	ldrb r2,[vdpptr,#vdpMode2]
 	ldrb r0,[vdpptr,#vdpStat]
 	tst r2,#0x40				;@ Check if display is on.
 	bxeq lr
-	tst r0,#0x20				;@ Is collision already set?
-	bxne lr
 
-	stmfd sp!,{r1,r3-r9}
-	mov r4,r0
+	stmfd sp!,{r1,r3-r12}
+	mov r4,r0					;@ r4 = status accumulator
 
 	sub r1,r1,#1
 	ldr r9,[vdpptr,#VRAMPtr]
@@ -613,37 +619,126 @@ sp0Chk:
 	adds r7,r7,#2
 	bne sp0Loop
 sp0End:
+;@----------------------------------------------------------------------------
+;@ Pixel collision test. r8 = SAT X/T area; pattern base from SPROffset.
+;@ r6 = collected count. r4 = status (overflow bit may be set).
+;@----------------------------------------------------------------------------
+	ldr r8,[vdpptr,#VRAMPtr]
+	ldrb r3,[vdpptr,#vdpSPROffset]
+	and r3,r3,#0x04
+	mov r3,r3,lsl#11
+	add r8,r8,r3				;@ r8 = sprite pattern base ((R6&4)<<11)
+	mov r10,#0					;@ i
 sc1Loop:
-	subs r6,r6,#1				;@ If there is only 1 sprite it can't collide with itself.
-	ble sc0End
-	mov r0,r6
-	ldrb r3,[r5],#4
+	cmp r10,r6
+	bhs sc0End
+	ldr r2,[r5,r10,lsl#2]		;@ entry_i
+	mov r0,r10
 sc0Loop:
-	subs r0,r0,#1
-	bmi sc1Loop
-	ldrb r2,[r5,r0,lsl#2]
-	subs r2,r2,r3
-	rsbmi r2,r2,#0
-	movs r2,r2,lsr#3
-	bne sc0Loop
-//	ldrb r1,[vdpptr,#vdpSPROffset]	;@ First or second half of VRAM for sprites?
-//	and r1,r1,#4
-								;@ Do pixel check here, Fantastic Dizzy needs it for "damage display".
-	orr r4,r4,#0x20				;@ Collision flag.
+	add r0,r0,#1
+	cmp r0,r6
+	bhs sc1Next
+	tst r4,#0x20
+	bne sc0End					;@ collision already latched: done
+	ldr r3,[r5,r0,lsl#2]		;@ entry_j
+;@ dx = Xj - Xi packed into r9: bits0-7 |dx|, bit8 = sign (1 if Xj<Xi).
+;@ r12 is vdpptr in this codebase: never write it.
+	mov r1,r2
+	and r1,r1,#0xFF
+	mov r7,r3
+	and r7,r7,#0xFF
+	subs r9,r7,r1				;@ signed dx = Xj-Xi (N if Xj<Xi)
+	mov r11,#0
+	movmi r11,#1				;@ r11 = sign
+	rsbmi r9,r9,#0				;@ r9 = |dx|
+	cmp r9,#8
+	bhs sc0Loop
+	tst r11,#1
+	orrne r9,r9,#0x100			;@ pack sign into bit8
+scMasks:
+;@ fetch mask_i -> r7, mask_j -> r1. r9 = packed dx (sign bit8).
+;@ mask_i (entry r2):
+	mov r7,r2,lsr#16
+	and r7,r7,#0xFF				;@ yoff_i
+	mov r1,r2,lsr#8
+	and r1,r1,#0xFF				;@ tile_i
+	ldrb r2,[vdpptr,#vdpMode2]
+	tst r2,#0x01
+	movne r7,r7,lsr#1			;@ zoom: pattern row = yoff>>1
+	tst r2,#0x02
+	andne r1,r1,#0xFE			;@ 8x16: even tile
+	mov r1,r1,lsl#5
+	add r1,r8,r1
+	mov r7,r7,lsl#2
+	add r2,r1,r7				;@ r2 = pattern row address (keep in r2: r1 gets reused as data)
+	ldrb r1,[r2]
+	mov r7,r1
+	ldrb r1,[r2,#1]
+	orr r7,r7,r1
+	ldrb r1,[r2,#2]
+	orr r7,r7,r1
+	ldrb r1,[r2,#3]
+	orr r7,r7,r1				;@ r7 = mask_i (plane OR)
+;@ mask_j (entry r3) -> r1:
+	mov r1,r3,lsr#16
+	and r1,r1,#0xFF				;@ yoff_j
+	mov r2,r3,lsr#8
+	and r2,r2,#0xFF				;@ tile_j
+	ldrb r3,[vdpptr,#vdpMode2]
+	tst r3,#0x01
+	movne r1,r1,lsr#1
+	tst r3,#0x02
+	andne r2,r2,#0xFE
+	mov r2,r2,lsl#5
+	add r2,r8,r2
+	mov r1,r1,lsl#2
+	add r3,r2,r1				;@ r3 = pattern row address (r2 reused as data below)
+	ldrb r1,[r3]
+	mov r2,r1
+	ldrb r1,[r3,#1]
+	orr r2,r2,r1
+	ldrb r1,[r3,#2]
+	orr r2,r2,r1
+	ldrb r1,[r3,#3]
+	orr r2,r2,r1
+	mov r1,r2				;@ r1 = mask_j
+;@ overlap test, sign-aware: bit8 of r9 set => Xj<Xi (lo=j)
+	tst r9,#0x100
+	bne scTestRev
+	and r9,r9,#0xFF
+	mov r2,r7,lsl r9
+	tst r2,r1
+	bne scHit
+	b sc0Loop
+scTestRev:
+	and r9,r9,#0xFF
+	mov r2,r1,lsl r9
+	tst r2,r7
+	bne scHit
+	b sc0Loop
+scHit:
+	orr r4,r4,#0x20
+	b sc0End
+sc1Next:
+	add r10,r10,#1
+	b sc1Loop
 sc0End:
 	strb r4,[vdpptr,#vdpStat]
-	ldmfd sp!,{r1,r3-r9}
+	ldmfd sp!,{r1,r3-r12}
 	bx lr
 
 sp0Add:
 	cmp r6,#0x8					;@ This should be 4 in TMS9918 mode.
-	ldrhmi r0,[r8,r7]			;@ MasterSystem OBJ, r0=Tile,XPos.
-	strmi r0,[r5,r6,lsl#2]		;@ Store XPos & tile for collision
-
-	addmi r6,r6,#1
-	bmi sp0Chk
+	bhs sp0Ovf					;@ 8 already collected: overflow, keep scanning
+	ldrh r11,[r8,r7]			;@ Tile,XPos (zero-extended; NOT r1: r1=scanline holds across loop)
+	mov r0,r0,lsl#16			;@ yoff<<16 (r0=yoff here; NOT r2: r2 holds SprStop)
+	orr r11,r11,r0
+	str r11,[r5,r6,lsl#2]
+	add r6,r6,#1
+	b sp0Chk
+sp0Ovf:
 	orr r4,r4,#0x40				;@ Overflow flag ( >8 sprites on a line).
-	b sp0End
+	b sp0Chk
 
 ;@----------------------------------------------------------------------------
 VDPNewFrame:				;@ Called before line 0	(r0, r1 & r2 safe to use)

@@ -105,6 +105,13 @@ int main(int argc, char **argv) {
 		return 1;
 	}
 
+	if (getenv("GEARSYSTEM_TRACE") != nullptr) {
+		TraceLogger *tl = core.GetTraceLogger();
+		tl->SetCapacity(0x100000);
+		tl->SetEnabledFlags(0xFFFFFFFF);
+		tl->SetEventFilter(TRACE_CPU, 0xFFFFFFFF);
+		tl->SetEventFilter(TRACE_VDP, 0xFFFFFFFF);
+	}
 	const int max_pixels = GS_RESOLUTION_MAX_WIDTH_WITH_OVERSCAN * GS_RESOLUTION_MAX_HEIGHT_WITH_OVERSCAN;
 	std::vector<u8> fb((size_t)max_pixels * 4, 0);
 	std::vector<s16> audio(8192, 0);
@@ -129,6 +136,33 @@ int main(int argc, char **argv) {
 		core.RunToVBlank(fb.data(), audio.data(), &samples);
 	}
 
+	if (getenv("GEARSYSTEM_DUMP_VRAM") != nullptr) {
+		u8 *vram = core.GetVideo()->GetVRAM();
+		FILE *vf = fopen(getenv("GEARSYSTEM_DUMP_VRAM"), "wb");
+		fwrite(vram, 1, 0x4000, vf);
+		fclose(vf);
+		u8 *cram = core.GetVideo()->GetCRAM();
+		fprintf(stderr, "CRAM[0..3]=%02x %02x %02x %02x CRAM[16..17]=%02x %02x\n", cram[0],cram[1],cram[2],cram[3],cram[16],cram[17]);
+	}
+	if (getenv("GEARSYSTEM_TRACE") != nullptr) {
+		TraceLogger *tl = core.GetTraceLogger();
+		fprintf(stderr, "trace count=%u\n", tl->GetCount());
+		int want_pc = getenv("GEARSYSTEM_TRACE_PC") ? atoi(getenv("GEARSYSTEM_TRACE_PC")) : -1;
+		for (u32 i = 0; i < tl->GetCount(); i++) {
+			const GS_Trace_Entry &e = tl->GetEntry(i);
+			if (e.type == TRACE_CPU && e.cpu.pc >= 0x0B30 && e.cpu.pc <= 0x0B60)
+				fprintf(stderr, "CPUH pc=%04x hl=%04x af=%04x\n", e.cpu.pc, e.cpu.hl, e.cpu.af);
+			else if (e.type == TRACE_VDP && e.vdp.event >= TRACE_VDP_SPRITE_OVERFLOW && e.vdp.event <= TRACE_VDP_SPRITE_COLLISION)
+				fprintf(stderr, "VDP-SPR ev=%d raw=%02x addr=%04x line=%d\n", e.vdp.event, e.vdp.raw, e.vdp.address, e.vdp.line);
+			else if (e.type == TRACE_CPU && (want_pc < 0 || (int)e.cpu.pc == want_pc))
+				fprintf(stderr, "CPU pc=%04x hl=%04x af=%04x bc=%04x de=%04x\n", e.cpu.pc, e.cpu.hl, e.cpu.af, e.cpu.bc, e.cpu.de);
+		}
+	}
+	if (getenv("GEARSYSTEM_DUMP_RAM") != nullptr) {
+		const char *spec = getenv("GEARSYSTEM_DUMP_RAM");
+		unsigned addr = (unsigned)strtoul(spec, nullptr, 16);
+		fprintf(stderr, "RAM[%04x]=%02x RAM[%04x]=%02x\n", addr, core.GetMemory()->Read((u16)addr), addr + 1, core.GetMemory()->Read((u16)(addr + 1)));
+	}
 	GS_RuntimeInfo info;
 	memset(&info, 0, sizeof(info));
 	core.GetRuntimeInfo(info);

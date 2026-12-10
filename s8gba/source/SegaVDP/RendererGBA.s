@@ -75,7 +75,7 @@ earlyFrame:					;@ Called at line 0,16 or 32	(r0,r2 safe to use)
 
 	ldrb r0,[vdpptr,#vdpSprScan]
 	cmp r0,#0
-	ldreq r0,=defaultScanlineHook
+	ldreq r0,=sprsScanlineHook	;@ Modified in this repository: sprite collision/overflow must latch even when per-line sprite scanning is off
 	ldrne r0,=spriteScanner
 	str r0,[vdpptr,#vdpScanlineHook]
 	adrne lr,earlyFrameEnd
