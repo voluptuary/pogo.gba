@@ -742,6 +742,12 @@ txLoop:
 	bpl txLoop
 	bx lr
 
+#ifdef GBA
+	.section .ewram, "ax", %progbits	;@ Modified in this repository: scaler is once-per-frame; keep IWRAM for hot paths
+#else
+	.section .text						;@ For anything else
+#endif
+	.align 2
 ;@----------------------------------------------------------------------------
 scaleBuffer3:
 scaleLoop3:
@@ -1465,6 +1471,14 @@ VDPRAM:
 
 SMSOAMBuff:
 	.space 0x280
+;@ Modified in this repository: SAT Y-range cache for parser fast reject.
+	.global sprRangeMin
+	.global sprRangeMax
+	.global sprRangeValid
+sprRangeMin:	.byte 0
+sprRangeMax:	.byte 0
+sprRangeValid:	.byte 0
+	.space 1
 OAMBuffer1:
 	.space 0x400
 OAMBuffer2:

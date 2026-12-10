@@ -617,6 +617,43 @@ SpriteParserM4:				;@ in r1 = scanline
 	ldrb r0,[r9]
 	cmp r0,r2
 	beq sc0End
+;@ Modified in this repository: Y-range reject. sprRangeValid is
+;@ cleared in VDPNewFrame. Reject if (scanline-1) outside
+;@ [minY, maxY+height). Range built by walking SAT once here.
+	ldr r0,=sprRangeValid
+	ldrb r0,[r0]
+	cmp r0,#0
+	bne sp0RangeCheck
+	mov r0,r9
+	mov r11,#255
+	mov r10,#0
+sp0RangeLoop:
+	ldrb r7,[r0],#1
+	cmp r7,r2
+	beq sp0RangeDone
+	cmp r7,r11
+	movlo r11,r7
+	cmp r7,r10
+	movhi r10,r7
+	b sp0RangeLoop
+sp0RangeDone:
+	ldr r7,=sprRangeMin
+	strb r11,[r7]
+	add r10,r10,r3
+	ldr r7,=sprRangeMax
+	strb r10,[r7]
+	mov r10,#1
+	ldr r7,=sprRangeValid
+	strb r10,[r7]
+sp0RangeCheck:
+	ldr r0,=sprRangeMin
+	ldrb r0,[r0]
+	cmp r1,r0
+	blo sc0End
+	ldr r0,=sprRangeMax
+	ldrb r0,[r0]
+	cmp r1,r0
+	bhs sc0End
 sp0Loop:
 	ldrb r0,[r9],#1				;@ MasterSystem OBJ, r0=Ypos.
 	cmp r0,r2
@@ -761,6 +798,8 @@ sp0Ovf:
 VDPNewFrame:				;@ Called before line 0	(r0, r1 & r2 safe to use)
 ;@----------------------------------------------------------------------------
 	mov r0,#0
+	ldr r1,=sprRangeValid		;@ Modified in this repository: rebuild Y-range this frame
+	strb r0,[r1]
 	str r0,[vdpptr,#vdpRegWriteLine]
 
 	ldr r0,=defaultScanlineHook
