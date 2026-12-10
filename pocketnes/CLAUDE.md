@@ -1,7 +1,7 @@
 # PocketNES (GBA) fork: working rules
 
 ## Every pull request
-- Rebuild before opening or updating a PR, and commit the results: `pocketnes.gba` and `pocketnes.elf` must match the sources in the PR. Build: `docker run --rm -v "$PWD":/src -w /src devkitpro/devkitarm make` (start `dockerd` first in a cloud session). Build in a scratch copy if you don't want to touch the tracked `build/` directory; only the two binaries need committing.
+- Rebuild before opening or updating a PR, and commit the results: `pocketnes.gba` and `pocketnes.elf` must match the sources in the PR. Build: `docker run --rm -v "$PWD":/src -w /src devkitpro/devkitarm make` (start `dockerd` first in a cloud session). Build in a scratch copy if you don't want to touch the tracked `build/` directory; only the two binaries need committing. In this repository the canonical build needs no Docker: after `python3 scripts/setup-offline-workspace.py`, `source work/offline/devkitpro/devkitarm.sh && make -C pocketnes -j4` produces the identical `pocketnes.gba` (source lists are pinned in the Makefiles — do not restore `$(wildcard)`; its sort order differs between host and container make and changes the binary bytes). See `WORKSPACE.md` in the repository root.
 - Update `README.md` ("Additions" list) for every user-visible change: new or fixed mappers, core features, known limitations.
 - Never commit NES ROMs or built multicarts. `.gitignore` blocks `*.nes`, `roms/` and `play_me.gba`; ROMs the owner shares for testing stay outside the repo.
 
