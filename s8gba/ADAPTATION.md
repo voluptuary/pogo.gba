@@ -205,8 +205,10 @@ this document.
 - **Accurate**: timestamped DAC queue + pixel sprite
   collision/overflow (the implementations above).
 - Matched-state gate (SMS 2048, frames 200→201, identical
-  state/VRAM hashes): published v1.1.9 377,529 cycles;
-  v1.1.10 Performance 400,509 (+6.1%); Accurate 462,829
-  (+22.6%). The Performance residual over v1.1.9 is the
-  per-scanline mode check + render-path branch; the Accurate
-  delta is dominated by the always-on sprite parser (~14%).
+  VRAM hashes): published v1.1.9 377,529 cycles;
+  v1.1.10 Performance 400,759 (+6.1%); Accurate 427,644
+  (+13.3% after parser optimizations: Y-range reject,
+  both-latched early-out, mask_i hoisting, fast paths).
+  Section-layout experiments (parser in IWRAM vs cold handlers
+  in EWRAM) measured worse overall and were reverted; the
+  shipped layout keeps port handlers/scaler in IWRAM.
