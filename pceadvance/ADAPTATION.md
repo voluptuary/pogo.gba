@@ -319,15 +319,20 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   maps the firmware back in, so the BIOS re-entered the plugin in
   the RAM window and it restarted without a game (owner report:
   garbled screen, fade to black, PCEAdvance restarts game-less, on
-  both EZ-Flash Omega DE and SuperChis). `exit()` now tries the
-  DSSMM SuperCard return stub first (magic/size-guarded reads at
-  0x09800000/0x09a00000, same pattern as gbavid/a26), then the
-  EZ-Flash kernel page-back sequence, then upstream `doReset` as
-  fallback. About page reformatted to the repository standard
-  (mixed-case plain lines from y=40, no marker/value column).
-  Harness (Chis full kernel launch): exit reaches the kernel menu;
-  About renders in standard format. Hardware confirmation on
-  EZ Omega DE + SuperChis pending (candidate staged, not published).
+  both EZ-Flash Omega DE and SuperChis). Now uses PocketNES's
+  exit method verbatim (owner direction): `exit()` keeps its
+  prelude, then `doReset` stops DMA/IME, restores default
+  waitstates, runs the full FluBBa visoly sequence (EZ-Flash
+  page-back writes, SuperCard firmware-map writes, Visoly writes,
+  M3/G6 reads — ported from PocketNES src/visoly.s into SDT
+  syntax in src/visoly.s), clears the soft-reset flag/register
+  with VRAM-clear only, and soft-resets to the cartridge entry
+  (the DSSMM kernel after the writes above). About page
+  reformatted to the repository standard (mixed-case plain
+  lines from y=40, no marker/value column). Harness (Chis full
+  kernel launch): exit reaches the kernel menu; About renders
+  in standard format. Hardware confirmation on EZ Omega DE +
+  SuperChis pending (candidate staged, not published).
 - **Incremental redraw (040):** per-page line cache in ui.c
   (`pce_menu_begin` draws header/footer once per page;
   `pce_menu_line` repaints only lines whose text/selection
