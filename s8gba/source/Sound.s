@@ -19,7 +19,6 @@
 	.global soundSetMuteGame
 	.global SN76496_W
 	.global GG_Stereo_W
-	.global psgAdvanceCycles
 	.global psgQueueReset
 
 	.extern pauseEmulation
@@ -155,38 +154,28 @@ soundSwapBuffers:
 ;@ the last write of the frame. Queue entry (8 bytes):
 ;@   word0 = cycle stamp, word1 = value | (port<<8)  (0=PSG, 1=GG stereo)
 ;@----------------------------------------------------------------------------
-psgAdvanceCycles:
-	ldr r0,=psgCycleCount
-	ldr r1,[r0]
-	add r1,r1,#228
-	str r1,[r0]
-	bx lr
 ;@----------------------------------------------------------------------------
 psgEnqueue:				;@ in r0=value, r1=port (0=PSG, 1=stereo)
 ;@ preserves r0-r5,lr (callers: SN76496_W entry state r0=value)
 ;@----------------------------------------------------------------------------
 	stmfd sp!,{r0-r5}
-	ldr r2,=psgQHead
-	ldr r3,[r2]
-	ldr r4,=psgQTail
-	ldr r5,[r4]
-	subs r5,r3,r5
-	cmp r5,#PSGQ_SIZE-1
+	ldr r2,=psgQState			;@ [head, tail, cycleCount] packed block
+	ldmia r2,{r3-r5}			;@ r3=head r4=tail r5=cycleCount
+	subs r4,r3,r4
+	cmp r4,#PSGQ_SIZE-1
 	bhs psgQFull
 	ldr r2,=psgQueue
 	mov r3,r3,lsl#3
 	add r2,r2,r3
-	ldr r4,=psgCycleCount
-	ldr r4,[r4]
-	str r4,[r2]
+	str r5,[r2]					;@ stamp = cycleCount
 	orr r0,r0,r1,lsl#8
 	str r0,[r2,#4]
-	ldr r3,=psgQHead
-	ldr r4,[r3]
-	add r4,r4,#1
-	mov r4,r4,lsl#21
-	mov r4,r4,lsr#21
-	str r4,[r3]
+	ldr r2,=psgQHead
+	ldr r3,[r2]
+	add r3,r3,#1
+	mov r3,r3,lsl#21
+	mov r3,r3,lsr#21
+	str r3,[r2]
 	b psgQDone
 psgQFull:
 ;@ queue full: apply immediately (keeps final state correct)
@@ -236,6 +225,13 @@ soundRender:
 	stmfd sp!,{r4-r11,lr}
 	ldr r4,pcmPtr0				;@ dest cursor (bytes)
 	ldr r5,=119856				;@ half-cycles remaining this render
+;@ Fast path: empty queue -> single mixer call (normal music cost).
+	ldr r9,=psgQTail
+	ldr r10,[r9]
+	ldr r11,=psgQHead
+	ldr r11,[r11]
+	cmp r10,r11
+	beq psgRenderRestEarly
 	ldr r6,=psgRenderCycle
 	ldr r7,[r6]					;@ render time (half-cycles)
 	ldr r8,=SN76496_0
@@ -247,7 +243,9 @@ psgChunkLoop:
 	ldr r11,=psgQHead
 	ldr r11,[r11]				;@ head
 	cmp r10,r11
-	beq psgRenderRest			;@ queue empty
+	beq psgRenderRest			;@ queue drained
+;@ Coarse gate: if the oldest queued write is not due within this
+;@ render's remaining span, render the rest in one call.
 	ldr r3,=psgQueue
 	mov r10,r10,lsl#3
 	add r3,r3,r10
@@ -290,6 +288,18 @@ psgRenderRest:
 	add r7,r7,r5
 	mov r5,#0
 	b psgRenderDone
+psgRenderRestEarly:
+	mov r1,#MIX_LEN
+	mov r0,r4
+	ldr r2,=SN76496_0
+	bl sn76496Mixer
+	ldr r6,=psgRenderCycle
+	ldr r7,[r6]
+	ldr r0,=119856
+	add r7,r7,r0
+	str r7,[r6]
+	ldmfd sp!,{r4-r11,lr}
+	bx lr
 psgApplyWrite:
 	ldr r11,[r3,#4]
 	mov r0,r11
@@ -379,8 +389,10 @@ soundMode:
 SN76496_0:
 	.space snSize
 ;@ Modified in this repository: DAC write-queue state.
+psgQState:			;@ Modified in this repository: packed queue state block
 psgQHead:	.long 0
 psgQTail:	.long 0
+	.global psgCycleCount
 psgCycleCount:	.long 0
 psgRenderCycle:	.long 0
 
