@@ -298,7 +298,11 @@ source, comply with all applicable licenses.
   (SMULL/SMLAL exist on ARM7TDMI; CLZ falls back to `__builtin_clz`),
   `.iwram` section attributes on IMDCT/FDCT32/Dequantize/
   DequantChannel/DecodeHuffman/polyCoef (ROM fetch waitstates dominate
-  decode on GBA), each marked at the site.
+  decode on GBA), each marked at the site. GBAmp3 additionally enables
+  a forced-mono decode policy (`forceMono` field + `MP3SetForceMono`
+  setter, spectrum sum in `Dequantize`, single IMDCT in `DecodeFrame`,
+  mono polyphase branch in `Subband`), marked at each site; the
+  wrapper enables it unconditionally in `helix_mp3_init`.
 
 ## argie EZ-FLASH .AGV player/encoder sources
 

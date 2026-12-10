@@ -147,6 +147,9 @@ int helix_mp3_init(helix_mp3_t *mp3, const helix_mp3_io_t *io)
     do {
         /* Initialize decoder */
         mp3->dec = MP3InitDecoder();
+        /* Modified in this repository: GBAmp3 decodes everything as
+         * mono (half the transform work on stereo files). */
+        MP3SetForceMono(mp3->dec, 1);
         if (mp3->dec == NULL) {
             err = -ENOMEM;
             break;

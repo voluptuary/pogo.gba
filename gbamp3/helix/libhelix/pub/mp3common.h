@@ -81,6 +81,7 @@ typedef struct _MP3DecInfo {
 	/* user-accessible info */
 	int bitrate;
 	int nChans;
+	int forceMono;	/* Modified in this repository: GBAmp3 mono-decode policy */
 	int samprate;
 	int nGrans;				/* granules per frame */
 	int nGranSamps;			/* samples per granule */

@@ -558,7 +558,8 @@ static int mp3_decode_one(Mp3 *m)
         m->kbps = (int)(helix_mp3_get_bitrate(&m->hx) / 1000u);
         MP3FrameInfo fi;
         MP3GetLastFrameInfo(m->hx.dec, &fi);
-        m->channels = fi.nChans;
+        (void)fi;
+        m->channels = 1; /* mono-decode policy: decoder downmixes to mono */
     }
     write_ring(m, pcm_frame, (int)n);
     if (m->playing) {

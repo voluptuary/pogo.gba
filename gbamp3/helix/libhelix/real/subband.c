@@ -72,7 +72,23 @@ int Subband(MP3DecInfo *mp3DecInfo, short *pcmBuf)
 	mi = (IMDCTInfo *)(mp3DecInfo->IMDCTInfoPS);
 	sbi = (SubbandInfo*)(mp3DecInfo->SubbandInfoPS);
 
-	if (mp3DecInfo->nChans == 2) {
+	if (mp3DecInfo->forceMono && mp3DecInfo->nChans == 2) {
+		/* Modified in this repository: mono polyphase on the summed
+		 * IMDCT output, duplicated into the stereo output layout the
+		 * wrapper expects. */
+		short tmpBuf[NBANDS];
+		for (b = 0; b < BLOCK_SIZE; b++) {
+			int i;
+			FDCT32(mi->outBuf[0][b], sbi->vbuf + 0*32, sbi->vindex, (b & 0x01), mi->gb[0]);
+			PolyphaseMono(tmpBuf, sbi->vbuf + sbi->vindex + VBUF_LENGTH * (b & 0x01), polyCoef);
+			for (i = 0; i < NBANDS; i++) {
+				pcmBuf[2*i] = tmpBuf[i];
+				pcmBuf[2*i + 1] = tmpBuf[i];
+			}
+			sbi->vindex = (sbi->vindex - (b & 0x01)) & 7;
+			pcmBuf += (2 * NBANDS);
+		}
+	} else if (mp3DecInfo->nChans == 2) {
 		/* stereo */
 		for (b = 0; b < BLOCK_SIZE; b++) {
 			FDCT32(mi->outBuf[0][b], sbi->vbuf + 0*32, sbi->vindex, (b & 0x01), mi->gb[0]);

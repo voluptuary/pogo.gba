@@ -155,6 +155,16 @@ int Dequantize(MP3DecInfo *mp3DecInfo, int gr)
 		hi->nonZeroBound[1] = nSamps;
 	}
 
+	/* Modified in this repository: forced-mono downmix — sum channel
+	 * spectra into channel 0 (after joint-stereo processing) so the
+	 * caller can run a single IMDCT + mono polyphase. */
+	if (mp3DecInfo->forceMono && mp3DecInfo->nChans == 2) {
+		int nz = hi->nonZeroBound[0] > hi->nonZeroBound[1] ? hi->nonZeroBound[0] : hi->nonZeroBound[1];
+		for (i = 0; i < nz; i++)
+			hi->huffDecBuf[0][i] = (hi->huffDecBuf[0][i] + hi->huffDecBuf[1][i]) >> 1;
+		hi->nonZeroBound[0] = nz;
+	}
+
 	/* output format Q(DQ_FRACBITS_OUT) */
 	return 0;
 }

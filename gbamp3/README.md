@@ -22,12 +22,15 @@ Track is turned off in Other Settings.
 
 ## Playback limits (ARM7TDMI @ 16.7 MHz)
 
-MP3 decoding is compute-bound on the GBA CPU. Measured in the harnesses
-(on-screen CPU figure):
+Everything is decoded as mono (stereo files are downmixed in the
+decoder — spectra summed after dequantization, single IMDCT + mono
+polyphase, duplicated to the stereo output), which roughly halves
+stereo decode cost. MP3 decoding is still compute-bound on the GBA
+CPU. Measured in the harnesses (on-screen CPU figure):
 
 - 22.05 kHz mono: ~90–110% — essentially realtime
 - 32 kHz mono: ~130% — occasional gaps
-- 44.1 kHz stereo: ~270–300% — frequent gaps
+- 44.1 kHz stereo (decoded mono): ~205% — frequent gaps
 
 For gap-free playback encode mono files at 22050 Hz (or lower). The
 decoder still plays higher-rate files; expect dropouts.

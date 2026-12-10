@@ -63,13 +63,14 @@ $(BUILD)/fatfs-%.o: $(GBASD)/fatfs/%.c $(GBASD_HDRS) | $(BUILD)
 $(BUILD)/gbasd-%.o: $(GBASD)/src/%.s | $(BUILD)
 	$(CC) $(ASFLAGS) -x assembler-with-cpp -c $< -o $@
 
-$(BUILD)/%.o: helix/%.c | $(BUILD)
+HELIX_HDRS := $(wildcard helix/*.h) $(wildcard helix/libhelix/pub/*.h) $(wildcard helix/libhelix/real/*.h)
+$(BUILD)/%.o: helix/%.c $(HELIX_HDRS) | $(BUILD)
 	$(CC) $(HCFLAGS) -c $< -o $@
 
-$(BUILD)/%.o: helix/libhelix/%.c | $(BUILD)
+$(BUILD)/%.o: helix/libhelix/%.c $(HELIX_HDRS) | $(BUILD)
 	$(CC) $(HCFLAGS) -c $< -o $@
 
-$(BUILD)/%.o: helix/libhelix/real/%.c | $(BUILD)
+$(BUILD)/%.o: helix/libhelix/real/%.c $(HELIX_HDRS) | $(BUILD)
 	$(CC) $(HCFLAGS) -c $< -o $@
 
 $(BUILD)/asmpoly_gcc.o: helix/libhelix/real/arm/asmpoly_gcc.S | $(BUILD)

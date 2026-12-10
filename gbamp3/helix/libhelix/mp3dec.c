@@ -84,6 +84,12 @@ HMP3Decoder MP3InitDecoder(void)
  *
  * Return:      none
  **************************************************************************************/
+/* Modified in this repository: GBAmp3 mono-decode policy setter. */
+void MP3SetForceMono(HMP3Decoder hMP3Decoder, int on)
+{
+	((MP3DecInfo *)hMP3Decoder)->forceMono = on;
+}
+
 void MP3FreeDecoder(HMP3Decoder hMP3Decoder)
 {
 	MP3DecInfo *mp3DecInfo = (MP3DecInfo *)hMP3Decoder;
@@ -450,8 +456,10 @@ int MP3Decode(HMP3Decoder hMP3Decoder, unsigned char **inbuf, int *bytesLeft, sh
 			printf("Dequantize: %i ms\n", time);
 		#endif
 
+		/* Modified in this repository: forced-mono runs a single IMDCT
+		 * (spectra summed in Dequantize; see dequant.c). */
 		/* alias reduction, inverse MDCT, overlap-add, frequency inversion */
-		for (ch = 0; ch < mp3DecInfo->nChans; ch++)
+		for (ch = 0; ch < (mp3DecInfo->forceMono ? 1 : mp3DecInfo->nChans); ch++)
 		{
 		#ifdef PROFILE
 			time = systime_get();
