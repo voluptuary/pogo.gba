@@ -90,7 +90,17 @@ int main(int argc, char **argv) {
 
 	GearsystemCore core;
 	core.Init(GS_PIXEL_RGBA8888);
-	if (!core.LoadROMFromBuffer(rom.data(), (int)rom.size(), nullptr, rom_path)) {
+	Cartridge::ForceConfiguration force_cfg;
+	memset(&force_cfg, 0, sizeof(force_cfg));
+	Cartridge::ForceConfiguration *force_ptr = nullptr;
+	if (getenv("GEARSYSTEM_FORCE_EEPROM") != nullptr) {
+		// Test hook: force the EEPROM 93C46 mapper (upstream detects
+		// it by CRC database only, so homebrew test ROMs need this).
+		force_cfg.type = Cartridge::CartridgeEeprom93C46Mapper;
+		force_cfg.system = Cartridge::CartridgeGG2ASIC;
+		force_ptr = &force_cfg;
+	}
+	if (!core.LoadROMFromBuffer(rom.data(), (int)rom.size(), force_ptr, rom_path)) {
 		fprintf(stderr, "Gearsystem failed to load ROM: %s\n", rom_path);
 		return 1;
 	}
