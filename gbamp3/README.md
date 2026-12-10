@@ -22,18 +22,18 @@ Track is turned off in Other Settings.
 
 ## Playback limits (ARM7TDMI @ 16.7 MHz)
 
-Everything is decoded as mono (stereo files are downmixed in the
-decoder — spectra summed after dequantization, single IMDCT + mono
-polyphase, duplicated to the stereo output), which roughly halves
-stereo decode cost, and resampled to a fixed 22050 Hz output
-(linear interpolation; pitch and duration preserved; the larger
-time-buffer at 22050 Hz also smooths starvation). MP3 decoding is
-still compute-bound on the GBA CPU. Measured in the harnesses
-(on-screen CPU figure, decode only):
+Everything is decoded as mono at native rate: channel 1's
+scalefactors, Huffman decoding, dequantization, IMDCT and stereo
+polyphase are skipped (side-info bit lengths advance the
+reservoir), and channel 0 is played (duplicated to both outputs).
+For mid/side-coded files channel 0 is the mid signal, i.e. a proper
+mono mix; for independent L/R files only the left channel is heard.
+MP3 decoding is still compute-bound on the GBA CPU. Measured in
+the harnesses (on-screen CPU figure, decode only):
 
 - 22.05 kHz mono: ~90–110% — essentially realtime
 - 32 kHz mono: ~130% — occasional gaps
-- 44.1 kHz stereo (decoded mono): ~205% — frequent gaps
+- 44.1 kHz stereo (channel-0 decode): ~167% — frequent gaps
 
 For gap-free playback encode mono files at 22050 Hz (or lower). The
 decoder still plays higher-rate files; expect dropouts.

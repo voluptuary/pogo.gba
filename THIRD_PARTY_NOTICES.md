@@ -300,9 +300,11 @@ source, comply with all applicable licenses.
   DequantChannel/DecodeHuffman/polyCoef (ROM fetch waitstates dominate
   decode on GBA), each marked at the site. GBAmp3 additionally enables
   a forced-mono decode policy (`forceMono` field + `MP3SetForceMono`
-  setter, spectrum sum in `Dequantize`, single IMDCT in `DecodeFrame`,
-  mono polyphase branch in `Subband`), marked at each site; the
-  wrapper enables it unconditionally in `helix_mp3_init`.
+  setter; channel-1 scalefactor/Huffman skip via side-info bit lengths
+  in `DecodeFrame`, channel-1 dequantize/joint-stereo skip in
+  `Dequantize`, single IMDCT, mono polyphase branch in `Subband`),
+  marked at each site; the wrapper enables it unconditionally in
+  `helix_mp3_init`.
 
 ## argie EZ-FLASH .AGV player/encoder sources
 

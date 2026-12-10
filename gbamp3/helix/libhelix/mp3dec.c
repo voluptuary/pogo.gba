@@ -402,7 +402,24 @@ int MP3Decode(HMP3Decoder hMP3Decoder, unsigned char **inbuf, int *bytesLeft, sh
 	/* decode one complete frame */
 	for (gr = 0; gr < mp3DecInfo->nGrans; gr++) {
 		for (ch = 0; ch < mp3DecInfo->nChans; ch++) {
-			
+
+			/* Modified in this repository: forced-mono — skip channel 1
+			 * scalefactors + Huffman entirely (bitstream advance uses
+			 * the side-info part23Length, so reservoir accounting stays
+			 * exact). Channel 1 is never dequantized/transformed. */
+			if (mp3DecInfo->forceMono && ch == 1) {
+				int bits = mp3DecInfo->part23Length[gr][1];
+				int tot = bitOffset + bits;
+				if (bits < 0 || bits > mainBits) {
+					MP3ClearBadFrame(mp3DecInfo, outbuf);
+					return ERR_MP3_INVALID_HUFFCODES;
+				}
+				mainPtr += tot >> 3;
+				bitOffset = tot & 7;
+				mainBits -= bits;
+				continue;
+			}
+
 			#ifdef PROFILE
 				time = systime_get();
 			#endif

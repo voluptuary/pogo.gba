@@ -435,7 +435,6 @@ static int scan_dir(const char *dir)
 }
 
 /* ---------------- MP3 player ---------------- */
-#define OUT_RATE          22050u  /* fixed DAC/output rate (resampled) */
 #define AUDIO_RING_PERIOD 65536u
 #define AUDIO_MIRROR_SIZE 8192u
 #define INBUF_SIZE        65536u
@@ -471,10 +470,6 @@ typedef struct {
     int playing;
     int ended;
     uint16_t tm0_reload;
-    uint32_t resamp_step;      /* input-rate<<16 / OUT_RATE */
-    int32_t rs_phase;          /* resampler phase (16.16, virtual coords) */
-    int16_t rs_last;           /* last input sample (virtual index 0) */
-    int rs_started;
     /* decode-load measurement (TM2/TM3 free-run at 16.7 MHz) */
     uint64_t decode_cycles;
     uint16_t meter_prev;
@@ -529,25 +524,30 @@ static void hx_setup_io(Mp3 *m)
 /* Convert one decoded stereo frame (wrapper always outputs 2 channels;
  * mono sources are duplicated, so averaging is correct for both) into
  * mono u8 samples at ring write_head. */
-/* Emit one output-rate (22050 Hz) sample into the ring. */
-static void emit_out(Mp3 *m, int32_t s)
+/* Convert decoded stereo-layout frames (decoder runs forced-mono, so
+ * L==R already) to mono u8 samples in the ring at write_head. */
+static void write_ring(Mp3 *m, const int16_t *pcm, int nframes)
 {
-    int32_t scaled = (s * opt_volume) / 100;
-    int32_t u = (scaled >> 8) + 128;
-    uint32_t ring_off;
-    if (u < 0) u = 0;
-    if (u > 255) u = 255;
-    ring_off = m->write_head & (AUDIO_RING_PERIOD - 1);
-    audio_ring[ring_off] = (uint8_t)u;
-    if (ring_off < AUDIO_MIRROR_SIZE)
-        audio_ring[AUDIO_RING_PERIOD + ring_off] = (uint8_t)u;
-    m->write_head++;
+    int vol = opt_volume;
+    uint32_t ring_off = m->write_head & (AUDIO_RING_PERIOD - 1);
+    for (int i = 0; i < nframes; i++) {
+        int32_t s = ((int32_t)pcm[i * 2] + (int32_t)pcm[i * 2 + 1]) >> 1;
+        if (i < 1152) eq_frame[i] = (int16_t)s;
+        int32_t scaled = (s * vol) / 100;
+        int32_t u = (scaled >> 8) + 128;
+        if (u < 0) u = 0;
+        if (u > 255) u = 255;
+        audio_ring[ring_off] = (uint8_t)u;
+        if (ring_off < AUDIO_MIRROR_SIZE)
+            audio_ring[AUDIO_RING_PERIOD + ring_off] = (uint8_t)u;
+        ring_off = (ring_off + 1) & (AUDIO_RING_PERIOD - 1);
+    }
+    m->write_head += (uint32_t)nframes;
+    m->decoded_total += (uint32_t)nframes;
 }
 /* Decode ONE chunk (up to 1152 stereo frames from the wrapper, always
- * 2-channel layout with mono duplicated/downmixed by the decoder),
- * convert to mono input-rate samples (also the EQ source), then
- * linear-interpolation resample to the fixed OUT_RATE output.
- * Returns OUTPUT samples produced (0 at EOF). */
+ * 2-channel layout with mono duplicated by the forced-mono decoder)
+ * into the ring at native rate. Returns samples produced (0 at EOF). */
 static int mp3_decode_one(Mp3 *m)
 {
     if (!m->hx_open || m->dec_eof) return 0;
@@ -562,42 +562,15 @@ static int mp3_decode_one(Mp3 *m)
         MP3FrameInfo fi;
         MP3GetLastFrameInfo(m->hx.dec, &fi);
         (void)fi;
-        m->channels = 1; /* mono-decode policy: decoder downmixes to mono */
-        m->resamp_step = (m->rate << 16) / OUT_RATE;
+        m->channels = 1; /* mono-decode policy: decoder forces mono */
     }
-    {
-        int nin = (int)n;
-        int produced = 0;
-        int32_t pos;
-        int32_t limit;
-        for (int i = 0; i < nin; i++)
-            eq_frame[i] = (int16_t)(((int32_t)pcm_frame[i * 2] + (int32_t)pcm_frame[i * 2 + 1]) >> 1);
-        m->decoded_total += (uint32_t)nin;
-        if (!m->rs_started) {
-            m->rs_started = 1;
-            m->rs_last = eq_frame[0];
-            m->rs_phase = 1 << 16; /* virtual index 1 == eq_frame[0] */
-        }
-        pos = m->rs_phase;
-        limit = (int32_t)nin << 16;
-        while (pos < limit) {
-            int idx = pos >> 16;
-            int32_t frac = pos & 0xFFFF;
-            int32_t a = (idx == 0) ? m->rs_last : eq_frame[idx - 1];
-            int32_t b = eq_frame[idx];
-            emit_out(m, a + (((b - a) * frac) >> 16));
-            produced++;
-            pos += (int32_t)m->resamp_step;
-        }
-        m->rs_phase = pos - ((int32_t)nin << 16);
-        m->rs_last = eq_frame[nin - 1];
-        if (m->playing) {
-            uint16_t now1 = REG_TM1CNT_L;
-            m->samples_played += (uint16_t)(now1 - m->prev_tm1);
-            m->prev_tm1 = now1;
-        }
-        return produced;
+    write_ring(m, pcm_frame, (int)n);
+    if (m->playing) {
+        uint16_t now1 = REG_TM1CNT_L;
+        m->samples_played += (uint16_t)(now1 - m->prev_tm1);
+        m->prev_tm1 = now1;
     }
+    return (int)n;
 }
 
 
@@ -786,7 +759,7 @@ static int load_track(Mp3 *m, BrowserEntry *e)
         helix_mp3_deinit(&m->hx); m->hx_open = 0;
         f_close(&m->fil); m->open = 0; return -1;
     }
-    m->tm0_reload = (uint16_t)(65536u - (16777216u + OUT_RATE / 2u) / OUT_RATE);
+    m->tm0_reload = (uint16_t)(65536u - (16777216u + m->rate / 2u) / m->rate);
     if (m->kbps > 0) {
         uint64_t abits = (m->fsize > m->audio_start) ? (m->fsize - m->audio_start) : 0;
         if (m->has_id3v1 && abits >= 128) abits -= 128;
@@ -822,11 +795,9 @@ static void seek_to_sample(Mp3 *m, uint64_t target)
     if (helix_mp3_init(&m->hx, &hx_io_inst) != 0) { m->dec_eof = 1; return; }
     m->hx_open = 1;
     m->dec_eof = 0;
-    m->base_sample = m->rate ? (target * OUT_RATE) / m->rate : 0; /* to output units */
+    m->base_sample = target;
     m->decoded_total = target;
     m->decode_cycles = 0; /* load meter baseline reset (see load_track) */
-    m->rs_started = 0;
-    m->rs_phase = 0;
     m->write_head = 0;
     m->samples_played = 0;
     m->dma_base = 0;
@@ -951,7 +922,7 @@ static void draw_player_progress(Mp3 *m)
     uint64_t disp_samp = elapsed_samples(m);
     uint64_t dec_samp = m->base_sample + m->write_head;
     if (disp_samp > dec_samp) disp_samp = dec_samp;
-    uint32_t el = (uint32_t)(disp_samp / OUT_RATE);
+    uint32_t el = m->rate ? (uint32_t)(disp_samp / m->rate) : 0;
     if (m->duration_sec && el > m->duration_sec) el = m->duration_sec;
     uint32_t rem = 0;
     int have_dur = m->duration_sec > 0;
@@ -1111,14 +1082,14 @@ static int run_main_menu(void)
 #define CTRL_COUNT 7
 static void player_seek_rel(int seconds)
 {
-    int64_t cur_sec = (int64_t)(elapsed_samples(&mp3) / OUT_RATE);
-    int64_t tgt_sec = cur_sec + seconds;
-    if (tgt_sec < 0) tgt_sec = 0;
-    if (mp3.duration_sec && tgt_sec > (int64_t)mp3.duration_sec) tgt_sec = mp3.duration_sec;
-    if (mp3.rate == 0) return;
+    uint64_t cur = elapsed_samples(&mp3);
+    int64_t tgt = (int64_t)cur + (int64_t)seconds * (int64_t)mp3.rate;
+    uint64_t mx = mp3.duration_sec ? (uint64_t)mp3.duration_sec * mp3.rate : UINT64_MAX;
+    if (tgt < 0) tgt = 0;
+    if ((uint64_t)tgt > mx && mx != UINT64_MAX) tgt = (int64_t)mx;
     {
         int was_playing = mp3.playing;
-        seek_to_sample(&mp3, (uint64_t)tgt_sec * mp3.rate);
+        seek_to_sample(&mp3, (uint64_t)tgt);
         if (was_playing) audio_hardware_start(&mp3);
     }
 }
