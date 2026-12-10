@@ -567,7 +567,7 @@ frameEndHook:
 	b VDPSetScanline
 
 #ifdef GBA
-	.section .iwram, "ax", %progbits	;@ Modified in this repository: parser is per-scanline hot
+	.section .ewram, "ax", %progbits	;@ For the GBA
 #else
 	.section .text						;@ For anything else
 #endif
@@ -1009,7 +1009,7 @@ VDPSetMode:
 #ifdef NDS
 	.section .itcm, "ax", %progbits		;@ For the NDS ARM9
 #elif GBA
-	.section .ewram, "ax", %progbits	;@ Modified in this repository: cold port handlers out of IWRAM (frees space for hot DD/FD Z80 handlers + parser)
+	.section .iwram, "ax", %progbits	;@ For the GBA
 #else
 	.section .text						;@ For everything else
 #endif

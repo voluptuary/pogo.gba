@@ -743,7 +743,7 @@ txLoop:
 	bx lr
 
 #ifdef GBA
-	.section .ewram, "ax", %progbits	;@ Modified in this repository: scaler is once-per-frame; keep IWRAM for hot paths
+	.section .iwram, "ax", %progbits	;@ For the GBA
 #else
 	.section .text						;@ For anything else
 #endif
