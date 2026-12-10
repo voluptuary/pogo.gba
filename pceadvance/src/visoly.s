@@ -51,6 +51,7 @@ get_word
 	bx lr
 1
 	ldr r12,[r2,#-4]	;read old word again
+	sub r4,r4,#1		;decrease remaining count (PocketNES parity)
 	bx lr
 
 get_hword

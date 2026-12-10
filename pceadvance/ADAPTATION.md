@@ -333,6 +333,19 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   kernel launch): exit reaches the kernel menu; About renders
   in standard format. Hardware confirmation on EZ Omega DE +
   SuperChis pending (candidate staged, not published).
+  **RLE follow-up (2026-12-10, DSSMM audit):** the SDT port of
+  `get_word` dropped PocketNES's `sub r4,r4,#1` in the run-reuse
+  path, so after the first address run (SuperCard `0x09FFFFFE` ×4)
+  every remaining write/read re-targeted that address: all 1508
+  Visoly writes and all 28 M3/G6 reads went to the SuperCard
+  register with advancing data values. EZ page-back (writes 1–6)
+  still landed, which is why the Chis harness passed, but Visoly
+  carts never got their sequence and SuperCard hardware received
+  garbage map writes after the intended ones. Restored the
+  decrement; a host simulation of the exact table/RLE semantics
+  now matches PocketNES's 1518-write/28-read sequence exactly.
+  Needs the Wine/SDT rebuild + harness re-verify + hardware
+  confirmation before publish.
 - **Incremental redraw (040):** per-page line cache in ui.c
   (`pce_menu_begin` draws header/footer once per page;
   `pce_menu_line` repaints only lines whose text/selection
