@@ -1620,7 +1620,9 @@ bank_search_vram1:
 	subs r7,r7,#1
 	bne 0b
 	@Is old_bank already in bg_victim_map[0..31]?
-	ldr r3,=0x02028220
+	ldr r3,=bg_reload_state
+	add r3,r3,#0x27000
+	add r3,r3,#0x190
 	mov r7,#32
 1:
 	ldrb r12,[r3],#1
@@ -1629,7 +1631,9 @@ bank_search_vram1:
 	subs r7,r7,#1
 	bne 1b
 	@Store old_bank into victim slot bg_victim_cursor
-	ldr r3,=0x02028220
+	ldr r3,=bg_reload_state
+	add r3,r3,#0x27000
+	add r3,r3,#0x190
 	ldrb r7,[r3,#32]		@bg_victim_cursor (0..31)
 	strb r4,[r3,r7]
 	add r12,r7,#1
@@ -1641,7 +1645,9 @@ bank_search_vram1:
 	ldrlo r0,=0x0600A000
 	addlo r0,r0,r7,lsl#11
 	subhs r7,r7,#4
-	ldrhs r0,=0x02028800
+	ldrhs r0,=bg_reload_state
+	addhs r0,r0,#0x27000
+	addhs r0,r0,#0x770
 	addhs r0,r0,r7,lsl#11
 	mov r1,agbptr
 	mov r2,#2048
@@ -1663,7 +1669,9 @@ bank_search_loop_vram1:
 	ldrb r7,[r4,#96]
 	cmp r7,#0
 	bxeq lr
-	ldr r3,=0x02028220
+	ldr r3,=bg_reload_state
+	add r3,r3,#0x27000
+	add r3,r3,#0x190
 	mov r7,#32
 victim_search_loop_vram1:
 	ldrb r4,[r3],#1
@@ -1680,7 +1688,9 @@ found_victim_bank_vram1:
 	ldrlo r1,=0x0600A000
 	addlo r1,r1,r7,lsl#11
 	subhs r7,r7,#4
-	ldrhs r1,=0x02028800
+	ldrhs r1,=bg_reload_state
+	addhs r1,r1,#0x27000
+	addhs r1,r1,#0x770
 	addhs r1,r1,r7,lsl#11
 	b 0f
 found_matching_bank_vram1:
@@ -1718,7 +1728,9 @@ bg_victim_reset:
 	ldr r0,=bg_reload_state
 	mvn r1,#0
 	strb r1,[r0,#95]		@bg_reload_state[95] = 0xFF (initialized magic)
-	ldr r0,=0x02028220
+	ldr r0,=bg_reload_state
+	add r0,r0,#0x27000
+	add r0,r0,#0x190
 	mov r2,#32
 1:
 	str r1,[r0],#4
@@ -1798,7 +1810,8 @@ bg_reload_prepare_vblank:
 	adrl_ r7,agb_bg_map_requested
 	ldmia r6,{r0,r1,r2,r3}
 	stmia r7,{r0,r1,r2,r3}
-	ldr r7,=0x02028194		@active_bg_reloads_ext
+	add r7,r4,#0x27000		@active_bg_reloads_ext (bg_reload_state + 0x27100)
+	add r7,r7,#0x100
 	sub r6,r7,#0x80			@dma_bg_reload_queue_ext
 	ldrb_ r8,emuflags+1
 	ldrb_ r9,windowtop
@@ -1856,7 +1869,8 @@ bg_reload_arm_vcount:
 	bxne lr
 	mov r6,#1
 	strb r6,[r4,#99]
-	ldr r6,=0x02028194
+	add r6,r4,#0x27000
+	add r6,r6,#0x100
 	ldrb r2,[r6,#1]
 	orr r5,r5,#0x20
 	strb r5,[r3]
@@ -1877,7 +1891,8 @@ bg_vcount_handler:
 	stmfd sp!,{r3-r11,lr}
 	ldr globalptr,=GLOBAL_PTR_BASE
 	ldr r4,=bg_reload_state
-	ldr r7,=0x02028194
+	add r7,r4,#0x27000
+	add r7,r7,#0x100
 0:
 	ldrb r8,[r4,#98]		@active_bg_reload_idx
 	ldrb r9,[r4,#97]		@active_bg_reload_count
@@ -1899,7 +1914,8 @@ bg_vcount_handler:
 	add r5,r5,r0,lsl#14		@0x06000000 + slot * 0x4000
 	bl_long im_lazy
 	ldr r4,=bg_reload_state
-	ldr r7,=0x02028194
+	add r7,r4,#0x27000
+	add r7,r7,#0x100
 1:
 	ldrb r8,[r4,#98]
 	ldrb r9,[r4,#97]

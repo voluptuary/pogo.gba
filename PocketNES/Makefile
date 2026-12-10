@@ -181,7 +181,7 @@ $(OUTPUT).gba	:	$(OUTPUT).elf
 $(OUTPUT).elf	:	$(OFILES) gba_crt0_my.o gba_cart_my.ld
 
 #rule for building Multiboot version first so that bindata.s can be built
-bindata.o: bindata.s ../pocketnes_mb.gba font2.lz77 fontpal.bin
+bindata.o: bindata.s font2.lz77 fontpal.bin
 
 ../pocketnes_mb.gba :
 	$(MAKE) -C .. -f Makefile_mb
