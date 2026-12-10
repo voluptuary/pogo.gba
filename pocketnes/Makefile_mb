@@ -116,8 +116,9 @@ export DEPSDIR	:=	$(CURDIR)/$(BUILD)
 # devkitPro container make (locale collation), which permutes mapper
 # objects and changes pocketnes_mb.gba (and thus pocketnes.gba, which
 # embeds it) bytes. This order reproduces the shipped v9.99 binary
-# byte-for-byte with both the vendored offline devkitARM and Docker.
-# Keep in sync with pocketnes/Makefile.
+# byte-for-byte with the vendored offline devkitARM — the only
+# supported build method in this repository (do not build via
+# Docker). Keep in sync with pocketnes/Makefile.
 CFILES		:= bigchr.c cache.c cheat.c crash.c disasm.c interrupt.c loadcart.c main.c mbclient.c minilzo.c \
 	new_speed_hack.c pocketnes_text.c rommenu.c savestate2.c spritecache.c sram.c ui.c
 CPPFILES	:=

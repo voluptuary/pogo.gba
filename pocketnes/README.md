@@ -153,9 +153,12 @@ To-do: mappers not implemented yet. Board names and example games come from each
 
 The Famicom Disk System (mapper 20) isn't supported either; it's a disk drive add-on rather than a cartridge board.
 
-To compile pocketnes.gba:
+To compile pocketnes.gba in this repository (the only supported
+method — do not use Docker), from the repository root:
 
-sudo docker run --rm -v "$PWD":/src -w /src devkitpro/devkitarm make
+    python3 scripts/setup-offline-workspace.py   # once: restores the vendored devkitARM into work/
+    source work/offline/devkitpro/devkitarm.sh
+    make -C pocketnes -j4
 
 Please note I am using AI to help me code this, so I'm not a coder in the traditional sense.
 

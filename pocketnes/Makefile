@@ -107,9 +107,10 @@ export DEPSDIR	:=	$(CURDIR)/$(BUILD)
 # sort order differs between host make (C locale, ASCII) and the
 # devkitPro container make (locale collation), which permutes mapper
 # objects and changes pocketnes.gba bytes. This order reproduces the
-# shipped v9.99 binary byte-for-byte with both the vendored offline
-# devkitARM and Docker. When adding a file, insert it in this list and
-# re-verify the hash in WORKSPACE.md.
+# shipped v9.99 binary byte-for-byte with the vendored offline
+# devkitARM — the only supported build method in this repository
+# (do not build via Docker). When adding a file, insert it in this
+# list and re-verify the hash in scripts/build-all-plugins.sh.
 CFILES		:= bigchr.c cache.c cheat.c crash.c disasm.c interrupt.c loadcart.c main.c mbclient.c minilzo.c \
 	new_speed_hack.c pocketnes_text.c rommenu.c savestate2.c spritecache.c sram.c ui.c
 CPPFILES	:=

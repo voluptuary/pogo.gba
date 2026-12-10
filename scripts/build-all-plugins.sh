@@ -118,8 +118,9 @@ if run satoru-supercard satoru-supercard.log make -C satoru VARIANT=supercard -j
   check satoru-supercard satoru/satoru_supercard.gba
 fi
 
-# pocketnes (offline devkitARM build; source lists are pinned in the
-# Makefiles so this matches the release byte-for-byte without Docker)
+# pocketnes (offline devkitARM build — the only supported method,
+# never Docker; source lists are pinned in the Makefiles so this
+# matches the release byte-for-byte)
 find pocketnes -name '*.o' -delete
 rm -rf pocketnes/build pocketnes/build_mb
 rm -f pocketnes/pocketnes.gba pocketnes/pocketnes.elf pocketnes/pocketnes_mb.gba pocketnes/pocketnes_mb.elf
