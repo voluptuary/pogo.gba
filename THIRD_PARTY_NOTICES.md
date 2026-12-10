@@ -279,6 +279,27 @@ source, comply with all applicable licenses.
   headers kept in the file): one binary runtime-probes the standard vs
   Lite/Chis SuperCard data port instead of a compile-time board define.
 
+## Helix MP3 decoder (GBAmp3)
+
+- **Path:** `gbamp3/helix/` (vendored snapshot; no upstream history import)
+- **Wrapper + fixed-point core:** Lefucjusz/Helix-MP3-Decoder
+  <https://github.com/Lefucjusz/Helix-MP3-Decoder> at
+  `e4f5adadb5126708144e55a862f59e318cbffb51` (2025-06-13), GPL-3.0-or-later
+  (see `gbamp3/helix/LICENSE`). The libhelix core itself is the
+  RealNetworks Helix fixed-point MP3 decoder under RPSL/RCSL 1.0
+  (license blocks kept in every file).
+- **ARM polyphase assembly:** `libhelix/real/arm/asmpoly_gcc.S` from
+  Mikrocontroller-net/arm-mp3-aac-player
+  <https://github.com/Mikrocontroller-net/arm-mp3-aac-player> at
+  `e8f945c53bde73c2d597beece664a16868de35b1` (2021-02-06), RPSL block
+  kept in the file; replaces the generic C `polyphase.c` symbol-for-symbol
+  under the same `xmp3_` statname mangling.
+- **Local modifications:** ARMv4T block in `real/assembly.h`
+  (SMULL/SMLAL exist on ARM7TDMI; CLZ falls back to `__builtin_clz`),
+  `.iwram` section attributes on IMDCT/FDCT32/Dequantize/
+  DequantChannel/DecodeHuffman/polyCoef (ROM fetch waitstates dominate
+  decode on GBA), each marked at the site.
+
 ## argie EZ-FLASH .AGV player/encoder sources
 
 - **Path:** `gbavid/upstream-player/` (pristine copies for reference;
