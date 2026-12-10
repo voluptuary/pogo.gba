@@ -53,6 +53,8 @@ static void sprLayerSet(void);
 static const char *getSprLayerText(void);
 static void spriteSet(void);
 static const char *getSpriteText(void);
+static void rendererSet(void);		// Modified in this repository
+static const char *getRendererText(void);
 static void glassesSet(void);
 static const char *getGlassesText(void);
 
@@ -114,6 +116,7 @@ const MItem displayItems[] = {
 	{"Color: ", colorSet, getColorText},
 	{"GG Border: ", borderSet, getBorderText},
 	{"Perfect Sprites: ", spriteSet, getSpriteText},
+	{"Renderer: ", rendererSet, getRendererText},	// Modified in this repository
 	{"3D Display: ", glassesSet, getGlassesText},
 	{"Lock Top Rows: ", lockTopRowsSet, getLockTopRowsText},
 };
@@ -434,6 +437,21 @@ void spriteSet() {
 }
 const char *getSpriteText() {
 	return autoTxt[SPRS & 1];
+}
+
+// Modified in this repository: Renderer mode. Accurate enables the
+// timestamped PSG DAC queue (speech samples) and pixel sprite
+// collision/overflow; Performance (default) uses direct PSG writes
+// and no sprite parser, matching published v1.1.9 performance.
+static const char *const rendererTxt[2] = {"Performance", "Accurate"};
+
+void rendererSet() {
+	gRenderMode ^= 1;
+	if (gRenderMode)
+		psgQueueReset();
+}
+const char *getRendererText() {
+	return rendererTxt[gRenderMode & 1];
 }
 
 void glassesSet() {

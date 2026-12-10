@@ -75,8 +75,16 @@ earlyFrame:					;@ Called at line 0,16 or 32	(r0,r2 safe to use)
 
 	ldrb r0,[vdpptr,#vdpSprScan]
 	cmp r0,#0
-	ldreq r0,=sprsScanlineHook	;@ Modified in this repository: sprite collision/overflow must latch even when per-line sprite scanning is off
+;@ Modified in this repository: in Accurate renderer mode the sprite
+;@ parser (collision/overflow) runs even when per-line scanning is off;
+;@ in Performance mode (default) it stays off, as in v1.1.9.
+	ldreq r0,=defaultScanlineHook
 	ldrne r0,=spriteScanner
+	ldr r1,=gRenderMode
+	ldrb r1,[r1]
+	cmp r1,#0
+	ldreq r0,=defaultScanlineHook
+	ldrne r0,=sprsScanlineHook
 	str r0,[vdpptr,#vdpScanlineHook]
 	adrne lr,earlyFrameEnd
 	bne spriteScannerStart

@@ -10,6 +10,7 @@
 #include "Shared/SRAMHandler.h"
 #include "Shared/AsmExtra.h"
 #include "Gui.h"
+#include "Sound.h"		// Modified in this repository: gRenderMode
 #include "MasterSystem.h"
 #include "Cart.h"
 #include "Gfx.h"
@@ -29,7 +30,8 @@ void applyConfigData(void) {
 	gFlicker     = cfg.flicker & 1;
 	gGammaValue  = cfg.gammaValue & 0x7;
 	gColorValue  = (cfg.gammaValue >> 4) & 0x7;
-	SPRS         = cfg.sprites;
+	SPRS         = cfg.sprites & 1;
+	gRenderMode  = (cfg.sprites >> 1) & 1;	// Modified in this repository: 0=Performance (default; also old settings files)
 	gMachineSet  = cfg.machine & 0x1F;
 	gRegion      = (cfg.machine >> 5) & 3;
 	gConfigSet   = cfg.config;
@@ -43,7 +45,7 @@ void updateConfigData(void) {
 	cfg.display     = (gScalingSet & 3) | ((g3DEnable & 1)<<4);
 	cfg.flicker     = gFlicker & 1;
 	cfg.gammaValue  = (gGammaValue & 0x7) | ((gColorValue & 0x7) << 4);
-	cfg.sprites     = SPRS;
+	cfg.sprites     = (SPRS & 1) | ((gRenderMode & 1) << 1);	// Modified in this repository
 	cfg.machine     = (gMachineSet & 0x1F) | ((gRegion & 3)<<5);
 	cfg.config      = gConfigSet;
 	cfg.controller  = (joyCfg>>10) & 1;

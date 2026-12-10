@@ -189,8 +189,24 @@ this document.
   final register state. This is the mechanism behind sampled
   speech such as the SEGA chant.
 - Verified: `test-roms/sms-psgdac.sms` envelope step rate in
-  harness audio capture ~300-430/s after the change (was ~100/s;
-  Gearsystem reference ~504/s at its own guest pacing — rates
-  differ because the harness guest runs slower than real time).
-  Physical GBA audio result `UNVERIFIED` until owner-tested
-  (listen for the SEGA chant on a boot ROM).
+  harness audio capture ~500/s in Accurate mode (was ~100/s
+  collapsed; Gearsystem reference ~504/s at its own guest pacing
+  — rates differ because the harness guest runs slower than
+  real time). Physical GBA audio result `UNVERIFIED` until
+  owner-tested (listen for the SEGA chant on a boot ROM).
+
+### Renderer mode toggle (Performance default)
+
+- Display Settings gains a **Renderer** option
+  (Performance/Accurate, persisted in `cfg.sprites` bit1;
+  old settings files and fresh boots default to Performance).
+- **Performance** (default): direct PSG writes (no DAC queue),
+  no sprite parser — i.e. published v1.1.9 behavior/cost.
+- **Accurate**: timestamped DAC queue + pixel sprite
+  collision/overflow (the implementations above).
+- Matched-state gate (SMS 2048, frames 200→201, identical
+  state/VRAM hashes): published v1.1.9 377,529 cycles;
+  v1.1.10 Performance 400,509 (+6.1%); Accurate 462,829
+  (+22.6%). The Performance residual over v1.1.9 is the
+  per-scanline mode check + render-path branch; the Accurate
+  delta is dominated by the always-on sprite parser (~14%).

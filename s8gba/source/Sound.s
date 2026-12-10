@@ -20,6 +20,7 @@
 	.global SN76496_W
 	.global GG_Stereo_W
 	.global psgQueueReset
+	.global gRenderMode
 
 	.extern pauseEmulation
 
@@ -222,6 +223,16 @@ soundRender:
 ;@ sample positions. Timebase: half-cycles (2 per Z80 cycle).
 ;@ 31536 Hz from 3579545 Hz = 227 half-cycles per output sample.
 ;@ soundRender renders MIX_LEN(528) samples = 119856 half-cycles.
+;@ Render time must never race guest time (menu pauses, mode switches):
+;@ clamp it to the guest cycle counter at entry.
+	ldr r0,=psgRenderCycle
+	ldr r1,[r0]
+	ldr r2,=psgCycleCount
+	ldr r2,[r2]
+	mov r2,r2,lsl#1
+	cmp r1,r2
+	movhi r1,r2
+	str r1,[r0]
 	stmfd sp!,{r4-r11,lr}
 	ldr r4,pcmPtr0				;@ dest cursor (bytes)
 	ldr r5,=119856				;@ half-cycles remaining this render
@@ -355,14 +366,23 @@ silenceLoop:
 GG_Stereo_W:
 ;@----------------------------------------------------------------------------
 ;@ Modified in this repository: enqueue with timestamp (see psgEnqueue).
-;@ Falls back to immediate apply when sound is off (queue inert then
-;@ because soundRender renders silence / mixer unused).
+;@ Performance mode applies immediately (published v1.1.9 behavior).
+	ldr r1,=gRenderMode
+	ldrb r1,[r1]
+	cmp r1,#0
+	ldreq r1,=SN76496_0
+	beq sn76496GGW
 	mov r1,#1
 	b psgEnqueue
 ;@----------------------------------------------------------------------------
 SN76496_W:
 SN_0_W:
 ;@----------------------------------------------------------------------------
+	ldr r1,=gRenderMode
+	ldrb r1,[r1]
+	cmp r1,#0
+	ldreq r1,=SN76496_0
+	beq sn76496W
 	mov r1,#0
 	b psgEnqueue
 
@@ -389,6 +409,11 @@ soundMode:
 SN76496_0:
 	.space snSize
 ;@ Modified in this repository: DAC write-queue state.
+;@ Modified in this repository: Renderer mode (0=Performance, 1=Accurate).
+;@ Accurate: timestamped DAC queue + pixel sprite collision/overflow.
+;@ Performance: direct PSG writes + no sprite parser (v1.1.9 behavior).
+gRenderMode:	.byte 0			;@ Performance is the default (owner direction)
+	.space 3
 psgQState:			;@ Modified in this repository: packed queue state block
 psgQHead:	.long 0
 psgQTail:	.long 0
