@@ -36,6 +36,7 @@ typedef unsigned long u32;
 typedef unsigned short u16;
 #include "keypad.h"
 #include "extern.h"
+#include "dynarec.h"
 
 extern int beamadj;
 
@@ -462,18 +463,23 @@ BYTE __attribute__((noinline)) hotspot_fetch(ADDRESS a)
 static void __attribute__((noinline)) switch_bank_hotspot(ADDRESS a)
 {
 	ADDRESS a1;
+	/* dyn_flush() is called below only on paths that actually copy a
+	 * new bank into the window (dynarec cache invalidation). */
 	switch (app_data.bank) {
 		case 1:
+			dyn_flush();
 			if (a == 0xff6) memcpy(&theRom[0],&cart[0],4096);
 			if (a == 0xff7) memcpy(&theRom[0],&cart[4096],4096);
 			if (a == 0xff8) memcpy(&theRom[0],&cart[8192],4096);
 			if (a == 0xff9) memcpy(&theRom[0],&cart[12288],4096);
 			break;
 		case 2:
+			dyn_flush();
 			if (a == 0xff8) memcpy(&theRom[0],&cart[0],4096);
 			if (a == 0xff9) memcpy(&theRom[0],&cart[4096],4096);
 			break;
 		case 3:
+			dyn_flush();
 			if (a == 0xff8) memcpy(&theRom[0],&cart[0],4096);
 			if (a == 0xff9) memcpy(&theRom[0],&cart[4096],4096);
 			if (a == 0xffa) memcpy(&theRom[0],&cart[8192],4096);
@@ -484,6 +490,7 @@ static void __attribute__((noinline)) switch_bank_hotspot(ADDRESS a)
 			}
 			break;
 		case 4:
+			dyn_flush();
 			if (a > 0xfdf && a < 0xfe8) {
 				a1=(a&0x07)<<10;
 				memcpy(&theRom[0],&cart[a1],0x400);
