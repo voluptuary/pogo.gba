@@ -1461,6 +1461,27 @@ Description: GCC, the GNU Compiler Collection (base package)
  contained in the GNU Compiler Collection (GCC).
 Original-Maintainer: Debian GCC Maintainers <debian-gcc@lists.debian.org>
 
+Package: gcc-14-base
+Source: gcc-14
+Version: 14.2.0-4ubuntu2~24.04.1
+Architecture: i386
+Maintainer: Ubuntu Core developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 113
+Breaks: gnat (<< 7)
+Filename: ./gcc-14-base_14.2.0-4ubuntu2~24.04.1_i386.deb
+Size: 50950
+MD5sum: 9a16a778b0e19936d924630ebeef8f8f
+SHA1: 0026bfd79a826fb0700298d53eeead3ee85d5b08
+SHA256: ef81dce1958c4d75dafac72aeb1568963178d72e85449d08565775e028cf41c0
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://gcc.gnu.org/
+Description: GCC, the GNU Compiler Collection (base package)
+ This package contains files common to all languages and libraries
+ contained in the GNU Compiler Collection (GCC).
+Original-Maintainer: Debian GCC Maintainers <debian-gcc@lists.debian.org>
+
 Package: gcc-x86-64-linux-gnu
 Source: gcc-defaults (1.214ubuntu1)
 Version: 4:13.2.0-7ubuntu1
@@ -2118,6 +2139,31 @@ Description: VAAPI driver for the Intel GEN8+ Graphics family
  newer). Media shaders are only available on Ice Lake and newer.
 Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
 
+Package: iso-codes
+Version: 4.16.0-1
+Architecture: all
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 20418
+Suggests: isoquery
+Filename: ./iso-codes_4.16.0-1_all.deb
+Size: 3491500
+MD5sum: 4fd983199ce7043040933b0e3355e324
+SHA1: 3f6531e12b1dd40a68c9cb2883d846cbe930957b
+SHA256: cafca0a3a1f07b44fbba53ab7a1f1d9755e6b80cc041173afe2b52e53bed97a7
+Section: misc
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://salsa.debian.org/iso-codes-team/iso-codes
+Description: ISO language, territory, currency, script codes and their translations
+ This package provides the ISO 639, ISO 639-3, and ISO 639-5 language
+ code lists, the ISO 4217 currency code list, the ISO 3166 territory
+ code list, the ISO 3166-2 sub-territory list, and the ISO 15924
+ script code list as JSON files.
+ .
+ More importantly, it also provides their translations to be used by
+ other programs.
+Original-Maintainer: Dr. Tobias Quathamer <toddy@debian.org>
+
 Package: joystick
 Version: 1:1.8.1-2build1
 Architecture: amd64
@@ -2434,6 +2480,55 @@ Description: AV1 Video Codec Library
  This package contains the shared library.
 Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
 
+Package: libaom3
+Source: aom
+Version: 3.8.2-2ubuntu0.2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 6022
+Depends: libc6 (>= 2.34)
+Filename: ./libaom3_3.8.2-2ubuntu0.2_i386.deb
+Size: 2059522
+MD5sum: a9db30b7d8b8961664d4eac7c2fc9f44
+SHA1: 15e9ebd2bd950f43d7c81584a399da32c9f218d5
+SHA256: fbb8097448829b37035f3a4b31f171ab8cf8cd5fa0eb8425ed18141b622ac1b4
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://aomedia.googlesource.com/aom/
+Description: AV1 Video Codec Library
+ AOMedia Video 1 (AV1) is an open and royalty free video encoding format
+ optimized for the Internet and the successor of VP9. aom is the
+ reference encoder and decoder implementation published by the Alliance
+ for Open Media.
+ .
+ This package contains the shared library.
+Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+
+Package: libapparmor1
+Source: apparmor
+Version: 4.0.1really4.0.1-0ubuntu0.24.04.9
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 115
+Depends: libc6 (>= 2.38)
+Breaks: libapparmor-perl (<< 3.0.3-3)
+Replaces: libapparmor-perl (<< 3.0.3-3)
+Filename: ./libapparmor1_4.0.1really4.0.1-0ubuntu0.24.04.9_i386.deb
+Size: 52160
+MD5sum: 9b78915a7d38fe718162c25db3a831d3
+SHA1: 99f5f7c9a480c7bad00f8f79c5321c6c2a8bf5a2
+SHA256: 6b7e9f2b1e4f967d60dc9f478d521dd0942d09bec4557a0aae2acfe131f52351
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://apparmor.net/
+Description: changehat AppArmor library
+ libapparmor1 provides a shared library one can compile programs
+ against in order to use various AppArmor functionality,
+ such as transitioning to a different AppArmor profile or hat.
+Original-Maintainer: Debian AppArmor Team <pkg-apparmor-team@lists.alioth.debian.org>
+
 Package: libapparmor1
 Source: apparmor
 Version: 4.0.1really4.0.1-0ubuntu0.24.04.9
@@ -2632,6 +2727,31 @@ Description: Configuration files and profiles for ALSA drivers
  ALSA is the Advanced Linux Sound Architecture.
 Original-Maintainer: Debian ALSA Maintainers <pkg-alsa-devel@lists.alioth.debian.org>
 
+Package: libasound2-data
+Source: alsa-lib
+Version: 1.2.11-1ubuntu0.6
+Architecture: all
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 197
+Recommends: alsa-ucm-conf, alsa-topology-conf
+Suggests: alsa-utils
+Breaks: libasound2t64 (<< 1.2.11-1ubuntu0.6)
+Replaces: libasound2t64 (<< 1.2.11-1ubuntu0.6)
+Filename: ./libasound2-data_1.2.11-1ubuntu0.6_all.deb
+Size: 21812
+MD5sum: 635843fd353d3ab2ec9b171fc778115a
+SHA1: 272f2631ff01ff3559900b6d8e2a7a004d5e9868
+SHA256: 502ad7fc6fa9d27a91a158ba08257a31dfab9fc26132aeb768dbc42db9c068c8
+Section: libs
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://www.alsa-project.org/
+Description: Configuration files and profiles for ALSA drivers
+ This package contains configuration files for ALSA drivers.
+ .
+ ALSA is the Advanced Linux Sound Architecture.
+Original-Maintainer: Debian ALSA Maintainers <pkg-alsa-devel@lists.alioth.debian.org>
+
 Package: libasound2t64
 Source: alsa-lib
 Version: 1.2.11-1ubuntu0.3
@@ -2648,6 +2768,60 @@ Size: 397772
 MD5sum: 5b7e43b0bb196d203bbd927993f2a046
 SHA1: 47247a67d31e47a7193437e2c4f696211b972687
 SHA256: 5d17bfb5683eb99f1be951fe48e1be5bf3c52391913b6b74a8aecf9b4f5e779f
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.alsa-project.org/
+Description: shared library for ALSA applications
+ This package contains the ALSA library and its standard plugins, as well
+ as the required configuration files.
+ .
+ ALSA is the Advanced Linux Sound Architecture.
+Original-Maintainer: Debian ALSA Maintainers <pkg-alsa-devel@lists.alioth.debian.org>
+
+Package: libasound2t64
+Source: alsa-lib
+Version: 1.2.11-1ubuntu0.6
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 1306
+Depends: libasound2-data (>= 1.2.11-1ubuntu0.6), libc6 (>= 2.38)
+Suggests: libasound2-plugins (>= 1.0.24)
+Breaks: alsa-utils (<< 1.2.1), libasound2 (<< 1.2.11-1ubuntu0.6)
+Replaces: libasound2
+Provides: libasound2 (= 1.2.11-1ubuntu0.6)
+Filename: ./libasound2t64_1.2.11-1ubuntu0.6_i386.deb
+Size: 429748
+MD5sum: b1101ed29b3290bc4b2fc42ea4ea7bd6
+SHA1: 845a5dc7d34b19034df2c078444b55c1b703af9f
+SHA256: a72885f77345c09e96725c5db031df3704f6c0b596a3c97e82087f4935c799de
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.alsa-project.org/
+Description: shared library for ALSA applications
+ This package contains the ALSA library and its standard plugins, as well
+ as the required configuration files.
+ .
+ ALSA is the Advanced Linux Sound Architecture.
+Original-Maintainer: Debian ALSA Maintainers <pkg-alsa-devel@lists.alioth.debian.org>
+
+Package: libasound2t64
+Source: alsa-lib
+Version: 1.2.11-1ubuntu0.6
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 1175
+Depends: libasound2-data (>= 1.2.11-1ubuntu0.6), libc6 (>= 2.38)
+Suggests: libasound2-plugins (>= 1.0.24)
+Breaks: alsa-utils (<< 1.2.1), libasound2 (<< 1.2.11-1ubuntu0.6)
+Replaces: libasound2
+Provides: libasound2 (= 1.2.11-1ubuntu0.6)
+Filename: ./libasound2t64_1.2.11-1ubuntu0.6_amd64.deb
+Size: 397330
+MD5sum: 9e2e4cb0b1b8505ac88de7691f1721d1
+SHA1: 08823e823ebe941f32dc33198fdad4a4e0e14aa9
+SHA256: 6a06c3182e0299803bc51b58ba0b00ebdc675913df537a1560b3b47c4054582f
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -2703,6 +2877,28 @@ Description: IPC library for the GnuPG components
  protocol". This protocol is used for IPC between most newer GnuPG
  components. Both server and client side functions are provided.
 Original-Maintainer: Debian GnuPG-Maintainers <pkg-gnupg-maint@lists.alioth.debian.org>
+
+Package: libasyncns0
+Source: libasyncns
+Version: 0.8-6build4
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 42
+Depends: libc6 (>= 2.34)
+Filename: ./libasyncns0_0.8-6build4_i386.deb
+Size: 11696
+MD5sum: c5837e072044716323f2b6ffea68b63b
+SHA1: 5df81f13bfd14f10c11fb88f70049c410aa3ce6f
+SHA256: c043c5b050826a2d28d9a0c62f29f5bb6e2d1d953c7f543e8de28c42ffc6ef25
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://0pointer.de/lennart/projects/libasyncns/
+Description: Asynchronous name service query library
+ libasyncns is a C library for Linux/Unix for executing name service queries
+ asynchronously. It is an asynchronous wrapper around getaddrinfo(3),
+ getnameinfo(3), res_query(3) and res_search(3) from libc and libresolv.
+Original-Maintainer: Tanguy Ortolo <tanguy+debian@ortolo.eu>
 
 Package: libasyncns0
 Source: libasyncns
@@ -3218,6 +3414,52 @@ Description: block device ID library
  hard-coded device names and use a logical naming system instead.
 Original-Maintainer: util-linux packagers <util-linux@packages.debian.org>
 
+Package: libblkid1
+Source: util-linux
+Version: 2.39.3-9ubuntu6.7
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 290
+Depends: libc6 (>= 2.38)
+Filename: ./libblkid1_2.39.3-9ubuntu6.7_amd64.deb
+Size: 124580
+MD5sum: e5631e1c31641cf7db0928a4ffd7dee2
+SHA1: 5a38e4a593ba8d7e4bca98c3e733b90d74dffbdc
+SHA256: fc5c1719f0ab587554d299f8362523257fb1033aed987168d50697b95cf50562
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.kernel.org/pub/linux/utils/util-linux/
+Description: block device ID library
+ The blkid library allows system programs such as fsck and mount to
+ quickly and easily find block devices by filesystem UUID or label.
+ This allows system administrators to avoid specifying filesystems by
+ hard-coded device names and use a logical naming system instead.
+Original-Maintainer: util-linux packagers <util-linux@packages.debian.org>
+
+Package: libblkid1
+Source: util-linux
+Version: 2.39.3-9ubuntu6.7
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 472
+Depends: libc6 (>= 2.38)
+Filename: ./libblkid1_2.39.3-9ubuntu6.7_i386.deb
+Size: 193610
+MD5sum: 7f441a181f663834bd4008e8e01a25fd
+SHA1: d81fc2773ca29ad279d605e4edf4df0d8e32cbc6
+SHA256: d427b9e9913de3389e7ba41c4df64ccdcf42cca51fe21fd1e59214181744f71b
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.kernel.org/pub/linux/utils/util-linux/
+Description: block device ID library
+ The blkid library allows system programs such as fsck and mount to
+ quickly and easily find block devices by filesystem UUID or label.
+ This allows system administrators to avoid specifying filesystems by
+ hard-coded device names and use a logical naming system instead.
+Original-Maintainer: util-linux packagers <util-linux@packages.debian.org>
+
 Package: libbluray2
 Source: libbluray
 Version: 1:1.3.4-1build1
@@ -3247,6 +3489,33 @@ Description: Blu-ray disc playback support library (shared library)
  .
  This package provides the shared library.
 Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+
+Package: libbrotli1
+Source: brotli
+Version: 1.1.0-2ubuntu0.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 856
+Depends: libc6 (>= 2.29)
+Filename: ./libbrotli1_1.1.0-2ubuntu0.1_i386.deb
+Size: 334464
+MD5sum: 4319cf35cddb18e0d59f5604360481fe
+SHA1: 4e259ea03897ef2de8af240189f6e0ef1d423eda
+SHA256: d0fb9b65c3690f7f3e32ccb95bec59d7924d8ccc931ce87b76f6dca7b3246656
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://github.com/google/brotli
+Description: library implementing brotli encoder and decoder (shared libraries)
+ Brotli is a generic-purpose lossless compression algorithm
+ that compresses data using a combination of a modern variant
+ of the LZ77 algorithm, Huffman coding and 2nd order context modeling,
+ with a compression ratio comparable to the best currently available
+ general-purpose compression methods. It is similar in speed with
+ deflate but offers more dense compression.
+ .
+ This package installs shared libraries.
+Original-Maintainer: Tomasz Buchert <tomasz@debian.org>
 
 Package: libbrotli1
 Source: brotli
@@ -3308,6 +3577,30 @@ Original-Maintainer: Debian QA Group <packages@qa.debian.org>
 Package: libbsd0
 Source: libbsd
 Version: 0.12.1-1build1.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 130
+Depends: libc6 (>= 2.38), libmd0 (>= 1.0.3-2)
+Filename: ./libbsd0_0.12.1-1build1.1_i386.deb
+Size: 45274
+MD5sum: 955c2fb815b0c2ac9a8c8209c05f66e2
+SHA1: d8ff625ebd68eb7c00923b85caca472f949904b1
+SHA256: d19a06c1829fb42c83687bdc9b1572f098bda4e3d2a849c17dac5a644f5bce79
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://libbsd.freedesktop.org/
+Description: utility functions from BSD systems - shared library
+ This library provides some C functions such as strlcpy() that are commonly
+ available on BSD systems but not on others like GNU systems.
+ .
+ For a detailed list of the provided functions, please see the libbsd-dev
+ package description.
+Original-Maintainer: Guillem Jover <guillem@debian.org>
+
+Package: libbsd0
+Source: libbsd
+Version: 0.12.1-1build1.1
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
 Installed-Size: 127
@@ -3341,6 +3634,37 @@ Size: 34562
 MD5sum: 5572af4564e8bc4ecb9f218bebdde248
 SHA1: dfb65d67df45d23ce72777d305725e62349d57de
 SHA256: 36ee08b00b1ee5018b2fce02881b7d2d73c9b4e32990bde3388400d86c48126a
+Section: libs
+Priority: important
+Multi-Arch: same
+Homepage: https://sourceware.org/bzip2/
+Description: high-quality block-sorting file compressor library - runtime
+ This package contains libbzip2 which is used by the bzip2 compressor.
+ .
+ bzip2 is a freely available, patent free, data compressor.
+ .
+ bzip2 compresses files using the Burrows-Wheeler block-sorting text
+ compression algorithm, and Huffman coding.  Compression is generally
+ considerably better than that achieved by more conventional
+ LZ77/LZ78-based compressors, and approaches the performance of the PPM
+ family of statistical compressors.
+ .
+ The archive file format of bzip2 (.bz2) is incompatible with that of its
+ predecessor, bzip (.bz).
+Original-Maintainer: Anibal Monsalve Salazar <anibal@debian.org>
+
+Package: libbz2-1.0
+Source: bzip2
+Version: 1.0.8-5.1ubuntu0.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 90
+Depends: libc6 (>= 2.4)
+Filename: ./libbz2-1.0_1.0.8-5.1ubuntu0.1_i386.deb
+Size: 33950
+MD5sum: 1476052fa7d4270f9003d681e38c1443
+SHA1: a2d92c3ca08b712304e9cfed62b96e7118796d11
+SHA256: d112e23c03c49a3dcb5859fafd855cf968b0115c1c146c2fa9209ba7e7c27dd3
 Section: libs
 Priority: important
 Multi-Arch: same
@@ -3433,6 +3757,64 @@ Size: 3264258
 MD5sum: f22073d00b15eaa97d99aca299d26d28
 SHA1: 6f16f00fac744fd21fb6c9e397855cc8766dc8af
 SHA256: d821b41fc59cb4978ecd53bc83e5c964ac15d305c8d2ac4c8a35aebe55010fb9
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.gnu.org/software/libc/libc.html
+Description: GNU C Library: Shared libraries
+ Contains the standard libraries that are used by nearly all programs on
+ the system. This package includes shared versions of the standard C library
+ and the standard math library, as well as many others.
+Original-Maintainer: GNU Libc Maintainers <debian-glibc@lists.debian.org>
+Original-Vcs-Browser: https://salsa.debian.org/glibc-team/glibc
+Original-Vcs-Git: https://salsa.debian.org/glibc-team/glibc.git
+
+Package: libc6
+Source: glibc
+Version: 2.39-0ubuntu8.13
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 13429
+Depends: libgcc-s1
+Recommends: libidn2-0 (>= 2.0.5~)
+Suggests: glibc-doc, debconf | debconf-2.0, locales, libnss-nis, libnss-nisplus
+Breaks: chrony (<< 4.2-3~), cyrus-imapd (<< 3.6.1-2ubuntu1), fakechroot (<< 2.19-3.5), firefox (<< 91~), firefox-esr (<< 91~), gnumach-image-1.8-486 (<< 2:1.8+git20210923~), gnumach-image-1.8-486-dbg (<< 2:1.8+git20210923~), gnumach-image-1.8-xen-486 (<< 2:1.8+git20210923~), gnumach-image-1.8-xen-486-dbg (<< 2:1.8+git20210923~), hurd (<< 1:0.9.git20220301-2), locales (<< 2.39), locales-all (<< 2.39), nscd (<< 2.39), python3-iptables (<< 1.0.0-2), scipy (<< 1.10.1-10build1), tinydns (<< 1:1.05-14), valgrind (<< 1:3.19.0-1~)
+Replaces: libc6-amd64
+Filename: ./libc6_2.39-0ubuntu8.13_amd64.deb
+Size: 3265412
+MD5sum: 0e8bb8e288ec5a9ca816fb43d795a7f0
+SHA1: 91e35844a8a5a1d9b53f0ee293d77c6ae2ace0b1
+SHA256: e6fe66bfd5bbb40043020611458689937464965f928832128bb952deb6c4e37f
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.gnu.org/software/libc/libc.html
+Description: GNU C Library: Shared libraries
+ Contains the standard libraries that are used by nearly all programs on
+ the system. This package includes shared versions of the standard C library
+ and the standard math library, as well as many others.
+Original-Maintainer: GNU Libc Maintainers <debian-glibc@lists.debian.org>
+Original-Vcs-Browser: https://salsa.debian.org/glibc-team/glibc
+Original-Vcs-Git: https://salsa.debian.org/glibc-team/glibc.git
+
+Package: libc6
+Source: glibc
+Version: 2.39-0ubuntu8.13
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 12295
+Depends: libgcc-s1
+Recommends: libidn2-0 (>= 2.0.5~)
+Suggests: glibc-doc, debconf | debconf-2.0, locales, libnss-nis, libnss-nisplus
+Conflicts: libc6-i686, libc6-xen
+Breaks: chrony (<< 4.2-3~), cyrus-imapd (<< 3.6.1-2ubuntu1), fakechroot (<< 2.19-3.5), firefox (<< 91~), firefox-esr (<< 91~), gnumach-image-1.8-486 (<< 2:1.8+git20210923~), gnumach-image-1.8-486-dbg (<< 2:1.8+git20210923~), gnumach-image-1.8-xen-486 (<< 2:1.8+git20210923~), gnumach-image-1.8-xen-486-dbg (<< 2:1.8+git20210923~), hurd (<< 1:0.9.git20220301-2), locales (<< 2.39), locales-all (<< 2.39), nscd (<< 2.39), python3-iptables (<< 1.0.0-2), scipy (<< 1.10.1-10build1), tinydns (<< 1:1.05-14), valgrind (<< 1:3.19.0-1~)
+Replaces: libc6-i386, libc6-i686, libc6-xen
+Provides: libc6-i686, libc6-xen
+Filename: ./libc6_2.39-0ubuntu8.13_i386.deb
+Size: 3012316
+MD5sum: 56fb0751bdf716e3d0fce18c99a93a84
+SHA1: 007712c6712419c736ab37eb46bd96753e941234
+SHA256: d44eda0a632fc5204770f67656c7216e719cfb74d1d288a772b137945ce2a293
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -3561,6 +3943,29 @@ Original-Maintainer: Håvard F. Aasen <havard.f.aasen@pfft.no>
 
 Package: libcap2
 Version: 1:2.66-5ubuntu2.4
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 88
+Depends: libc6 (>= 2.38)
+Filename: ./libcap2_1%3a2.66-5ubuntu2.4_i386.deb
+Size: 31908
+MD5sum: b845674b98483358998c5a197ecd01a4
+SHA1: 073e861f9bd14ad8d73ca0918f4b9e1c76a9eefe
+SHA256: 9395559b5cde4a8201c15b157e223fe8d7cba3ddf014df4b7a188d9c3b0e5066
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://sites.google.com/site/fullycapable/
+Description: POSIX 1003.1e capabilities (library)
+ Libcap implements the user-space interfaces to the POSIX 1003.1e capabilities
+ available in Linux kernels. These capabilities are a partitioning of the all
+ powerful root privilege into a set of distinct privileges.
+ .
+ This package contains the shared library.
+Original-Maintainer: Christian Kastner <ckk@debian.org>
+
+Package: libcap2
+Version: 1:2.66-5ubuntu2.4
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
 Installed-Size: 98
@@ -3581,6 +3986,81 @@ Description: POSIX 1003.1e capabilities (library)
  .
  This package contains the shared library.
 Original-Maintainer: Christian Kastner <ckk@debian.org>
+
+Package: libcap2-bin
+Source: libcap2
+Version: 1:2.66-5ubuntu2.4
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 136
+Depends: libc6 (>= 2.38), libcap2 (>= 1:2.63)
+Recommends: libpam-cap
+Breaks: libcap-bin
+Replaces: libcap-bin
+Filename: ./libcap2-bin_1%3a2.66-5ubuntu2.4_amd64.deb
+Size: 34134
+MD5sum: bf267a637caa07de54b162c2ebb6ecb9
+SHA1: 84e3be5b8ee05d7cb79bb0e2d2b9db27f89a13f3
+SHA256: a8c875e1711a7a101e995814e6500c826cb658551660ef967ec15fbda79a3997
+Section: utils
+Priority: important
+Multi-Arch: foreign
+Homepage: https://sites.google.com/site/fullycapable/
+Description: POSIX 1003.1e capabilities (utilities)
+ Libcap implements the user-space interfaces to the POSIX 1003.1e capabilities
+ available in Linux kernels. These capabilities are a partitioning of the all
+ powerful root privilege into a set of distinct privileges.
+ .
+ This package contains additional utilities.
+Original-Maintainer: Christian Kastner <ckk@debian.org>
+
+Package: libcapi20-3t64
+Source: libcapi20-3
+Version: 1:3.27-3.1build1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 120
+Depends: libc6 (>= 2.34)
+Breaks: libcapi20-3 (<< 1:3.27-3.1build1)
+Replaces: libcapi20-3
+Provides: libcapi20-3 (= 1:3.27-3.1build1)
+Filename: ./libcapi20-3t64_1%3a3.27-3.1build1_i386.deb
+Size: 31920
+MD5sum: 4b174f41c80ad1d378730552bc1c07ce
+SHA1: a923eb98b2d174237368870435968fae30e72ade
+SHA256: db56a339b2b4325c2c5ff148c2b0ca3bfacfc9cf78149098d8fe038e466ee0de
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://www.isdn4linux.de
+Description: ISDN utilities - CAPI support libraries
+ Handle requests from CAPI-driven applications such as fax systems via active
+ and passive ISDN cards.
+Original-Maintainer: Rolf Leggewie <foss@rolf.leggewie.biz>
+
+Package: libcapi20-3t64
+Source: libcapi20-3
+Version: 1:3.27-3.1build1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 136
+Depends: libc6 (>= 2.34)
+Breaks: libcapi20-3 (<< 1:3.27-3.1build1)
+Replaces: libcapi20-3
+Provides: libcapi20-3 (= 1:3.27-3.1build1)
+Filename: ./libcapi20-3t64_1%3a3.27-3.1build1_amd64.deb
+Size: 30772
+MD5sum: f1f920914e3bb0d6f8543d8704d0dbae
+SHA1: 03f675f008b611499405db41e555d344bea784da
+SHA256: 64ccf24d0db21787b4b958d17cec730474069b1bac80d5e8fdf6067411da6482
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://www.isdn4linux.de
+Description: ISDN utilities - CAPI support libraries
+ Handle requests from CAPI-driven applications such as fax systems via active
+ and passive ISDN cards.
+Original-Maintainer: Rolf Leggewie <foss@rolf.leggewie.biz>
 
 Package: libcapture-tiny-perl
 Version: 0.48-2
@@ -3969,6 +4449,31 @@ Description: common error description library
  have the problems identified with mechanisms commonly in use.
 Original-Maintainer: Theodore Y. Ts'o <tytso@mit.edu>
 
+Package: libcom-err2
+Source: e2fsprogs
+Version: 1.47.0-2.4~exp1ubuntu4.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 52
+Depends: libc6 (>= 2.38)
+Breaks: libcom-err2t64 (<< 1.47.0-2.4~exp1), libcomerr2 (<< 1.43.9-1~)
+Replaces: libcom-err2t64, libcomerr2 (<< 1.43.9-1~)
+Provides: libcom-err2t64 (= 1.47.0-2.4~exp1ubuntu4.1), libcomerr2 (= 1.47.0-2.4~exp1ubuntu4.1)
+Filename: ./libcom-err2_1.47.0-2.4~exp1ubuntu4.1_i386.deb
+Size: 23334
+MD5sum: 80f0d3c692afdd8070caf415e80531ba
+SHA1: 80e1060e2993a4cb0513f0e0e0a46ae837fd1b43
+SHA256: 2f1645a9d17c9bcdf4b23faef3a50ec337201a615df451431cda60442ba91253
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://e2fsprogs.sourceforge.net
+Description: common error description library
+ libcomerr is an attempt to present a common error-handling mechanism to
+ manipulate the most common form of error code in a fashion that does not
+ have the problems identified with mechanisms commonly in use.
+Original-Maintainer: Theodore Y. Ts'o <tytso@mit.edu>
+
 Package: libcommon-sense-perl
 Version: 3.75-3build3
 Architecture: amd64
@@ -4212,6 +4717,44 @@ Description: easy-to-use client-side URL transfer library (OpenSSL flavour)
  SSL support is provided by OpenSSL.
 Original-Maintainer: Debian Curl Maintainers <team+curl@tracker.debian.org>
 
+Package: libcurl4t64
+Source: curl
+Version: 8.5.0-2ubuntu10.16
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 1012
+Depends: libbrotli1 (>= 0.6.0), libc6 (>= 2.34), libgssapi-krb5-2 (>= 1.17), libidn2-0 (>= 2.0.0), libldap2 (>= 2.6.2), libnghttp2-14 (>= 1.50.0), libpsl5t64 (>= 0.16.0), librtmp1 (>= 2.3), libssh-4 (>= 0.9.0), libssl3t64 (>= 3.0.0), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4)
+Recommends: ca-certificates
+Conflicts: libcurl3
+Breaks: libcurl4 (<< 8.5.0-2ubuntu10.16)
+Replaces: libcurl3, libcurl4
+Provides: libcurl4 (= 8.5.0-2ubuntu10.16)
+Filename: ./libcurl4t64_8.5.0-2ubuntu10.16_i386.deb
+Size: 380504
+MD5sum: 46b8821bd50a5de6580c02f0031739b3
+SHA1: 3f40dc8dc312d3fe05d8bf91d8ef2d8a4b1da59c
+SHA256: 1449dfbe83a39e6880cf8c5f9a98534734b83139f7ef39c7cd851bd4070eb0f8
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://curl.se/
+Description: easy-to-use client-side URL transfer library (OpenSSL flavour)
+ libcurl is an easy-to-use client-side URL transfer library, supporting DICT,
+ FILE, FTP, FTPS, GOPHER, HTTP, HTTPS, IMAP, IMAPS, LDAP, LDAPS, POP3, POP3S,
+ RTMP, RTSP, SCP, SFTP, SMTP, SMTPS, TELNET and TFTP.
+ .
+ libcurl supports SSL certificates, HTTP POST, HTTP PUT, FTP uploading, HTTP
+ form based upload, proxies, cookies, user+password authentication (Basic,
+ Digest, NTLM, Negotiate, Kerberos), file transfer resume, http proxy tunneling
+ and more!
+ .
+ libcurl is free, thread-safe, IPv6 compatible, feature rich, well supported,
+ fast, thoroughly documented and is already used by many known, big and
+ successful companies and numerous applications.
+ .
+ SSL support is provided by OpenSSL.
+Original-Maintainer: Debian Curl Maintainers <team+curl@tracker.debian.org>
+
 Package: libdata-optlist-perl
 Version: 0.114-1
 Architecture: all
@@ -4381,6 +4924,30 @@ Description: Berkeley v5.3 Database Libraries [runtime]
  database library.
 Original-Maintainer: Debian QA Group <packages@qa.debian.org>
 
+Package: libdb5.3t64
+Source: db5.3
+Version: 5.3.28+dfsg2-7
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 2028
+Depends: libc6 (>= 2.38)
+Breaks: libdb5.3 (<< 5.3.28+dfsg2-7)
+Replaces: libdb5.3
+Provides: libdb5.3 (= 5.3.28+dfsg2-7)
+Filename: ./libdb5.3t64_5.3.28+dfsg2-7_i386.deb
+Size: 806564
+MD5sum: 7311e0eb08e1e0882f0e1fdf749c6192
+SHA1: 146d6976c61133ed9414798d9da27b94783cc95a
+SHA256: 2da780c18350029f00599ac28726b74a23e37d58656f2a601cbde924c4a8ff47
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://www.oracle.com/technetwork/database/database-technologies/berkeleydb/overview/index.html
+Description: Berkeley v5.3 Database Libraries [runtime]
+ This is the runtime package for programs that use the v5.3 Berkeley
+ database library.
+Original-Maintainer: Debian QA Group <packages@qa.debian.org>
+
 Package: libdbus-1-3
 Source: dbus
 Version: 1.14.10-4ubuntu4.1
@@ -4394,6 +4961,72 @@ Size: 209734
 MD5sum: aa1fdb1184c2e63a4193675e144cbae6
 SHA1: f52c8730569efd99339117edc1d1530c795d23bd
 SHA256: 5d630480f04b4b442300ce847a3fa705ea4d14d80ba6de91f99b51a4e4953b08
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://dbus.freedesktop.org/
+Description: simple interprocess messaging system (library)
+ D-Bus is a message bus, used for sending messages between applications.
+ Conceptually, it fits somewhere in between raw sockets and CORBA in
+ terms of complexity.
+ .
+ D-Bus supports broadcast messages, asynchronous messages (thus
+ decreasing latency), authentication, and more. It is designed to be
+ low-overhead; messages are sent using a binary protocol, not using
+ XML. D-Bus also supports a method call mapping for its messages, but
+ it is not required; this makes using the system quite simple.
+ .
+ It comes with several bindings, including GLib, Python, Qt and Java.
+ .
+ The message bus daemon can be found in the dbus-daemon package.
+Original-Maintainer: Utopia Maintenance Team <pkg-utopia-maintainers@lists.alioth.debian.org>
+
+Package: libdbus-1-3
+Source: dbus
+Version: 1.14.10-4ubuntu4.2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 513
+Depends: libc6 (>= 2.38), libsystemd0
+Recommends: dbus
+Filename: ./libdbus-1-3_1.14.10-4ubuntu4.2_i386.deb
+Size: 228304
+MD5sum: eaa98d578d9edcbaca74703ad63a74b6
+SHA1: d9a1e82a4912e0575c56daec0a134397c8670b2a
+SHA256: af052c0b1d3f87ffd1cf8a7b6e00d3d5c9ae50c7d28d6ca25e29beda51ff7cf4
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://dbus.freedesktop.org/
+Description: simple interprocess messaging system (library)
+ D-Bus is a message bus, used for sending messages between applications.
+ Conceptually, it fits somewhere in between raw sockets and CORBA in
+ terms of complexity.
+ .
+ D-Bus supports broadcast messages, asynchronous messages (thus
+ decreasing latency), authentication, and more. It is designed to be
+ low-overhead; messages are sent using a binary protocol, not using
+ XML. D-Bus also supports a method call mapping for its messages, but
+ it is not required; this makes using the system quite simple.
+ .
+ It comes with several bindings, including GLib, Python, Qt and Java.
+ .
+ The message bus daemon can be found in the dbus-daemon package.
+Original-Maintainer: Utopia Maintenance Team <pkg-utopia-maintainers@lists.alioth.debian.org>
+
+Package: libdbus-1-3
+Source: dbus
+Version: 1.14.10-4ubuntu4.2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 442
+Depends: libc6 (>= 2.38), libsystemd0
+Recommends: dbus
+Filename: ./libdbus-1-3_1.14.10-4ubuntu4.2_amd64.deb
+Size: 210662
+MD5sum: 77227d59076bd6629b787ec7ac62dfef
+SHA1: 43cd1d3709cdc991e970ec2d3d0938c7c95d216e
+SHA256: 5542bd2ade4f6442c1d35f5d8e24ca15874dc656e7b5c48b181d4c736d32e898
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -4503,6 +5136,34 @@ Size: 43914
 MD5sum: 303d613c3c21fe3e5a6d3f7bfe1be6fa
 SHA1: 719b5c5656c6f4c97c60a294252bfc13af41a81a
 SHA256: 8e7dfa9e63a9b5058071b84da48bb2e30dea07de169e80fbc759fe0e68639269
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://github.com/ebiggers/libdeflate
+Description: fast, whole-buffer DEFLATE-based compression and decompression
+ The supported formats are:
+  * DEFLATE (raw)
+  * zlib (a.k.a. DEFLATE with a zlib wrapper)
+  * gzip (a.k.a. DEFLATE with a gzip wrapper)
+ .
+ libdeflate is heavily optimized. It is significantly faster than the zlib
+ library, both for compression and decompression, and especially on x86
+ processors. In addition, libdeflate provides optional high compression modes
+ that provide a better compression ratio than the zlib's "level 9".
+Original-Maintainer: Debian Med Packaging Team <debian-med-packaging@lists.alioth.debian.org>
+
+Package: libdeflate0
+Source: libdeflate
+Version: 1.19-1build1.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 93
+Depends: libc6 (>= 2.4)
+Filename: ./libdeflate0_1.19-1build1.1_i386.deb
+Size: 44456
+MD5sum: 5e595147990dfca66813ebb5ef141555
+SHA1: 6e2d019c68622ec83dfcc933ed0d514cf462a6ea
+SHA256: 557da8513c9682e2138c98e828df7c30d6391f25f8db29aa3bb54a81635689b3
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -4814,6 +5475,84 @@ Description: Userspace interface to kernel DRM services -- runtime
  This package provides the runtime environment for libdrm.
 Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
 
+Package: libdrm2
+Source: libdrm
+Version: 2.4.125-1ubuntu0.1~24.04.2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 135
+Depends: libdrm-common (>= 2.4.125-1ubuntu0.1~24.04.2), libc6 (>= 2.38)
+Filename: ./libdrm2_2.4.125-1ubuntu0.1~24.04.2_i386.deb
+Size: 45514
+MD5sum: a8ac28a5db37d3da627a0468004d118b
+SHA1: 41410e0f9f5631121c0a84ea9c67b602006d5d7d
+SHA256: b1f76ece2539eec415fe9bfdb04f1d0fb921a753a033636c1800596b5dad5778
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://gitlab.freedesktop.org/mesa/drm/
+Description: Userspace interface to kernel DRM services -- runtime
+ This library implements the userspace interface to the kernel DRM
+ services.  DRM stands for "Direct Rendering Manager", which is the
+ kernelspace portion of the "Direct Rendering Infrastructure" (DRI).
+ The DRI is currently used on Linux to provide hardware-accelerated
+ OpenGL drivers.
+ .
+ This package provides the runtime environment for libdrm.
+Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
+
+Package: libdw1t64
+Source: elfutils
+Version: 0.190-1.1ubuntu0.2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 780
+Depends: libbz2-1.0, libc6 (>= 2.38), libelf1t64 (= 0.190-1.1ubuntu0.2), liblzma5 (>= 5.1.1alpha+20120614), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.2.2.3)
+Breaks: libdw1 (<< 0.190-1.1ubuntu0.2)
+Replaces: libdw1
+Provides: libdw1 (= 0.190-1.1ubuntu0.2)
+Filename: ./libdw1t64_0.190-1.1ubuntu0.2_i386.deb
+Size: 285386
+MD5sum: c909bb8620c48e33636dffdced09c657
+SHA1: 225d22c9507e675336c80a3b8549b7d90d031377
+SHA256: a4d8bbbe2e7be64e54466937957446fd5f86123eab48f0d9fe9ea5ce6c2459d2
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://sourceware.org/elfutils/
+Description: library that provides access to the DWARF debug information
+ libdw1t64 provides a library that provides access to DWARF debug information
+ stored inside ELF files.
+ .
+ This library is part of elfutils.
+Original-Maintainer: Debian Elfutils Maintainers <debian-gcc@lists.debian.org>
+
+Package: libdw1t64
+Source: elfutils
+Version: 0.190-1.1ubuntu0.2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 766
+Depends: libbz2-1.0, libc6 (>= 2.38), libelf1t64 (= 0.190-1.1ubuntu0.2), liblzma5 (>= 5.1.1alpha+20120614), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.2.2.3)
+Breaks: libdw1 (<< 0.190-1.1ubuntu0.2)
+Replaces: libdw1
+Provides: libdw1 (= 0.190-1.1ubuntu0.2)
+Filename: ./libdw1t64_0.190-1.1ubuntu0.2_amd64.deb
+Size: 261432
+MD5sum: 47c28a8231f0072369f3f8d729fba8d0
+SHA1: 210684bb74896e667ece2d1c7b91440e3590a477
+SHA256: c800c13afd056e8338c0cc56f8b74fd48174d75758fb7c1bb97046b4fd9f3cdb
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://sourceware.org/elfutils/
+Description: library that provides access to the DWARF debug information
+ libdw1t64 provides a library that provides access to DWARF debug information
+ stored inside ELF files.
+ .
+ This library is part of elfutils.
+Original-Maintainer: Debian Elfutils Maintainers <debian-gcc@lists.debian.org>
+
 Package: libdynaloader-functions-perl
 Version: 0.003-3
 Architecture: all
@@ -4875,6 +5614,62 @@ Size: 57810
 MD5sum: 1cb51880e6960ec1771fa2b1f12ea2ab
 SHA1: a4f14893b7c2b5632180e2e0a97dae649d1d5310
 SHA256: b4aee123a37472d213647594b4f7d4a0d13615b0ca2a6fd33926b768d6b232c2
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://sourceware.org/elfutils/
+Description: library to read and write ELF files
+ The libelf1t64 package provides a shared library which allows reading and
+ writing ELF files on a high level.  Third party programs depend on
+ this package to read internals of ELF files.  The programs of the
+ elfutils package use it also to generate new ELF files.
+ .
+ This library is part of elfutils.
+Original-Maintainer: Debian Elfutils Maintainers <debian-gcc@lists.debian.org>
+
+Package: libelf1t64
+Source: elfutils
+Version: 0.190-1.1ubuntu0.2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 204
+Depends: libc6 (>= 2.38), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4)
+Breaks: libelf1 (<< 0.190-1.1ubuntu0.2)
+Replaces: libelf1
+Provides: libelf1 (= 0.190-1.1ubuntu0.2)
+Filename: ./libelf1t64_0.190-1.1ubuntu0.2_amd64.deb
+Size: 58042
+MD5sum: d8273cf28ea711832adf1cffbd3fa8a9
+SHA1: 4146e5d6809b2c6a2d2fe433def834c7cc76d306
+SHA256: 5c801e4dcaa377b8d122f55551d9a1b846c75f126608ab053636c1472b44a008
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://sourceware.org/elfutils/
+Description: library to read and write ELF files
+ The libelf1t64 package provides a shared library which allows reading and
+ writing ELF files on a high level.  Third party programs depend on
+ this package to read internals of ELF files.  The programs of the
+ elfutils package use it also to generate new ELF files.
+ .
+ This library is part of elfutils.
+Original-Maintainer: Debian Elfutils Maintainers <debian-gcc@lists.debian.org>
+
+Package: libelf1t64
+Source: elfutils
+Version: 0.190-1.1ubuntu0.2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 212
+Depends: libc6 (>= 2.38), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4)
+Breaks: libelf1 (<< 0.190-1.1ubuntu0.2)
+Replaces: libelf1
+Provides: libelf1 (= 0.190-1.1ubuntu0.2)
+Filename: ./libelf1t64_0.190-1.1ubuntu0.2_i386.deb
+Size: 62522
+MD5sum: a146b52a1c59f73ef7b7cca2a952a5d4
+SHA1: 5d5dde7bfa456fc2b748ae0fcfd2b6c393b20c88
+SHA256: 5aff29103c03a7586dfcb62ac8cf5eec177ae8947ad773b74da55a9ab1fdfa66
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -5055,6 +5850,50 @@ Description: module that allows you to declare real exception classes in Perl
  applications.
 Original-Maintainer: Debian Perl Group <pkg-perl-maintainers@lists.alioth.debian.org>
 
+Package: libexif12
+Source: libexif
+Version: 0.6.24-1ubuntu0.24.04.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 336
+Depends: libc6 (>= 2.29)
+Filename: ./libexif12_0.6.24-1ubuntu0.24.04.1_i386.deb
+Size: 86342
+MD5sum: e7546555bc7f9fff8e7664a0f5aada18
+SHA1: 9d89765a1551be52dad56fd53721ddd8450158bf
+SHA256: 1f4d1f66e591b8ba5fb205a6e6809e0fe16d748cd11c9d9893e480abf2d70c91
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://libexif.github.io/
+Description: library to parse EXIF files
+ Most digital cameras produce EXIF files, which are JPEG files with
+ extra tags that contain information about the image. The EXIF library
+ allows you to parse an EXIF file and read the data from those tags.
+Original-Maintainer: Debian PhotoTools Maintainers <pkg-phototools-devel@lists.alioth.debian.org>
+
+Package: libexif12
+Source: libexif
+Version: 0.6.24-1ubuntu0.24.04.1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 380
+Depends: libc6 (>= 2.29)
+Filename: ./libexif12_0.6.24-1ubuntu0.24.04.1_amd64.deb
+Size: 88336
+MD5sum: c85f829989df5829eec14ac1422d585c
+SHA1: c98308045ececc2be86de5c91c29e3bb3ed38661
+SHA256: fd58a7c7e8841a51e6fc8c90bbf0dc9ec8159929e52f276a2176f14090ccf55a
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://libexif.github.io/
+Description: library to parse EXIF files
+ Most digital cameras produce EXIF files, which are JPEG files with
+ extra tags that contain information about the image. The EXIF library
+ allows you to parse an EXIF file and read the data from those tags.
+Original-Maintainer: Debian PhotoTools Maintainers <pkg-phototools-devel@lists.alioth.debian.org>
+
 Package: libexpat1
 Source: expat
 Version: 2.6.1-2ubuntu0.6
@@ -5067,6 +5906,52 @@ Size: 98940
 MD5sum: c1f55f353e53a75e56029c8abe1c0268
 SHA1: e419233fe772dc5da94ee5e05f7c66c5cdbbbdda
 SHA256: 494b8e672f722130c6bca6a7bc4cc31a43ca891a31d60d868bfdd699a3c20b13
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://libexpat.github.io/
+Description: XML parsing C library - runtime library
+ This package contains the runtime, shared library of expat, the C
+ library for parsing XML. Expat is a stream-oriented parser in
+ which an application registers handlers for things the parser
+ might find in the XML document (like start tags).
+Original-Maintainer: Laszlo Boszormenyi (GCS) <gcs@debian.org>
+
+Package: libexpat1
+Source: expat
+Version: 2.6.1-2ubuntu0.9
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 424
+Depends: libc6 (>= 2.38)
+Filename: ./libexpat1_2.6.1-2ubuntu0.9_i386.deb
+Size: 109072
+MD5sum: f0029d4df8c322eacb230bf7482a2a01
+SHA1: 6e78f76ff80d61b06290c8a3d6c8f66da38481a0
+SHA256: 4d4a13a767ae0e5ce79565ed0ac0eee38cb4a069afb216141e937ec08f6a88e6
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://libexpat.github.io/
+Description: XML parsing C library - runtime library
+ This package contains the runtime, shared library of expat, the C
+ library for parsing XML. Expat is a stream-oriented parser in
+ which an application registers handlers for things the parser
+ might find in the XML document (like start tags).
+Original-Maintainer: Laszlo Boszormenyi (GCS) <gcs@debian.org>
+
+Package: libexpat1
+Source: expat
+Version: 2.6.1-2ubuntu0.9
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 426
+Depends: libc6 (>= 2.38)
+Filename: ./libexpat1_2.6.1-2ubuntu0.9_amd64.deb
+Size: 103734
+MD5sum: 335302dd52c37ff20670dc80ac5ec232
+SHA1: 1e892dd882b0269b2276fbf8389018564e4b93f4
+SHA256: a0e034d5f62655f7176c888da29ce30578513d8fdfebccad7d0bc3decae224c2
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -5125,6 +6010,31 @@ Description: fdisk partitioning library
  The libfdisk library is used for manipulating partition tables. It is
  the core of the fdisk, cfdisk, and sfdisk tools.
 Original-Maintainer: util-linux packagers <util-linux@packages.debian.org>
+
+Package: libffi8
+Source: libffi
+Version: 3.4.6-1build1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 63
+Depends: libc6 (>= 2.34)
+Breaks: libffi8ubuntu1 (<< 3.4.2-1)
+Replaces: libffi8ubuntu1 (<< 3.4.2-1)
+Provides: libffi8ubuntu1 (= 3.4.6-1build1)
+Filename: ./libffi8_3.4.6-1build1_i386.deb
+Size: 22840
+MD5sum: a98ff5acc195a876834c7caab40f180f
+SHA1: c556786e79a9077cf9c57497c3ddf032df38d98d
+SHA256: 8f16d0a794a9cadb910171b65119ec767fce0850ec8cd0212f7f4f31d528d44f
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://sourceware.org/libffi/
+Description: Foreign Function Interface library runtime
+ A foreign function interface is the popular name for the interface that
+ allows code written in one language to call code written in another
+ language.
+Original-Maintainer: Debian GCC Maintainers <debian-gcc@lists.debian.org>
 
 Package: libffi8
 Source: libffi
@@ -5281,6 +6191,40 @@ Description: Free Lossless Audio Codec - runtime C library
  This package contains the runtime library libFLAC.
 Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
 
+Package: libflac12t64
+Source: flac
+Version: 1.4.3+ds-2.1ubuntu2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 487
+Depends: libc6 (>= 2.33), libogg0 (>= 1.0rc3)
+Breaks: libflac12 (<< 1.4.3+ds-2.1ubuntu2)
+Replaces: libflac12
+Provides: libflac12 (= 1.4.3+ds-2.1ubuntu2)
+Filename: ./libflac12t64_1.4.3+ds-2.1ubuntu2_i386.deb
+Size: 198778
+MD5sum: 42b9c5c2fa8ae8405db83562706e3f3d
+SHA1: 7826cc96c321ecba154ac7ce66201da22dd84361
+SHA256: 50a92a9332a1226c06210784d0ebe513b7c99acd2c899e98c325adc80e419ffc
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://xiph.org/flac/
+Description: Free Lossless Audio Codec - runtime C library
+ FLAC stands for Free Lossless Audio Codec. Grossly oversimplified, FLAC is
+ similar to MP3, but lossless.  The FLAC project consists of:
+ .
+  * The stream format
+  * libFLAC, which implements a reference encoder, stream decoder, and file
+    decoder
+  * flac, which is a command-line wrapper around libFLAC to encode and decode
+    .flac files
+  * Input plugins for various music players (Winamp, XMMS, and more in the
+    works)
+ .
+ This package contains the runtime library libFLAC.
+Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+
 Package: libflite1
 Source: flite
 Version: 2.2-6build3
@@ -5338,6 +6282,34 @@ Description: generic font configuration library - runtime
  using fontconfig.
 Original-Maintainer: Debian freedesktop.org maintainers <pkg-freedesktop-maintainers@lists.alioth.debian.org>
 
+Package: libfontconfig1
+Source: fontconfig
+Version: 2.15.0-1.1ubuntu2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 360
+Depends: libc6 (>= 2.38), libexpat1 (>= 2.0.1), libfreetype6 (>= 2.9.1), fontconfig-config (>= 2.15.0-1.1ubuntu2)
+Breaks: xpdf (<= 3.03-11)
+Provides: libfontconfig
+Filename: ./libfontconfig1_2.15.0-1.1ubuntu2_i386.deb
+Size: 145228
+MD5sum: f6562c7039c48f693b3536b876d99584
+SHA1: a069c7becd8a7905740ebdabecb03c0671c9feb2
+SHA256: 76e703ecbe58e1cd104fcba6f34e2eeb22bfe7c5a907db2470dba2f1f3146bf3
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.freedesktop.org/wiki/Software/fontconfig/
+Description: generic font configuration library - runtime
+ Fontconfig is a font configuration and customization library, which
+ does not depend on the X Window System. It is designed to locate
+ fonts within the system and select them according to requirements
+ specified by applications.
+ .
+ This package contains the runtime library needed to launch applications
+ using fontconfig.
+Original-Maintainer: Debian freedesktop.org maintainers <pkg-freedesktop-maintainers@lists.alioth.debian.org>
+
 Package: libfontenc1
 Source: libfontenc
 Version: 1:1.1.8-1build1
@@ -5363,6 +6335,51 @@ Description: X11 font encoding library
  This module can be found at
  git://anongit.freedesktop.org/git/xorg/lib/libfontenc
 Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
+
+Package: libfreetype6
+Source: freetype
+Version: 2.13.2+dfsg-1ubuntu0.2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 902
+Depends: libbrotli1 (>= 0.6.0), libbz2-1.0, libc6 (>= 2.33), libpng16-16t64 (>= 1.6.2), zlib1g (>= 1:1.1.4)
+Filename: ./libfreetype6_2.13.2+dfsg-1ubuntu0.2_i386.deb
+Size: 412038
+MD5sum: c0aba3083b35416e35ef217db0cb9592
+SHA1: c43c18594bf5e95c3f0da7ac9a5b188dff71083c
+SHA256: 1cf2e43ece8f17a155fe0ef6c862eb084dda670a1818433390531ecf3e62ebe8
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://freetype.org
+Description: FreeType 2 font engine, shared library files
+ The FreeType project is a team of volunteers who develop free,
+ portable and high-quality software solutions for digital typography.
+ They specifically target embedded systems and focus on providing small,
+ efficient and ubiquitous products.
+ .
+ The FreeType 2 library is their new software font engine.  It has been
+ designed to provide the following important features:
+  * A universal and simple API to manage font files
+  * Support for several font formats through loadable modules
+  * High-quality anti-aliasing
+  * High portability & performance
+ .
+ Supported font formats include:
+  * TrueType files (.ttf) and collections (.ttc)
+  * Type 1 font files both in ASCII (.pfa) or binary (.pfb) format
+  * Type 1 Multiple Master fonts.  The FreeType 2 API also provides
+    routines to manage design instances easily
+  * Type 1 CID-keyed fonts
+  * OpenType/CFF (.otf) fonts
+  * CFF/Type 2 fonts
+  * Adobe CEF fonts (.cef), used to embed fonts in SVG documents with
+    the Adobe SVG viewer plugin.
+  * Windows FNT/FON bitmap fonts
+ .
+ This package contains the files needed to run programs that use the
+ FreeType 2 library.
+Original-Maintainer: Hugh McMaster <hmc@debian.org>
 
 Package: libfreetype6
 Source: freetype
@@ -5530,6 +6547,32 @@ Description: GCC support library
 Important: yes
 Original-Maintainer: Debian GCC Maintainers <debian-gcc@lists.debian.org>
 
+Package: libgcc-s1
+Source: gcc-14
+Version: 14.2.0-4ubuntu2~24.04.1
+Architecture: i386
+Protected: yes
+Maintainer: Ubuntu Core developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 235
+Depends: gcc-14-base (= 14.2.0-4ubuntu2~24.04.1), libc6 (>= 2.35)
+Replaces: libgcc1 (<< 1:10)
+Provides: libgcc1 (= 1:14.2.0-4ubuntu2~24.04.1)
+Filename: ./libgcc-s1_14.2.0-4ubuntu2~24.04.1_i386.deb
+Size: 95466
+MD5sum: ff2f32f9a8bc8b7451a67b939f6652ec
+SHA1: d9b0b1c4c638dea12a2d8ed209b2caf53cd6499b
+SHA256: 40879f5dae85f90837ce882527bb85e388fa0e57f7ec4fba2060f1d24ce3dbb7
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://gcc.gnu.org/
+Description: GCC support library
+ Shared version of the support library, a library of internal subroutines
+ that GCC uses to overcome shortcomings of particular machines, or
+ special needs for some languages.
+Important: yes
+Original-Maintainer: Debian GCC Maintainers <debian-gcc@lists.debian.org>
+
 Package: libgcrypt20
 Version: 1.10.3-2ubuntu0.2
 Architecture: amd64
@@ -5542,6 +6585,34 @@ Size: 536494
 MD5sum: 848693aae9c57a1c9017847bf6891190
 SHA1: 36e014ee8ad5d30753682cffd2096b63a4933557
 SHA256: 957b9eeaa83cf6f2d5d5d76dbb8aa31d3297e6781d8a02fa08dcc897ae650a0b
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://gnupg.org/software/libgcrypt/
+Description: LGPL Crypto library - runtime library
+ libgcrypt contains cryptographic functions.  Many important free
+ ciphers, hash algorithms and public key signing algorithms have been
+ implemented:
+ .
+ Arcfour, Blowfish, CAST5, DES, AES, Twofish, Serpent, rfc2268 (rc2), SEED,
+ Poly1305, Camellia, ChaCha20, IDEA, Salsa, SM4, Blake-2, CRC, MD2, MD4, MD5,
+ RIPE-MD160, SM3, SHA-1, SHA-256, SHA-512, SHA3-224, SHA3-256, SHA3-384,
+ SHA3-512, SHAKE128, SHAKE256, Tiger, Whirlpool, DSA, DSA2, ElGamal, RSA, ECC
+ (Curve25519, sec256k1, GOST R 34.10-2001 and GOST R 34.10-2012, etc.)
+Original-Maintainer: Debian GnuTLS Maintainers <pkg-gnutls-maint@lists.alioth.debian.org>
+
+Package: libgcrypt20
+Version: 1.10.3-2ubuntu0.2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 1164
+Depends: libc6 (>= 2.38), libgpg-error0 (>= 1.27)
+Suggests: rng-tools
+Filename: ./libgcrypt20_1.10.3-2ubuntu0.2_i386.deb
+Size: 506780
+MD5sum: 649d1467595bac9f5928f5412a6047ed
+SHA1: 92f4d3d49a74ec3117e82a4988fc71f0c5a701be
+SHA256: 0bcc21521b1565f52c8231f0834c4517727876efc8f505adbdd6db26054a892d
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -5597,6 +6668,33 @@ Description: Perl module wrapper for libgd
  Included with the example code is the perl script qd.pl with QuickDraw
  routines for generating PICT2 files (used on Apple Macintosh).
 Original-Maintainer: Debian Perl Group <pkg-perl-maintainers@lists.alioth.debian.org>
+
+Package: libgd3
+Source: libgd2
+Version: 2.3.3-9ubuntu5
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 438
+Depends: libc6 (>= 2.29), libfontconfig1 (>= 2.12.6), libfreetype6 (>= 2.2.1), libheif1 (>= 1.17.6-1ubuntu4~), libjpeg8 (>= 8c), libpng16-16t64 (>= 1.6.2), libtiff6 (>= 4.0.3), libwebp7 (>= 1.3.2), libxpm4
+Suggests: libgd-tools
+Filename: ./libgd3_2.3.3-9ubuntu5_i386.deb
+Size: 133208
+MD5sum: d50b3dec190a5aac1b680e8496dfb65c
+SHA1: 172933d7d0946cdddb855a8c151060b0256407c3
+SHA256: 8b7db87e6850955657b19ed98d1ae799cee76e5b2969de035058645a7804a371
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://www.libgd.org/
+Description: GD Graphics Library
+ GD is a graphics library. It allows your code to quickly draw images
+ complete with lines, arcs, text, multiple colours, cut and paste from
+ other images, flood fills, and write out the result as a PNG file.
+ This is particularly useful in World Wide Web applications, where PNG is
+ one of the formats accepted for inline images by most browsers.
+ .
+ This is the runtime package of the library.
+Original-Maintainer: GD Team <team+gd@tracker.debian.org>
 
 Package: libgd3
 Source: libgd2
@@ -5862,6 +6960,35 @@ Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
 Package: libglib2.0-0t64
 Source: glib2.0
 Version: 2.80.0-6ubuntu3.10
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 4787
+Depends: libc6 (>= 2.38), libffi8 (>= 3.4), libmount1 (>= 2.26.2), libpcre2-8-0 (>= 10.22), libselinux1 (>= 3.1~), zlib1g (>= 1:1.2.2)
+Recommends: libglib2.0-data, shared-mime-info, xdg-user-dirs
+Suggests: low-memory-monitor
+Breaks: glib-networking-tests (<< 2.70.0~), gnome-keyring (<< 40.0-3~), gnome-shell (<< 46.0-0ubuntu5.1~), libedataserver-1.2-26 (<< 3.44.3-2~), libgladeui-2-6 (<< 3.22.2), libglib2.0-0 (<< 2.80.0-6ubuntu3~), libsoup2.4-tests (<< 2.72.0-3~)
+Replaces: libglib2.0-0 (<< 2.80.0-6ubuntu3~)
+Provides: libgio-2.0-0 (= 2.80.0-6ubuntu3.10), libglib-2.0-0 (= 2.80.0-6ubuntu3.10), libglib2.0-0 (= 2.80.0-6ubuntu3.10), libgmodule-2.0-0 (= 2.80.0-6ubuntu3.10), libgobject-2.0-0 (= 2.80.0-6ubuntu3.10), libgthread-2.0-0 (= 2.80.0-6ubuntu3.10)
+Filename: ./libglib2.0-0t64_2.80.0-6ubuntu3.10_i386.deb
+Size: 1670452
+MD5sum: 5a32fe262a6601dad91ae02752433e26
+SHA1: 5af1e5f1832359ff3ed34a62078cbda8bc807760
+SHA256: 127250f4139638abdee44cd299ed355e8657ac9d2fc0580b3a9a2b1e559e73fe
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://wiki.gnome.org/Projects/GLib
+Description: GLib library of C routines
+ GLib is a library containing many useful C routines for things such
+ as trees, hashes, lists, and strings.  It is a useful general-purpose
+ C library used by projects such as GTK+, GIMP, and GNOME.
+ .
+ This package contains the shared libraries.
+Original-Maintainer: Debian GNOME Maintainers <pkg-gnome-maintainers@lists.alioth.debian.org>
+
+Package: libglib2.0-0t64
+Source: glib2.0
+Version: 2.80.0-6ubuntu3.10
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
 Installed-Size: 4195
@@ -6030,6 +7157,32 @@ Original-Maintainer: Ileana Dumitrescu <ileanadumitrescu95@gmail.com>
 Package: libgmp10
 Source: gmp
 Version: 2:6.3.0+dfsg-2ubuntu6.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 594
+Depends: libc6 (>= 2.38)
+Breaks: postgresql-pgmp (<< 1.0.3-1)
+Filename: ./libgmp10_2%3a6.3.0+dfsg-2ubuntu6.1_i386.deb
+Size: 270268
+MD5sum: 97aef0c6f2dfcc5402dae5792a792868
+SHA1: cd3a34dda6be0383e82c1c914ce28b64ac34defd
+SHA256: 4a2e46c92bae850790c5983b159e6bf8919eea0ad5197c0ea532609305f9636e
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://gmplib.org/
+Description: Multiprecision arithmetic library
+ GNU MP is a programmer's library for arbitrary precision
+ arithmetic (ie, a bignum package).  It can operate on signed
+ integer, rational, and floating point numeric types.
+ .
+ It has a rich set of functions, and the functions have a regular
+ interface.
+Original-Maintainer: Debian Science Maintainers <debian-science-maintainers@lists.alioth.debian.org>
+
+Package: libgmp10
+Source: gmp
+Version: 2:6.3.0+dfsg-2ubuntu6.1
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
 Installed-Size: 543
@@ -6052,6 +7205,43 @@ Description: Multiprecision arithmetic library
  It has a rich set of functions, and the functions have a regular
  interface.
 Original-Maintainer: Debian Science Maintainers <debian-science-maintainers@lists.alioth.debian.org>
+
+Package: libgnutls30t64
+Source: gnutls28
+Version: 3.8.3-1.1ubuntu3.6
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 2640
+Depends: libc6 (>= 2.38), libgmp10 (>= 2:6.3.0+dfsg), libhogweed6t64 (>= 3.6), libidn2-0 (>= 2.0.0), libnettle8t64 (>= 3.9~), libp11-kit0 (>= 0.25.1), libtasn1-6 (>= 4.14), libunistring5 (>= 1.1)
+Suggests: gnutls-bin
+Breaks: libgnutls30 (<< 3.8.3-1.1ubuntu3.6)
+Replaces: libgnutls30
+Provides: libgnutls30 (= 3.8.3-1.1ubuntu3.6)
+Filename: ./libgnutls30t64_3.8.3-1.1ubuntu3.6_i386.deb
+Size: 1016368
+MD5sum: 3bbcb944fc3215a5543dfdf47e7a6da2
+SHA1: 607bb84d35901ee84c55fdbe82d1249deb71d16f
+SHA256: efa56ce2bd14257b43a7b0588b75676a46d50a974af03150ad23fec5351ed1ef
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.gnutls.org/
+Description: GNU TLS library - main runtime library
+ GnuTLS is a portable library which implements the Transport Layer
+ Security (TLS 1.0, 1.1, 1.2, 1.3) and Datagram
+ Transport Layer Security (DTLS 1.0, 1.2) protocols.
+ .
+ GnuTLS features support for:
+  - certificate path validation, as well as DANE and trust on first use.
+  - the Online Certificate Status Protocol (OCSP).
+  - public key methods, including RSA and Elliptic curves, as well as password
+    and key authentication methods such as SRP and PSK protocols.
+  - all the strong encryption algorithms, including AES and Camellia.
+  - CPU-assisted cryptography with VIA padlock and AES-NI instruction sets.
+  - HSMs and cryptographic tokens, via PKCS #11.
+ .
+ This package contains the main runtime library.
+Original-Maintainer: Debian GnuTLS Maintainers <pkg-gnutls-maint@lists.alioth.debian.org>
 
 Package: libgnutls30t64
 Source: gnutls28
@@ -6166,6 +7356,152 @@ Description: GnuPG development runtime library
  .
  It will likely be renamed "gpgrt" in the future.
 Original-Maintainer: Debian GnuPG Maintainers <pkg-gnupg-maint@lists.alioth.debian.org>
+
+Package: libgpg-error0
+Source: libgpg-error
+Version: 1.47-3build2.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 204
+Depends: libc6 (>= 2.38)
+Recommends: libgpg-error-l10n
+Filename: ./libgpg-error0_1.47-3build2.1_i386.deb
+Size: 78898
+MD5sum: eb3fc08924f10d3c2ac094b8b4429689
+SHA1: 9ce8af5d47b4120674bfeb7c023bfa4bdcc5acd0
+SHA256: 15741034cd4b58884468711861f8097b7c9d4ee5b85209a88b2870afc9aa6e1a
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.gnupg.org/related_software/libgpg-error/
+Description: GnuPG development runtime library
+ Library that defines common error values, messages, and common
+ runtime functionality for all GnuPG components.  Among these are GPG,
+ GPGSM, GPGME, GPG-Agent, libgcrypt, pinentry, SmartCard Daemon and
+ possibly more in the future.
+ .
+ It will likely be renamed "gpgrt" in the future.
+Original-Maintainer: Debian GnuPG Maintainers <pkg-gnupg-maint@lists.alioth.debian.org>
+
+Package: libgphoto2-6t64
+Source: libgphoto2
+Version: 2.5.31-2.1ubuntu1.2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 2571
+Depends: libc6 (>= 2.33), libcurl4t64 (>= 7.16.2), libexif12 (>= 0.6.21-1~), libgd3 (>= 2.1.0~alpha~), libgphoto2-port12t64 (>= 2.5.31), libjpeg8 (>= 8c), libltdl7 (>= 2.4.7), libxml2 (>= 2.7.4)
+Recommends: libgphoto2-l10n (= 2.5.31-2.1ubuntu1.2)
+Suggests: gphoto2
+Breaks: libgphoto2-6 (<< 2.5.31-2.1ubuntu1.2)
+Replaces: libgphoto2-6
+Provides: libgphoto2-6 (= 2.5.31-2.1ubuntu1.2)
+Filename: ./libgphoto2-6t64_2.5.31-2.1ubuntu1.2_i386.deb
+Size: 768416
+MD5sum: afc82f2028162798b57d71bd3ab8525e
+SHA1: 168c7f6d9462d5339e82070198e2f0300bb7d892
+SHA256: 4df363c6a713c564d3b57eb4ceee0a39d79b32b56c85ef07489ba4b3a9ccbace
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://github.com/gphoto/libgphoto2/
+Description: gphoto2 digital camera library
+ The gphoto2 library can be used by applications to access various
+ digital camera models, via standard protocols such as USB Mass Storage
+ and PTP, or vendor-specific protocols.
+ .
+ This package contains the library.
+ .
+ The gphoto2 command-line frontend is shipped separately, in the gphoto2
+ package.
+Original-Maintainer: Debian PhotoTools Maintainers <pkg-phototools-devel@alioth-lists.debian.net>
+
+Package: libgphoto2-6t64
+Source: libgphoto2
+Version: 2.5.31-2.1ubuntu1.2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 2616
+Depends: libc6 (>= 2.33), libcurl4t64 (>= 7.16.2), libexif12 (>= 0.6.21-1~), libgd3 (>= 2.1.0~alpha~), libgphoto2-port12t64 (>= 2.5.31), libjpeg8 (>= 8c), libltdl7 (>= 2.4.7), libxml2 (>= 2.7.4)
+Recommends: libgphoto2-l10n (= 2.5.31-2.1ubuntu1.2)
+Suggests: gphoto2
+Breaks: libgphoto2-6 (<< 2.5.31-2.1ubuntu1.2)
+Replaces: libgphoto2-6
+Provides: libgphoto2-6 (= 2.5.31-2.1ubuntu1.2)
+Filename: ./libgphoto2-6t64_2.5.31-2.1ubuntu1.2_amd64.deb
+Size: 734684
+MD5sum: ee0116b8b9d1f2f3dcd5ea3ac830bc6c
+SHA1: a685c6f729fd20b839394ecb698b7d52fe9e692e
+SHA256: 3a383c729e92a43c14cc5ecec1c504081a5754e2c7308f8c08aa6c86ed6f5675
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://github.com/gphoto/libgphoto2/
+Description: gphoto2 digital camera library
+ The gphoto2 library can be used by applications to access various
+ digital camera models, via standard protocols such as USB Mass Storage
+ and PTP, or vendor-specific protocols.
+ .
+ This package contains the library.
+ .
+ The gphoto2 command-line frontend is shipped separately, in the gphoto2
+ package.
+Original-Maintainer: Debian PhotoTools Maintainers <pkg-phototools-devel@alioth-lists.debian.net>
+
+Package: libgphoto2-port12t64
+Source: libgphoto2
+Version: 2.5.31-2.1ubuntu1.2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 312
+Depends: libc6 (>= 2.33), libltdl7 (>= 2.4.7), libusb-1.0-0 (>= 2:1.0.8)
+Suggests: gphoto2
+Breaks: libgphoto2-port10 (>= 2.5.7), libgphoto2-port12 (<< 2.5.31-2.1ubuntu1.2)
+Replaces: libgphoto2-port10 (>= 2.5.7), libgphoto2-port12
+Provides: libgphoto2-port12 (= 2.5.31-2.1ubuntu1.2)
+Filename: ./libgphoto2-port12t64_2.5.31-2.1ubuntu1.2_i386.deb
+Size: 61456
+MD5sum: fb011e7a5e8b7dd3127fa7c4386fd0fd
+SHA1: 52f635c28b088082940dd9526ad2d31239f682a9
+SHA256: 5e3edfc49eb641e969f625b6197eae166bcd898e797440238ee7e589fb64d55b
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://github.com/gphoto/libgphoto2/
+Description: gphoto2 digital camera port library
+ The gphoto2 library can be used by applications to access various
+ digital camera models, via standard protocols such as USB Mass Storage
+ and PTP, or vendor-specific protocols.
+ .
+ This package contains the runtime code for port access.
+Original-Maintainer: Debian PhotoTools Maintainers <pkg-phototools-devel@alioth-lists.debian.net>
+
+Package: libgphoto2-port12t64
+Source: libgphoto2
+Version: 2.5.31-2.1ubuntu1.2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 316
+Depends: libc6 (>= 2.33), libltdl7 (>= 2.4.7), libusb-1.0-0 (>= 2:1.0.8)
+Suggests: gphoto2
+Breaks: libgphoto2-port10 (>= 2.5.7), libgphoto2-port12 (<< 2.5.31-2.1ubuntu1.2)
+Replaces: libgphoto2-port10 (>= 2.5.7), libgphoto2-port12
+Provides: libgphoto2-port12 (= 2.5.31-2.1ubuntu1.2)
+Filename: ./libgphoto2-port12t64_2.5.31-2.1ubuntu1.2_amd64.deb
+Size: 59332
+MD5sum: 51bfa62e4e7ac28efa7c8bc7117730b8
+SHA1: e46451d0d1e4936ebb1a9c867c9e9e2a4e1f628f
+SHA256: 7fdcda8308d7040a733a8a15a8f474c4cbb8a5a4df4c09b4c77b15badb3dfd81
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://github.com/gphoto/libgphoto2/
+Description: gphoto2 digital camera port library
+ The gphoto2 library can be used by applications to access various
+ digital camera models, via standard protocols such as USB Mass Storage
+ and PTP, or vendor-specific protocols.
+ .
+ This package contains the runtime code for port access.
+Original-Maintainer: Debian PhotoTools Maintainers <pkg-phototools-devel@alioth-lists.debian.net>
 
 Package: libgpm2
 Source: gpm
@@ -6325,6 +7661,186 @@ Description: MIT Kerberos runtime libraries - krb5 GSS-API Mechanism
  implementation of GSS-API used by applications and Kerberos clients.
 Original-Maintainer: Sam Hartman <hartmans@debian.org>
 
+Package: libgssapi-krb5-2
+Source: krb5
+Version: 1.20.1-6ubuntu2.12
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 427
+Depends: libkrb5-3 (= 1.20.1-6ubuntu2.12), libc6 (>= 2.38), libcom-err2 (>= 1.43.9), libk5crypto3 (>= 1.20), libkrb5support0 (= 1.20.1-6ubuntu2.12)
+Suggests: krb5-doc, krb5-user
+Breaks: moonshot-gss-eap (<= 1.0)
+Filename: ./libgssapi-krb5-2_1.20.1-6ubuntu2.12_amd64.deb
+Size: 142820
+MD5sum: 665fe81a2c27e78dc8267377f2cb6373
+SHA1: 8ab6325bd5f9b7799b5aa7db18d4de57b1146c96
+SHA256: c55fd903e1906f38fc9ccf7ecc4f1f38c72a9a417ae2a4642cdcbfd53b3b7677
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://web.mit.edu/kerberos/
+Description: MIT Kerberos runtime libraries - krb5 GSS-API Mechanism
+ Kerberos is a system for authenticating users and services on a network.
+ Kerberos is a trusted third-party service.  That means that there is a
+ third party (the Kerberos server) that is trusted by all the entities on
+ the network (users and services, usually called "principals").
+ .
+ This is the MIT reference implementation of Kerberos V5.
+ .
+ This package contains the runtime library for the MIT Kerberos
+ implementation of GSS-API used by applications and Kerberos clients.
+Original-Maintainer: Sam Hartman <hartmans@debian.org>
+
+Package: libgssapi-krb5-2
+Source: krb5
+Version: 1.20.1-6ubuntu2.12
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 460
+Depends: libkrb5-3 (= 1.20.1-6ubuntu2.12), libc6 (>= 2.38), libcom-err2 (>= 1.43.9), libk5crypto3 (>= 1.20), libkrb5support0 (= 1.20.1-6ubuntu2.12)
+Suggests: krb5-doc, krb5-user
+Breaks: moonshot-gss-eap (<= 1.0)
+Filename: ./libgssapi-krb5-2_1.20.1-6ubuntu2.12_i386.deb
+Size: 153756
+MD5sum: 51711e0761f4b6dcde81315f24e4f128
+SHA1: 064209bf0c8a42a48b6aa537a045c347d3139fe0
+SHA256: 3b1adc74b07e69a79e085e0d9d0b7c869f6224147286cf153fa2ad368b046bad
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://web.mit.edu/kerberos/
+Description: MIT Kerberos runtime libraries - krb5 GSS-API Mechanism
+ Kerberos is a system for authenticating users and services on a network.
+ Kerberos is a trusted third-party service.  That means that there is a
+ third party (the Kerberos server) that is trusted by all the entities on
+ the network (users and services, usually called "principals").
+ .
+ This is the MIT reference implementation of Kerberos V5.
+ .
+ This package contains the runtime library for the MIT Kerberos
+ implementation of GSS-API used by applications and Kerberos clients.
+Original-Maintainer: Sam Hartman <hartmans@debian.org>
+
+Package: libgstreamer-plugins-base1.0-0
+Source: gst-plugins-base1.0
+Version: 1.24.2-1ubuntu0.8
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 3080
+Depends: libc6 (>= 2.33), libdrm2 (>= 2.4.74), libglib2.0-0t64 (>= 2.79.0), libgstreamer1.0-0 (>= 1.24.0), liborc-0.4-0t64 (>= 1:0.4.34), zlib1g (>= 1:1.1.4), iso-codes
+Recommends: gstreamer1.0-plugins-base
+Suggests: libvisual-0.4-plugins
+Conflicts: libgstreamer-plugins-bad1.0-0 (<< 1.15.1)
+Breaks: gstreamer1.0-plugins-bad (<< 1.15.1), libgstreamer-plugins-bad1.0-0 (<< 1.15.1), totem-gstreamer (<= 2.17.92-0ubuntu1)
+Filename: ./libgstreamer-plugins-base1.0-0_1.24.2-1ubuntu0.8_i386.deb
+Size: 925420
+MD5sum: d164e2e332428349b66056fd20fbad04
+SHA1: 8c003635b38783bbd3be7c148a95d0f85e9f0c8b
+SHA256: a99c212b786e34a4b9a92651cbb001dd7ec6493c442f0948383c2d7048a8cb4c
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://gstreamer.freedesktop.org
+Description: GStreamer libraries from the "base" set
+ GStreamer is a streaming media framework, based on graphs of filters
+ which operate on media data.  Applications using this library can do
+ anything from real-time sound processing to playing videos, and just
+ about anything else media-related.  Its plugin-based architecture means
+ that new data types or processing capabilities can be added simply by
+ installing new plug-ins.
+ .
+ This package contains libraries from the "base" set, an essential
+ exemplary set of elements.
+Original-Maintainer: Maintainers of GStreamer packages <gst-plugins-base1.0@packages.debian.org>
+
+Package: libgstreamer-plugins-base1.0-0
+Source: gst-plugins-base1.0
+Version: 1.24.2-1ubuntu0.8
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 2812
+Depends: libc6 (>= 2.33), libdrm2 (>= 2.4.74), libglib2.0-0t64 (>= 2.79.0), libgstreamer1.0-0 (>= 1.24.0), liborc-0.4-0t64 (>= 1:0.4.34), zlib1g (>= 1:1.1.4), iso-codes
+Recommends: gstreamer1.0-plugins-base
+Suggests: libvisual-0.4-plugins
+Conflicts: libgstreamer-plugins-bad1.0-0 (<< 1.15.1)
+Breaks: gstreamer1.0-plugins-bad (<< 1.15.1), libgstreamer-plugins-bad1.0-0 (<< 1.15.1), totem-gstreamer (<= 2.17.92-0ubuntu1)
+Filename: ./libgstreamer-plugins-base1.0-0_1.24.2-1ubuntu0.8_amd64.deb
+Size: 863668
+MD5sum: 68c4e5d3909af6661b513e1fbbbc3b19
+SHA1: 5021f885442a7aebf5a5d13253288910f8556ac1
+SHA256: b6d544e6a51013247fe114dd8ef0a1068414d6fbc40261826d2285c451c4b14a
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://gstreamer.freedesktop.org
+Description: GStreamer libraries from the "base" set
+ GStreamer is a streaming media framework, based on graphs of filters
+ which operate on media data.  Applications using this library can do
+ anything from real-time sound processing to playing videos, and just
+ about anything else media-related.  Its plugin-based architecture means
+ that new data types or processing capabilities can be added simply by
+ installing new plug-ins.
+ .
+ This package contains libraries from the "base" set, an essential
+ exemplary set of elements.
+Original-Maintainer: Maintainers of GStreamer packages <gst-plugins-base1.0@packages.debian.org>
+
+Package: libgstreamer1.0-0
+Source: gstreamer1.0
+Version: 1.24.2-1ubuntu0.2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 4092
+Depends: libc6 (>= 2.38), libcap2 (>= 1:2.10), libdw1t64 (>= 0.126), libgcc-s1 (>= 4.2), libglib2.0-0t64 (>= 2.79.0), libunwind8, libcap2-bin
+Suggests: gstreamer1.0-tools
+Filename: ./libgstreamer1.0-0_1.24.2-1ubuntu0.2_i386.deb
+Size: 1280180
+MD5sum: 282db3ef39ba3e77a541087cf7dd2423
+SHA1: 87c80b5376124953a3ecfb5e4a122f89b7a31bb7
+SHA256: add2d89501979f34b24befe6a517254cac31c1e40a7d4f96c72e926081614583
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://gstreamer.freedesktop.org
+Description: Core GStreamer libraries and elements
+ GStreamer is a streaming media framework, based on graphs of filters
+ which operate on media data.  Applications using this library can do
+ anything from real-time sound processing to playing videos, and just
+ about anything else media-related.  Its plugin-based architecture means
+ that new data types or processing capabilities can be added simply by
+ installing new plug-ins.
+ .
+ This package contains the core library and elements.
+Original-Maintainer: Maintainers of GStreamer packages <gstreamer1.0@packages.debian.org>
+
+Package: libgstreamer1.0-0
+Source: gstreamer1.0
+Version: 1.24.2-1ubuntu0.2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 3488
+Depends: libc6 (>= 2.38), libcap2 (>= 1:2.10), libdw1t64 (>= 0.126), libgcc-s1 (>= 4.2), libglib2.0-0t64 (>= 2.79.0), libunwind8, libcap2-bin
+Suggests: gstreamer1.0-tools
+Filename: ./libgstreamer1.0-0_1.24.2-1ubuntu0.2_amd64.deb
+Size: 1165428
+MD5sum: a792d68e41383b83d3a1abf439161654
+SHA1: 775a6965c75169a75dbb466e79b47f16de653ca7
+SHA256: ba473ab3123e9ab21ec219cd618252c565ae273e097f1b5a743c837dca63fa85
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://gstreamer.freedesktop.org
+Description: Core GStreamer libraries and elements
+ GStreamer is a streaming media framework, based on graphs of filters
+ which operate on media data.  Applications using this library can do
+ anything from real-time sound processing to playing videos, and just
+ about anything else media-related.  Its plugin-based architecture means
+ that new data types or processing capabilities can be added simply by
+ installing new plug-ins.
+ .
+ This package contains the core library and elements.
+Original-Maintainer: Maintainers of GStreamer packages <gstreamer1.0@packages.debian.org>
+
 Package: libgtk-3-0t64
 Source: gtk+3.0
 Version: 3.24.41-4ubuntu1.3
@@ -6460,6 +7976,54 @@ Description: ISO/IEC 23008-12:2017 HEIF file format decoder - aomdec plugin
  This package contains the aomdec plugin
 Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
 
+Package: libheif-plugin-aomdec
+Source: libheif
+Version: 1.17.6-1ubuntu4.11
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 38
+Depends: libheif1 (= 1.17.6-1ubuntu4.11), libaom3 (>= 3.2.0), libc6 (>= 2.4), libstdc++6 (>= 4.1.1)
+Filename: ./libheif-plugin-aomdec_1.17.6-1ubuntu4.11_i386.deb
+Size: 12598
+MD5sum: 8943a103d12e4934eec1239f4c43ed67
+SHA1: 53370f258f04e652111252416118248efdee0b0c
+SHA256: 8cd254da425e250fc0c59ec577b60270c82f81b680c801f6511f29539741d4b3
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://www.libheif.org
+Description: ISO/IEC 23008-12:2017 HEIF file format decoder - aomdec plugin
+ libheif is an ISO/IEC 23008-12:2017 HEIF file format decoder. HEIF is a new
+ image file format employing HEVC (h.265) image coding for the best compression
+ ratios currently possible.
+ .
+ This package contains the aomdec plugin
+Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+
+Package: libheif-plugin-aomdec
+Source: libheif
+Version: 1.17.6-1ubuntu4.11
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 39
+Depends: libheif1 (= 1.17.6-1ubuntu4.11), libaom3 (>= 3.2.0), libc6 (>= 2.14), libstdc++6 (>= 4.1.1)
+Filename: ./libheif-plugin-aomdec_1.17.6-1ubuntu4.11_amd64.deb
+Size: 12292
+MD5sum: 44bffba254663120d153b4d950fcf30d
+SHA1: 06527375c427784aba3e568278aae68bd91cf8a1
+SHA256: 963ee86a0cb81e754197528f2e5d6a2d1e1ece9a321c05af463b0bd839a05d26
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://www.libheif.org
+Description: ISO/IEC 23008-12:2017 HEIF file format decoder - aomdec plugin
+ libheif is an ISO/IEC 23008-12:2017 HEIF file format decoder. HEIF is a new
+ image file format employing HEVC (h.265) image coding for the best compression
+ ratios currently possible.
+ .
+ This package contains the aomdec plugin
+Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+
 Package: libheif-plugin-aomenc
 Source: libheif
 Version: 1.17.6-1ubuntu4.10
@@ -6509,6 +8073,95 @@ Description: ISO/IEC 23008-12:2017 HEIF file format decoder - shared library
  .
  This package contains the shared library.
 Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+
+Package: libheif1
+Source: libheif
+Version: 1.17.6-1ubuntu4.11
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 965
+Depends: libc6 (>= 2.38), libgcc-s1 (>= 4.2), libsharpyuv0 (>= 1.3.2), libstdc++6 (>= 13.1), zlib1g (>= 1:1.1.4), libheif-plugin-aomdec (= 1.17.6-1ubuntu4.11) | libheif-plugin-dav1d (= 1.17.6-1ubuntu4.11)
+Recommends: libheif-plugin-aomenc (= 1.17.6-1ubuntu4.11)
+Suggests: libheif-plugin-libde265 (= 1.17.6-1ubuntu4.11), libheif-plugin-x265 (= 1.17.6-1ubuntu4.11), libheif-plugin-ffmpegdec (= 1.17.6-1ubuntu4.11), libheif-plugin-jpegdec (= 1.17.6-1ubuntu4.11), libheif-plugin-jpegenc (= 1.17.6-1ubuntu4.11), libheif-plugin-j2kdec (= 1.17.6-1ubuntu4.11), libheif-plugin-j2kenc (= 1.17.6-1ubuntu4.11), libheif-plugin-rav1e (= 1.17.6-1ubuntu4.11), libheif-plugin-svtenc (= 1.17.6-1ubuntu4.11)
+Filename: ./libheif1_1.17.6-1ubuntu4.11_i386.deb
+Size: 329972
+MD5sum: 729e620d878c2c2e2161dfc70569b27b
+SHA1: 1f0790404b317b0473501a963f953939cba73c08
+SHA256: abf617f779661b54d843107d3f42394ba8d60db5fc79870c68f1f865705bddf6
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://www.libheif.org
+Description: ISO/IEC 23008-12:2017 HEIF file format decoder - shared library
+ libheif is an ISO/IEC 23008-12:2017 HEIF file format decoder. HEIF is a new
+ image file format employing HEVC (h.265) image coding for the best compression
+ ratios currently possible.
+ .
+ This package contains the shared library.
+Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+
+Package: libheif1
+Source: libheif
+Version: 1.17.6-1ubuntu4.11
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 813
+Depends: libc6 (>= 2.38), libgcc-s1 (>= 3.3.1), libsharpyuv0 (>= 1.3.2), libstdc++6 (>= 13.1), zlib1g (>= 1:1.1.4), libheif-plugin-aomdec (= 1.17.6-1ubuntu4.11) | libheif-plugin-dav1d (= 1.17.6-1ubuntu4.11)
+Recommends: libheif-plugin-aomenc (= 1.17.6-1ubuntu4.11)
+Suggests: libheif-plugin-libde265 (= 1.17.6-1ubuntu4.11), libheif-plugin-x265 (= 1.17.6-1ubuntu4.11), libheif-plugin-ffmpegdec (= 1.17.6-1ubuntu4.11), libheif-plugin-jpegdec (= 1.17.6-1ubuntu4.11), libheif-plugin-jpegenc (= 1.17.6-1ubuntu4.11), libheif-plugin-j2kdec (= 1.17.6-1ubuntu4.11), libheif-plugin-j2kenc (= 1.17.6-1ubuntu4.11), libheif-plugin-rav1e (= 1.17.6-1ubuntu4.11), libheif-plugin-svtenc (= 1.17.6-1ubuntu4.11)
+Filename: ./libheif1_1.17.6-1ubuntu4.11_amd64.deb
+Size: 280978
+MD5sum: a5a3d511b5f6b298eef840b1c4140bdc
+SHA1: d03322849f6c0a9aad6e2cf1e64a28b5bc8b3867
+SHA256: 2abed48826343e8fca6eb77b510ba8993fe34dab46654bf2b538cccf7fca741e
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://www.libheif.org
+Description: ISO/IEC 23008-12:2017 HEIF file format decoder - shared library
+ libheif is an ISO/IEC 23008-12:2017 HEIF file format decoder. HEIF is a new
+ image file format employing HEVC (h.265) image coding for the best compression
+ ratios currently possible.
+ .
+ This package contains the shared library.
+Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+
+Package: libhogweed6t64
+Source: nettle
+Version: 3.9.1-2.2build1.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 344
+Depends: libc6 (>= 2.4), libgmp10 (>= 2:6.3.0+dfsg), libnettle8t64
+Breaks: libhogweed6 (<< 3.9.1-2.2build1.1)
+Replaces: libhogweed6
+Provides: libhogweed6 (= 3.9.1-2.2build1.1)
+Filename: ./libhogweed6t64_3.9.1-2.2build1.1_i386.deb
+Size: 202460
+MD5sum: 5f1f6107264740ec00a445969807cf31
+SHA1: 283b1f78e4039b60fbe733aa9dda80e23143b4de
+SHA256: ec2b02ed50db01050de021ebef1a6b760f3ac9393f89e25459bbcf580dff7302
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://www.lysator.liu.se/~nisse/nettle/
+Description: low level cryptographic library (public-key cryptos)
+ Nettle is a cryptographic library that is designed to fit easily in more or
+ less any context: In crypto toolkits for object-oriented languages (C++,
+ Python, Pike, ...), in applications like LSH or GNUPG, or even in kernel
+ space.
+ .
+ It tries to solve a problem of providing a common set of cryptographic
+ algorithms for higher-level applications by implementing a
+ context-independent set of cryptographic algorithms. In that light, Nettle
+ doesn't do any memory allocation or I/O, it simply provides the
+ cryptographic algorithms for the application to use in any environment and
+ in any way it needs.
+ .
+ This package contains the asymmetric cryptographic algorithms, which,
+ require the GNU multiple precision arithmetic library (libgmp) for
+ their large integer computations.
+Original-Maintainer: Magnus Holmgren <holmgren@debian.org>
 
 Package: libhogweed6t64
 Source: nettle
@@ -6596,6 +8249,39 @@ Description: Efficient and performance-portable SIMD wrapper (runtime files)
  This package installs the highway runtime files.
 Original-Maintainer: Debian PhotoTools Maintainers <pkg-phototools-devel@lists.alioth.debian.org>
 
+Package: libibverbs1
+Source: rdma-core
+Version: 50.0-2ubuntu0.2
+Architecture: amd64
+Maintainer: Benjamin Drung <bdrung@ubuntu.com>
+Installed-Size: 193
+Depends: adduser, libc6 (>= 2.38), libnl-3-200 (>= 3.2.7), libnl-route-3-200 (>= 3.2.7)
+Recommends: ibverbs-providers
+Breaks: ibverbs-providers (<< 34~)
+Filename: ./libibverbs1_50.0-2ubuntu0.2_amd64.deb
+Size: 67960
+MD5sum: 657571159d41735de31c69a5397cd6ab
+SHA1: 62d5cbd8f76e9229b8369bdb100525d35a8e940b
+SHA256: 8489558105ee1d1c65ae6e0f1bac0e9b15f314a68f106ee9a63c89821242bd8e
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://github.com/linux-rdma/rdma-core
+Description: Library for direct userspace use of RDMA (InfiniBand/iWARP)
+ libibverbs is a library that allows userspace processes to use RDMA
+ "verbs" as described in the InfiniBand Architecture Specification and
+ the RDMA Protocol Verbs Specification.  iWARP ethernet NICs support
+ RDMA over hardware-offloaded TCP/IP, while InfiniBand is a
+ high-throughput, low-latency networking technology.  InfiniBand host
+ channel adapters (HCAs) and iWARP NICs commonly support direct
+ hardware access from userspace (kernel bypass), and libibverbs
+ supports this when available.
+ .
+ For this library to be useful, a device-specific plug-in module
+ should also be installed.
+ .
+ This package contains the shared library.
+
 Package: libice6
 Source: libice
 Version: 2:1.0.10-1build3
@@ -6646,6 +8332,54 @@ Description: International Components for Unicode
  libraries for ICU.
 Original-Maintainer: Laszlo Boszormenyi (GCS) <gcs@debian.org>
 
+Package: libicu74
+Source: icu
+Version: 74.2-1ubuntu3.3
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 36168
+Depends: libc6 (>= 2.38), libgcc-s1 (>= 7), libstdc++6 (>= 13.1)
+Breaks: libiculx63 (<< 63.1-5), openttd (<< 1.8.0-2~)
+Replaces: libiculx63 (<< 63.1-5)
+Filename: ./libicu74_74.2-1ubuntu3.3_i386.deb
+Size: 11049080
+MD5sum: d585c2b04ed886bf4354b70f287a433e
+SHA1: 7b582d878bf0c339faf4348a01c44084f55b3101
+SHA256: 5fd821f55802bd0a5063a33c950be853d0f27f43da445dd2eb77ed8d6fb6192d
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://icu.unicode.org/
+Description: International Components for Unicode
+ ICU is a C++ and C library that provides robust and full-featured
+ Unicode and locale support.  This package contains the runtime
+ libraries for ICU.
+Original-Maintainer: Laszlo Boszormenyi (GCS) <gcs@debian.org>
+
+Package: libicu74
+Source: icu
+Version: 74.2-1ubuntu3.3
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 35920
+Depends: libc6 (>= 2.38), libgcc-s1 (>= 3.3.1), libstdc++6 (>= 13.1)
+Breaks: libiculx63 (<< 63.1-5), openttd (<< 1.8.0-2~)
+Replaces: libiculx63 (<< 63.1-5)
+Filename: ./libicu74_74.2-1ubuntu3.3_amd64.deb
+Size: 10860936
+MD5sum: 4dc673461a059877dc876df41fc3ace8
+SHA1: ce046e194248c01afa6bdad7bf8f22c1f5d3196c
+SHA256: 8f7ffb2b03dbad52edd6244b80ea17a08c6ac72852a0755c799cfa0ad29548d0
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://icu.unicode.org/
+Description: International Components for Unicode
+ ICU is a C++ and C library that provides robust and full-featured
+ Unicode and locale support.  This package contains the runtime
+ libraries for ICU.
+Original-Maintainer: Laszlo Boszormenyi (GCS) <gcs@debian.org>
+
 Package: libidn2-0
 Source: libidn2
 Version: 2.3.7-2build1.1
@@ -6658,6 +8392,29 @@ Size: 66242
 MD5sum: d438e53c64cef8b39f2b213c81e4794f
 SHA1: 347e9cc902fd4d65fb15e436ab26e39240ed2c11
 SHA256: 46bfd10df095a23b65f58115de47a547c9a2d14627749bd0423ae78c14be77d3
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.gnu.org/software/libidn/#libidn2
+Description: Internationalized domain names (IDNA2008/TR46) library
+ Libidn2 implements the revised algorithm for internationalized domain
+ names called IDNA2008/TR46.
+ .
+ This package contains runtime libraries.
+Original-Maintainer: Debian Libidn team <help-libidn@gnu.org>
+
+Package: libidn2-0
+Source: libidn2
+Version: 2.3.7-2build1.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 296
+Depends: libc6 (>= 2.28), libunistring5 (>= 1.1)
+Filename: ./libidn2-0_2.3.7-2build1.1_i386.deb
+Size: 102102
+MD5sum: bd046db6791911ff75514e2935e12769
+SHA1: b8c7c1a5a2f08f49b49aa015a6a32a793acd4882
+SHA256: 2f5f779b74f628ef962c110e94082b4ab17f2a53a9f5c4abd0d7cb81d43aaea7
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -6823,6 +8580,30 @@ Original-Maintainer: Alessandro Ghedini <ghedo@debian.org>
 Package: libjbig0
 Source: jbigkit
 Version: 2.1-6.1ubuntu2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 77
+Depends: libc6 (>= 2.4)
+Filename: ./libjbig0_2.1-6.1ubuntu2_i386.deb
+Size: 29350
+MD5sum: bcd07dcf9f836883c44263931f62ff0b
+SHA1: 41114ef22fe7a683783301a5f140cfef8c6414dd
+SHA256: 09457723cebe6195ec06469f3996045f47d46907022b14041357ec0a8477ae92
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://www.cl.cam.ac.uk/~mgk25/jbigkit/
+Description: JBIGkit libraries
+ JBIG-KIT provides a portable library of compression and decompression functions
+ with a documented interface that you can include very easily into your image or
+ document processing software.
+ .
+ This package contains the dynamically linked library.
+Original-Maintainer: Michael van der Kolff <mvanderkolff@gmail.com>
+
+Package: libjbig0
+Source: jbigkit
+Version: 2.1-6.1ubuntu2
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
 Installed-Size: 81
@@ -6870,6 +8651,51 @@ Description: libjpeg-turbo JPEG runtime library
  .
  This package contains the shared runtime library.
 Original-Maintainer: Ondřej Surý <ondrej@debian.org>
+
+Package: libjpeg-turbo8
+Source: libjpeg-turbo
+Version: 2.1.5-2ubuntu2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 642
+Depends: libc6 (>= 2.7)
+Filename: ./libjpeg-turbo8_2.1.5-2ubuntu2_i386.deb
+Size: 151842
+MD5sum: 7d95023f12b074d5e68ebdc33c874d27
+SHA1: 641134de2d2ca87d1f39257a6a19739eb1bad822
+SHA256: 2477b1656af5f17aa3045b5c03c77b14524b824484047c1433d70ea2060865bd
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.libjpeg-turbo.org/
+Description: libjpeg-turbo JPEG runtime library
+ The libjpeg-turbo JPEG library is a library for handling JPEG files.
+ .
+ libjpeg-turbo is a JPEG image codec that uses SIMD instructions (MMX,
+ SSE2, NEON) to accelerate baseline JPEG compression and decompression
+ on x86, x86-64, and ARM systems.  The libjpeg-turbo JPEG library is
+ an API/ABI compatible with the IJG JPEG library.
+ .
+ This package contains the shared runtime library.
+Original-Maintainer: Ondřej Surý <ondrej@debian.org>
+
+Package: libjpeg8
+Source: libjpeg8-empty
+Version: 8c-2ubuntu11
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 9
+Depends: libjpeg-turbo8 (>= 1.1.90+svn722-1ubuntu6)
+Filename: ./libjpeg8_8c-2ubuntu11_i386.deb
+Size: 2148
+MD5sum: 16bfb83eccf177c589f3af42312781a8
+SHA1: a15803845b2b1ffe771838ec047dafd52f120ecf
+SHA256: 37f0a9ae718ae8e96d1b468ca8257cf81f90b5abcf12eedaf99885bbf1785f73
+Section: libs
+Priority: optional
+Multi-Arch: same
+Description: Independent JPEG Group's JPEG runtime library (dependency package)
+ libjpeg8 dependency package, depending on libjpeg-turbo8.
 
 Package: libjpeg8
 Source: libjpeg8-empty
@@ -7046,6 +8872,66 @@ Description: MIT Kerberos runtime libraries - Crypto Library
  applications and Kerberos clients.
 Original-Maintainer: Sam Hartman <hartmans@debian.org>
 
+Package: libk5crypto3
+Source: krb5
+Version: 1.20.1-6ubuntu2.12
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 259
+Depends: libc6 (>= 2.38), libkrb5support0 (= 1.20.1-6ubuntu2.12)
+Suggests: krb5-doc, krb5-user
+Breaks: libgssapi-krb5-2 (<= 1.18~), libkrb5-3 (<= 1.18~)
+Filename: ./libk5crypto3_1.20.1-6ubuntu2.12_amd64.deb
+Size: 81932
+MD5sum: 25c55f75f580158e68f72ca8112f84cd
+SHA1: 302f15b84da6cfd88e9c618219726cca66840ee6
+SHA256: 418e89e180a4869997c1e67c3a60c0288e47ff2c86da64a48acc6a2ae87a1622
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://web.mit.edu/kerberos/
+Description: MIT Kerberos runtime libraries - Crypto Library
+ Kerberos is a system for authenticating users and services on a network.
+ Kerberos is a trusted third-party service.  That means that there is a
+ third party (the Kerberos server) that is trusted by all the entities on
+ the network (users and services, usually called "principals").
+ .
+ This is the MIT reference implementation of Kerberos V5.
+ .
+ This package contains the runtime cryptography libraries used by
+ applications and Kerberos clients.
+Original-Maintainer: Sam Hartman <hartmans@debian.org>
+
+Package: libk5crypto3
+Source: krb5
+Version: 1.20.1-6ubuntu2.12
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 274
+Depends: libc6 (>= 2.38), libkrb5support0 (= 1.20.1-6ubuntu2.12)
+Suggests: krb5-doc, krb5-user
+Breaks: libgssapi-krb5-2 (<= 1.18~), libkrb5-3 (<= 1.18~)
+Filename: ./libk5crypto3_1.20.1-6ubuntu2.12_i386.deb
+Size: 86306
+MD5sum: d7629b5495847564185050bcda23a23a
+SHA1: 58d725b30161d6d66ca899c02813353daad7b273
+SHA256: 3e3bd7824ce6dc2ecedcc3256f601a7a5546eceb1bd91b9f8f13b86fbbb9edf2
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://web.mit.edu/kerberos/
+Description: MIT Kerberos runtime libraries - Crypto Library
+ Kerberos is a system for authenticating users and services on a network.
+ Kerberos is a trusted third-party service.  That means that there is a
+ third party (the Kerberos server) that is trusted by all the entities on
+ the network (users and services, usually called "principals").
+ .
+ This is the MIT reference implementation of Kerberos V5.
+ .
+ This package contains the runtime cryptography libraries used by
+ applications and Kerberos clients.
+Original-Maintainer: Sam Hartman <hartmans@debian.org>
+
 Package: libkeyutils1
 Source: keyutils
 Version: 1.6.3-3build1
@@ -7058,6 +8944,32 @@ Size: 9490
 MD5sum: 585995655f42aededf50f899b81f20d7
 SHA1: 39f3b12474b5d30823a7413064b6b55939721b12
 SHA256: 0679f198b0128179e46cdf956fb2022c23c758664c00bc8efa0382d509683a8a
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://git.kernel.org/pub/scm/linux/kernel/git/dhowells/keyutils.git
+Description: Linux Key Management Utilities (library)
+ Keyutils is a set of utilities for managing the key retention facility in the
+ kernel, which can be used by filesystems, block devices and more to gain and
+ retain the authorization and encryption keys required to perform secure
+ operations.
+ .
+ This package provides a wrapper library for the key management facility system
+ calls.
+Original-Maintainer: Christian Kastner <ckk@debian.org>
+
+Package: libkeyutils1
+Source: keyutils
+Version: 1.6.3-3build1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 44
+Depends: libc6 (>= 2.7)
+Filename: ./libkeyutils1_1.6.3-3build1_i386.deb
+Size: 9918
+MD5sum: 63196a80c12caacb30ab59f9901c44d0
+SHA1: 8ec6f24d0767b29f0f121f12bddb9b00ca195ecc
+SHA256: 3361b0a438944c225b5ddf2b61f04004b19145eade8e3b9cba483771d7dea4d3
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -7123,6 +9035,68 @@ Description: MIT Kerberos runtime libraries
  used by applications and Kerberos clients.
 Original-Maintainer: Sam Hartman <hartmans@debian.org>
 
+Package: libkrb5-3
+Source: krb5
+Version: 1.20.1-6ubuntu2.12
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 1107
+Depends: libkrb5support0 (= 1.20.1-6ubuntu2.12), libc6 (>= 2.38), libcom-err2 (>= 1.43.9), libk5crypto3 (>= 1.20), libkeyutils1 (>= 1.5.9), libssl3t64 (>= 3.0.0)
+Recommends: krb5-locales
+Suggests: krb5-doc, krb5-user
+Breaks: libapache2-mod-auth-kerb (<= 5.4-2.4), libsmbclient (<= 2:3.6.1-2), sssd (<= 1.2.1-4.3)
+Filename: ./libkrb5-3_1.20.1-6ubuntu2.12_i386.deb
+Size: 394742
+MD5sum: 38d827212d373e76efbcc64a353d0fcf
+SHA1: 115a05f40655cc55f3dd1a8d833d9abac5b31ec8
+SHA256: 366faba0da3150874c06200f27bdd6d59d3261d5e7c7265d7d727b8e98a50a2e
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://web.mit.edu/kerberos/
+Description: MIT Kerberos runtime libraries
+ Kerberos is a system for authenticating users and services on a network.
+ Kerberos is a trusted third-party service.  That means that there is a
+ third party (the Kerberos server) that is trusted by all the entities on
+ the network (users and services, usually called "principals").
+ .
+ This is the MIT reference implementation of Kerberos V5.
+ .
+ This package contains the runtime library for the main Kerberos v5 API
+ used by applications and Kerberos clients.
+Original-Maintainer: Sam Hartman <hartmans@debian.org>
+
+Package: libkrb5-3
+Source: krb5
+Version: 1.20.1-6ubuntu2.12
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 1016
+Depends: libkrb5support0 (= 1.20.1-6ubuntu2.12), libc6 (>= 2.38), libcom-err2 (>= 1.43.9), libk5crypto3 (>= 1.20), libkeyutils1 (>= 1.5.9), libssl3t64 (>= 3.0.0)
+Recommends: krb5-locales
+Suggests: krb5-doc, krb5-user
+Breaks: libapache2-mod-auth-kerb (<= 5.4-2.4), libsmbclient (<= 2:3.6.1-2), sssd (<= 1.2.1-4.3)
+Filename: ./libkrb5-3_1.20.1-6ubuntu2.12_amd64.deb
+Size: 347734
+MD5sum: 7696aeb7a350deca17049fb805740b45
+SHA1: b4f5e7538b81adca2c845556efa6aef9b291f8da
+SHA256: 54b88e9bb6a98d6f4792948d6d87a1fdcfbcfef2b98498b59d71208c3cdf2c66
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://web.mit.edu/kerberos/
+Description: MIT Kerberos runtime libraries
+ Kerberos is a system for authenticating users and services on a network.
+ Kerberos is a trusted third-party service.  That means that there is a
+ third party (the Kerberos server) that is trusted by all the entities on
+ the network (users and services, usually called "principals").
+ .
+ This is the MIT reference implementation of Kerberos V5.
+ .
+ This package contains the runtime library for the main Kerberos v5 API
+ used by applications and Kerberos clients.
+Original-Maintainer: Sam Hartman <hartmans@debian.org>
+
 Package: libkrb5support0
 Source: krb5
 Version: 1.20.1-6ubuntu2.10
@@ -7136,6 +9110,64 @@ Size: 34942
 MD5sum: 31d52cd9cd04b711826b9d43b0c9e67f
 SHA1: f3705d4011cc294e5d67760f229d82653d843a8b
 SHA256: 9224ede3246a82a845ea97652ecfae57f88e8d8f520d8a186f9157167574fb34
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://web.mit.edu/kerberos/
+Description: MIT Kerberos runtime libraries - Support library
+ Kerberos is a system for authenticating users and services on a network.
+ Kerberos is a trusted third-party service.  That means that there is a
+ third party (the Kerberos server) that is trusted by all the entities on
+ the network (users and services, usually called "principals").
+ .
+ This is the MIT reference implementation of Kerberos V5.
+ .
+ This package contains an internal runtime support library used by other
+ Kerberos libraries.
+Original-Maintainer: Sam Hartman <hartmans@debian.org>
+
+Package: libkrb5support0
+Source: krb5
+Version: 1.20.1-6ubuntu2.12
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 141
+Depends: libc6 (>= 2.38)
+Breaks: krb5-admin-server (<< 1.20.1-4~), krb5-kdc (<< 1.20.1-4~), krb5-pkinit (<< 1.20.1-4~), krb5-user (<< 1.20.1-4~), libgssapi-krb5-2 (<< 1.20), libk5crypto3 (<< 1.20.1-4~), libkadm5clnt-mit9 (<< 1.13~alpha1-1), libkadm5srv-mit12 (<< 1.20.1-4~), libkadm5srv-mit9 (<< 1.13~alpha1-1), libkdb5-10t64 (<< 1.20.1-4~), libkdb5-8 (<< 1.16), libkrb5-3 (<< 1.20.1-4~)
+Filename: ./libkrb5support0_1.20.1-6ubuntu2.12_i386.deb
+Size: 39996
+MD5sum: 0e91eebd4552da79301b1bc3259c7024
+SHA1: 3f7c3a896d5760e9d32f9e9ae4d062762504b718
+SHA256: 9e80a1ed54b93e811269251d2abad8be4048812caef2d625a3d9d8d38c9bb8a3
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://web.mit.edu/kerberos/
+Description: MIT Kerberos runtime libraries - Support library
+ Kerberos is a system for authenticating users and services on a network.
+ Kerberos is a trusted third-party service.  That means that there is a
+ third party (the Kerberos server) that is trusted by all the entities on
+ the network (users and services, usually called "principals").
+ .
+ This is the MIT reference implementation of Kerberos V5.
+ .
+ This package contains an internal runtime support library used by other
+ Kerberos libraries.
+Original-Maintainer: Sam Hartman <hartmans@debian.org>
+
+Package: libkrb5support0
+Source: krb5
+Version: 1.20.1-6ubuntu2.12
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 134
+Depends: libc6 (>= 2.38)
+Breaks: krb5-admin-server (<< 1.20.1-4~), krb5-kdc (<< 1.20.1-4~), krb5-pkinit (<< 1.20.1-4~), krb5-user (<< 1.20.1-4~), libgssapi-krb5-2 (<< 1.20), libk5crypto3 (<< 1.20.1-4~), libkadm5clnt-mit9 (<< 1.13~alpha1-1), libkadm5srv-mit12 (<< 1.20.1-4~), libkadm5srv-mit9 (<< 1.13~alpha1-1), libkdb5-10t64 (<< 1.20.1-4~), libkdb5-8 (<< 1.16), libkrb5-3 (<< 1.20.1-4~)
+Filename: ./libkrb5support0_1.20.1-6ubuntu2.12_amd64.deb
+Size: 35984
+MD5sum: 4cbdd90c6482c5a3770cfad37514034b
+SHA1: 045b746f874c4c7ad123331e8487e9f7a66dea0d
+SHA256: f13093e6ef78a4af392ae67106a329783b2703fa51b5b32d25f7ec335fc15f76
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -7278,6 +9310,28 @@ Description: OpenLDAP libraries
  Access Protocol) servers and clients.
 Original-Maintainer: Debian OpenLDAP Maintainers <pkg-openldap-devel@lists.alioth.debian.org>
 
+Package: libldap2
+Source: openldap
+Version: 2.6.10+dfsg-0ubuntu0.24.04.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 583
+Depends: libc6 (>= 2.38), libgnutls30t64 (>= 3.8.2), libsasl2-2 (>= 2.1.28+dfsg1)
+Recommends: libldap-common
+Filename: ./libldap2_2.6.10+dfsg-0ubuntu0.24.04.1_i386.deb
+Size: 212908
+MD5sum: e8b457b3c9740b6b499da4578a8a87fd
+SHA1: 888dbb4382d7440712ecf2ef2cb5b0897e14aa3f
+SHA256: 0f13579436d609134bf6b337cd57e217362b49bce42af22a45f11b6c0331df40
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.openldap.org/
+Description: OpenLDAP libraries
+ These are the run-time libraries for the OpenLDAP (Lightweight Directory
+ Access Protocol) servers and clients.
+Original-Maintainer: Debian OpenLDAP Maintainers <pkg-openldap-devel@lists.alioth.debian.org>
+
 Package: liblerc4
 Source: lerc
 Version: 4.0.0+ds-4ubuntu2
@@ -7401,6 +9455,70 @@ Description: LeakSanitizer -- a memory leak detector (runtime)
  into AddressSanitizer.
 Original-Maintainer: Debian GCC Maintainers <debian-gcc@lists.debian.org>
 
+Package: libltdl7
+Source: libtool
+Version: 2.4.7-7build1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 421
+Depends: libc6 (>= 2.38)
+Filename: ./libltdl7_2.4.7-7build1_amd64.deb
+Size: 40258
+MD5sum: 48f37c5874863bd1d0eca4050aa30cae
+SHA1: 0d8cd784421bb1818ab43cd59533bf42ed964fdb
+SHA256: 02d0d2d7e1bf73f838a92f8df7a9b07b698c837e82bd89aee6a581cf793cd966
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.gnu.org/software/libtool/
+Description: System independent dlopen wrapper for GNU libtool
+ This package contains the run-time libltdl library.
+ .
+ A small library that aims at hiding the various difficulties of
+ dlopening libraries from programmers.  It is a system independent
+ dlopen wrapper for GNU libtool.
+ .
+ It supports the following dlopen interfaces:
+   * dlopen (Solaris, Linux and various BSD flavors)
+   * shl_load (HP-UX)
+   * LoadLibrary (Win16 and Win32)
+   * load_add_on (BeOS)
+   * GNU DLD (emulates dynamic linking for static libraries)
+   * libtool's dlpreopen
+Original-Maintainer: Alastair McKinstry <mckinstry@debian.org>
+
+Package: libltdl7
+Source: libtool
+Version: 2.4.7-7build1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 424
+Depends: libc6 (>= 2.38)
+Filename: ./libltdl7_2.4.7-7build1_i386.deb
+Size: 42058
+MD5sum: 3ce397b66722f3067b8098962f99d1bd
+SHA1: 692fcf7a9a5bb41ecc2beb2b0c9c798a05f81c02
+SHA256: fc75bf94454cd86f76ac3f7f9edf75bb104d01097eadca7d90dc178fe7f8208a
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.gnu.org/software/libtool/
+Description: System independent dlopen wrapper for GNU libtool
+ This package contains the run-time libltdl library.
+ .
+ A small library that aims at hiding the various difficulties of
+ dlopening libraries from programmers.  It is a system independent
+ dlopen wrapper for GNU libtool.
+ .
+ It supports the following dlopen interfaces:
+   * dlopen (Solaris, Linux and various BSD flavors)
+   * shl_load (HP-UX)
+   * LoadLibrary (Win16 and Win32)
+   * load_add_on (BeOS)
+   * GNU DLD (emulates dynamic linking for static libraries)
+   * libtool's dlpreopen
+Original-Maintainer: Alastair McKinstry <mckinstry@debian.org>
+
 Package: liblua5.4-0
 Source: lua5.4
 Version: 5.4.6-3build2
@@ -7431,6 +9549,33 @@ Original-Maintainer: Debian Lua Team <pkg-lua-devel@lists.alioth.debian.org>
 Package: liblz4-1
 Source: lz4
 Version: 1.9.4-1build1.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 170
+Depends: libc6 (>= 2.4)
+Breaks: liblz4-1a
+Replaces: liblz4-1a
+Filename: ./liblz4-1_1.9.4-1build1.1_i386.deb
+Size: 69118
+MD5sum: bea16890632f0ec576f74ee6ad357a21
+SHA1: fa87759af526b12e76e71c93105ee49896a90917
+SHA256: e096bf00e5f2551d2d88df3f8ae0e5743170035ce9e96065a2b6cfa584a88b93
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://github.com/lz4/lz4
+Description: Fast LZ compression algorithm library - runtime
+ LZ4 is a very fast lossless compression algorithm, providing compression speed
+ at 400 MB/s per core, scalable with multi-cores CPU. It also features an
+ extremely fast decoder, with speed in multiple GB/s per core, typically
+ reaching RAM speed limits on multi-core systems.
+ .
+ This package includes the shared library.
+Original-Maintainer: Nobuhiro Iwamatsu <iwamatsu@debian.org>
+
+Package: liblz4-1
+Source: lz4
+Version: 1.9.4-1build1.1
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
 Installed-Size: 155
@@ -7454,6 +9599,33 @@ Description: Fast LZ compression algorithm library - runtime
  .
  This package includes the shared library.
 Original-Maintainer: Nobuhiro Iwamatsu <iwamatsu@debian.org>
+
+Package: liblzma5
+Source: xz-utils
+Version: 5.6.1+really5.4.5-1ubuntu0.4
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 394
+Depends: libc6 (>= 2.34)
+Breaks: liblzma2 (<< 5.1.1alpha+20110809-3~)
+Filename: ./liblzma5_5.6.1+really5.4.5-1ubuntu0.4_i386.deb
+Size: 133836
+MD5sum: 0f817f66556d683938e688401bcd1c37
+SHA1: 8662cc7781775990e8b757c166d7a711e42f443a
+SHA256: d0574603f3c7d67d07cfa9cc145207050af708367e2126318dea319f740c6a02
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://tukaani.org/xz/
+Description: XZ-format compression library
+ XZ is the successor to the Lempel-Ziv/Markov-chain Algorithm
+ compression format, which provides memory-hungry but powerful
+ compression (often better than bzip2) and fast, easy decompression.
+ .
+ The native format of liblzma is XZ; it also supports raw (headerless)
+ streams and the older LZMA format used by lzma. (For 7-Zip's related
+ format, use the p7zip package instead.)
+Original-Maintainer: Jonathan Nieder <jrnieder@gmail.com>
 
 Package: liblzma5
 Source: xz-utils
@@ -7518,6 +9690,28 @@ Description: lightweight crypto and SSL/TLS library - crypto library
  .
  This package contains the shared library handling cryptography.
 Original-Maintainer: Debian IoT Maintainers <debian-iot-maintainers@alioth-lists.debian.net>
+
+Package: libmd0
+Source: libmd
+Version: 1.1.0-2build1.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 90
+Depends: libc6 (>= 2.33)
+Filename: ./libmd0_1.1.0-2build1.1_i386.deb
+Size: 29358
+MD5sum: 1454918227606097b4fc8738291e04fc
+SHA1: 32209d4b5aa4a38c26a44055ade670db29d7bf76
+SHA256: b9653b5ca75006bb7bb4596daffb2cf76bfeecf6bb50700f0a88fd184f7f84ae
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.hadrons.org/software/libmd/
+Description: message digest functions from BSD systems - shared library
+ The libmd library provides various message digest ("hash") functions,
+ as found on various BSDs on a library with the same name and with a
+ compatible API.
+Original-Maintainer: Guillem Jover <guillem@debian.org>
 
 Package: libmd0
 Source: libmd
@@ -7640,6 +9834,73 @@ Description: device mounting library
  This device mounting library is used by mount and umount helpers.
 Original-Maintainer: util-linux packagers <util-linux@packages.debian.org>
 
+Package: libmount1
+Source: util-linux
+Version: 2.39.3-9ubuntu6.7
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 563
+Depends: libblkid1 (>= 2.17.2), libc6 (>= 2.38), libselinux1 (>= 3.1~)
+Suggests: cryptsetup-bin
+Filename: ./libmount1_2.39.3-9ubuntu6.7_i386.deb
+Size: 200890
+MD5sum: 912c04d992504b93e8ed7d290cde297a
+SHA1: 23ee95bbc4d644a7776bf93d16f67286fd27379b
+SHA256: cce8ba81e9dbe79725092a0ff4d1e6564fb5b1b3ac63f386ec424dbd4a26f11c
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.kernel.org/pub/linux/utils/util-linux/
+Description: device mounting library
+ This device mounting library is used by mount and umount helpers.
+Original-Maintainer: util-linux packagers <util-linux@packages.debian.org>
+
+Package: libmount1
+Source: util-linux
+Version: 2.39.3-9ubuntu6.7
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 368
+Depends: libblkid1 (>= 2.17.2), libc6 (>= 2.38), libselinux1 (>= 3.1~)
+Suggests: cryptsetup-bin
+Filename: ./libmount1_2.39.3-9ubuntu6.7_amd64.deb
+Size: 134208
+MD5sum: d0cc82549e3a5e51ed2bec7610ce1d54
+SHA1: 2d0bc8fff5f8876f28e0098fc866a64c979c743b
+SHA256: ba2d9375c6464167172a07578e89ab7487ce2cfa8159a2fdae664563990bf47b
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.kernel.org/pub/linux/utils/util-linux/
+Description: device mounting library
+ This device mounting library is used by mount and umount helpers.
+Original-Maintainer: util-linux packagers <util-linux@packages.debian.org>
+
+Package: libmp3lame0
+Source: lame
+Version: 3.100-6build1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 328
+Depends: libc6 (>= 2.38)
+Filename: ./libmp3lame0_3.100-6build1_i386.deb
+Size: 142992
+MD5sum: 4703cdde99345a99c3e5d2bb58f94f26
+SHA1: 2979d1b30935eb98473d8e202a42fe9bac1dc993
+SHA256: fa3b262eef971189ed18b050a4eeccf484731efa7d165551ec1b58ce71d9f405
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://lame.sourceforge.io/
+Description: MP3 encoding library
+ LAME (recursive acronym for "LAME Ain't an MP3 Encoder") is a research
+ project for learning about and improving MP3 encoding technology.
+ LAME includes an MP3 encoding library, a simple frontend application,
+ and other tools for sound analysis, as well as convenience tools.
+ .
+ This package contains the shared library.
+Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+
 Package: libmp3lame0
 Source: lame
 Version: 3.100-6build1
@@ -7718,6 +9979,33 @@ Description: multiple precision floating-point computation
  ANSI/IEEE-754 standard for double-precision floating-point arithmetic
  (53-bit mantissa).
 Original-Maintainer: Debian GCC Maintainers <debian-gcc@lists.debian.org>
+
+Package: libmpg123-0t64
+Source: mpg123
+Version: 1.32.5-1ubuntu1.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 431
+Depends: libc6 (>= 2.33)
+Breaks: libmpg123-0 (<< 1.32.5-1ubuntu1.1)
+Replaces: libmpg123-0
+Provides: libmpg123-0 (= 1.32.5-1ubuntu1.1)
+Filename: ./libmpg123-0t64_1.32.5-1ubuntu1.1_i386.deb
+Size: 174304
+MD5sum: 919d3299e8ec33d58419c7c2587a9682
+SHA1: b53bc3b08ecf63e62f66624c475fedcadcf5ae08
+SHA256: 29a1e9a0bc6546f2eafac577f291a781db9e586daafec43c47f5942b05ee11f7
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://mpg123.org/
+Description: MPEG layer 1/2/3 audio decoder (shared library)
+ mpg123 is a real time MPEG 1.0/2.0/2.5 audio player/decoder for layers
+ 1, 2 and 3 (MPEG 1.0 layer 3 also known as MP3).
+ .
+ This package contains the C libraries needed to run executables that use
+ the mpg123 library.
+Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
 
 Package: libmpg123-0t64
 Source: mpg123
@@ -7914,6 +10202,43 @@ Description: low level cryptographic library (symmetric and one-way cryptos)
  asymmetric cryptos reside in a separate library, libhogweed.
 Original-Maintainer: Magnus Holmgren <holmgren@debian.org>
 
+Package: libnettle8t64
+Source: nettle
+Version: 3.9.1-2.2build1.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 417
+Depends: libc6 (>= 2.4)
+Breaks: libnettle8 (<< 3.9.1-2.2build1.1)
+Replaces: libnettle8
+Provides: libnettle8 (= 3.9.1-2.2build1.1)
+Filename: ./libnettle8t64_3.9.1-2.2build1.1_i386.deb
+Size: 191182
+MD5sum: 3d37adc1d133125fa0d6c751f2022cad
+SHA1: c865bb9aa27d6e75b3641d26e9a8b82a4d3e1537
+SHA256: 6f5a7b0f274097788aabc6e298583872c5eb482e967cc56281d75d4305b23086
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://www.lysator.liu.se/~nisse/nettle/
+Description: low level cryptographic library (symmetric and one-way cryptos)
+ Nettle is a cryptographic library that is designed to fit easily in more or
+ less any context: In crypto toolkits for object-oriented languages (C++,
+ Python, Pike, ...), in applications like LSH or GNUPG, or even in kernel
+ space.
+ .
+ It tries to solve a problem of providing a common set of cryptographic
+ algorithms for higher-level applications by implementing a
+ context-independent set of cryptographic algorithms. In that light, Nettle
+ doesn't do any memory allocation or I/O, it simply provides the
+ cryptographic algorithms for the application to use in any environment and
+ in any way it needs.
+ .
+ This package contains the symmetric and one-way cryptographic
+ algorithms. To avoid having this package depend on libgmp, the
+ asymmetric cryptos reside in a separate library, libhogweed.
+Original-Maintainer: Magnus Holmgren <holmgren@debian.org>
+
 Package: libnghttp2-14
 Source: nghttp2
 Version: 1.59.0-1ubuntu0.4
@@ -7937,6 +10262,100 @@ Description: library implementing HTTP/2 protocol (shared library)
  .
  This package installs a shared library.
 Original-Maintainer: Tomasz Buchert <tomasz@debian.org>
+
+Package: libnghttp2-14
+Source: nghttp2
+Version: 1.59.0-1ubuntu0.5
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 240
+Depends: libc6 (>= 2.17)
+Filename: ./libnghttp2-14_1.59.0-1ubuntu0.5_i386.deb
+Size: 90186
+MD5sum: a1eac0a10a6828a8464b31fccad6d50f
+SHA1: 7d1b53203beadb13e55baf8f67cb737caf5ccf0c
+SHA256: 25b6ab4e97d1246bc6a5abca9f1a75a53392428b83cf912589d5ab1cbcc44076
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://nghttp2.org/
+Description: library implementing HTTP/2 protocol (shared library)
+ This is an implementation of the Hypertext Transfer Protocol version
+ 2 in C. The framing layer of HTTP/2 is implemented as a reusable C
+ library.
+ .
+ This package installs a shared library.
+Original-Maintainer: Tomasz Buchert <tomasz@debian.org>
+
+Package: libnghttp2-14
+Source: nghttp2
+Version: 1.59.0-1ubuntu0.5
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 201
+Depends: libc6 (>= 2.17)
+Filename: ./libnghttp2-14_1.59.0-1ubuntu0.5_amd64.deb
+Size: 74682
+MD5sum: 49f16de0522f265f3c5b80eb94078e75
+SHA1: 60f0ac3d521eb9ab25150bf9af98f75a4f54f472
+SHA256: 6df9ad33bf0962b5a1c290cf463920e5f1ca99a127e0084611faf8ddfa31d3c9
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://nghttp2.org/
+Description: library implementing HTTP/2 protocol (shared library)
+ This is an implementation of the Hypertext Transfer Protocol version
+ 2 in C. The framing layer of HTTP/2 is implemented as a reusable C
+ library.
+ .
+ This package installs a shared library.
+Original-Maintainer: Tomasz Buchert <tomasz@debian.org>
+
+Package: libnl-3-200
+Source: libnl3
+Version: 3.7.0-0.3build1.1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 172
+Depends: libc6 (>= 2.38)
+Filename: ./libnl-3-200_3.7.0-0.3build1.1_amd64.deb
+Size: 55706
+MD5sum: 4382927c55770dba3744ad95ee087b76
+SHA1: 6c8deacc6c37402464c7bbec3c74f23b0bf4c30b
+SHA256: 15b3f61db753dc3db6f62f4259f8b822299343e500886776486612a13a2ed247
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://www.infradead.org/~tgr/libnl/
+Description: library for dealing with netlink sockets
+ This is a library for applications dealing with netlink sockets.
+ The library provides an interface for raw netlink messaging and various
+ netlink family specific interfaces.
+Original-Maintainer: Heiko Stuebner <mmind@debian.org>
+
+Package: libnl-route-3-200
+Source: libnl3
+Version: 3.7.0-0.3build1.1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 632
+Depends: libnl-3-200 (= 3.7.0-0.3build1.1), libc6 (>= 2.38)
+Filename: ./libnl-route-3-200_3.7.0-0.3build1.1_amd64.deb
+Size: 189094
+MD5sum: c45c1e8ac453a03de3358ba12fcf0dc0
+SHA1: 21268b40adeff4755a71beb3b9a3d56760c659af
+SHA256: c9dbd29cb7fdcf1a0587726cbc5432a7d3e81242108dfcfa2dd6716c44c74d4d
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://www.infradead.org/~tgr/libnl/
+Description: library for dealing with netlink sockets - route interface
+ This is a library for applications dealing with netlink sockets.
+ The library provides an interface for raw netlink messaging and various
+ netlink family specific interfaces.
+ .
+ API to the configuration interfaces of the NETLINK_ROUTE family.
+Original-Maintainer: Heiko Stuebner <mmind@debian.org>
 
 Package: libnorm1t64
 Source: norm
@@ -8060,6 +10479,27 @@ Description: Ogg bitstream library
  both making ogg bitstreams and getting packets from ogg bitstreams.
 Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
 
+Package: libogg0
+Source: libogg
+Version: 1.3.5-3build1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 55
+Depends: libc6 (>= 2.4)
+Filename: ./libogg0_1.3.5-3build1_i386.deb
+Size: 23464
+MD5sum: 027a262e26f694a245c496d8d3dcb179
+SHA1: 95dc5a9c8e9dbee8e806825768d3292d9c655e9c
+SHA256: cf29d47c6ae596851f0003380b5913c8bda877b5fc1129596ca1bdaafd817c41
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://xiph.org/ogg/
+Description: Ogg bitstream library
+ Libogg is a library for manipulating ogg bitstreams.  It handles
+ both making ogg bitstreams and getting packets from ogg bitstreams.
+Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+
 Package: libopenjp2-7
 Source: openjpeg2
 Version: 2.5.0-2ubuntu0.5
@@ -8116,6 +10556,48 @@ Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debi
 Package: libopus0
 Source: opus
 Version: 1.4-1build1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 412
+Depends: libc6 (>= 2.29)
+Suggests: opus-tools
+Filename: ./libopus0_1.4-1build1_i386.deb
+Size: 210294
+MD5sum: a963f8edddb1b95d2a316db50be3ae10
+SHA1: 3b3345e8c0eb28ca241c25b4d60914c696370778
+SHA256: ae30392beb8909b9ce98c8c5783c93981c87f8780f3346881e4448f90450529b
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://www.opus-codec.org
+Description: Opus codec runtime library
+ The Opus codec is designed for interactive speech and audio transmission over
+ the Internet. It is designed by the IETF Codec Working Group and incorporates
+ technology from Skype's SILK codec and Xiph.Org's CELT codec.
+ .
+ It is intended to suit a wide range of interactive audio applications,
+ including Voice over IP, videoconferencing, in-game chat, and even remote live
+ music performances.  It can scale from low bit-rate narrowband speech to very
+ high quality stereo music. The current features are:
+ .
+  Bit-rates from 6 kb/s 510 kb/s
+  Sampling rates from 8 to 48 kHz
+  Frame sizes from 2.5 ms to 60 ms
+  Support for both constant bit-rate (CBR) and variable bit-rate (VBR)
+  Audio bandwidth from narrowband to full-band
+  Support for speech and music
+  Support for mono and stereo
+  Support for up to 255 channels (multistream frames)
+  Dynamically adjustable bitrate, audio bandwidth, and frame size
+  Good loss robustness and packet loss concealment (PLC)
+  Floating point and fixed-point implementation
+ .
+ This package provides the Opus runtime library.
+Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+
+Package: libopus0
+Source: opus
+Version: 1.4-1build1
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
 Installed-Size: 405
@@ -8154,6 +10636,93 @@ Description: Opus codec runtime library
  .
  This package provides the Opus runtime library.
 Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+
+Package: liborc-0.4-0t64
+Source: orc
+Version: 1:0.4.38-1ubuntu0.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 903
+Depends: libc6 (>= 2.38)
+Breaks: liborc-0.4-0 (<< 1:0.4.38-1ubuntu0.1)
+Replaces: liborc-0.4-0
+Provides: liborc-0.4-0 (= 1:0.4.38-1ubuntu0.1)
+Filename: ./liborc-0.4-0t64_1%3a0.4.38-1ubuntu0.1_i386.deb
+Size: 222678
+MD5sum: 968008d09c44d37ad62e4b3e31bddffe
+SHA1: c7c1eb4e9e698acb9847978bfc2af3366d8d9e91
+SHA256: 708d72916efadec85303c600fe83a40c9b364fb08274cbe9093dc427b62634e7
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://cgit.freedesktop.org/gstreamer/orc
+Description: Library of Optimized Inner Loops Runtime Compiler
+ Orc is a library and set of tools for compiling and executing
+ very simple programs that operate on arrays of data.  The "language"
+ is a generic assembly language that represents many of the features
+ available in SIMD architectures, including saturated addition and
+ subtraction, and many arithmetic operations.
+ .
+ This package contains the orc shared libraries.  It is typically
+ installed automatically when an application or library requires it.
+Original-Maintainer: Maintainers of GStreamer packages <orc@packages.debian.org>
+
+Package: liborc-0.4-0t64
+Source: orc
+Version: 1:0.4.38-1ubuntu0.1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 787
+Depends: libc6 (>= 2.38)
+Breaks: liborc-0.4-0 (<< 1:0.4.38-1ubuntu0.1)
+Replaces: liborc-0.4-0
+Provides: liborc-0.4-0 (= 1:0.4.38-1ubuntu0.1)
+Filename: ./liborc-0.4-0t64_1%3a0.4.38-1ubuntu0.1_amd64.deb
+Size: 207380
+MD5sum: e3c035edc1b80991606f663892d730c8
+SHA1: a9830dba0c23c503ad93567ce5a0d23c688b9b3b
+SHA256: a546ca6e237748693596ba469e84a2e0581bc39113abc62b718931df00a4c682
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://cgit.freedesktop.org/gstreamer/orc
+Description: Library of Optimized Inner Loops Runtime Compiler
+ Orc is a library and set of tools for compiling and executing
+ very simple programs that operate on arrays of data.  The "language"
+ is a generic assembly language that represents many of the features
+ available in SIMD architectures, including saturated addition and
+ subtraction, and many arithmetic operations.
+ .
+ This package contains the orc shared libraries.  It is typically
+ installed automatically when an application or library requires it.
+Original-Maintainer: Maintainers of GStreamer packages <orc@packages.debian.org>
+
+Package: libp11-kit0
+Source: p11-kit
+Version: 0.25.3-4ubuntu2.2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 1882
+Depends: libc6 (>= 2.38), libffi8 (>= 3.4)
+Filename: ./libp11-kit0_0.25.3-4ubuntu2.2_i386.deb
+Size: 291246
+MD5sum: 7354a775b58b9cfb81aab900909e7575
+SHA1: 6c0164a0ec7cd7b2b89db099a75fa33d18a03f0a
+SHA256: e525982c2bddcefce008f50ad25582151b7c55c62dacc1f7560d10d95c201635
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://p11-glue.github.io/p11-glue/p11-kit.html
+Description: library for loading and coordinating access to PKCS#11 modules - runtime
+ The p11-kit library provides a way to load and enumerate Public-Key
+ Cryptography Standard #11 modules, along with a standard configuration
+ setup for installing PKCS#11 modules so that they're discoverable. It
+ also solves problems with coordinating the use of PKCS#11 by different
+ components or libraries living in the same process.
+ .
+ This package contains the shared library required for applications loading
+ and accessing PKCS#11 modules.
+Original-Maintainer: Debian GnuTLS Maintainers <pkg-gnutls-maint@lists.alioth.debian.org>
 
 Package: libp11-kit0
 Source: p11-kit
@@ -8557,6 +11126,68 @@ Description: module to build an optimized subroutine parameter validator
  be specified as being optional and can be provided with default values.
 Original-Maintainer: Debian Perl Group <pkg-perl-maintainers@lists.alioth.debian.org>
 
+Package: libpcap0.8t64
+Source: libpcap
+Version: 1.10.4-4.1ubuntu3.2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 367
+Depends: libc6 (>= 2.38), libdbus-1-3 (>= 1.9.14), libibverbs1 (>= 1.1.6)
+Breaks: libpcap0.8 (<< 1.10.4-4.1ubuntu3.2)
+Replaces: libpcap0.8, libpcap0.8-dev (<< 1.10.4-3)
+Provides: libpcap0.8 (= 1.10.4-4.1ubuntu3.2)
+Filename: ./libpcap0.8t64_1.10.4-4.1ubuntu3.2_amd64.deb
+Size: 153758
+MD5sum: f6ea1848acb829669624d68e5e8dd2b6
+SHA1: 7388257f3bbb5422aca065cc14958eab74382b28
+SHA256: c32a0c195100875512e643494f413048e38bbc621b22ca66a0339443ee22fe8c
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.tcpdump.org/
+Description: system interface for user-level packet capture
+ libpcap (Packet CAPture) provides a portable framework for low-level
+ network monitoring.  Applications include network statistics collection,
+ security monitoring, network debugging, etc.
+ .
+ Since almost every system vendor provides a different interface for
+ packet capture, and since there are several tools that require this
+ functionality, the libpcap authors created this system-independent API
+ to ease in porting and to alleviate the need for several
+ system-dependent packet capture modules in each application.
+Original-Maintainer: Romain Francoise <rfrancoise@debian.org>
+
+Package: libpcap0.8t64
+Source: libpcap
+Version: 1.10.4-4.1ubuntu3.2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 374
+Depends: libc6 (>= 2.38), libdbus-1-3 (>= 1.9.14)
+Breaks: libpcap0.8 (<< 1.10.4-4.1ubuntu3.2)
+Replaces: libpcap0.8, libpcap0.8-dev (<< 1.10.4-3)
+Provides: libpcap0.8 (= 1.10.4-4.1ubuntu3.2)
+Filename: ./libpcap0.8t64_1.10.4-4.1ubuntu3.2_i386.deb
+Size: 160562
+MD5sum: e0810998ec51e0efd0b22e8ddb843784
+SHA1: d1e88f9b7afafb34026a956d217e1815a8cb5fad
+SHA256: b6177952efd236b7f27b07e19b7d65fff60d8f3dce8d0c9470ee6205886dc4df
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.tcpdump.org/
+Description: system interface for user-level packet capture
+ libpcap (Packet CAPture) provides a portable framework for low-level
+ network monitoring.  Applications include network statistics collection,
+ security monitoring, network debugging, etc.
+ .
+ Since almost every system vendor provides a different interface for
+ packet capture, and since there are several tools that require this
+ functionality, the libpcap authors created this system-independent API
+ to ease in porting and to alleviate the need for several
+ system-dependent packet capture modules in each application.
+Original-Maintainer: Romain Francoise <rfrancoise@debian.org>
+
 Package: libpciaccess0
 Source: libpciaccess
 Version: 0.17-3ubuntu0.24.04.3
@@ -8577,6 +11208,33 @@ Description: Generic PCI access library for X
  Provides functionality for X to access the PCI bus and devices
  in a platform-independent way.
 Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
+
+Package: libpcre2-8-0
+Source: pcre2
+Version: 10.42-4ubuntu2.2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 659
+Depends: libc6 (>= 2.34)
+Filename: ./libpcre2-8-0_10.42-4ubuntu2.2_i386.deb
+Size: 228268
+MD5sum: d658589b91eb6b7a49570aff9c1ba658
+SHA1: b222d1b7aa927b5063e747cba3af19556eb34c3b
+SHA256: 1fef09718d04e9da431c694d1667130e4fb957b3d247778c38362d3f4ffe52db
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://pcre.org/
+Description: New Perl Compatible Regular Expression Library- 8 bit runtime files
+ This is PCRE2, the new implementation of PCRE, a library of functions
+ to support regular expressions whose syntax and semantics are as
+ close as possible to those of the Perl 5 language. New projects
+ should use this library in preference to the older library,
+ confusingly called pcre3 in Debian.
+ .
+ This package contains the 8 bit runtime library, which operates on
+ ASCII and UTF-8 input.
+Original-Maintainer: Matthew Vernon <matthew@debian.org>
 
 Package: libpcre2-8-0
 Source: pcre2
@@ -8604,6 +11262,60 @@ Description: New Perl Compatible Regular Expression Library- 8 bit runtime files
  This package contains the 8 bit runtime library, which operates on
  ASCII and UTF-8 input.
 Original-Maintainer: Matthew Vernon <matthew@debian.org>
+
+Package: libpcsclite1
+Source: pcsc-lite
+Version: 2.0.3-1build1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 61
+Depends: libc6 (>= 2.34)
+Suggests: pcscd (= 2.0.3-1build1)
+Breaks: libpcsclite-dev (<< 2.0.3-1build1), pcscd (<< 2.0.3-1build1)
+Filename: ./libpcsclite1_2.0.3-1build1_amd64.deb
+Size: 21432
+MD5sum: ed27dc1043a2ac139bf6e62cdfaeb43c
+SHA1: 9ed5f2291935da5716ec9cb03a65073949437100
+SHA256: 703bacc9204a7ecc24486ac8c96d15d0b9e2c91c385388e132ad4fd8f56f035a
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://pcsclite.apdu.fr/
+Description: Middleware to access a smart card using PC/SC (library)
+ The purpose of PC/SC Lite is to provide a Windows(R) SCard interface
+ in a very small form factor for communicating to smartcards and
+ readers.
+ .
+ The PC/SC Lite library is used to connect to the PC/SC daemon from
+ a client application and provide access to the desired reader.
+Original-Maintainer: Ludovic Rousseau <rousseau@debian.org>
+
+Package: libpcsclite1
+Source: pcsc-lite
+Version: 2.0.3-1build1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 68
+Depends: libc6 (>= 2.34)
+Suggests: pcscd (= 2.0.3-1build1)
+Breaks: libpcsclite-dev (<< 2.0.3-1build1), pcscd (<< 2.0.3-1build1)
+Filename: ./libpcsclite1_2.0.3-1build1_i386.deb
+Size: 26036
+MD5sum: 18b8856fcd82836803315b0cc7187a3b
+SHA1: 800d2c4cc5caf84ea1442ea062ec6653b95d43b7
+SHA256: 9de4d642328dc7a6b7305561e30ae7de40e1151a79ce0f80646b839f20b3646a
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://pcsclite.apdu.fr/
+Description: Middleware to access a smart card using PC/SC (library)
+ The purpose of PC/SC Lite is to provide a Windows(R) SCard interface
+ in a very small form factor for communicating to smartcards and
+ readers.
+ .
+ The PC/SC Lite library is used to connect to the PC/SC daemon from
+ a client application and provide access to the desired reader.
+Original-Maintainer: Ludovic Rousseau <rousseau@debian.org>
 
 Package: libperl5.38t64
 Source: perl
@@ -8793,6 +11505,33 @@ Description: PNG library - runtime (version 1.6)
  using libpng.
 Original-Maintainer: Maintainers of libpng1.6 packages <libpng1.6@packages.debian.org>
 
+Package: libpng16-16t64
+Source: libpng1.6
+Version: 1.6.43-5ubuntu0.7
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 350
+Depends: libc6 (>= 2.29), zlib1g (>= 1:1.2.3.4)
+Breaks: libpng16-16 (<< 1.6.43-5ubuntu0.7)
+Replaces: libpng16-16
+Provides: libpng16-16 (= 1.6.43-5ubuntu0.7)
+Filename: ./libpng16-16t64_1.6.43-5ubuntu0.7_i386.deb
+Size: 194078
+MD5sum: f7e84a658c62573e62cff4879d40138f
+SHA1: 3f8d2837e7bc8b2481369f809cbdfcd70593ee32
+SHA256: 65915a4fbc33635033022a62fb63062a2a9d8bfe74ea23b90edca26d2c264183
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://libpng.org/pub/png/libpng.html
+Description: PNG library - runtime (version 1.6)
+ libpng is a library implementing an interface for reading and writing
+ PNG (Portable Network Graphics) format files.
+ .
+ This package contains the runtime library files needed to run software
+ using libpng.
+Original-Maintainer: Maintainers of libpng1.6 packages <libpng1.6@packages.debian.org>
+
 Package: libpocketsphinx3
 Source: pocketsphinx
 Version: 0.8.0+real5prealpha+1-15ubuntu5
@@ -8900,6 +11639,37 @@ Description: Library for Public Suffix List (shared libraries)
  This package contains runtime libraries.
 Original-Maintainer: Tim Rühsen <tim.ruehsen@gmx.de>
 
+Package: libpsl5t64
+Source: libpsl
+Version: 0.21.2-1.1build1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 95
+Depends: libidn2-0 (>= 0.16), libc6 (>= 2.33), libunistring5 (>= 1.1)
+Recommends: publicsuffix (>= 20150507)
+Breaks: libpsl5 (<< 0.21.2-1.1build1)
+Replaces: libpsl5
+Provides: libpsl5 (= 0.21.2-1.1build1)
+Filename: ./libpsl5t64_0.21.2-1.1build1_i386.deb
+Size: 57732
+MD5sum: cfa9f29e4ad18d26003a4e8033c0bb9b
+SHA1: 0ef882c7504c7566ac036c835c82b1475e0bd591
+SHA256: 88c889ae22210b6b7317b5c0bd4e0ab53e3f7b3030d80e16ee62aa1687353c76
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://github.com/rockdaboot/libpsl
+Description: Library for Public Suffix List (shared libraries)
+ Libpsl allows checking domains against the Public Suffix List.
+ It can be used to avoid privacy-leaking 'super-cookies',
+ 'super domain' certificates, for domain highlighting purposes
+ sorting domain lists by site and more.
+ .
+ Please see https://publicsuffix.org for more detailed information.
+ .
+ This package contains runtime libraries.
+Original-Maintainer: Tim Rühsen <tim.ruehsen@gmx.de>
+
 Package: libpulse0
 Source: pulseaudio
 Version: 1:16.1+dfsg1-2ubuntu10.1
@@ -8913,6 +11683,32 @@ Size: 292098
 MD5sum: b2e6a8403f1098f5840db2bd1f3cf269
 SHA1: f926652c492799d025647edc718753ddbeda56df
 SHA256: b8d52aa6c2f74ae99e749c9f98d6ad2dbf924fd422371ac469725245cdd919fc
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.pulseaudio.org
+Description: PulseAudio client libraries
+ PulseAudio, previously known as Polypaudio, is a sound server for POSIX and
+ WIN32 systems. It is a drop in replacement for the ESD sound server with
+ much better latency, mixing/re-sampling quality and overall architecture.
+ .
+ Client libraries used by applications that access a PulseAudio sound server
+ via PulseAudio's native interface.
+Original-Maintainer: Pulseaudio maintenance team <pkg-pulseaudio-devel@lists.alioth.debian.org>
+
+Package: libpulse0
+Source: pulseaudio
+Version: 1:16.1+dfsg1-2ubuntu10.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 1040
+Depends: libapparmor1 (>= 2.7.0~beta1+bzr1772), libasyncns0 (>= 0.3), libc6 (>= 2.38), libdbus-1-3 (>= 1.9.14), libsndfile1 (>= 1.0.20), libsystemd0, libx11-6, libx11-xcb1 (>= 2:1.8.7), libxcb1
+Suggests: pulseaudio
+Filename: ./libpulse0_1%3a16.1+dfsg1-2ubuntu10.1_i386.deb
+Size: 300350
+MD5sum: cb04b47123e364a58dd442743982db74
+SHA1: 535007f1693d73733eb1d3862440989728b88595
+SHA256: 4e8b4df14553ed9b51e71b58e05fc7515491ef2779e0d7ee5bfa9c21e75544f8
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -9360,6 +12156,31 @@ Description: toolkit for RTMP streams (shared library)
  programs that want to use librtmp.
 Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
 
+Package: librtmp1
+Source: rtmpdump
+Version: 2.4+20151223.gitfa8646d.1-2build7
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 144
+Depends: libc6 (>= 2.34), libgmp10 (>= 2:6.3.0+dfsg), libgnutls30t64 (>= 3.8.1), libhogweed6t64, libnettle8t64, zlib1g (>= 1:1.1.4)
+Filename: ./librtmp1_2.4+20151223.gitfa8646d.1-2build7_i386.deb
+Size: 60694
+MD5sum: edf29238c9100b16779d600196dfb24f
+SHA1: 95cdbd58c9b526d1230faa2079d66b03faa3e7a5
+SHA256: 9452e916fc8381a5c130a9e13000dbafd046c701bb8594e8d4a0b9e84a03c993
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://rtmpdump.mplayerhq.hu/
+Description: toolkit for RTMP streams (shared library)
+ A small dumper for media content streamed over the RTMP protocol (like BBC's
+ iPlayer high quality streams). Supplying an RTMP URL will result in a dumped
+ flv file, which can be played/transcoded with standard tools.
+ .
+ This package contains the shared libraries, header files needed by
+ programs that want to use librtmp.
+Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+
 Package: librubberband2
 Source: rubberband
 Version: 3.3.0+dfsg-2build1
@@ -9449,6 +12270,72 @@ Description: Cyrus SASL - authentication abstraction library
  Kerberos 5), NTLM, OTP, PLAIN, or LOGIN can be used.
 Original-Maintainer: Debian Cyrus Team <team+cyrus@tracker.debian.org>
 
+Package: libsasl2-2
+Source: cyrus-sasl2
+Version: 2.1.28+dfsg1-5ubuntu3.2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 163
+Depends: libsasl2-modules-db (>= 2.1.28+dfsg1-5ubuntu3.2), libc6 (>= 2.38), libssl3t64 (>= 3.0.0)
+Recommends: libsasl2-modules (>= 2.1.28+dfsg1-5ubuntu3.2)
+Replaces: libsasl2
+Filename: ./libsasl2-2_2.1.28+dfsg1-5ubuntu3.2_i386.deb
+Size: 61552
+MD5sum: 0a45ec87e02f076b25bb723df8dd931b
+SHA1: 52588325633227b0cbc257fdfd16ca6ac308ba35
+SHA256: c8688395e3d4c509851b8043d377fb80a4c877231ac4cab135ae0045c4a6ec75
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.cyrusimap.org/sasl/
+Description: Cyrus SASL - authentication abstraction library
+ This is the Cyrus SASL API implementation, version 2.1.
+ .
+ SASL is the Simple Authentication and Security Layer, a method for
+ adding authentication support to connection-based protocols. To use
+ SASL, a protocol includes a command for identifying and
+ authenticating a user to a server and for optionally negotiating
+ protection of subsequent protocol interactions. If its use is
+ negotiated, a security layer is inserted between the protocol and the
+ connection. See RFC 2222 for more information.
+ .
+ Any of: ANONYMOUS, SCRAM, CRAM-MD5, DIGEST-MD5, GSSAPI (MIT or Heimdal
+ Kerberos 5), NTLM, OTP, PLAIN, or LOGIN can be used.
+Original-Maintainer: Debian Cyrus Team <team+cyrus@tracker.debian.org>
+
+Package: libsasl2-2
+Source: cyrus-sasl2
+Version: 2.1.28+dfsg1-5ubuntu3.2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 148
+Depends: libsasl2-modules-db (>= 2.1.28+dfsg1-5ubuntu3.2), libc6 (>= 2.38), libssl3t64 (>= 3.0.0)
+Recommends: libsasl2-modules (>= 2.1.28+dfsg1-5ubuntu3.2)
+Replaces: libsasl2
+Filename: ./libsasl2-2_2.1.28+dfsg1-5ubuntu3.2_amd64.deb
+Size: 53198
+MD5sum: 03cad85512596a713d5e2b0b08f55f1a
+SHA1: 9d2233c8624d7876fbd5a6a54cfaa7ba01af587c
+SHA256: 6e9e95a9ff7b71109f059d0521663b6057e588409d76953e964276a82e06c8cb
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.cyrusimap.org/sasl/
+Description: Cyrus SASL - authentication abstraction library
+ This is the Cyrus SASL API implementation, version 2.1.
+ .
+ SASL is the Simple Authentication and Security Layer, a method for
+ adding authentication support to connection-based protocols. To use
+ SASL, a protocol includes a command for identifying and
+ authenticating a user to a server and for optionally negotiating
+ protection of subsequent protocol interactions. If its use is
+ negotiated, a security layer is inserted between the protocol and the
+ connection. See RFC 2222 for more information.
+ .
+ Any of: ANONYMOUS, SCRAM, CRAM-MD5, DIGEST-MD5, GSSAPI (MIT or Heimdal
+ Kerberos 5), NTLM, OTP, PLAIN, or LOGIN can be used.
+Original-Maintainer: Debian Cyrus Team <team+cyrus@tracker.debian.org>
+
 Package: libsasl2-modules
 Source: cyrus-sasl2
 Version: 2.1.28+dfsg1-5ubuntu3.1
@@ -9488,6 +12375,52 @@ Size: 20354
 MD5sum: 4770fdb550347d6bfef38397136c71d1
 SHA1: e67cec4d5b53b21373b063338a53ffaef121c6b5
 SHA256: 1f13548b1774cd9c70c50b8c3267204a101334a4d2f979338896ba5a4c6f81b8
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.cyrusimap.org/sasl/
+Description: Cyrus SASL - pluggable authentication modules (DB)
+ This is the Cyrus SASL API implementation, version 2.1. See package
+ libsasl2-2 and RFC 2222 for more information.
+ .
+ This package provides the DB plugin, which supports Berkeley DB lookups.
+Original-Maintainer: Debian Cyrus Team <team+cyrus@tracker.debian.org>
+
+Package: libsasl2-modules-db
+Source: cyrus-sasl2
+Version: 2.1.28+dfsg1-5ubuntu3.2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 70
+Depends: libc6 (>= 2.4), libdb5.3t64
+Filename: ./libsasl2-modules-db_2.1.28+dfsg1-5ubuntu3.2_i386.deb
+Size: 21970
+MD5sum: 8f2355c22934a506560c14b8a0db831e
+SHA1: 5dc0bb4b1c9b6782c1d8b74ba0c6cdaff06b87dc
+SHA256: e6d659e1eac442727db8abc20a3422394dcdc5b97bfd2799148808d9b7579bd1
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.cyrusimap.org/sasl/
+Description: Cyrus SASL - pluggable authentication modules (DB)
+ This is the Cyrus SASL API implementation, version 2.1. See package
+ libsasl2-2 and RFC 2222 for more information.
+ .
+ This package provides the DB plugin, which supports Berkeley DB lookups.
+Original-Maintainer: Debian Cyrus Team <team+cyrus@tracker.debian.org>
+
+Package: libsasl2-modules-db
+Source: cyrus-sasl2
+Version: 2.1.28+dfsg1-5ubuntu3.2
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 75
+Depends: libc6 (>= 2.14), libdb5.3t64
+Filename: ./libsasl2-modules-db_2.1.28+dfsg1-5ubuntu3.2_amd64.deb
+Size: 20518
+MD5sum: da1d6e7979e779543405be55013fdf81
+SHA1: 8e5f9625adfa9a2cfcb0f707e5098c2f0492f857
+SHA256: 1c45409d23646a2526f88ac894e415ea8a111e967a0f4904632b66262b3bb536
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -9547,6 +12480,44 @@ Description: high level interface to Linux seccomp filter
  and installing seccomp filters via a BPF passed to the Linux Kernel's
  prctl() syscall.
 Original-Maintainer: Kees Cook <kees@debian.org>
+
+Package: libselinux1
+Source: libselinux
+Version: 3.5-2ubuntu2.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 223
+Depends: libc6 (>= 2.38), libpcre2-8-0 (>= 10.22)
+Filename: ./libselinux1_3.5-2ubuntu2.1_i386.deb
+Size: 84860
+MD5sum: 847672eb240bc34f28a4c71c288c0f19
+SHA1: 9ee76b4ee067afc5b275d6e680b335faba5c754e
+SHA256: 1a12a6e1530758b03aa30d1565cff2d643e6f157ce00612f5a002a158f621915
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://selinuxproject.org
+Description: SELinux runtime shared libraries
+ This package provides the shared libraries for Security-enhanced
+ Linux that provides interfaces (e.g. library functions for the
+ SELinux kernel APIs like getcon(), other support functions like
+ getseuserbyname()) to SELinux-aware applications. Security-enhanced
+ Linux is a patch of the Linux kernel and a number of utilities with
+ enhanced security functionality designed to add mandatory access
+ controls to Linux.  The Security-enhanced Linux kernel contains new
+ architectural components originally developed to improve the security
+ of the Flask operating system. These architectural components provide
+ general support for the enforcement of many kinds of mandatory access
+ control policies, including those based on the concepts of Type
+ Enforcement, Role-based Access Control, and Multi-level Security.
+ .
+ libselinux1 provides an API for SELinux applications to get and set
+ process and file security contexts and to obtain security policy
+ decisions.  Required for any applications that use the SELinux
+ API. libselinux may use the shared libsepol to manipulate the binary
+ policy if necessary (e.g. to downgrade the policy format to an older
+ version supported by the kernel) when loading policy.
+Original-Maintainer: Debian SELinux maintainers <selinux-devel@lists.alioth.debian.org>
 
 Package: libselinux1
 Source: libselinux
@@ -9834,6 +12805,30 @@ Description: Library for sharp RGB to YUV conversion
  This package provides the shared library files.
 Original-Maintainer: Jeff Breidenbach <jab@debian.org>
 
+Package: libsharpyuv0
+Source: libwebp
+Version: 1.3.2-0.4build3
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 43
+Depends: libc6 (>= 2.29)
+Filename: ./libsharpyuv0_1.3.2-0.4build3_i386.deb
+Size: 14778
+MD5sum: 4ad93b2bca6762d10254aa2a660032a4
+SHA1: a824342b2254bff9860d107066e57d2d528d6034
+SHA256: 25f1a98cbc8e7c444d7ecfdc2702afbde41c30ddb929f0950d7dc9464d755949
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://developers.google.com/speed/webp/
+Description: Library for sharp RGB to YUV conversion
+ This library provides the function to convert RGB to YUV420 using
+ a downsampling algorithm that minimizes artefacts caused by chroma
+ subsampling.
+ .
+ This package provides the shared library files.
+Original-Maintainer: Jeff Breidenbach <jab@debian.org>
+
 Package: libshine3
 Source: shine
 Version: 3.1.1-2build1
@@ -9946,6 +12941,60 @@ Size: 208508
 MD5sum: d318393e9deefc0289fe027e1412a2c9
 SHA1: 4e813c9c4cfdd4682878332d46d7b87fbac1fd8f
 SHA256: fe2461b27e747fa88ede157ea39c6379e2101c280a730cda9c825f566a3808e5
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://www.mega-nerd.com/libsndfile/
+Description: Library for reading/writing audio files
+ libsndfile is a library of C routines for reading and writing files containing
+ sampled audio data.
+ .
+ Various versions of WAV (integer, floating point, GSM, and compressed formats);
+ Microsoft PCM, A-law and u-law formats; AIFF, AIFC and RIFX; various AU/SND
+ formats (Sun/NeXT, Dec AU, G721 and G723 ADPCM); RAW header-less PCM files;
+ Amiga IFF/8SVX/16SV PCM files; Ensoniq PARIS  (.PAF); Apple's Core Audio Format
+ (CAF) and others.
+Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+
+Package: libsndfile1
+Source: libsndfile
+Version: 1.2.2-1ubuntu5.24.04.3
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 570
+Depends: libc6 (>= 2.38), libflac12t64 (>= 1.3.0), libmp3lame0 (>= 3.100), libmpg123-0t64 (>= 1.28.0), libogg0 (>= 1.3.0), libopus0 (>= 1.1), libvorbis0a (>= 1.2.3), libvorbisenc2 (>= 1.1.2)
+Filename: ./libsndfile1_1.2.2-1ubuntu5.24.04.3_amd64.deb
+Size: 209566
+MD5sum: 19ebb204494799ba0d7672d75eb4392e
+SHA1: a5b0f05be3f30a1c8e3f7061d370bc3270442f65
+SHA256: ee0d03d217e5478154c559938160363dbc27218d69570c2b1954bc4c283d4f63
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://www.mega-nerd.com/libsndfile/
+Description: Library for reading/writing audio files
+ libsndfile is a library of C routines for reading and writing files containing
+ sampled audio data.
+ .
+ Various versions of WAV (integer, floating point, GSM, and compressed formats);
+ Microsoft PCM, A-law and u-law formats; AIFF, AIFC and RIFX; various AU/SND
+ formats (Sun/NeXT, Dec AU, G721 and G723 ADPCM); RAW header-less PCM files;
+ Amiga IFF/8SVX/16SV PCM files; Ensoniq PARIS  (.PAF); Apple's Core Audio Format
+ (CAF) and others.
+Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+
+Package: libsndfile1
+Source: libsndfile
+Version: 1.2.2-1ubuntu5.24.04.3
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 676
+Depends: libc6 (>= 2.38), libflac12t64 (>= 1.3.0), libmp3lame0 (>= 3.100), libmpg123-0t64 (>= 1.28.0), libogg0 (>= 1.3.0), libopus0 (>= 1.1), libvorbis0a (>= 1.2.3), libvorbisenc2 (>= 1.1.2)
+Filename: ./libsndfile1_1.2.2-1ubuntu5.24.04.3_i386.deb
+Size: 241628
+MD5sum: 9f10cbd3e000c5b3cbb34890a39ea3e3
+SHA1: 57621780a9942b6150df025229b157511e8cca6b
+SHA256: 1de150ce8ab2fe7dc8b91c659810bf3019074f4ba4c59043a576e96851a3acd4
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -10226,6 +13275,33 @@ Description: tiny C SSH library (OpenSSL flavor)
  This package contains shared libraries linked against OpenSSL.
 Original-Maintainer: Laurent Bigonville <bigon@debian.org>
 
+Package: libssh-4
+Source: libssh
+Version: 0.10.6-2ubuntu0.6
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 584
+Depends: libc6 (>= 2.33), libgssapi-krb5-2 (>= 1.17), libssl3t64 (>= 3.0.0), zlib1g (>= 1:1.1.4)
+Breaks: remmina (<< 1.2.31.2+dfsg-1+), remmina-plugin-nx (<< 1.2.31.2+dfsg-1+), x2goclient (<< 4.1.2.1-1+)
+Filename: ./libssh-4_0.10.6-2ubuntu0.6_i386.deb
+Size: 216026
+MD5sum: 82b316a7efb2ab81c6eb40bc31cd5b1e
+SHA1: dd6cf58048de02818fcddfb4654ef4d70e6d60c1
+SHA256: 19d3eaefb9ce61f431ce4bd9599da71039c50116f3557b38541a77865e0cf413
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.libssh.org/
+Description: tiny C SSH library (OpenSSL flavor)
+ The ssh library was designed to be used by programmers needing a working SSH
+ implementation by the mean of a library. The complete control of the client
+ is made by the programmer. With libssh, you can remotely execute programs,
+ transfer files, use a secure and transparent tunnel for your remote programs.
+ With its SFTP implementation, you can play with remote files easily.
+ .
+ This package contains shared libraries linked against OpenSSL.
+Original-Maintainer: Laurent Bigonville <bigon@debian.org>
+
 Package: libssh-gcrypt-4
 Source: libssh
 Version: 0.10.6-2ubuntu0.6
@@ -10279,6 +13355,60 @@ Description: Secure Sockets Layer toolkit - shared libraries
  It provides the libssl and libcrypto shared libraries.
 Original-Maintainer: Debian OpenSSL Team <pkg-openssl-devel@alioth-lists.debian.net>
 
+Package: libssl3t64
+Source: openssl
+Version: 3.0.13-0ubuntu3.18
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 5784
+Depends: libc6 (>= 2.38)
+Breaks: libssl3 (<< 3.0.13-0ubuntu3.18)
+Replaces: libssl3
+Provides: libssl3 (= 3.0.13-0ubuntu3.18)
+Filename: ./libssl3t64_3.0.13-0ubuntu3.18_i386.deb
+Size: 1927600
+MD5sum: 2f3cae347977b8b65b46250c63d607df
+SHA1: 67b7a8d3df34474864c73f0231e7d7b4c0c816a7
+SHA256: acdb991d06e3b940ff746377fb18e5ab289ee15bcbc9f481654ccc71a5691e12
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.openssl.org/
+Description: Secure Sockets Layer toolkit - shared libraries
+ This package is part of the OpenSSL project's implementation of the SSL
+ and TLS cryptographic protocols for secure communication over the
+ Internet.
+ .
+ It provides the libssl and libcrypto shared libraries.
+Original-Maintainer: Debian OpenSSL Team <pkg-openssl-devel@alioth-lists.debian.net>
+
+Package: libssl3t64
+Source: openssl
+Version: 3.0.13-0ubuntu3.18
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 6615
+Depends: libc6 (>= 2.38)
+Breaks: libssl3 (<< 3.0.13-0ubuntu3.18)
+Replaces: libssl3
+Provides: libssl3 (= 3.0.13-0ubuntu3.18)
+Filename: ./libssl3t64_3.0.13-0ubuntu3.18_amd64.deb
+Size: 1944668
+MD5sum: 116a939342cd673b35be62d72a55fbea
+SHA1: fcc3bdac0f739d0ca8376ea3fc0359ba0a21c193
+SHA256: c2c941886904b537c1ce781eb0f6a4ff212c57daa699a1c721863693422049b9
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.openssl.org/
+Description: Secure Sockets Layer toolkit - shared libraries
+ This package is part of the OpenSSL project's implementation of the SSL
+ and TLS cryptographic protocols for secure communication over the
+ Internet.
+ .
+ It provides the libssl and libcrypto shared libraries.
+Original-Maintainer: Debian OpenSSL Team <pkg-openssl-devel@alioth-lists.debian.net>
+
 Package: libstdc++-13-dev
 Source: gcc-13
 Version: 13.3.0-6ubuntu2~24.04.1
@@ -10300,6 +13430,34 @@ Homepage: http://gcc.gnu.org/
 Description: GNU Standard C++ Library v3 (development files)
  This package contains the headers and static library files necessary for
  building C++ programs which use libstdc++.
+ .
+ libstdc++-v3 is a complete rewrite from the previous libstdc++-v2, which
+ was included up to g++-2.95. The first version of libstdc++-v3 appeared
+ in g++-3.0.
+Original-Maintainer: Debian GCC Maintainers <debian-gcc@lists.debian.org>
+
+Package: libstdc++6
+Source: gcc-14
+Version: 14.2.0-4ubuntu2~24.04.1
+Architecture: i386
+Maintainer: Ubuntu Core developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 3118
+Depends: gcc-14-base (= 14.2.0-4ubuntu2~24.04.1), libc6 (>= 2.38), libgcc-s1 (>= 7)
+Conflicts: scim (<< 1.4.2-1)
+Breaks: gcc-4.3 (<< 4.3.6-1), gcc-4.4 (<< 4.4.6-4), gcc-4.5 (<< 4.5.3-2)
+Replaces: libstdc++6-14-dbg (<< 4.9.0-3)
+Filename: ./libstdc++6_14.2.0-4ubuntu2~24.04.1_i386.deb
+Size: 861798
+MD5sum: 9a2ee45c3dbc3f5dc84012bcd4203249
+SHA1: ed000ce93e7a36296ecf8408bd5ed4f8bd2383ba
+SHA256: 899d77d8b4876f545bd362f60cb4aa0263a8033777e9ecca4742c890c4c54a68
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://gcc.gnu.org/
+Description: GNU Standard C++ Library v3
+ This package contains an additional runtime library for C++ programs
+ built with the GNU compiler.
  .
  libstdc++-v3 is a complete rewrite from the previous libstdc++-v2, which
  was included up to g++-2.95. The first version of libstdc++-v3 appeared
@@ -10647,6 +13805,27 @@ Description: systemd utility library
  the system journal, the system service manager, D-Bus and more.
 Original-Maintainer: Debian systemd Maintainers <pkg-systemd-maintainers@lists.alioth.debian.org>
 
+Package: libsystemd0
+Source: systemd
+Version: 255.4-1ubuntu8.19
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 1058
+Depends: libc6 (>= 2.38), libcap2 (>= 1:2.10), libgcrypt20 (>= 1.10.0), liblz4-1 (>= 0.0~r122), liblzma5 (>= 5.1.1alpha+20120614), libzstd1 (>= 1.5.5)
+Filename: ./libsystemd0_255.4-1ubuntu8.19_i386.deb
+Size: 458084
+MD5sum: 0199cbfc6658547e44b51ca6fb7644e5
+SHA1: 890934615abd1bb83f3b09a7173523748357e32c
+SHA256: 98fdbde13a67798bfa68302189cb74bd5b9905d9df877db92e02ea9d26e5452e
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.freedesktop.org/wiki/Software/systemd
+Description: systemd utility library
+ This library provides APIs to interface with various system components such as
+ the system journal, the system service manager, D-Bus and more.
+Original-Maintainer: Debian systemd Maintainers <pkg-systemd-maintainers@lists.alioth.debian.org>
+
 Package: libtasn1-6
 Version: 4.19.0-3ubuntu0.24.04.2
 Architecture: amd64
@@ -10658,6 +13837,34 @@ Size: 44468
 MD5sum: bb1d0de4950d4ad0b9491137f0a641ec
 SHA1: 0409602b63c2834189471953173a3efa9dcf56c9
 SHA256: f82c9ad142f952ea523bda5bfca7bb0802af3a50b8c0f0dd9ec18cdfa104bde7
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.gnu.org/software/libtasn1/
+Description: Manage ASN.1 structures (runtime)
+ Manage ASN1 (Abstract Syntax Notation One) structures.
+ The main features of this library are:
+   * on-line ASN1 structure management that doesn't require any C code
+     file generation.
+   * off-line ASN1 structure management with C code file generation
+     containing an array.
+   * DER (Distinguish Encoding Rules) encoding
+   * no limits for INTEGER and ENUMERATED values
+ .
+ This package contains runtime libraries.
+Original-Maintainer: Debian GnuTLS Maintainers <pkg-gnutls-maint@lists.alioth.debian.org>
+
+Package: libtasn1-6
+Version: 4.19.0-3ubuntu0.24.04.2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 125
+Depends: libc6 (>= 2.38)
+Filename: ./libtasn1-6_4.19.0-3ubuntu0.24.04.2_i386.deb
+Size: 45440
+MD5sum: d589a93a2983cf507b49933d7ddd99be
+SHA1: 5bf6b4578adbbbd6a57b3f58e33fba26ea63d2a8
+SHA256: 78203d5856efd28c9b0d96626b4756497cdb44349089ae61f7bd040cf4be7977
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -10843,6 +14050,52 @@ Description: Tag Image File Format (TIFF) library
  includes the shared library.
 Original-Maintainer: Laszlo Boszormenyi (GCS) <gcs@debian.org>
 
+Package: libtiff6
+Source: tiff
+Version: 4.5.1+git230720-4ubuntu2.7
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 617
+Depends: libc6 (>= 2.33), libdeflate0 (>= 1.0), libjbig0 (>= 2.0), libjpeg8 (>= 8c), liblzma5 (>= 5.1.1alpha+20120614), libwebp7 (>= 1.3.2), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4)
+Breaks: libimager-perl (<< 1.022+dfsg)
+Filename: ./libtiff6_4.5.1+git230720-4ubuntu2.7_i386.deb
+Size: 210438
+MD5sum: 310179291b3abe9a11fc22078fc3130e
+SHA1: 17cc0b5f888fa97dc57c6f12a596501d50d22ded
+SHA256: 312c021cdc56fcfd8f5b460e4f960dbb51752b3d822e627e5448dec649363399
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://libtiff.gitlab.io/libtiff/
+Description: Tag Image File Format (TIFF) library
+ libtiff is a library providing support for the Tag Image File Format
+ (TIFF), a widely used format for storing image data.  This package
+ includes the shared library.
+Original-Maintainer: Laszlo Boszormenyi (GCS) <gcs@debian.org>
+
+Package: libtiff6
+Source: tiff
+Version: 4.5.1+git230720-4ubuntu2.7
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 590
+Depends: libc6 (>= 2.33), libdeflate0 (>= 1.0), libjbig0 (>= 2.0), libjpeg8 (>= 8c), liblerc4 (>= 3.0), liblzma5 (>= 5.1.1alpha+20120614), libwebp7 (>= 1.3.2), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4)
+Breaks: libimager-perl (<< 1.022+dfsg)
+Filename: ./libtiff6_4.5.1+git230720-4ubuntu2.7_amd64.deb
+Size: 200838
+MD5sum: eb1569f53868c9a91d06d423a3dc8f3c
+SHA1: a3b2f28867ab8899423e197d6c85c464d67442e7
+SHA256: dfe7b0f947c08295b57fb8115dac4a322ae738b9680fa522eacb216399ef0ade
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://libtiff.gitlab.io/libtiff/
+Description: Tag Image File Format (TIFF) library
+ libtiff is a library providing support for the Tag Image File Format
+ (TIFF), a widely used format for storing image data.  This package
+ includes the shared library.
+Original-Maintainer: Laszlo Boszormenyi (GCS) <gcs@debian.org>
+
 Package: libtimedate-perl
 Version: 2.3300-2
 Architecture: all
@@ -11014,6 +14267,27 @@ Original-Maintainer: Debian GCC Maintainers <debian-gcc@lists.debian.org>
 Package: libudev1
 Source: systemd
 Version: 255.4-1ubuntu8.19
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 320
+Depends: libc6 (>= 2.38), libcap2 (>= 1:2.10)
+Filename: ./libudev1_255.4-1ubuntu8.19_i386.deb
+Size: 181782
+MD5sum: 7e3605834121cb14f491664bd5597cba
+SHA1: 20ec826e37c38bbb61d3c72c5695983ec6f1a0bf
+SHA256: 7e6d547bbd834b4b8b5244aff294d42ef1ca682c9ec8443c6ba4dea350b9d204
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.freedesktop.org/wiki/Software/systemd
+Description: libudev shared library
+ This library provides APIs to introspect and enumerate devices on the local
+ system.
+Original-Maintainer: Debian systemd Maintainers <pkg-systemd-maintainers@lists.alioth.debian.org>
+
+Package: libudev1
+Source: systemd
+Version: 255.4-1ubuntu8.19
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
 Installed-Size: 317
@@ -11136,6 +14410,63 @@ Description: Unicode string library for C
  This package contains the shared library.
 Original-Maintainer: Jörg Frings-Fürst <debian@jff.email>
 
+Package: libunistring5
+Source: libunistring
+Version: 1.1-2build1.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 1756
+Depends: libc6 (>= 2.34)
+Filename: ./libunistring5_1.1-2build1.1_i386.deb
+Size: 546830
+MD5sum: 7bddae275a6b81ca4b800c009e74f4c2
+SHA1: ac0a3f9fde846dfcace60260cf445dcca65b4afa
+SHA256: 806416affacc7e88f4327e0435b9c3b285eda50f39d3c6bfb6ada65f2741fb54
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.gnu.org/software/libunistring/
+Description: Unicode string library for C
+ The 'libunistring' library implements Unicode strings (in the UTF-8,
+ UTF-16, and UTF-32 encodings), together with functions for Unicode
+ characters (character names, classifications, properties) and
+ functions for string processing (formatted output, width, word
+ breaks, line breaks, normalization, case folding, regular
+ expressions).
+ .
+ This package contains the shared library.
+Original-Maintainer: Jörg Frings-Fürst <debian@jff.email>
+
+Package: libunwind8
+Source: libunwind
+Version: 1.6.2-3build1.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 188
+Depends: libc6 (>= 2.34), liblzma5 (>= 5.1.1alpha+20110809)
+Conflicts: libunwind1-dev
+Replaces: libgcc1 (<< 1:4.0.0-2)
+Filename: ./libunwind8_1.6.2-3build1.1_i386.deb
+Size: 53782
+MD5sum: bc41c7e2a0affd3e22755c3ddb59f5dc
+SHA1: 93bea68d77eeff55ac7569029a3b9367578d8658
+SHA256: fabd72e55ef3d455ebcd2cba045044f8769e28aef73da22c31a52d6fa38f1551
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://www.nongnu.org/libunwind
+Description: library to determine the call-chain of a program - runtime
+ The primary goal of this project is to define a portable and efficient C
+ programming interface (API) to determine the call-chain of a program.
+ The API additionally provides the means to manipulate the preserved
+ (callee-saved) state of each call-frame and to resume execution at any
+ point in the call-chain (non-local goto). The API supports both local
+ (same-process) and remote (across-process) operation. As such, the API
+ is useful in a number of applications.
+ .
+ This package includes the shared libraries
+Original-Maintainer: Adrian Bunk <bunk@debian.org>
+
 Package: libunwind8
 Source: libunwind
 Version: 1.6.2-3build1.1
@@ -11165,6 +14496,54 @@ Description: library to determine the call-chain of a program - runtime
  .
  This package includes the shared libraries
 Original-Maintainer: Adrian Bunk <bunk@debian.org>
+
+Package: libusb-1.0-0
+Source: libusb-1.0
+Version: 2:1.0.27-1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 148
+Depends: libc6 (>= 2.38), libudev1 (>= 183)
+Filename: ./libusb-1.0-0_2%3a1.0.27-1_i386.deb
+Size: 58198
+MD5sum: e7cd0743d80c13544b0a9bc841916138
+SHA1: c39daefc2f2a6c3563dba07b9d99517a113fa251
+SHA256: 1fc61217185b8ec55ba4e9b9b40fceaff9c00e9d35f0e3ae64e4afd4d262d0dd
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://www.libusb.info
+Description: userspace USB programming library
+ Library for programming USB applications without the knowledge
+ of Linux kernel internals.
+ .
+ This package contains what you need to run programs that use this
+ library.
+Original-Maintainer: Aurelien Jarno <aurel32@debian.org>
+
+Package: libusb-1.0-0
+Source: libusb-1.0
+Version: 2:1.0.27-1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 137
+Depends: libc6 (>= 2.38), libudev1 (>= 183)
+Filename: ./libusb-1.0-0_2%3a1.0.27-1_amd64.deb
+Size: 54008
+MD5sum: 95f1ccb67e9a9d242c2240a1737f0ae9
+SHA1: ac006edae41ec86270c598a7dd890d37931891b5
+SHA256: d59e679a82ee2b724c556397e831e879936adbe8a007705872b65a5e1ec887b5
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://www.libusb.info
+Description: userspace USB programming library
+ Library for programming USB applications without the knowledge
+ of Linux kernel internals.
+ .
+ This package contains what you need to run programs that use this
+ library.
+Original-Maintainer: Aurelien Jarno <aurel32@debian.org>
 
 Package: libuuid1
 Source: util-linux
@@ -11427,6 +14806,55 @@ Description: decoder library for Vorbis General Audio Compression Codec
  The Vorbis library is the primary Ogg Vorbis library.
 Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
 
+Package: libvorbis0a
+Source: libvorbis
+Version: 1.3.7-1build3
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 195
+Depends: libc6 (>= 2.29), libogg0 (>= 1.1.0)
+Filename: ./libvorbis0a_1.3.7-1build3_i386.deb
+Size: 95346
+MD5sum: f588fa345633393cb88427e325b534c6
+SHA1: c80d914a824de415a6a73f9e06e916d09d4ad45a
+SHA256: 635270f9a8934834df9f697f0ecdda8dd3d549454e0db46de1adcbfdc865236f
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.xiph.org/vorbis/
+Description: decoder library for Vorbis General Audio Compression Codec
+ Ogg Vorbis is a fully open, non-proprietary, patent-and-royalty-free,
+ general-purpose compressed audio format for audio and music at fixed
+ and variable bitrates from 16 to 128 kbps/channel.
+ .
+ The Vorbis library is the primary Ogg Vorbis library.
+Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+
+Package: libvorbisenc2
+Source: libvorbis
+Version: 1.3.7-1build3
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 577
+Depends: libc6 (>= 2.4), libvorbis0a (= 1.3.7-1build3)
+Filename: ./libvorbisenc2_1.3.7-1build3_i386.deb
+Size: 73736
+MD5sum: 1280931c7d084904453e98bfedc38256
+SHA1: d2b3058ebff73cf565444a3d6e12ba91899214b7
+SHA256: 8fe30b7d78c64ef58b4ea5eeb1f91e3bf74cce0b08a0c09cdfbfda4c2d6e6a6c
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.xiph.org/vorbis/
+Description: encoder library for Vorbis General Audio Compression Codec
+ Ogg Vorbis is a fully open, non-proprietary, patent-and-royalty-free,
+ general-purpose compressed audio format for audio and music at fixed
+ and variable bitrates from 16 to 128 kbps/channel.
+ .
+ The Vorbisenc library provides a convenient API for setting up an encoding
+ environment using libvorbis.
+Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+
 Package: libvorbisenc2
 Source: libvorbis
 Version: 1.3.7-1build3
@@ -11591,6 +15019,36 @@ Description: wayland compositor infrastructure - client library
  the Wayland protocol.
 Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
 
+Package: libwayland-client0
+Source: wayland
+Version: 1.22.0-2.1build1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 76
+Depends: libc6 (>= 2.38), libffi8 (>= 3.4)
+Conflicts: libwayland0 (<< 1.1.0-1)
+Replaces: libwayland0 (<< 1.1.0-1)
+Filename: ./libwayland-client0_1.22.0-2.1build1_i386.deb
+Size: 28400
+MD5sum: 8d69adb4ca074f5fa796ba06b17a0339
+SHA1: 9be9e38b8cfa4adf2cc475c21eb86246bfaa3d76
+SHA256: 3b56b51bd6e17ef3293c5b24862c80099c19dacce8601359e05e2589b854a6bf
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://wayland.freedesktop.org/
+Description: wayland compositor infrastructure - client library
+ Wayland is a protocol for a compositor to talk to its clients as well
+ as a C library implementation of that protocol. The compositor can be
+ a standalone display server running on Linux kernel modesetting and
+ evdev input devices, an X application, or a wayland client
+ itself. The clients can be traditional applications, X servers
+ (rootless or fullscreen) or other display servers.
+ .
+ This package ships the library that implements the client side of
+ the Wayland protocol.
+Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
+
 Package: libwayland-cursor0
 Source: wayland
 Version: 1.22.0-2.1build1
@@ -11650,6 +15108,29 @@ Description: wayland compositor infrastructure - EGL library
  This package ships the library that implements the Wayland EGL platform
  of the Wayland protocol.
 Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
+
+Package: libwebp7
+Source: libwebp
+Version: 1.3.2-0.4build3
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 555
+Depends: libc6 (>= 2.34), libsharpyuv0 (>= 1.3.2)
+Filename: ./libwebp7_1.3.2-0.4build3_i386.deb
+Size: 236902
+MD5sum: 8d42c3e094bb8ebf501b8a890f1961ac
+SHA1: 250480486eea07c2967af0d94ca4ad5d6e4095c0
+SHA256: c4ba6e15c694ce4dacdff8f494a62d3a58d0300ab0fc968d10c743b445afe519
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://developers.google.com/speed/webp/
+Description: Lossy compression of digital photographic images
+ Image Compression format, based on the VP8 codec.
+ WebP uses the modern VP8 compression format to deliver efficient
+ compression of images for the web. More than 30% extra gain over
+ optimized JPEG, for same quality, is not unusual.
+Original-Maintainer: Jeff Breidenbach <jab@debian.org>
 
 Package: libwebp7
 Source: libwebp
@@ -11720,6 +15201,58 @@ Description: Lossy compression of digital photographic images
  optimized JPEG, for same quality, is not unusual.
 Original-Maintainer: Jeff Breidenbach <jab@debian.org>
 
+Package: libwine
+Source: wine
+Version: 9.0~repack-4build3
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 567739
+Depends: libc6 (>= 2.38), libfontconfig1 (>= 2.12.6), libfreetype6 (>= 2.2.1), libasound2t64 (>= 1.0.16), libcapi20-3t64, libglib2.0-0t64 (>= 2.79.0), libgphoto2-6t64 (>= 2.5.10), libgphoto2-port12t64 (>= 2.5.10), libgstreamer-plugins-base1.0-0 (>= 1.0.0), libgstreamer1.0-0 (>= 1.4.0), libpcap0.8t64 (>= 1.10.0), libpcsclite1 (>= 1.3.3), libpulse0 (>= 0.99.1), libudev1 (>= 183), libusb-1.0-0 (>= 2:1.0.21), libwayland-client0 (>= 1.20.0), libx11-6, libxext6, libxkbcommon0 (>= 0.5.0), libxkbregistry0 (>= 1.0.0), ocl-icd-libopencl1 | libopencl1, ocl-icd-libopencl1 (>= 1.0) | libopencl-1.2-1, libz-mingw-w64 (>= 1.2.11+dfsg-4)
+Recommends: libcups2t64 (>= 1.4.0), libdbus-1-3 (>= 1.9.14), libgl1, libgnutls30t64 (>= 3.7.0), libgssapi-krb5-2 (>= 1.6.dfsg.2), libkrb5-3 (>= 1.6.dfsg.2), libodbc2 (>= 2.3.1), libosmesa6 (>= 10.2~), libsdl2-2.0-0 (>= 2.0.12), libv4l-0t64 (>= 0.5.0), libvulkan1 (>= 1.2.189.0), libxcomposite1 (>= 1:0.4.5), libxcursor1 (>> 1.1.2), libxfixes3, libxi6, libxinerama1 (>= 2:1.1.4), libxrandr2, libxrender1, libxxf86vm1, libgl1-mesa-dri, libasound2-plugins, fonts-liberation, fonts-wine (>= 1.8.2-1~), gstreamer1.0-plugins-good
+Suggests: cups-bsd, gstreamer1.0-libav, gstreamer1.0-plugins-bad, gstreamer1.0-plugins-ugly, ttf-mscorefonts-installer
+Breaks: wine (<< 6.9~repack-1~), wine32 (<< 4.7-2~), wine64 (<< 4.7-2~)
+Replaces: wine (<< 6.9~repack-1~), wine32 (<< 4.7-2~), wine64 (<< 4.7-2~)
+Filename: ./libwine_9.0~repack-4build3_i386.deb
+Size: 99819308
+MD5sum: 014170b4bbe19bbc63741a655470a625
+SHA1: c0c671f9d0c9c4ce30fe91c5358980da1ae52df3
+SHA256: f60c753e22fbc48d3c01821f9ae1788f86550a240559012ccd06f7a957ef2f79
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.winehq.org
+Description: Windows API implementation - library
+ Wine is a free MS-Windows API implementation.
+ .
+ This package provides the Wine library.
+Original-Maintainer: Debian Wine Party <debian-wine@lists.debian.org>
+
+Package: libwine
+Source: wine
+Version: 9.0~repack-4build3
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 663013
+Depends: libc6 (>= 2.38), libfontconfig1 (>= 2.12.6), libfreetype6 (>= 2.2.1), libasound2t64 (>= 1.0.16), libcapi20-3t64, libglib2.0-0t64 (>= 2.79.0), libgphoto2-6t64 (>= 2.5.10), libgphoto2-port12t64 (>= 2.5.10), libgstreamer-plugins-base1.0-0 (>= 1.0.0), libgstreamer1.0-0 (>= 1.4.0), libpcap0.8t64 (>= 1.10.0), libpcsclite1 (>= 1.3.3), libpulse0 (>= 0.99.1), libudev1 (>= 183), libunwind8, libusb-1.0-0 (>= 2:1.0.21), libwayland-client0 (>= 1.20.0), libx11-6, libxext6, libxkbcommon0 (>= 0.5.0), libxkbregistry0 (>= 1.0.0), ocl-icd-libopencl1 | libopencl1, ocl-icd-libopencl1 (>= 1.0) | libopencl-1.2-1, libz-mingw-w64 (>= 1.2.11+dfsg-4)
+Recommends: libcups2t64 (>= 1.4.0), libdbus-1-3 (>= 1.9.14), libgl1, libgnutls30t64 (>= 3.7.0), libgssapi-krb5-2 (>= 1.6.dfsg.2), libkrb5-3 (>= 1.6.dfsg.2), libodbc2 (>= 2.3.1), libosmesa6 (>= 10.2~), libsdl2-2.0-0 (>= 2.0.12), libv4l-0t64 (>= 0.5.0), libvulkan1 (>= 1.2.189.0), libxcomposite1 (>= 1:0.4.5), libxcursor1 (>> 1.1.2), libxfixes3, libxi6, libxinerama1 (>= 2:1.1.4), libxrandr2, libxrender1, libxxf86vm1, libgl1-mesa-dri, libasound2-plugins, fonts-liberation, fonts-wine (>= 1.8.2-1~), gstreamer1.0-plugins-good
+Suggests: cups-bsd, gstreamer1.0-libav, gstreamer1.0-plugins-bad, gstreamer1.0-plugins-ugly, ttf-mscorefonts-installer
+Breaks: wine (<< 6.9~repack-1~), wine32 (<< 4.7-2~), wine64 (<< 4.7-2~)
+Replaces: wine (<< 6.9~repack-1~), wine32 (<< 4.7-2~), wine64 (<< 4.7-2~)
+Filename: ./libwine_9.0~repack-4build3_amd64.deb
+Size: 104806224
+MD5sum: 62bfe65a6da597d5aa69fd4e295762b5
+SHA1: 74eeb05325cd7fbd3f97434cd622238bb3498e8d
+SHA256: eb421a3660bfdc090d70ce16b06aadfde1c2bce2593292023e520988f45d009e
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.winehq.org
+Description: Windows API implementation - library
+ Wine is a free MS-Windows API implementation.
+ .
+ This package provides the Wine library.
+Original-Maintainer: Debian Wine Party <debian-wine@lists.debian.org>
+
 Package: libx11-6
 Source: libx11
 Version: 2:1.8.7-1ubuntu0.1
@@ -11733,6 +15266,34 @@ Size: 653072
 MD5sum: b029f2c2d5d5c6ad3a08f5dc2b0e89e7
 SHA1: 4c4d9fa6d219a55a5f3a1be4a6c691e110c74612
 SHA256: 9102f73477081a9a57994c80587ca9760341f644ed51bdfa46f2248083d418b3
+Section: libs
+Priority: optional
+Multi-Arch: same
+Description: X11 client-side library
+ This package provides a client interface to the X Window System, otherwise
+ known as 'Xlib'.  It provides a complete API for the basic functions of the
+ window system.
+ .
+ More information about X.Org can be found at:
+ <URL:https://www.X.org>
+ .
+ This module can be found at
+ https://gitlab.freedesktop.org/xorg/lib/libX11
+Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
+
+Package: libx11-6
+Source: libx11
+Version: 2:1.8.7-1ubuntu0.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 1440
+Depends: libc6 (>= 2.38), libxcb1 (>= 1.11.1), libx11-data
+Breaks: libx11-xcb1 (<< 2:1.7.0-2)
+Filename: ./libx11-6_2%3a1.8.7-1ubuntu0.1_i386.deb
+Size: 671332
+MD5sum: 4700ccaf1146bc734329b9a978291353
+SHA1: d5f45328c962aeb6bff4d35c98e45c402c3eb437
+SHA256: b7b31b921cfe2c3bb1d57fb1dd791cf625a2b461227d801f739a1d6d203f6b24
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -11767,6 +15328,35 @@ Description: X11 client-side library
  .
  More information about X.Org can be found at:
  <URL:https://www.X.org>
+ .
+ This module can be found at
+ https://gitlab.freedesktop.org/xorg/lib/libX11
+Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
+
+Package: libx11-xcb1
+Source: libx11
+Version: 2:1.8.7-1ubuntu0.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 74
+Depends: libx11-6 (= 2:1.8.7-1ubuntu0.1)
+Filename: ./libx11-xcb1_2%3a1.8.7-1ubuntu0.1_i386.deb
+Size: 7772
+MD5sum: 54e7732706951aa5a6ac35f763138e01
+SHA1: 86a64320cce5a4e5ad1630f8d0d1e331d8fd4442
+SHA256: b2078501b3ea14099247d0d378aeea755de785bee5e17484383ae632be6329e9
+Section: libs
+Priority: optional
+Multi-Arch: same
+Description: Xlib/XCB interface library
+ libX11-xcb provides functions needed by clients which take advantage of
+ Xlib/XCB to mix calls to both Xlib and XCB over the same X connection.
+ .
+ More information about X.Org can be found at:
+ <URL:https://www.X.org>
+ .
+ More information about XCB can be found at:
+ <URL:https://xcb.freedesktop.org>
  .
  This module can be found at
  https://gitlab.freedesktop.org/xorg/lib/libX11
@@ -11859,6 +15449,33 @@ Size: 7160
 MD5sum: f05b902b70e1f207fda165f92db5ec66
 SHA1: fb1c0c486db1d426713c2d780e9ab53e28776eac
 SHA256: e40d29f1d1a62393bacaedebe0da3d9006084152a9f7e5e029293f08ce1c5c80
+Section: libs
+Priority: optional
+Multi-Arch: same
+Description: X11 authorisation library
+ This package provides the main interface to the X11 authorisation handling,
+ which controls authorisation for X connections, both client-side and
+ server-side.
+ .
+ More information about X.Org can be found at:
+ <URL:https://www.X.org>
+ .
+ This module can be found at
+ https://gitlab.freedesktop.org/xorg/lib/libxau
+Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
+
+Package: libxau6
+Source: libxau
+Version: 1:1.0.9-1build6
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 28
+Depends: libc6 (>= 2.33)
+Filename: ./libxau6_1%3a1.0.9-1build6_i386.deb
+Size: 7520
+MD5sum: d7cfdc38cfb61c11148515bfb6e162a5
+SHA1: 508ec346e6fcc59ba7b5bad42215d4392bf80e9b
+SHA256: 66b2ef74e7f620af6d1f82df8bb31ebedb9b1b5d0a454395eaf2a633d4e9d933
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -12192,6 +15809,39 @@ Description: X C Binding
     machine-parsable protocol descriptions
 Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
 
+Package: libxcb1
+Source: libxcb
+Version: 1.15-1ubuntu2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 215
+Depends: libc6 (>= 2.38), libxau6 (>= 1:1.0.9), libxdmcp6
+Breaks: alsa-utils (<< 1.0.24.2-5)
+Filename: ./libxcb1_1.15-1ubuntu2_i386.deb
+Size: 54348
+MD5sum: 2a23e5be759bdabb8b9d5c18ac4c1c95
+SHA1: 8017115f713a12e891e2f6a181122797078bbd29
+SHA256: 08dded33339c6792c3069982a1216a2d3e8d3210d20f011eff8fffeae1ae417e
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://xcb.freedesktop.org
+Description: X C Binding
+ This package contains the library files needed to run software using libxcb,
+ the X C Binding.
+ .
+ The XCB library provides an interface to the X Window System protocol,
+ designed to replace the Xlib interface.  XCB provides several advantages over
+ Xlib:
+ .
+  * Size: small library and lower memory footprint
+  * Latency hiding: batch several requests and wait for the replies later
+  * Direct protocol access: one-to-one mapping between interface and protocol
+  * Thread support: access XCB from multiple threads, with no explicit locking
+  * Easy creation of new extensions: automatically generates interface from
+    machine-parsable protocol descriptions
+Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
+
 Package: libxcomposite1
 Source: libxcomposite
 Version: 1:0.4.5-1build3
@@ -12284,6 +15934,32 @@ Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
 Package: libxdmcp6
 Source: libxdmcp
 Version: 1:1.1.3-0ubuntu6
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 36
+Depends: libbsd0 (>= 0.2.0), libc6 (>= 2.4)
+Filename: ./libxdmcp6_1%3a1.1.3-0ubuntu6_i386.deb
+Size: 10738
+MD5sum: 47705609530955ccd889fa44ff9003b5
+SHA1: 6e164942534d9cf950f2ca2d07f9fe19368f3f5f
+SHA256: 467e2c3bc89c0fe8cc2df824c918ffdfe99a15c5cee3878b46ba854782364967
+Section: libs
+Priority: optional
+Multi-Arch: same
+Description: X11 Display Manager Control Protocol library
+ This package provides the main interface to the X11 display manager control
+ protocol library, which allows for remote logins to display managers.
+ .
+ More information about X.Org can be found at:
+ <URL:http://www.X.org>
+ .
+ This module can be found at
+ git://anongit.freedesktop.org/git/xorg/lib/libXdmcp
+Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
+
+Package: libxdmcp6
+Source: libxdmcp
+Version: 1:1.1.3-0ubuntu6
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
 Installed-Size: 41
@@ -12328,6 +16004,54 @@ Description: library for simulating (generating) X11 keyboard/mouse input events
  input and mouse activity, move and resize windows, etc. It does this
  using X11's XTEST extension and other Xlib functions.
 Original-Maintainer: Daniel Kahn Gillmor <dkg@fifthhorseman.net>
+
+Package: libxext6
+Source: libxext
+Version: 2:1.3.4-1build2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 110
+Depends: libc6 (>= 2.4), libx11-6 (>= 2:1.6.0)
+Filename: ./libxext6_2%3a1.3.4-1build2_i386.deb
+Size: 33410
+MD5sum: 184e953b204e764ac1588bd440af3e1f
+SHA1: 9494e32ae13ce7a292da7b64ba006bb348faa8fc
+SHA256: 9b101f93ec404abe53430db891c025f72d0d6b9bdc849ca9576b1edb71a1e994
+Section: libs
+Priority: optional
+Multi-Arch: same
+Description: X11 miscellaneous extension library
+ libXext provides an X Window System client interface to several extensions to
+ the X protocol.
+ .
+ The supported protocol extensions are:
+  - DOUBLE-BUFFER (DBE), the Double Buffer extension;
+  - DPMS, the VESA Display Power Management System extension;
+  - Extended-Visual-Information (EVI), an extension for gathering extra
+    information about the X server's visuals;
+  - LBX, the Low Bandwidth X extension;
+  - MIT-SHM, the MIT X client/server shared memory extension;
+  - MIT-SUNDRY-NONSTANDARD, a miscellaneous extension by MIT;
+  - Multi-Buffering, the multi-buffering and stereo display extension;
+  - SECURITY, the X security extension;
+  - SHAPE, the non-rectangular shaped window extension;
+  - SYNC, the X synchronization extension;
+  - TOG-CUP, the Open Group's Colormap Utilization extension;
+  - XC-APPGROUP, the X Consortium's Application Group extension;
+  - XC-MISC, the X Consortium's resource ID querying extension;
+  - XTEST, the X test extension (this is one of two client-side
+    implementations; the other is in the libXtst library, provided by the
+    libxtst6 package);
+ .
+ libXext also provides a small set of utility functions to aid authors of
+ client APIs for X protocol extensions.
+ .
+ More information about X.Org can be found at:
+ <URL:http://www.X.org>
+ .
+ This module can be found at
+ git://anongit.freedesktop.org/git/xorg/lib/libXext
+Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
 
 Package: libxext6
 Source: libxext
@@ -12495,6 +16219,35 @@ Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
 Package: libxkbcommon0
 Source: libxkbcommon
 Version: 1.6.0-1build1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 324
+Depends: xkb-data, libc6 (>= 2.38)
+Filename: ./libxkbcommon0_1.6.0-1build1_i386.deb
+Size: 126374
+MD5sum: e6b4e4a70fc467a24de1bc4ee73af875
+SHA1: 4d8bc6467640556118dad3dbabc8fa9ded396f87
+SHA256: 83a8aaabcde1e7815a366714ad4a2da2df6ba5961b4ebe71f6913a21ab361fec
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.xkbcommon.org/
+Description: library interface to the XKB compiler - shared library
+ This package provides a library to handle keyboard descriptions, including
+ loading them from disk, parsing them and handling their state. It's mainly
+ meant for client toolkits, window systems, and other system applications;
+ currently that includes Wayland, kmscon, GTK+, Clutter, and more.
+ .
+ More information about X.Org can be found at:
+ <URL:http://www.X.org>
+ .
+ This module can be found at
+ https://github.com/xkbcommon/libxkbcommon.git
+Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
+
+Package: libxkbcommon0
+Source: libxkbcommon
+Version: 1.6.0-1build1
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
 Installed-Size: 309
@@ -12547,6 +16300,60 @@ Description: X11 keyboard file manipulation library
  git://anongit.freedesktop.org/git/xorg/lib/libxkbfile
 Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
 
+Package: libxkbregistry0
+Source: libxkbcommon
+Version: 1.6.0-1build1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 58
+Depends: libxkbcommon0 (= 1.6.0-1build1), libc6 (>= 2.38), libxml2 (>= 2.7.4)
+Filename: ./libxkbregistry0_1.6.0-1build1_i386.deb
+Size: 15702
+MD5sum: c1d62d8e7a0491db0fd7655a32882af0
+SHA1: 26f544d5b9a2e917c5645be256dc14b290982f87
+SHA256: 525f673c6cd73ad7bb79a5d7bfe0dae4d2c2cc42b453000a14ffe7b49f197fc0
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.xkbcommon.org/
+Description: library to query available RMLVO
+ This package provides an add-on library called xkbregistry, which is used
+ to query available RMLVO instead of parsing evdev.xml directly.
+ .
+ More information about X.Org can be found at:
+ <URL:http://www.X.org>
+ .
+ This module can be found at
+ https://github.com/xkbcommon/libxkbcommon.git
+Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
+
+Package: libxkbregistry0
+Source: libxkbcommon
+Version: 1.6.0-1build1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 55
+Depends: libxkbcommon0 (= 1.6.0-1build1), libc6 (>= 2.38), libxml2 (>= 2.7.4)
+Filename: ./libxkbregistry0_1.6.0-1build1_amd64.deb
+Size: 14232
+MD5sum: bff729558ff4bf2fec6cee7da32f986a
+SHA1: 64d7b4d9efa9ae673f87f01421e6b07d7b025c90
+SHA256: 6911037a581872628eadcffdd3c0771db35fdce7bae7fc23b637623bf8a8f136
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.xkbcommon.org/
+Description: library to query available RMLVO
+ This package provides an add-on library called xkbregistry, which is used
+ to query available RMLVO instead of parsing evdev.xml directly.
+ .
+ More information about X.Org can be found at:
+ <URL:http://www.X.org>
+ .
+ This module can be found at
+ https://github.com/xkbcommon/libxkbcommon.git
+Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
+
 Package: libxml2
 Version: 2.9.14+dfsg-1.3ubuntu3.10
 Architecture: amd64
@@ -12559,6 +16366,34 @@ Size: 763592
 MD5sum: 2ccffbc82b35f628ca15299c8ba28d1c
 SHA1: 3f0f4d9ff37d7508e8fe5d05d8b92ac578662146
 SHA256: c5a065f85c1e6f605741e365e40cad71c3ceb0e85e2791400bd35b8896e12ad1
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: http://xmlsoft.org
+Description: GNOME XML library
+ XML is a metalanguage to let you design your own markup language.
+ A regular markup language defines a way to describe information in
+ a certain class of documents (eg HTML). XML lets you define your
+ own customized markup languages for many classes of document. It
+ can do this because it's written in SGML, the international standard
+ metalanguage for markup languages.
+ .
+ This package provides a library providing an extensive API to handle
+ such XML data files.
+Original-Maintainer: Debian XML/SGML Group <debian-xml-sgml-pkgs@lists.alioth.debian.org>
+
+Package: libxml2
+Version: 2.9.14+dfsg-1.3ubuntu3.10
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 2026
+Depends: libc6 (>= 2.34), libicu74 (>= 74.1-1~), liblzma5 (>= 5.1.1alpha+20120614), zlib1g (>= 1:1.2.3.3)
+Conflicts: w3c-dtd-xhtml
+Filename: ./libxml2_2.9.14+dfsg-1.3ubuntu3.10_i386.deb
+Size: 724090
+MD5sum: 5befd03f464331413a1b326accac704c
+SHA1: fbbccbff62e6e0a604c786c3958bbf4d3d2cb2d0
+SHA256: 5cb11d66abf4a57b8347811d0dc7106d88b2b04f7de5cc9f44fdf33186337e65
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -12641,6 +16476,30 @@ Size: 36684
 MD5sum: c6958553e0844cd1fbbbf5a57304f709
 SHA1: 79b9b6230962ab0876a41e28877931a3aea80649
 SHA256: e14b1581dc675ded6519132f5fccb31b39d534117399d3153082e353b6fe2704
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://www.x.org
+Description: X11 pixmap library
+ The X PixMap image format is an extension of the monochrome X BitMap
+ format specified in the X protocol, and is commonly used in traditional
+ X applications.
+ .
+ This package provides runtime support for XPM format.
+Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
+
+Package: libxpm4
+Source: libxpm
+Version: 1:3.5.17-1ubuntu0.24.04.2
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 99
+Depends: libc6 (>= 2.38), libx11-6
+Filename: ./libxpm4_1%3a3.5.17-1ubuntu0.24.04.2_i386.deb
+Size: 38004
+MD5sum: d138b297c865aa44fed0b41464076da6
+SHA1: 4501021a9ae83b30151f3cf5de0f2faee3517ce9
+SHA256: ae2a1fff349e1933cf9f4d9d6d70d9a10655b28fc0bf4aec64fa018af7497261
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -12925,6 +16784,26 @@ Description: shared library for xxhash
  This package contains the shared library.
 Original-Maintainer: Josue Ortega <josue@debian.org>
 
+Package: libz-mingw-w64
+Version: 1.3.1+dfsg-1
+Architecture: all
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 285
+Filename: ./libz-mingw-w64_1.3.1+dfsg-1_all.deb
+Size: 131698
+MD5sum: 2a5a20a78da6703f7f19e905e3a900ee
+SHA1: a50af7157bbd72169cb33f3a24355cac44d526e1
+SHA256: eb4ffd7e941578c58a323331b6b6953cef8a0bd61d6e0ba82f1b9b6e66650d16
+Section: libs
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://zlib.net/
+Description: compression library - Windows runtime
+ zlib is a library implementing the deflate compression method found
+ in gzip and PKZIP. This package includes the DLLs for 32- and 64-bit
+ Windows.
+Original-Maintainer: Stephen Kitt <skitt@debian.org>
+
 Package: libzimg2
 Source: zimg
 Version: 3.0.5+ds1-1build1
@@ -13042,6 +16921,52 @@ Size: 299472
 MD5sum: 3b76797d41ac6d5fea8799c7923574d9
 SHA1: 5c8558de902fdaed58027bf4a4a8989e5b1381fb
 SHA256: dfcf25061e07aad7efd3f4f880ba5ad4d4d09ebe7fc8cc77ab6b8a161d6d4727
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://github.com/facebook/zstd
+Description: fast lossless compression algorithm
+ Zstd, short for Zstandard, is a fast lossless compression algorithm, targeting
+ real-time compression scenarios at zlib-level compression ratio.
+ .
+ This package contains the shared library.
+Original-Maintainer: RPM packaging team <team+pkg-rpm@tracker.debian.org>
+
+Package: libzstd1
+Source: libzstd
+Version: 1.5.5+dfsg2-2ubuntu0.1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 773
+Depends: libc6 (>= 2.34)
+Filename: ./libzstd1_1.5.5+dfsg2-2ubuntu0.1_i386.deb
+Size: 288670
+MD5sum: fa82602765f505f74e9f449207a2467b
+SHA1: 82e581c9354e712ea6225be78c70d7fe06dc695f
+SHA256: 3f9e84da0f401f2a05568518fbfc78ebcc8e99d54708822b3f1ec219f0174108
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://github.com/facebook/zstd
+Description: fast lossless compression algorithm
+ Zstd, short for Zstandard, is a fast lossless compression algorithm, targeting
+ real-time compression scenarios at zlib-level compression ratio.
+ .
+ This package contains the shared library.
+Original-Maintainer: RPM packaging team <team+pkg-rpm@tracker.debian.org>
+
+Package: libzstd1
+Source: libzstd
+Version: 1.5.5+dfsg2-2ubuntu0.1
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 762
+Depends: libc6 (>= 2.34)
+Filename: ./libzstd1_1.5.5+dfsg2-2ubuntu0.1_amd64.deb
+Size: 299934
+MD5sum: 63d7d9706d8054a855506652a1c117aa
+SHA1: f1edb6af27b90d746e21dd872fb7c0500210c2cd
+SHA256: e1fde746dfc7e66f0606c2d4e2c55c8f1f430f37ac3a634680ba77e73c114bdb
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -13632,6 +17557,37 @@ Size: 38530
 MD5sum: f77cac02a9cce384e1929e1fc52feebe
 SHA1: d3aa58461413c80c788075966a9f35dc6eca9b4f
 SHA256: 6d98029b06335bc23166834719ac5e697bcb4a136b40eebc263dfe481e05839b
+Section: libs
+Priority: optional
+Multi-Arch: same
+Homepage: https://github.com/OCL-dev/ocl-icd
+Description: Generic OpenCL ICD Loader
+ OpenCL (Open Computing Language) is a multivendor open standard for
+ general-purpose parallel programming of heterogeneous systems that include
+ CPUs, GPUs and other processors.
+ .
+ This package contains an installable client driver loader (ICD Loader)
+ library that can be used to load any (free or non-free) installable client
+ driver (ICD) for OpenCL. It acts as a demultiplexer so several ICD can
+ be installed and used together.
+Original-Maintainer: Debian OpenCL Maintainers <pkg-opencl-devel@lists.alioth.debian.org>
+
+Package: ocl-icd-libopencl1
+Source: ocl-icd
+Version: 2.3.2-1build1
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 151
+Depends: libc6 (>= 2.34)
+Suggests: opencl-icd
+Conflicts: amd-app, libopencl1, nvidia-libopencl1-dev
+Replaces: amd-app, libopencl1, nvidia-libopencl1-dev
+Provides: libopencl-1.1-1, libopencl-1.2-1, libopencl-2.0-1, libopencl-2.1-1, libopencl-2.2-1, libopencl-3.0-1, libopencl1
+Filename: ./ocl-icd-libopencl1_2.3.2-1build1_i386.deb
+Size: 41212
+MD5sum: ccb2b7ea62f6f9ea46b982fcd6e36a56
+SHA1: ec0f93dcb1fd8bee05008939144f328ff4d6cbcc
+SHA256: 786d8a932ce02f79dd588e16cb082cbbaae9d874743008b67df3611dac3a8dee
 Section: libs
 Priority: optional
 Multi-Arch: same
@@ -14846,6 +18802,81 @@ Description: Video Decode and Presentation API for Unix (driver metapackage)
  only have certain drivers installed.
 Original-Maintainer: Debian NVIDIA Maintainers <pkg-nvidia-devel@lists.alioth.debian.org>
 
+Package: wine
+Version: 9.0~repack-4build3
+Architecture: all
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 133
+Depends: wine64 (>= 9.0~repack-4build3) | wine32 (>= 9.0~repack-4build3), wine64 (<< 9.0~repack-4build3.1~) | wine32 (<< 9.0~repack-4build3.1~)
+Suggests: q4wine, winbind, winetricks, playonlinux, wine-binfmt, dosbox (>= 0.74-4.2~), exe-thumbnailer | kio-extras
+Breaks: libwine (<< 5.5-6), wine-stable (<< 3.0.1ubuntu1~)
+Replaces: libwine (<< 5.5-6), wine-stable (<< 3.0.1ubuntu1~)
+Provides: wine
+Filename: ./wine_9.0~repack-4build3_all.deb
+Size: 51966
+MD5sum: 145b60abfe890b06627dcb1d9393236c
+SHA1: 5831fac502b74dcc69ab741b8cc3928d0fd49229
+SHA256: 5606f0f5677ac0fb882e3fdc8ce03a60232cdf2930e912ed3e42db2b9e0d5f7f
+Section: otherosfs
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://www.winehq.org
+Description: Windows API implementation - standard suite
+ Wine is a free MS-Windows API implementation.
+ .
+ This package provides essential wrappers and convenience tools for the
+ standard Wine components. It also employs the Debian alternatives system to
+ provide the usual command names, e.g. "wine" instead of "wine-stable".
+Original-Maintainer: Debian Wine Party <debian-wine@lists.debian.org>
+
+Package: wine32
+Source: wine
+Version: 9.0~repack-4build3
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 734
+Depends: libc6 (>= 2.38), libwine (= 9.0~repack-4build3)
+Recommends: wine (= 9.0~repack-4build3)
+Suggests: wine32-preloader (= 9.0~repack-4build3)
+Filename: ./wine32_9.0~repack-4build3_i386.deb
+Size: 271612
+MD5sum: dd8c9e1131ba35bae03e2586304ffece
+SHA1: 5fe7f3c346f14136db6494f67b0ddd0496cd416c
+SHA256: 1fd789698bd44bce1f1b702d3def9f92968ce55e8e1b1c6d8154d86e526a6bf0
+Section: otherosfs
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://www.winehq.org
+Description: Windows API implementation - 32-bit binary loader
+ Wine is a free MS-Windows API implementation.
+ .
+ This package provides the binary loader for 32-bit Windows applications.
+Original-Maintainer: Debian Wine Party <debian-wine@lists.debian.org>
+
+Package: wine64
+Source: wine
+Version: 9.0~repack-4build3
+Architecture: amd64
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 685
+Depends: libc6 (>= 2.38), libwine (= 9.0~repack-4build3)
+Recommends: wine (= 9.0~repack-4build3), wine32 (= 9.0~repack-4build3)
+Suggests: wine64-preloader (= 9.0~repack-4build3)
+Filename: ./wine64_9.0~repack-4build3_amd64.deb
+Size: 256068
+MD5sum: 0261bb1a480f3cb43650abb6e42b4775
+SHA1: 3f3fc2b3e48d74f0111d052686d1bda8a999953a
+SHA256: 7f4f912b21917f28c281c99e3244ee801be2e20f0a23cd9f6d37acc97f5041ff
+Section: otherosfs
+Priority: optional
+Multi-Arch: foreign
+Homepage: https://www.winehq.org
+Description: Windows API implementation - 64-bit binary loader
+ Wine is a free MS-Windows API implementation.
+ .
+ This package provides the binary loader for 64-bit Windows applications.
+Original-Maintainer: Debian Wine Party <debian-wine@lists.debian.org>
+
 Package: x11-common
 Source: xorg
 Version: 1:7.7+23ubuntu3
@@ -15180,6 +19211,30 @@ Original-Maintainer: Jonathan Nieder <jrnieder@gmail.com>
 Package: zlib1g
 Source: zlib
 Version: 1:1.3.dfsg-3.1ubuntu2.3
+Architecture: i386
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Installed-Size: 158
+Depends: libc6 (>= 2.4)
+Conflicts: zlib1 (<= 1:1.0.4-7)
+Breaks: libxml2 (<< 2.7.6.dfsg-2), texlive-binaries (<< 2023.20230311.66589-8)
+Provides: libz1
+Filename: ./zlib1g_1%3a1.3.dfsg-3.1ubuntu2.3_i386.deb
+Size: 59216
+MD5sum: d417db031ccb80b73b66bfd527c4ea80
+SHA1: cb4ffb1381a3c1b80f76d5985e241c7185e0b511
+SHA256: 0675f5b5e450f05d6b76fe56012e6159acf13ecd5ae467b140b374386f34e1f6
+Section: libs
+Priority: required
+Multi-Arch: same
+Homepage: http://zlib.net/
+Description: compression library - runtime
+ zlib is a library implementing the deflate compression method found
+ in gzip and PKZIP.  This package includes the shared library.
+Original-Maintainer: Mark Brown <broonie@debian.org>
+
+Package: zlib1g
+Source: zlib
+Version: 1:1.3.dfsg-3.1ubuntu2.3
 Architecture: amd64
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
 Installed-Size: 163
@@ -15200,3 +19255,4 @@ Description: compression library - runtime
  zlib is a library implementing the deflate compression method found
  in gzip and PKZIP.  This package includes the shared library.
 Original-Maintainer: Mark Brown <broonie@debian.org>
+
