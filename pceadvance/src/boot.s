@@ -128,24 +128,15 @@ giveup	bhi giveup
 
 ;	ldr r0,=0x4014		;3/1 wait state, prefetch.  No difference???
 ;	mov r0,#0x0018		;2/1 wait state, not working on flashcarts?
-	mov r0,#0x0014		;3/1 wait state
+	ldr r0,=0x40c0		;Modified in this repository: WAITCNT (see below)
 	ldr r1,=REG_WAITCNT
-;Modified in this repository: do not write WAITCNT (replaced strh
-;with a nop, mirroring the SuperFW-embedded scptch build's manual
-;WAITCNT patch). The DSSMM kernels already leave a working
-;WAITCNT (0x4000) for cart-space access; forcing 0x0014 here
-;makes SuperCard SDRAM misread ROM banks on hardware (several
-;games fail, e.g. Bloody Wolf, while the SuperFW built-in
-;emulator plays them). mGBA ignores WAITCNT, so this is
-;hardware-only; owner-verified builds of the other plugins
-;likewise leave/set 0x4000 (gbavid startup, PocketNES probe).
+;Modified in this repository: WAITCNT=0x40c0 (prefetch on). Owner
+;hardware: works on SuperFW/DSSMM 8.5.0 and EZ-Flash/DSSMM 8.4.3;
+;EZ-Flash on DSSMM 8.5.0 remains black (kernel-side issue). The
+;upstream 0x0014 store breaks EZ-Flash and the kernel 0x4000 left
+;by a nop breaks SuperCard (SDRAM misreads). mGBA cannot model
+;either hardware failure (timing only), so this is hardware-settled.
 	strh r0,[r1]
-;Modified in this repository: WAITCNT store restored (upstream 0x0014).
-;The Dec-11 nop (leaving kernel 0x4000, mirroring SuperFW scptch) was
-;bisected innocent in-harness, but every harness-working build had
-;the store, and hardware direct-load stayed black with the nop
-;(menu exit initializes video). Restoring the store; hardware
-;retest decides between this and the paldirty fix alone.
 
 ;	ldr r0,=0x0E000020	;1 waitstate,0x0D000020=2 waitstate
 ;	ldr r1,=0x04000800	;EWRAM WAITCTL

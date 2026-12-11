@@ -193,7 +193,7 @@ static void pce_menu_bottom(void)
 {
     /* Standardized bottom line: plugin name and release
      * version, centered (no git build number). */
-    const char *s = "PCEAdvance v7.7.2";
+    const char *s = "PCEAdvance v7.7.3";
     int len = 0;
     while (s[len]) len++;
     pce_draw_str((240 - len * 8) / 2, 152, s, PCE_TEXT_NORMAL, 1);
