@@ -194,7 +194,7 @@ void rommenu(void) {
 
 	if(pogoshell)
 	{
-		loadcart(0,g_emuflags&0x300);		//Modified in this repository: mask matches the rommenu/restart path (0x300, no USCOUNTRY). (An earlier one-shot auto-reset here was removed once the DMA source-offset bug in vdc.s was found and fixed; see ADAPTATION.md.)
+		loadcart(0,g_emuflags&0x304);		//Modified in this repository: first-load mask 0x304 incl. USCOUNTRY (keeper behavior). The Dec-11 alignment to the restart-path 0x300 mask broke Bloody Wolf (black screen) in-harness; the country joycode stub selection must stay consistent from first load.
 	}
 	else
 	{

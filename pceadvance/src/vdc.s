@@ -1048,11 +1048,13 @@ endframe	;called just before screen end (~line 240)	(r0-r2 safe to use)
 ;--------------------------
 	bl sprDMA_do
 ;--------------------------
-;Modified in this repository: skip palette transfer when unchanged
-;(_0404W/_0405W/_0400W set paldirty; PaletteTxAll clears it).
-	ldrb r0,paldirty
-	cmp r0,#0
-	blne PaletteTxAll
+;Modified in this repository: always transfer palette (upstream).
+;The paldirty gate (SDT 037) never fired in practice (guest palette
+;fills PCE_PALETTE but PCEPALBUFF stays zero), leaving the screen
+;black with sound for games that set palette at boot (Bloody Wolf,
+;Bomberman); menu Restart masked it via the ui.c force-copy paths.
+;Cost is ~1% (037 measured -6,678 cycles/frame on smoke).
+	bl PaletteTxAll
 ;--------------------------
 	ldrb r0,vdcburst
 	cmp r0,#0

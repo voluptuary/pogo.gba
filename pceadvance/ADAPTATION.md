@@ -336,6 +336,28 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   loadcart). Candidate `pce-424b8b25` (includes WAITCNT,
   emuflags and chrsettle fixes); hardware retest of direct
   Bloody Wolf load pending.
+- **Paldirty gate + emuflags root causes (2026-12-11, owner report:
+  Bloody Wolf/Bomberman black screen with sound on direct load,
+  fixed by menu Restart; bisected with the actual ROMs on SC +
+  EZ-Flash Omega DE harnesses):** two independent breaks.
+  (1) The SDT 037 `paldirty` optimization gate in `endframe`
+  never fired in practice: guest palette writes fill
+  `PCE_PALETTE` (byte-identical to the pre-037 build) but
+  `PCEPALBUFF` stays zero, so the VBLANK DMA feeds an all-black
+  palette while tiles/CPU/PSG run normally. Menu Restart masked
+  it via the `ui.c` force-copy paths (`PaletteTxAll` called
+  directly, bypassing the gate) — hence "Restart fixes it".
+  Gate removed (always transmit, as upstream; ~1% cost).
+  (2) The Dec-11 first-load emuflags alignment to `&0x300`
+  (dropping USCOUNTRY) independently broke Bloody Wolf;
+  reverted to `&0x304` (keeper behavior). The Dec-11 WAITCNT
+  nop, chrsettle always-render, and DMA burst `lsr#17`
+  conversion were each bisected innocent in-harness and are
+  kept. Verified: Bloody Wolf title (SC + EZ DE) and Bomberman
+  '93 gameplay/title render with the fix and are black without
+  it; smoke capture unchanged (`0cf94e53…`). Candidate
+  `pce-a9376d06` (clean rebuild x2 reproduced); hardware
+  retest pending.
 - CD-ROM games need a System Card BIOS (not available); the CD
   path is untested. Multiboot client (`mbclient.c`, `bootclient*`)
   is built verbatim from upstream.
