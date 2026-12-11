@@ -714,7 +714,7 @@ dmprefill
 	add r0,r0,r2
 	cmp r0,#0x8000
 	bhs vramdmaloop
-	mov r4,r4,lsr#16		;src word addr
+	mov r4,r4,lsr#17		;src word addr (Modified in this repository: was lsr#16, doubling the source offset since entry r4 is src<<17)
 	add r4,r3,r4,lsl#1	;src byte ptr
 	mov r5,r5,lsr#15		;dst byte offset
 	add r5,r3,r5		;dst byte ptr

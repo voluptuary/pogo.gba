@@ -322,6 +322,20 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   restored DISPCNT buffers) on every direct launch.
   Candidate `pce-50562219` (includes WAITCNT, emuflags and
   chrsettle fixes); hardware retest pending.
+- **VDC DMA burst source-offset bug (2026-12-11, root cause of
+  the Bloody Wolf black-video reports):** in `DMALen_H_W`'s
+  unrolled inc->inc burst path, the source pointer conversion
+  used `lsr#16` on the `src<<17` representation and then
+  shifted left again, doubling the source offset — every
+  burst DMA copied from 2x the intended VRAM source (and the
+  tail conversion corrupted `dmasource` persistently). Fixed
+  to `lsr#17` (word address, then `<<1` for the byte pointer),
+  matching the destination conversion's arithmetic. The
+  one-shot auto-reset above is removed as redundant now that
+  the root cause is fixed (direct load is again a single
+  loadcart). Candidate `pce-424b8b25` (includes WAITCNT,
+  emuflags and chrsettle fixes); hardware retest of direct
+  Bloody Wolf load pending.
 - CD-ROM games need a System Card BIOS (not available); the CD
   path is untested. Multiboot client (`mbclient.c`, `bootclient*`)
   is built verbatim from upstream.
