@@ -50,7 +50,10 @@ $(BUILD):
 $(BUILD)/startup.o: startup.S | $(BUILD)
 	$(CC) $(ASFLAGS) -c $< -o $@
 
-$(BUILD)/img_%.o: img_%.c ffconf.h $(wildcard $(GBASD_DIR)/include/*.h) $(wildcard $(GBASD_DIR)/fatfs/*.h) | $(BUILD)
+# Local headers are deps of every plugin object: ImgView/ImgReader
+# layouts are shared across TUs, and a stale object after a header
+# change once shipped a mismatched-layout build (recorded 2026-12-10).
+$(BUILD)/img_%.o: img_%.c ffconf.h $(wildcard *.h) $(wildcard $(GBASD_DIR)/include/*.h) $(wildcard $(GBASD_DIR)/fatfs/*.h) | $(BUILD)
 	$(CC) $(HOT_CFLAGS) -c $< -o $@
 
 # picojpeg stays in ROM (18K code+tables; sequential fetch from ROM is
@@ -63,10 +66,10 @@ $(BUILD)/picojpeg.o: picojpeg.c picojpeg.h | $(BUILD)
 $(BUILD)/tjpgd.o: tjpgd.c tjpgd.h | $(BUILD)
 	$(CC) $(HOT_CFLAGS) -c $< -o $@
 
-$(BUILD)/%.o: %.c ffconf.h $(wildcard $(GBASD_DIR)/include/*.h) $(wildcard $(GBASD_DIR)/fatfs/*.h) | $(BUILD)
+$(BUILD)/%.o: %.c ffconf.h $(wildcard *.h) $(wildcard $(GBASD_DIR)/include/*.h) $(wildcard $(GBASD_DIR)/fatfs/*.h) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/sc_disk.o: sc_disk.c ffconf.h $(wildcard $(GBASD_DIR)/include/*.h) $(wildcard $(GBASD_DIR)/fatfs/*.h) | $(BUILD)
+$(BUILD)/sc_disk.o: sc_disk.c ffconf.h $(wildcard *.h) $(wildcard $(GBASD_DIR)/include/*.h) $(wildcard $(GBASD_DIR)/fatfs/*.h) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 GBASD_HDRS := ffconf.h $(wildcard $(GBASD_DIR)/include/*.h) $(wildcard $(GBASD_DIR)/fatfs/*.h)

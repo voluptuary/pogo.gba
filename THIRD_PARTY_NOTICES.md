@@ -323,6 +323,17 @@ source, comply with all applicable licenses.
   renames). `image/plugin/img_jpg.c` (this repository) drives it via
   the ImgReader callback and keeps TJpgDec as fallback.
 
+## AGoodShell PNG decoder patterns (image plugin)
+
+- **Path:** `image/plugin/img_png.c` (this repository's decoder)
+- **Source patterns:** 9-bit Huffman peek table and per-filter
+  specialized unfilter loops adapted from AGoodShell
+  <https://github.com/true-citizen/AGoodShell> `media/png.c`
+  (same clone/HEAD as the picojpeg entry above). No files vendored;
+  the patterns are reimplemented against this repository's
+  ImgReader/PngDec interfaces. AGoodShell states no license in
+  those files; treated as GPL-2.0 per repository policy.
+
 ## argie EZ-FLASH .AGV player/encoder sources
 
 - **Path:** `gbavid/upstream-player/` (pristine copies for reference;

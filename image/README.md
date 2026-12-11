@@ -37,6 +37,16 @@ live anywhere on the card; the harness script stages them with
   reduced sampling). Progressive JPEGs show "UNSUPPORTED IMAGE
   FORMAT".
 
+Downscaled/scrolled views skip discarded work where the format
+allows: BMP seeks over invisible rows and (for sparse downscale
+samples) reads only sampled pixels' bytes; PNG still inflates and
+unfilters every row (filter dependencies) but converts only
+sampled pixels of visible rows; the view sink also caches its
+per-row sample position so per-pixel segment streams avoid
+repeated divisions. GIF/JPEG decode paths are unchanged in this
+respect (GIF palette conversion is a plain lookup; JPEG uses
+picojpeg reduce mode above).
+
 Files up to the standard PogoShell payload bound (14 MiB, the
 kernel's appended-plugin limit) load either appended at launch or
 streamed from SD. Images whose dimensions exceed what the GBA can
@@ -99,7 +109,7 @@ SIX_PROFILE_FRAMES=5200 bash scripts/verify-six-profile-image.sh
 
 Verified in the mGBA harnesses (2026-12-08):
 
-- Host tests: 128 checks pass (all formats, fit/stretch/zoom/scroll
+- Host tests: 160 checks pass (all formats, fit/stretch/zoom/scroll
   views, palette/RGBA/16-bit/interlaced PNG, oversize rejection,
   progressive/grayscale JPEG rejection).
 - Chis (SuperCard model): appended fit rendering for jpg/jpeg/png/
