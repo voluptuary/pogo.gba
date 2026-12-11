@@ -975,17 +975,21 @@ static void seek_to_sample(Mp3 *m, uint64_t target)
 
 /* ---------------- EQ (8-band Goertzel over last decoded frame) ---------------- */
 static float eq_mag[8] __attribute__((section(".sbss")));
+static float eq_disp[8] __attribute__((section(".sbss")));
 static float eq_peak[8] __attribute__((section(".sbss")));
-static int32_t eq_coeff_q14[8] __attribute__((section(".sbss")));
-static uint16_t eq_last_tick;
+static int32_t eq_coeff_q12[8] __attribute__((section(".sbss")));
+static int8_t eq_last_h[8] __attribute__((section(".sbss")));
+static int8_t eq_last_pk[8] __attribute__((section(".sbss")));
 static uint32_t eq_coeff_rate;
 static float eq_decay = 0.92f; /* per-update peak falloff (scheduler-set) */
 static void eq_update(Mp3 *m)
 {
-    /* Fixed-point Goertzel (Q14 coefficients, input prescaled >>5):
-     * the previous all-float version cost ~10-20% CPU in software
-     * floating point, forcing slow update rates. N=128 keeps the
-     * low bands usable while halving the sample count again. */
+    /* Fixed-point Goertzel (Q12 coefficients, input prescaled >>6,
+     * int32-only inner loop): the previous all-float version cost
+     * ~10-20% CPU in software floating point, forcing slow update
+     * rates. Displayed magnitudes are smoothed toward the target
+     * each update (eq_disp) so motion stays fluid between the
+     * ~14-19 chunk/sec analysis refreshes. */
     static const uint16_t band_hz[8] = { 62, 250, 500, 1000, 2000, 4000, 8000, 12000 };
     const int N = 128;
     if (m->rate == 0) return;
@@ -993,48 +997,55 @@ static void eq_update(Mp3 *m)
         eq_coeff_rate = m->rate;
         for (int b = 0; b < 8; b++) {
             float w = 6.283185307f * (float)band_hz[b] / (float)m->rate;
-            eq_coeff_q14[b] = (int32_t)lrintf(2.0f * cosf(w) * 16384.0f);
+            eq_coeff_q12[b] = (int32_t)lrintf(2.0f * cosf(w) * 4096.0f);
         }
     }
     for (int b = 0; b < 8; b++) {
-        int32_t cq = eq_coeff_q14[b];
+        int32_t cq = eq_coeff_q12[b];
         int32_t q0 = 0, q1 = 0, q2 = 0;
         float mag;
         int i;
         for (i = 0; i < N; i++) {
-            q0 = (eq_frame[i] >> 5) + (int32_t)(((int64_t)cq * q1) >> 14) - q2;
+            q0 = (eq_frame[i] >> 6) + ((cq * q1) >> 12) - q2;
             q2 = q1; q1 = q0;
         }
         {
             float fq1 = (float)q1, fq2 = (float)q2;
             float pw = fq1 * fq1 + fq2 * fq2 -
-                       ((float)cq * (1.0f / 16384.0f)) * fq1 * fq2;
-            mag = sqrtf(pw > 0.0f ? pw : 0.0f) * (2.0f / (float)N) * 32.0f;
+                       ((float)cq * (1.0f / 4096.0f)) * fq1 * fq2;
+            mag = sqrtf(pw > 0.0f ? pw : 0.0f) * (2.0f / (float)N) * 64.0f;
         }
         eq_mag[b] = mag;
-        if (mag > eq_peak[b]) eq_peak[b] = mag;
+        eq_disp[b] += (mag - eq_disp[b]) * 0.55f;
+        if (eq_disp[b] > eq_peak[b]) eq_peak[b] = eq_disp[b];
         else eq_peak[b] *= eq_decay;
     }
 }
 static void eq_draw(void)
 {
     float mx = 1.0f;
-    for (int b = 0; b < 8; b++) if (eq_mag[b] > mx) mx = eq_mag[b];
+    int b;
+    for (b = 0; b < 8; b++) if (eq_disp[b] > mx) mx = eq_disp[b];
     if (mx < 1.0f) mx = 1.0f;
-    const int base_y = 64;
-    const int max_h = 22;
-    fill_rect(0, 40, 240, 26, MENU_BG);
-    for (int b = 0; b < 8; b++) {
-        int x = 10 + b * 28;
-        int h = (int)((eq_mag[b] / mx) * (float)max_h);
-        if (h > max_h) h = max_h;
-        int pk = (int)((eq_peak[b] / mx) * (float)max_h);
-        if (pk > max_h) pk = max_h;
-        fill_rect(x, base_y - h, 20, h, RGB15(10, 26, 22));
-        if (h >= 3) fill_rect(x, base_y - h, 20, 3, TEXT_HILITE);
-        fill_rect(x, base_y - pk - 1, 20, 1, TEXT_NORMAL);
+    {
+        const int base_y = 64;
+        const int max_h = 22;
+        for (b = 0; b < 8; b++) {
+            int x = 10 + b * 28;
+            int h = (int)((eq_disp[b] / mx) * (float)max_h);
+            int pk = (int)((eq_peak[b] / mx) * (float)max_h);
+            if (h > max_h) h = max_h;
+            if (pk > max_h) pk = max_h;
+            if (h == eq_last_h[b] && pk == eq_last_pk[b]) continue;
+            fill_rect(x, base_y - max_h - 1, 20, max_h + 2, MENU_BG);
+            if (h > 0) fill_rect(x, base_y - h, 20, h, RGB15(10, 26, 22));
+            if (h >= 3) fill_rect(x, base_y - h, 20, 3, TEXT_HILITE);
+            fill_rect(x, base_y - pk - 1, 20, 1, TEXT_NORMAL);
+            eq_last_h[b] = (int8_t)h;
+            eq_last_pk[b] = (int8_t)pk;
+        }
+        fill_rect(0, base_y, 240, 1, RGB15(8, 12, 16));
     }
-    fill_rect(0, base_y, 240, 1, RGB15(8, 12, 16));
 }
 
 /* ---------------- player screen ---------------- */
@@ -1286,10 +1297,9 @@ static int player_loop(void)
     uint16_t prev = keys_now();
     uint32_t frame_no = 0;
     uint32_t last_load_shown = 0xFFFFFFFFu;
-    eq_last_tick = meter_now();
     draw_player_meta(&mp3, 0);
     menu_lines_invalidate();
-    for (int b = 0; b < 8; b++) { eq_mag[b] = 0; eq_peak[b] = 0; }
+    for (int b = 0; b < 8; b++) { eq_mag[b] = 0; eq_disp[b] = 0; eq_peak[b] = 0; eq_last_h[b] = -1; eq_last_pk[b] = -1; }
     eq_draw();
     draw_player_progress(&mp3);
     if (!mp3.playing && !mp3.ended) audio_hardware_start(&mp3);
@@ -1404,12 +1414,15 @@ static int player_loop(void)
          * exactly the moments it should stay fluid. ~60 fps when load
          * is low, ~30 fps mid-range, off above 85% (fixed-point
          * Goertzel keeps the cost small in either case). */
+        /* Cranked analyzer: update every loop iteration while load
+         * is low (fixed-point Goertzel + per-band redraw skip keeps
+         * it cheap), every 2nd iteration at mid load, off above
+         * 85%. Display smoothing in eq_update interpolates motion
+         * between chunk-rate analyses. */
         if (mp3.playing && mp3.load_permille < 850u) {
-            uint16_t now = meter_now();
-            uint32_t every = (mp3.load_permille < 750u) ? 274u : 549u;
-            if ((uint16_t)(now - eq_last_tick) >= every) {
-                eq_last_tick = now;
-                eq_decay = (every <= 274u) ? 0.97f : 0.92f;
+            int every2 = mp3.load_permille >= 750u;
+            if (!every2 || (frame_no & 1u) == 0) {
+                eq_decay = every2 ? 0.92f : 0.97f;
                 eq_update(&mp3);
                 eq_draw();
             }
