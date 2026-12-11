@@ -1,10 +1,18 @@
 # Current state and next actions
 
-**Updated:** 2026-12-10 · **Branch:** `main`
+**Updated:** 2026-12-11 · **Branch:** `main`
 
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+
+### Repository cleanup + reproducible offline builds (2026-12-11, owner-directed)
+
+- **Branches merged/cleaned:** `pocketnes-rebuild` and `fix/pceadvance-visoly-rle` verified ancestors of `main` (tree-neutral merges) and deleted locally and on origin — origin now has only `main`, synced with local. Stale `pce-upstream/ez4` ref removed (no remote configured; the EZ4 fork was never adopted — published PCEAdvance is the v7.5-based SDT tree — fork point preserved by pushed tags `v7.5`/`v7.5-ez4`). The `ngpgba-upstream`/`satoru-upstream` subtree remotes are kept (tips already ancestors of `main`; local config only).
+- **Byte-identical offline rebuilds:** all current release assets were downloaded and confirmed equal to the `scripts/build-all-plugins.sh` EXPECTED hashes (10 binaries). Fixes so `main` reproduces them from any later HEAD with no network: a26's published v0.3.15 binary was built from the post-tag centered-footer tree (`118cb95`; tag `0.3.15` predates it) — that tree is what `main` carries and embeds no build number; image/gbavid/pceadvance `BUILD_NUMBER` derivations pinned to their release-tag counts (1843/1660/1842) instead of the HEAD count (values identical to the published builds); the post-tag s8gba/ngpgba grit-header Makefile fix verified byte-neutral.
+- **Verified:** purged `work/offline`, `work/sdt-dl`, `work/sdt` (wineprefix), `work/libgba`, `work/maxmod`, `harnesses/third_party/{mgba,dssmm}`, `build/`; ran `scripts/setup-offline-workspace.py` (restores everything from `vendor/offline/` bundles, no network), then `bash scripts/build-all-plugins.sh` → all 10 PASS byte-for-byte vs published (a26 `c270f09a…`, s8gba `818f839b…`, gbavid `8a95b3bf…`, gbamp3 `1973d3c9…`, image `e52cfd35…`, ngpgba `3f80f96d…`, satoru-ez `fc74c821…`, satoru-sc `2c0e5274…`, pocketnes `6ee9fbdf…`, pceadvance `a4aa5f4e…`). The re-encoder exes are tracked as published (release zips) and are not part of the `.gba` build gate.
+- **Cruft removed:** all build outputs (`.o`/`.elf`/`.gba`/`.map`, plugin build dirs), `candidate/` diagnostics (tracked `candidate/a26.gba` kept — it is the published `c270f09a…` binary), `gbamp3/exe/build` PyInstaller intermediates, `gbavid/exe/AGV-Encoder.exe`, `__pycache__`, and ~5 GiB of `work/` test/reference material (fetched ROMs, extracted owner music — originals remain in tracked `test-roms/*.zip` — SD images, captures, reference clones). Remaining ignored dirs are only setup-restored offline inputs (`work/offline`, `work/sdt-dl`, `work/build-all` logs, `harnesses/third_party`). Known issue unchanged: PCEAdvance EZ-Flash/DSSMM 8.5.0 direct loads black (kernel-side, owner investigating; see PCEAdvance section below).
+
 
 ### Image plugin: picojpeg JPEG decoder (2026-12-10, owner-directed from AGoodShell)
 
