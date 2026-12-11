@@ -976,37 +976,44 @@ static void seek_to_sample(Mp3 *m, uint64_t target)
 /* ---------------- EQ (8-band Goertzel over last decoded frame) ---------------- */
 static float eq_mag[8] __attribute__((section(".sbss")));
 static float eq_peak[8] __attribute__((section(".sbss")));
-static float eq_coeff[8] __attribute__((section(".sbss")));
-static float eq_sin[8] __attribute__((section(".sbss")));
-static float eq_cos[8] __attribute__((section(".sbss")));
+static int32_t eq_coeff_q14[8] __attribute__((section(".sbss")));
+static uint16_t eq_last_tick;
 static uint32_t eq_coeff_rate;
+static float eq_decay = 0.92f; /* per-update peak falloff (scheduler-set) */
 static void eq_update(Mp3 *m)
 {
+    /* Fixed-point Goertzel (Q14 coefficients, input prescaled >>5):
+     * the previous all-float version cost ~10-20% CPU in software
+     * floating point, forcing slow update rates. N=128 keeps the
+     * low bands usable while halving the sample count again. */
     static const uint16_t band_hz[8] = { 62, 250, 500, 1000, 2000, 4000, 8000, 12000 };
-    const int N = 256;
+    const int N = 128;
     if (m->rate == 0) return;
     if (eq_coeff_rate != m->rate) {
         eq_coeff_rate = m->rate;
         for (int b = 0; b < 8; b++) {
             float w = 6.283185307f * (float)band_hz[b] / (float)m->rate;
-            eq_coeff[b] = 2.0f * cosf(w);
-            eq_sin[b] = sinf(w);
-            eq_cos[b] = cosf(w);
+            eq_coeff_q14[b] = (int32_t)lrintf(2.0f * cosf(w) * 16384.0f);
         }
     }
     for (int b = 0; b < 8; b++) {
-        float coeff = eq_coeff[b];
-        float s0 = 0, s1 = 0, s2 = 0;
-        for (int i = 0; i < N; i++) {
-            s0 = (float)eq_frame[i] + coeff * s1 - s2;
-            s2 = s1; s1 = s0;
+        int32_t cq = eq_coeff_q14[b];
+        int32_t q0 = 0, q1 = 0, q2 = 0;
+        float mag;
+        int i;
+        for (i = 0; i < N; i++) {
+            q0 = (eq_frame[i] >> 5) + (int32_t)(((int64_t)cq * q1) >> 14) - q2;
+            q2 = q1; q1 = q0;
         }
-        float re = s1 - s2 * eq_cos[b];
-        float im = s2 * eq_sin[b];
-        float mag = sqrtf(re * re + im * im) * (2.0f / (float)N);
+        {
+            float fq1 = (float)q1, fq2 = (float)q2;
+            float pw = fq1 * fq1 + fq2 * fq2 -
+                       ((float)cq * (1.0f / 16384.0f)) * fq1 * fq2;
+            mag = sqrtf(pw > 0.0f ? pw : 0.0f) * (2.0f / (float)N) * 32.0f;
+        }
         eq_mag[b] = mag;
         if (mag > eq_peak[b]) eq_peak[b] = mag;
-        else eq_peak[b] *= 0.92f;
+        else eq_peak[b] *= eq_decay;
     }
 }
 static void eq_draw(void)
@@ -1110,25 +1117,10 @@ static void draw_player_meta(Mp3 *m, uint32_t frame_no)
     fill_rect(0, 0, 240, 160, MENU_BG);
     meta_base_frame = frame_no;
     meta_last_off[0] = meta_last_off[1] = meta_last_off[2] = -1;
+    /* Line order: title, album name only (no year/genre), artist. */
     draw_meta_line(0, 4, m->meta.title, frame_no);
-    if (m->meta.artist[0]) draw_meta_line(1, 13, m->meta.artist, frame_no);
-    else { meta_shown[1][0] = 0; }
-    {
-        char line[64];
-        line[0] = 0;
-        if (m->meta.album[0]) str_append(line, sizeof(line), m->meta.album);
-        if (m->meta.year[0]) {
-            if (line[0]) str_append(line, sizeof(line), " (");
-            str_append(line, sizeof(line), m->meta.year);
-            if (line[0] && m->meta.album[0]) str_append(line, sizeof(line), ")");
-        }
-        if (m->meta.genre[0]) {
-            if (line[0]) str_append(line, sizeof(line), " - ");
-            str_append(line, sizeof(line), m->meta.genre);
-        }
-        if (line[0]) draw_meta_line(2, 22, line, frame_no);
-        else meta_shown[2][0] = 0;
-    }
+    draw_meta_line(1, 13, m->meta.album, frame_no);
+    draw_meta_line(2, 22, m->meta.artist, frame_no);
     draw_player_info(m);
     menu_bottom();
 }
@@ -1294,6 +1286,7 @@ static int player_loop(void)
     uint16_t prev = keys_now();
     uint32_t frame_no = 0;
     uint32_t last_load_shown = 0xFFFFFFFFu;
+    eq_last_tick = meter_now();
     draw_player_meta(&mp3, 0);
     menu_lines_invalidate();
     for (int b = 0; b < 8; b++) { eq_mag[b] = 0; eq_peak[b] = 0; }
@@ -1405,9 +1398,21 @@ static int player_loop(void)
         /* EQ Goertzel is software-float heavy on ARM7; at high decode
          * load it alone can push total CPU over 100% and starve the
          * ring, so drop it under load (bars simply stop updating). */
-        if ((frame_no % 6u) == 0 && mp3.playing && mp3.load_permille < 850u) {
-            eq_update(&mp3);
-            eq_draw();
+        /* Analyzer scheduling by elapsed timer ticks (1 tick ~61 us),
+         * not loop iterations: iterations stretch under decode load,
+         * which made the old every-6th-iteration update crawl at
+         * exactly the moments it should stay fluid. ~60 fps when load
+         * is low, ~30 fps mid-range, off above 85% (fixed-point
+         * Goertzel keeps the cost small in either case). */
+        if (mp3.playing && mp3.load_permille < 850u) {
+            uint16_t now = meter_now();
+            uint32_t every = (mp3.load_permille < 750u) ? 274u : 549u;
+            if ((uint16_t)(now - eq_last_tick) >= every) {
+                eq_last_tick = now;
+                eq_decay = (every <= 274u) ? 0.97f : 0.92f;
+                eq_update(&mp3);
+                eq_draw();
+            }
         }
         player_meta_scroll_update(&mp3, frame_no);
         if ((frame_no % 15u) == 0) {
