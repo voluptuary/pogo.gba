@@ -7,20 +7,29 @@ optimized for the GBAmp3 plugin (`../`). CPython, the Tkinter GUI
 and a static FFmpeg (GPLv3 — license text bundled inside the exe)
 are all inside it. Nothing is downloaded or uploaded at runtime.
 
-- **Folder picker + file list**: choose a music folder; every
-  `.mp3` under it (recursive, output folder excluded) is listed.
+- **Folder pickers + file list**: choose a music folder; every
+  `.mp3` under it (recursive, output folders excluded) is listed.
   Files/folders passed on the command line (drag-and-drop onto the
-  exe) are queued the same way.
+  exe) are queued the same way. The output folder defaults to
+  `<folder>/GBAmp3` and can be changed to any folder (created if
+  needed); a hand-edited output choice is kept when the music
+  folder changes.
 - **Settings**: sample rate (22050 Hz recommended for GBAmp3,
   32000, 44100) and bitrate (48/64/96/128 kbps), overwrite toggle.
-- **Output**: `<folder>/GBAmp3/` mirroring relative paths, mono,
-  ID3 metadata preserved. Partial encodes stage as `.tmp.mp3`
-  inside the output folder and are renamed on success (removed
-  on failure); nothing is written next to the sources or to the
-  system temp folder.
+- **Output**: the output folder (default `<folder>/GBAmp3/`)
+  mirroring relative paths, mono, ID3 metadata preserved.
+  Partial encodes stage as `.tmp.mp3` inside the output folder
+  and are renamed on success (removed on failure); nothing is
+  written next to the sources. All temp locations are pinned to
+  the output folder (`TEMP`/`TMP`/`TMPDIR` + Python `tempfile`),
+  and the bundled FFmpeg runs from a copy staged in the output
+  folder — the system temp folder is not used for encode work.
 - Encodes run in a child process of the same exe
-  (`GBAmp3-Reencoder.exe --mp3-encode <folder> <rate> <bitrate> <overwrite>`),
-  streaming the log into the window; Cancel stops the process tree.
+  (`GBAmp3-Reencoder.exe --mp3-encode <folder> <outfolder> <rate> <bitrate> <overwrite>`),
+  streaming the log into the window; Cancel stops the process
+  tree. Every spawned child (encoder, FFmpeg, taskkill) runs
+  windowless (`CREATE_NO_WINDOW`), so batch encoding never pops
+  up console windows.
 
 ## Build (Linux host with Wine; or native Windows with Python 3.12)
 
