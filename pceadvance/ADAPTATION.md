@@ -357,7 +357,19 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   '93 gameplay/title render with the fix and are black without
   it; smoke capture unchanged (`0cf94e53…`). Candidate
   `pce-a9376d06` (clean rebuild x2 reproduced); hardware
-  retest pending.
+  retest pending. **Hardware retest of it (owner): still black
+  on direct load for both games, but entering/exiting the menu
+  now initializes video (no Restart needed)** — guest data is
+  already correct; only a display-path initialization that the
+  menu-exit restore performs (forced full `chrfinish` via
+  `chrmemreload=0` + DISPCNT buffer restore) was missing on
+  direct load. The remaining hardware-only delta vs every
+  harness-working build was the Dec-11 WAITCNT nop (kernel
+  `0x4000` left in place; harness innocent both ways, but
+  every title-rendering build had the upstream `0x0014` store).
+  Store restored. Candidate `pce-5069d75f` (clean rebuild x2
+  reproduced, includes paldirty + emuflags fixes); SC + EZ
+  hardware retest pending.
 - CD-ROM games need a System Card BIOS (not available); the CD
   path is untested. Multiboot client (`mbclient.c`, `bootclient*`)
   is built verbatim from upstream.

@@ -139,7 +139,13 @@ giveup	bhi giveup
 ;emulator plays them). mGBA ignores WAITCNT, so this is
 ;hardware-only; owner-verified builds of the other plugins
 ;likewise leave/set 0x4000 (gbavid startup, PocketNES probe).
-	mov r0,r0
+	strh r0,[r1]
+;Modified in this repository: WAITCNT store restored (upstream 0x0014).
+;The Dec-11 nop (leaving kernel 0x4000, mirroring SuperFW scptch) was
+;bisected innocent in-harness, but every harness-working build had
+;the store, and hardware direct-load stayed black with the nop
+;(menu exit initializes video). Restoring the store; hardware
+;retest decides between this and the paldirty fix alone.
 
 ;	ldr r0,=0x0E000020	;1 waitstate,0x0D000020=2 waitstate
 ;	ldr r1,=0x04000800	;EWRAM WAITCTL
