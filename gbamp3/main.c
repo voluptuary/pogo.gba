@@ -974,12 +974,16 @@ static void seek_to_sample(Mp3 *m, uint64_t target)
 }
 
 /* ---------------- EQ (8-band Goertzel over last decoded frame) ---------------- */
-static float eq_mag[8] __attribute__((section(".sbss")));
-static float eq_disp[8] __attribute__((section(".sbss")));
-static float eq_peak[8] __attribute__((section(".sbss")));
-static int32_t eq_coeff_q12[8] __attribute__((section(".sbss")));
-static int8_t eq_last_h[8] __attribute__((section(".sbss")));
-static int8_t eq_last_pk[8] __attribute__((section(".sbss")));
+/* 5 log-spaced bands (owner request: spread the low end, drop the
+ * 8k/12k bands that cannot move at 16-22 kHz rates and were
+ * effectively dead). Centers stay below Nyquist at 16000 Hz. */
+#define EQ_BANDS 5
+static float eq_mag[EQ_BANDS] __attribute__((section(".sbss")));
+static float eq_disp[EQ_BANDS] __attribute__((section(".sbss")));
+static float eq_peak[EQ_BANDS] __attribute__((section(".sbss")));
+static int32_t eq_coeff_q12[EQ_BANDS] __attribute__((section(".sbss")));
+static int8_t eq_last_h[EQ_BANDS] __attribute__((section(".sbss")));
+static int8_t eq_last_pk[EQ_BANDS] __attribute__((section(".sbss")));
 static uint32_t eq_coeff_rate;
 static float eq_decay = 0.92f; /* per-update peak falloff (scheduler-set) */
 static void eq_update(Mp3 *m)
@@ -990,17 +994,17 @@ static void eq_update(Mp3 *m)
      * rates. Displayed magnitudes are smoothed toward the target
      * each update (eq_disp) so motion stays fluid between the
      * ~14-19 chunk/sec analysis refreshes. */
-    static const uint16_t band_hz[8] = { 62, 250, 500, 1000, 2000, 4000, 8000, 12000 };
+    static const uint16_t band_hz[EQ_BANDS] = { 100, 300, 800, 2000, 4800 };
     const int N = 128;
     if (m->rate == 0) return;
     if (eq_coeff_rate != m->rate) {
         eq_coeff_rate = m->rate;
-        for (int b = 0; b < 8; b++) {
+        for (int b = 0; b < EQ_BANDS; b++) {
             float w = 6.283185307f * (float)band_hz[b] / (float)m->rate;
             eq_coeff_q12[b] = (int32_t)lrintf(2.0f * cosf(w) * 4096.0f);
         }
     }
-    for (int b = 0; b < 8; b++) {
+    for (int b = 0; b < EQ_BANDS; b++) {
         int32_t cq = eq_coeff_q12[b];
         int32_t q0 = 0, q1 = 0, q2 = 0;
         float mag;
@@ -1025,22 +1029,24 @@ static void eq_draw(void)
 {
     float mx = 1.0f;
     int b;
-    for (b = 0; b < 8; b++) if (eq_disp[b] > mx) mx = eq_disp[b];
+    for (b = 0; b < EQ_BANDS; b++) if (eq_disp[b] > mx) mx = eq_disp[b];
     if (mx < 1.0f) mx = 1.0f;
     {
         const int base_y = 64;
         const int max_h = 22;
-        for (b = 0; b < 8; b++) {
-            int x = 10 + b * 28;
-            int h = (int)((eq_disp[b] / mx) * (float)max_h);
-            int pk = (int)((eq_peak[b] / mx) * (float)max_h);
+        /* Sqrt compression: the lowest band otherwise pegs at max
+         * (it sets mx) while upper bands stay invisible. */
+        for (b = 0; b < EQ_BANDS; b++) {
+            int x = 12 + b * 44;
+            int h = (int)(sqrtf(eq_disp[b] / mx) * (float)max_h);
+            int pk = (int)(sqrtf(eq_peak[b] / mx) * (float)max_h);
             if (h > max_h) h = max_h;
             if (pk > max_h) pk = max_h;
             if (h == eq_last_h[b] && pk == eq_last_pk[b]) continue;
-            fill_rect(x, base_y - max_h - 1, 20, max_h + 2, MENU_BG);
-            if (h > 0) fill_rect(x, base_y - h, 20, h, RGB15(10, 26, 22));
-            if (h >= 3) fill_rect(x, base_y - h, 20, 3, TEXT_HILITE);
-            fill_rect(x, base_y - pk - 1, 20, 1, TEXT_NORMAL);
+            fill_rect(x, base_y - max_h - 1, 32, max_h + 2, MENU_BG);
+            if (h > 0) fill_rect(x, base_y - h, 32, h, RGB15(10, 26, 22));
+            if (h >= 3) fill_rect(x, base_y - h, 32, 3, TEXT_HILITE);
+            fill_rect(x, base_y - pk - 1, 32, 1, TEXT_NORMAL);
             eq_last_h[b] = (int8_t)h;
             eq_last_pk[b] = (int8_t)pk;
         }
@@ -1299,7 +1305,7 @@ static int player_loop(void)
     uint32_t last_load_shown = 0xFFFFFFFFu;
     draw_player_meta(&mp3, 0);
     menu_lines_invalidate();
-    for (int b = 0; b < 8; b++) { eq_mag[b] = 0; eq_disp[b] = 0; eq_peak[b] = 0; eq_last_h[b] = -1; eq_last_pk[b] = -1; }
+    for (int b = 0; b < EQ_BANDS; b++) { eq_mag[b] = 0; eq_disp[b] = 0; eq_peak[b] = 0; eq_last_h[b] = -1; eq_last_pk[b] = -1; }
     eq_draw();
     draw_player_progress(&mp3);
     if (!mp3.playing && !mp3.ended) audio_hardware_start(&mp3);
