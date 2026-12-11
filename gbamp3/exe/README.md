@@ -1,6 +1,6 @@
 # GBAmp3 Re-encoder — single-file Windows exe
 
-**`GBAmp3-Reencoder.exe`** (one file, no installer, no support
+**`"GBAmp3 Re-encoder.exe"`** (one file, no installer, no support
 frameworks) — a self-contained offline desktop GUI that batch
 re-encodes a music folder's MP3s into mono, downsampled copies
 optimized for the GBAmp3 plugin (`../`). CPython, the Tkinter GUI
@@ -29,7 +29,7 @@ are all inside it. Nothing is downloaded or uploaded at runtime.
   and the bundled FFmpeg runs from a copy staged in the output
   folder — the system temp folder is not used for encode work.
 - Encodes run in a child process of the same exe
-  (`GBAmp3-Reencoder.exe --mp3-encode <folder> <outfolder> <rate> <bitrate> <overwrite>`),
+  (`"GBAmp3 Re-encoder.exe" --mp3-encode <folder> <outfolder> <rate> <bitrate> <overwrite>`),
   streaming the log into the window; Cancel stops the process
   tree. Every spawned child (encoder, FFmpeg, taskkill) runs
   windowless (`CREATE_NO_WINDOW`), so batch encoding never pops
@@ -39,7 +39,7 @@ are all inside it. Nothing is downloaded or uploaded at runtime.
 
 ```sh
 bash build-windows-exe.sh   # stages build/, runs PyInstaller under Wine
-                            # -> GBAmp3-Reencoder.exe next to this README
+                            # -> "GBAmp3 Re-encoder.exe" next to this README
 ```
 
 The script installs Windows Python 3.12 + PyInstaller into the

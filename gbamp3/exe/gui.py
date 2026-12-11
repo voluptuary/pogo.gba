@@ -2,15 +2,15 @@
 """GBAmp3 Re-encoder — single-file Windows GUI.
 
 Built with PyInstaller (--onefile --windowed) into one self-contained
-GBAmp3-Reencoder.exe: CPython + Tkinter GUI + a static ffmpeg.exe are
+"GBAmp3 Re-encoder.exe": CPython + Tkinter GUI + a static ffmpeg.exe are
 all inside it. No installer, no Python/FFmpeg install needed on the
 target machine, works fully offline.
 
 Usage modes:
-  GBAmp3-Reencoder.exe                  -> open the GUI
-  GBAmp3-Reencoder.exe folder [folder|file ...]
+  "GBAmp3 Re-encoder.exe"                  -> open the GUI
+  "GBAmp3 Re-encoder.exe" folder [folder|file ...]
                                         -> open the GUI with paths queued
-  GBAmp3-Reencoder.exe --mp3-encode <folder> <outfolder> <rate> <bitrate_kbps> <overwrite:0|1> [normalize:0|1]
+  "GBAmp3 Re-encoder.exe" --mp3-encode <folder> <outfolder> <rate> <bitrate_kbps> <overwrite:0|1> [normalize:0|1]
                          (legacy 4-arg form without <outfolder> defaults
                          the output to <folder>/GBAmp3)
                                         -> hidden headless batch mode used

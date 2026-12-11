@@ -40,6 +40,7 @@ declare -A EXPECTED=(
   [satoru-supercard]=2c0e52746d85bb5b7d961ebd9d6f25e4bf78625ca35662095826e5afef06f910
   [pocketnes]=6ee9fbdf2f934ae66aa9a7803451f7515dcabb30f1b4c6291c42cca646beb502
   [pceadvance]=d02ee10de887064db34108b291e70d944cc7348484b5b85d526062c360ecb606
+  [gbamp3]=1973d3c9d7378602fea01323c039bf8ba4c9da1a5df08b63605e6563a54b70f9
 )
 
 failures=0
@@ -91,6 +92,12 @@ fi
 make -C gbavid/plugin clean >/dev/null 2>&1
 if run gbavid gbavid.log make -C gbavid/plugin -j4; then
   check gbavid gbavid/plugin/agv.gba
+fi
+
+# gbamp3 (MP3 player)
+make -C gbamp3 clean >/dev/null 2>&1
+if run gbamp3 gbamp3.log make -C gbamp3 -j4; then
+  check gbamp3 gbamp3/mp3.gba
 fi
 
 # image (GBA Image Viewer; release ships copies of this one binary)

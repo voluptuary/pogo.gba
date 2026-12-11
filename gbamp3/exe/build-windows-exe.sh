@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the single-file Windows GBAmp3-Reencoder.exe via PyInstaller
+# Build the single-file Windows "GBAmp3 Re-encoder.exe" via PyInstaller
 # running under Wine (CPython 3.12 in the Wine prefix), mirroring
 # gbavid/exe/build-windows-exe.sh. No Electron, no installer: the
 # result is ONE self-contained exe (Python + Tkinter GUI + static
@@ -54,16 +54,16 @@ ADD_DATA="FFMPEG-LICENSE.txt;."
 echo "Running PyInstaller (onefile, windowed)..."
 cd build
 timeout 1800 xvfb-run -a wine "$PYEXE" -m PyInstaller --noconfirm --clean \
-  --onefile --windowed --name GBAmp3-Reencoder \
+  --onefile --windowed --name "GBAmp3 Re-encoder" \
   --distpath . --workpath work --specpath . \
   --add-binary "ffmpeg.exe;." \
   ${ADD_DATA:+--add-data "$ADD_DATA"} \
   gui.py
 cd ..
 
-test -f build/GBAmp3-Reencoder.exe
-cp build/GBAmp3-Reencoder.exe GBAmp3-Reencoder.exe
+test -f "build/GBAmp3 Re-encoder.exe"
+cp "build/GBAmp3 Re-encoder.exe" "GBAmp3 Re-encoder.exe"
 rm -rf dist
 echo "Built:"
-ls -lh GBAmp3-Reencoder.exe
-file GBAmp3-Reencoder.exe
+ls -lh "GBAmp3 Re-encoder.exe"
+file "GBAmp3 Re-encoder.exe"

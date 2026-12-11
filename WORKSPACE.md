@@ -23,6 +23,7 @@ Single-plugin builds (after setup; `source work/offline/devkitpro/devkitarm.sh` 
 | Atari 2600 (`a26`) | `bash scripts/build-plugin.sh` | `a26/prototype.gba` |
 | S8GBA | `make -C s8gba -j4` | `s8gba/s8gba.gba` |
 | GBAVID | `make -C gbavid/plugin -j4` | `gbavid/plugin/agv.gba` |
+| GBAmp3 | `make -C gbamp3 -j4` | `gbamp3/mp3.gba` |
 | Image Viewer | `make -C image/plugin -j4` | `image/plugin/image.gba` |
 | NGPGBA | `make -C ngpgba -j4` | `ngpgba/ngpgba.gba` |
 | Satoru (EZ-Flash) | `make -C satoru VARIANT=ezflash -j4` | `satoru/satoru_ezflash.gba` |
