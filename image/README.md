@@ -29,8 +29,13 @@ live anywhere on the card; the harness script stages them with
   interlace, transparent index (composited over black).
 - **BMP** — uncompressed 1/4/8/16/24/32 bpp (plus BI_BITFIELDS for
   16/32 bpp incl. V4/V5 headers), top-down and bottom-up.
-- **JPEG** — baseline colour (4:4:4 / 4:2:2 / 4:2:0) via TJpgDec.
-  Progressive and grayscale JPEGs show "UNSUPPORTED IMAGE FORMAT".
+- **JPEG** — baseline colour (4:4:4 / 4:2:2 / 4:2:0) and grayscale
+  via picojpeg (public domain, vendored in `plugin/picojpeg.c`),
+  with TJpgDec as fallback for files picojpeg rejects. Pictures
+  at least 8x the screen in both dimensions decode via picojpeg's
+  1/8-size reduce mode (much faster; zooming into them shows the
+  reduced sampling). Progressive JPEGs show "UNSUPPORTED IMAGE
+  FORMAT".
 
 Files up to the standard PogoShell payload bound (14 MiB, the
 kernel's appended-plugin limit) load either appended at launch or

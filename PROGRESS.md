@@ -6,6 +6,12 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 
 ## 1. Current task
 
+### Image plugin: picojpeg JPEG decoder (2026-12-10, owner-directed from AGoodShell)
+
+- **JPEG path replaced:** public-domain picojpeg (vendored from AGoodShell `third_party/picojpeg`, see `THIRD_PARTY_NOTICES.md`) is now the primary JPEG decoder in `image/plugin/img_jpg.c`, with TJpgDec kept as fallback for files picojpeg rejects at init. Grayscale JPEGs now decode (previously UNSUPPORTED). Pictures at least 1920x1280 use picojpeg's 1/8 reduce mode (probe reports reduced dims; zoom works on the reduced sampling).
+- **Measured (SC/Chis harness, time-to-full-render):** 640x480 grad.jpg ~equal (tjpgd 1680f vs pico 1720f at sweep resolution — both dominated by launch overhead); 1280x960 med.jpg equal at 4000f sweep; 3000x2000 big.jpg: tjpgd not finished by 10000f, pico+reduce complete by 3000f. The win is the reduce mode on large photos (plus picojpeg's faster inner loops in IWRAM sections); small images are launch-bound either way.
+- **Verified:** host tests 160/160 pass (incl. updated grayscale expectation; progressive still UNSUPPORTED via both decoders); harness renders correct on grad/med/big. Candidate staged only: `candidate/image-04ca6bd1.gba` (clean rebuild reproduced). **No release publish** until owner hardware-confirms. Physical result `UNVERIFIED`.
+
 ### GBAmp3 MP3 player plugin — new (2026-12-10, owner-directed)
 
 - **New plugin `gbamp3/`** (stage-ready name `mp3.gba`): DSSMM/PogoShell MP3 player on GBAvid's proven skeleton (gbaSD FatFs streaming shared in place from `gbavid/gbaSD`, PocketNES-standard font/menu with incremental redraws, DirectSound DMA ring, gbavid kernel-exit paths). Selecting an `.mp3` in the EZ-Flash/SuperFW menu loads the plugin with a browser staged in that file's directory (ABI path from `0x0203FBF8`); selecting a file there plays it: ID3v2/v1 metadata (title/artist/album/year/genre), info line (bitrate/rate/channels/decode CPU%), 8-band Goertzel EQ, trackbar with elapsed left / remaining right, and a D-pad+A control list (Play/Pause, Stop, Previous, Next, Seek ∓10s, Volume). `L` prev / `R` next / `B` back to browser; `L+R` menu (Resume/Controls/Other Settings/About/Exit) with an **Auto Next Track** on/off setting (default on). Track advance (manual or automatic) probes each candidate by actually decoding its first frames and skips unplayable files.

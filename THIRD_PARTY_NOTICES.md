@@ -311,6 +311,18 @@ source, comply with all applicable licenses.
   `RefillBitstreamCache` inlined into `coder.h` and `restrict` on
   `DequantBlock` parameters.
 
+## picojpeg (JPEG decoding in the image plugin)
+
+- **Path:** `image/plugin/picojpeg.c`, `image/plugin/picojpeg.h`
+- **Source:** vendored from AGoodShell
+  <https://github.com/true-citizen/AGoodShell> (cloned 2026-12-10,
+  HEAD `f4f602b45a354058cac28fb58588567610328afa` (2026-12-09)) `third_party/picojpeg/`, itself
+  picojpeg by Rich Geldreich, public domain (header kept in file).
+- **Local modifications:** none to the decoder logic; build places
+  its hot sections in IWRAM (`image/plugin/Makefile` objcopy
+  renames). `image/plugin/img_jpg.c` (this repository) drives it via
+  the ImgReader callback and keeps TJpgDec as fallback.
+
 ## argie EZ-FLASH .AGV player/encoder sources
 
 - **Path:** `gbavid/upstream-player/` (pristine copies for reference;
