@@ -630,10 +630,14 @@ chrfinish	;end of frame...  finish up BGxCNTBUFF
 	strb r0,chrsettle
 chrchk
 	ldrb r0,chrsettle
-	cmp r0,#3
-	bhs chrfexit
 	add r0,r0,#1
 	strb r0,chrsettle
+;Modified in this repository: chrsettle skip disabled (always render).
+;The >=3 skip (SDT 038 optimization) froze the display black for
+;Bloody Wolf on first load: tiles uploaded during guest init via
+;write paths that do not reset chrsettle (e.g. MemWid/CR writes)
+;never rendered, while menu Restart masked it by forcing a
+;chrfinish. Upstream always renders; measured cost is ~0.4%.
 	b chrdoit
 chrfexit
 	ldmfd sp!,{r3-r9,r11,pc}

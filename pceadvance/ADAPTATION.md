@@ -298,6 +298,18 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   whose immediate depends on layout; the JP stub is the
   owner-proven path.) Hardware retest pending
   (candidate `pce-18585d44`).
+- **chrsettle frame-skip disabled (2026-12-11, owner report:
+  Bloody Wolf loads with audio but black video on first load;
+  menu Restart shows video):** the SDT 038 optimization skipped
+  `chrfinish` rendering after 3 frames without a covered VRAM/
+  scroll write resetting `chrsettle`. Tiles uploaded during
+  guest init via write paths that do not reset it (e.g.
+  MemWid/CR writes) never rendered on first load, while
+  Restart masked it by forcing a chrfinish via menu restore.
+  The skip is removed (always render, as upstream; measured
+  cost ~0.4% on smoke gates). Hardware retest pending
+  (candidate `pce-54cb791c`, includes the WAITCNT and emuflags
+  fixes).
 - CD-ROM games need a System Card BIOS (not available); the CD
   path is untested. Multiboot client (`mbclient.c`, `bootclient*`)
   is built verbatim from upstream.
