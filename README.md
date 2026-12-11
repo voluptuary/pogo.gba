@@ -6,7 +6,7 @@ Testing and development platform for PogoShell plugins for the GBA, with a repro
 
 Plugins in this repo:
 
-- **Atari 2600** (`a26/`) — the primary focus; latest release `Atari 2600 GBA Plugin v0.3.10`.
+- **Atari 2600** (`2600gba/`) — the primary focus; latest release `Atari 2600 GBA Plugin v0.3.10`.
 - **Satoru** (`satoru/`) — Game Boy/Game Boy Color emulator plugin; latest release `Satoru v0.99-rc1 Merkin's Mix`.
 - **NGPGBA** (`ngpgba/`) — Neo Geo Pocket/Color emulator plugin based on FluBBaOfWard/NGPGBA; latest release `NGPGBA v0.6.0 Merkin's Mix` (`.gba` lane).
 - **PocketNES** (`pocketnes/`) — NES emulator plugin (Dwedit) used as the PogoShell control plugin for harness work, with GamingFanboy365/pocketnes changes ported on top.

@@ -31,7 +31,7 @@ fi
 
 # Expected SHA-256 of each current release binary (see WORKSPACE.md).
 declare -A EXPECTED=(
-  [a26]=c270f09af1d439b54ce0292cf9b7ad7dc1d1e92ca36ba41bbeeeaa3460c7ea40
+  [2600gba]=c270f09af1d439b54ce0292cf9b7ad7dc1d1e92ca36ba41bbeeeaa3460c7ea40
   [s8gba]=818f839b3a989aa631609387426d2d753f6ab07a4e47ded1169e5aecb9ae9a9d
   [gbavid]=8a95b3bf10fab4e4c100804081783ed29a863ace415e3ee151a2c1d0b3eb3757
   [image]=e52cfd35d1976bed3bcb8f7d35b9c3fe4a2747a496994576d61a162c0ad2a3bc
@@ -75,10 +75,10 @@ run() { # run <label> <log-name> <cmd...>
   return 0
 }
 
-# a26 (Atari 2600)
-find a26 -maxdepth 1 -name '*.o' -delete 2>/dev/null
-if run a26 a26.log bash scripts/build-plugin.sh; then
-  check a26 a26/prototype.gba
+# 2600gba (2600 GBA)
+find 2600gba -maxdepth 1 -name '*.o' -delete 2>/dev/null
+if run 2600gba 2600gba.log bash scripts/build-plugin.sh; then
+  check 2600gba 2600gba/prototype.gba
 fi
 
 # s8gba
@@ -156,9 +156,9 @@ if [ "$failures" -ne 0 ]; then
   exit 1
 fi
 # Refresh the tracked published candidates (candidate/<stage-name>.gba,
-# the a26 rule applied to all plugins) from the verified builds.
+# the candidate rule applied to all plugins) from the verified builds.
 mkdir -p candidate
-cp a26/prototype.gba candidate/a26.gba
+cp 2600gba/prototype.gba candidate/a26.gba
 cp pocketnes/pocketnes.gba candidate/nes.gba
 cp pceadvance/pceadvance.gba candidate/pce.gba
 cp gbamp3/mp3.gba candidate/mp3.gba

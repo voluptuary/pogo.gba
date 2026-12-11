@@ -10,14 +10,14 @@ Earlier HQ and line-selection resamplers were rejected because their write/read 
 
 ## Change
 
-`a26/raster.c` now contains a 195-entry ROM table `a26_line_ptr[]`. Each kept entry is `40 + 240*row`; skipped entries are `0xFFFF`. `tv_raster()` reads it once per raster call and passes the precomputed pointer to `draw_vector1()` only when an output row is due. Skipped lines consume their shape/color registers through `update_registers()`; they no longer compose `colvect` (see the follow-up below). Scaling Off still uses `tv_raster1()`'s native `line_ptr`. No TIA timing, source-line selection, pixel cache, palette, or color-mode behavior changed.
+`2600gba/raster.c` now contains a 195-entry ROM table `a26_line_ptr[]`. Each kept entry is `40 + 240*row`; skipped entries are `0xFFFF`. `tv_raster()` reads it once per raster call and passes the precomputed pointer to `draw_vector1()` only when an output row is due. Skipped lines consume their shape/color registers through `update_registers()`; they no longer compose `colvect` (see the follow-up below). Scaling Off still uses `tv_raster1()`'s native `line_ptr`. No TIA timing, source-line selection, pixel cache, palette, or color-mode behavior changed.
 
 The table was verified entry-by-entry against the formula above (195/195). It adds 390 bytes of ROM and no IWRAM; sampled `min_iwram_sp=0x03007DD8` is unchanged.
 
 ## Method
 
 - Kernel: `vendor/offline/kernels/superfw-chis-v8.4.2-superfw.fw`, SHA-256 `f9ecf71d8a185295af580f93afa883288ec34efaaa1e8c3e04514c35e85a620e`.
-- Runner: `build/harness-cmake/supercard-mgba-runner`; fresh 64 MiB FAT32 SD image per replay from the exact `a26/prototype.gba` under test. Observer offsets were re-read from each relinked ELF with `arm-none-eabi-nm` and masked to 15-bit IWRAM offsets.
+- Runner: `build/harness-cmake/supercard-mgba-runner`; fresh 64 MiB FAT32 SD image per replay from the exact `2600gba/prototype.gba` under test. Observer offsets were re-read from each relinked ELF with `arm-none-eabi-nm` and masked to 15-bit IWRAM offsets.
 - Input taps were identical and before the start gate: `600:0x1,1200:0x1,1800:0x80,1900:0x1`. All runs had `load_failures=0`.
 - Primary parity gate: TV counter 14 at `PC=0xF7F3`, `clk=264849` → TV counter 40 at `PC=0xF7F3`, `clk=783018`. This phase is sampled by both builds, so start/stop CPU registers, game RAM, TIA, RIOT, pixel cache, VRAM, capture, and cycles are directly comparable. Three replays per build were identical.
 - Secondary gate: the frozen TV10→41 12-case matrix (renderer × PCM × scaling). That gate samples different CPU phases after a code-only cycle reduction, so capture and video/game-memory hashes are the parity evidence there; the matched-phase primary gate supplies exact CPU-state parity.

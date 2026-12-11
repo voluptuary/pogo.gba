@@ -251,7 +251,7 @@ static const uint8_t font8x8n[86][32] = {
 };
 
 /* Luminance ramp of PocketNES palette 4 (pocketnes/src/fontpal.bin,
- * identical to a26/font/goomba-fontpal.bin), the palette the verified
+ * identical to 2600gba/font/goomba-fontpal.bin), the palette the verified
  * a26 and PocketNES menus use: 1 is the black anti-alias edge and
  * 2..8 step up to white. Scaling by 15 (the nibble type's range) rather
  * than 8 made every glyph render at ~half brightness, which read as a

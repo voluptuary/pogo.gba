@@ -24,7 +24,7 @@ Observer offsets from `prototype.elf` via `arm-none-eabi-nm`: `clk 0x60D8`, `clk
 
 Skip saves 11,903,967 cycles (3.55%) over 91 Atari TV frames. Both cover rows 0..159. Mean error vs ideal nearest line: redraw 0.34, skip 0.50 source lines — sub-pixel at GBA resolution. Skip won on speed; later owner hardware testing drove the move to k=5→4 + `line<195` (see `PROGRESS.md`).
 
-**Measurement trap:** the runner loads the plugin from the SD image, not the build tree. Restage with `PLUGIN_GBA=a26/prototype.gba bash scripts/make-sd-image.sh` after every rebuild, and restore the pristine image before each run; otherwise comparisons silently reuse a stale binary.
+**Measurement trap:** the runner loads the plugin from the SD image, not the build tree. Restage with `PLUGIN_GBA=2600gba/prototype.gba bash scripts/make-sd-image.sh` after every rebuild, and restore the pristine image before each run; otherwise comparisons silently reuse a stale binary.
 
 ## Verification of that era
 

@@ -4,7 +4,7 @@
 *.gba
 *.map
 # Last published plugin binaries are intentionally versioned in
-# candidate/ as <stage-name>.gba (the a26.gba rule, all plugins).
+# candidate/ as <stage-name>.gba, one per plugin.
 /candidate/
 !/candidate/
 !/candidate/a26.gba
@@ -31,6 +31,6 @@
 work/
 build/
 fixture-*.png
-a26/fixture.sav
+2600gba/fixture.sav
 pceadvance/test-build/
 __pycache__/

@@ -1,6 +1,6 @@
 # Offline workspace: setup, build, checks
 
-Repository-owned toolchain and pinned sources for the PogoShell plugins in this repo (Atari 2600 `a26/` — the primary focus — plus Satoru `satoru/` and NGPGBA `ngpgba/`) plus the six DSSMM SuperCard/EZ-FLASH profiles (`harnesses/cards.json`). The setup below is plugin-agnostic: build/test scripts honor `PLUGIN_NAME` (default `a26`) and `PLUGIN_SOURCE_DIR` (default `a26`) so another plugin can be selected without editing the scripts. `vendor/offline/README.md` owns revisions/licenses/hashes. No network, pip, external git clone, or container pull for offline qualification. Host: x86_64 Ubuntu 24.04 (apt/dpkg/sudo/kernel supplied by the OS; this repo supplies the workspace software, not an OS). Generated binaries/images/build dirs stay ignored; physical cards unavailable in Codespaces.
+Repository-owned toolchain and pinned sources for the PogoShell plugins in this repo (Atari 2600 `2600gba/` — the primary focus — plus Satoru `satoru/` and NGPGBA `ngpgba/`) plus the six DSSMM SuperCard/EZ-FLASH profiles (`harnesses/cards.json`). The setup below is plugin-agnostic: build/test scripts honor `PLUGIN_NAME` (default `a26`) and `PLUGIN_SOURCE_DIR` (default `2600gba`) so another plugin can be selected without editing the scripts. `vendor/offline/README.md` owns revisions/licenses/hashes. No network, pip, external git clone, or container pull for offline qualification. Host: x86_64 Ubuntu 24.04 (apt/dpkg/sudo/kernel supplied by the OS; this repo supplies the workspace software, not an OS). Generated binaries/images/build dirs stay ignored; physical cards unavailable in Codespaces.
 
 ## Fresh fork quickstart (no prior knowledge needed)
 
@@ -20,7 +20,7 @@ Single-plugin builds (after setup; `source work/offline/devkitpro/devkitarm.sh` 
 
 | Plugin | Command | Output |
 |---|---|---|
-| Atari 2600 (`a26`) | `bash scripts/build-plugin.sh` | `a26/prototype.gba` |
+| 2600 GBA (`a26`) | `bash scripts/build-plugin.sh` | `2600gba/prototype.gba` |
 | S8GBA | `make -C s8gba -j4` | `s8gba/s8gba.gba` |
 | GBAvid | `make -C gbavid/plugin -j4` | `gbavid/plugin/agv.gba` |
 | GBAmp3 | `make -C gbamp3 -j4` | `gbamp3/mp3.gba` |
@@ -184,7 +184,7 @@ Build and test (toolchain sourced first):
 
 ## Recovery
 
-- Regenerate ignored `a26/prototype.gba`: `bash scripts/build-plugin.sh`; `work/plugin-sd.img`: `bash scripts/verify-harness.sh`.
+- Regenerate ignored `2600gba/prototype.gba`: `bash scripts/build-plugin.sh`; `work/plugin-sd.img`: `bash scripts/verify-harness.sh`.
 - Missing mGBA source after checkout: `python3 scripts/setup-offline-workspace.py` (also reapplies the tracked `harnesses/patches/mgba-rtc-fault-hooks.patch` used by the optional RTC fault options).
 - Build scripts call host devkitARM directly; no Docker. No `.devcontainer`/Docker-in-Docker.
 - New-build test sequence (including the observer-offset trap): `harnesses/README.md` → **New-build test playbook (first-try checklist)**.

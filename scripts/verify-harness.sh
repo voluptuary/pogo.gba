@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 export PLUGIN_NAME="${PLUGIN_NAME:-a26}"
-export PLUGIN_SOURCE_DIR="${PLUGIN_SOURCE_DIR:-a26}"
+export PLUGIN_SOURCE_DIR="${PLUGIN_SOURCE_DIR:-2600gba}"
 
 image="${PLUGIN_SD_IMAGE:-work/plugin-sd.img}"
 plugin_path="${PLUGIN_GBA:-$PLUGIN_SOURCE_DIR/prototype.gba}"

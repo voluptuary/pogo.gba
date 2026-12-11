@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 bash scripts/build-fixture.sh
-fixture=a26/fixture.gba
+fixture=2600gba/fixture.gba
 export SDL_AUDIODRIVER=dummy
 rm -f "$(dirname "$fixture")"/fixture-*.png
 MENU_LOG="$(mktemp)"

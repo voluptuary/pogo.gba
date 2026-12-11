@@ -5,7 +5,7 @@ repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
 
 plugin_name="${PLUGIN_NAME:-a26}"
-source_dir="${PLUGIN_SOURCE_DIR:-a26}"
+source_dir="${PLUGIN_SOURCE_DIR:-2600gba}"
 if [[ "$source_dir" != /* ]]; then
   source_dir="$repo_root/$source_dir"
 fi

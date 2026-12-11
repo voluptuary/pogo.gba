@@ -1,4 +1,4 @@
-#include "../a26/tia_audio.c"
+#include "../2600gba/tia_audio.c"
 #include <assert.h>
 #include <stdio.h>
 

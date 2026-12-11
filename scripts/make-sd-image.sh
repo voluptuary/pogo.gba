@@ -7,7 +7,7 @@ out="${1:-work/plugin-sd.img}"
 size_mb="${2:-64}"
 filesystem="${3:-fat32}"
 PLUGIN_NAME="${PLUGIN_NAME:-a26}"
-plugin="${PLUGIN_GBA:-${PLUGIN_SOURCE_DIR:-a26}/prototype.gba}"
+plugin="${PLUGIN_GBA:-${PLUGIN_SOURCE_DIR:-2600gba}/prototype.gba}"
 rom="${PLUGIN_ROM:-}"
 if [[ -z "$rom" && "${PLUGIN_NAME,,}" == a26 ]]; then
   rom=test-roms/flappy.a26

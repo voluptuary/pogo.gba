@@ -30,7 +30,7 @@ STACK_FLOOR = 256  # bytes between highest IWRAM data and __sp_usr
 # (elf path, gba path) per plugin; nonexistent entries are skipped.
 TARGETS = [
     ("pocketnes", "pocketnes/pocketnes.elf", "pocketnes/pocketnes.gba"),
-    ("a26", "a26/prototype.elf", "a26/prototype.gba"),
+    ("2600gba", "2600gba/prototype.elf", "2600gba/prototype.gba"),
     ("s8gba", "s8gba/s8gba.elf", "s8gba/s8gba.gba"),
     ("ngpgba", "ngpgba/ngpgba.elf", "ngpgba/ngpgba.gba"),
     ("gbavid", "gbavid/plugin/agv.elf", "gbavid/plugin/agv.gba"),

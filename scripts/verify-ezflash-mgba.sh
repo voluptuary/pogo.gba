@@ -76,7 +76,7 @@ while IFS='|' read -r tag lane kernel_rel kernel_env bundled; do
     echo "unexpected SYSTEM/KERNELS content in standard harness image" >&2
     exit 1
   fi
-  expected_plugin_hash="${EXPECTED_PLUGIN_SHA256:-$(sha256sum "${PLUGIN_GBA:-${PLUGIN_SOURCE_DIR:-a26}/prototype.gba}" | awk '{print $1}')}"
+  expected_plugin_hash="${EXPECTED_PLUGIN_SHA256:-$(sha256sum "${PLUGIN_GBA:-${PLUGIN_SOURCE_DIR:-2600gba}/prototype.gba}" | awk '{print $1}')}"
   test "$plugin_hash" = "$expected_plugin_hash"
   test "$rom_hash" = "$(sha256sum "$rom_source" | awk '{print $1}')"
   echo "profile=$lane kernel_source=$kernel_source kernel_sha256=$kernel_hash image_sha256=$(sha256sum "$image" | awk '{print $1}') plugin_sha256=$plugin_hash rom_sha256=$rom_hash"

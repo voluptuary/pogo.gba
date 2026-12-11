@@ -4,12 +4,12 @@ Measured on the SuperFW Build769 Chis **mGBA software model** with the bundled p
 
 ## Change
 
-`a26/raster.c`:
+`2600gba/raster.c`:
 
 - `draw_vector1()` is compiled as ARM code in IWRAM (`target("arm")`) with the existing Thumb→ARM veneer; only the cold 256-entry palette was moved out of IWRAM so the stack margin stays safe.
 - Aligned groups of four collision-mask bytes that are all zero are resolved as one 32-bit `bscreen` comparison. Changed bytes are written individually and, when all four bytes change, the `bscreen` word and the four Mode-3 VRAM halfwords are written as 32-bit stores. Event boundaries, pixel-80 score/player split, collision calls, dirty-pair bookkeeping, and per-pixel color priority are unchanged.
 
-`a26/display.c` / `a26/tia_audio.c`:
+`2600gba/display.c` / `2600gba/tia_audio.c`:
 
 - `color[256]` moved from IWRAM to a late `.sbss` contribution in `tia_audio.c`. It is cold (palette setup and cache invalidation only). Putting it after `raster.o` preserves the existing `out_color`/`bscreen` addresses, so runner state-hash layout is unchanged.
 
@@ -18,7 +18,7 @@ No TIA timing, ROM, input, menu, renderer cadence, audio, or output geometry cha
 ## Method
 
 - Kernel: `vendor/offline/kernels/superfw-chis-v8.4.2-superfw.fw`, SHA-256 `f9ecf71d8a185295af580f93afa883288ec34efaaa1e8c3e04514c35e85a620e`.
-- Runner: `build/harness-cmake/supercard-mgba-runner`; fresh 64 MiB FAT32 SD image per replay from the exact `a26/prototype.gba` under test. Observer offsets were re-read from each relinked ELF with `arm-none-eabi-nm` and masked to 15-bit IWRAM offsets.
+- Runner: `build/harness-cmake/supercard-mgba-runner`; fresh 64 MiB FAT32 SD image per replay from the exact `2600gba/prototype.gba` under test. Observer offsets were re-read from each relinked ELF with `arm-none-eabi-nm` and masked to 15-bit IWRAM offsets.
 - Input taps were identical and before the start gate: `600:0x1,1200:0x1,1800:0x80,1900:0x1`. Gate: TV counter 10 → 41; `load_failures=0` on every run; three replays per build/case produced identical cycles and hashes.
 - Because the guest advances less per sampled GBA frame after the raster speedup, no second common sampled CPU phase was found for a matched-phase gate (the only common non-boot phase was TV23 `PC=0xF8A8`, `clk=455400`). Parity therefore uses the same frozen matrix convention as `docs/provenance/atari-performance-baseline.md`: capture, `bscreen`, VRAM, game RAM and RIOT hashes at both gate edges. Sampled CPU registers/TIA scratch registers can differ by the TV41 frame-boundary phase and are not treated as a behavior change.
 
@@ -99,7 +99,7 @@ Two other bounded forms were rejected: precomputing the repeated-background word
 
 ## Follow-up: slim ARM `do_screen()` (2026-11-29)
 
-`a26/vmachine.c` now compiles `do_screen()` as ARM code in IWRAM and rewrites the nested state switches as two early returns plus one `ebeamx += clks * 3` update and one `in_draw` flag. The `vbeam_state`/`hbeam_state` transitions, playfield left→right copy, `tv_raster()` call timing, `tv_height + tv_overscan` check, and all global writes are unchanged. Plugin SHA-256 `c29ea18dfd6cd7c90aa699689aeeb34f0cb71ee22999a9e1e2ccadde09191664`. Published as GitHub release `0.1.15` with the same asset SHA and a tag on commit `00f6683`, on top of release `0.1.14`.
+`2600gba/vmachine.c` now compiles `do_screen()` as ARM code in IWRAM and rewrites the nested state switches as two early returns plus one `ebeamx += clks * 3` update and one `in_draw` flag. The `vbeam_state`/`hbeam_state` transitions, playfield left→right copy, `tv_raster()` call timing, `tv_height + tv_overscan` check, and all global writes are unchanged. Plugin SHA-256 `c29ea18dfd6cd7c90aa699689aeeb34f0cb71ee22999a9e1e2ccadde09191664`. Published as GitHub release `0.1.15` with the same asset SHA and a tag on commit `00f6683`, on top of release `0.1.14`.
 
 At the TV10→41 Normal/Off/Scaling On gate with `GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, and `GATE_STOP_PC_PATTERN=0xF9F4`, `89,826,708 → 88,290,316` cycles (**1.71%** fewer, 3/3; 11.29% vs the published `fc67aa01…` baseline). Start `PC=0xF9F9`/`clk=182308` and stop `PC=0xF9F4` match the baseline; stop `clk` is `799671` vs `799668`, but start/stop game RAM, TIA, RIOT, CPU registers, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4` all match `d81ff3fe…` exactly. `load_failures=0` on every run.
 
@@ -141,7 +141,7 @@ The useful gain came from reducing ARM-mode code size and branch count in the st
 
 ## Follow-up: cached last collision mask (2026-11-29)
 
-`a26/raster.c` now keeps a per-call `last_mask` local in `draw_vector1()` and invokes `set_collisions(mask)` only when the current collision mask differs from the previous pixel's mask. Playfield and sprite masks are replicated over four/eight color clocks, so repeated nonzero masks were still calling `set_collisions()` on every pixel. OR-ing the same collision bits again is idempotent, and the complete line is composed before the 6507 can read those registers; all event boundaries, priority rules, cached colors, `bscreen` updates and VRAM writes are unchanged. Plugin SHA-256 `4065d7adc8537bd5fcde823dbd3ae6df8a689aaf6777f226c0a09e6b9f400a64`. This intermediate candidate was later shipped in release `0.1.16`, on top of release `0.1.15`.
+`2600gba/raster.c` now keeps a per-call `last_mask` local in `draw_vector1()` and invokes `set_collisions(mask)` only when the current collision mask differs from the previous pixel's mask. Playfield and sprite masks are replicated over four/eight color clocks, so repeated nonzero masks were still calling `set_collisions()` on every pixel. OR-ing the same collision bits again is idempotent, and the complete line is composed before the 6507 can read those registers; all event boundaries, priority rules, cached colors, `bscreen` updates and VRAM writes are unchanged. Plugin SHA-256 `4065d7adc8537bd5fcde823dbd3ae6df8a689aaf6777f226c0a09e6b9f400a64`. This intermediate candidate was later shipped in release `0.1.16`, on top of release `0.1.15`.
 
 At the TV10→41 Normal/Off/Scaling On gate with `GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, and `GATE_STOP_PC_PATTERN=0xF9F4`, `88,290,316 → 87,660,956` cycles (**0.71%** fewer, 3/3). Start `PC=0xF9F9`/`clk=182308` and stop `PC=0xF9F4` match the `0.1.15` build; stop `clk=799668` differs by 3 clocks, but start/stop game RAM, TIA read/write, RIOT, CPU registers, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4` all match exactly. `load_failures=0` on every run.
 
@@ -168,7 +168,7 @@ Three other event/raster variants in this pass were reverted before measurement:
 
 ## Follow-up: inline ARM collision-vector clear (2026-11-29)
 
-`a26/raster.c` now clears the 160 active `colvect` bytes with five inline ARM `stmia` bursts of seven low registers plus five trailing word stores. The old loop compiled to one Thumb→ARM `memset()` veneer call on every drawn line; the explicit sequence keeps the same byte range and values but removes the call. Plugin SHA-256 `a28ad7efbfd5d755556bc299ddba362506f6692462c2ae31a9ca8dc9906729e4`; this intermediate candidate was later shipped in release `0.1.16`, on top of the skipped-line build in `docs/provenance/scaling-lookup-table.md`.
+`2600gba/raster.c` now clears the 160 active `colvect` bytes with five inline ARM `stmia` bursts of seven low registers plus five trailing word stores. The old loop compiled to one Thumb→ARM `memset()` veneer call on every drawn line; the explicit sequence keeps the same byte range and values but removes the call. Plugin SHA-256 `a28ad7efbfd5d755556bc299ddba362506f6692462c2ae31a9ca8dc9906729e4`; this intermediate candidate was later shipped in release `0.1.16`, on top of the skipped-line build in `docs/provenance/scaling-lookup-table.md`.
 
 At the TV10→41 Normal/Off/Scaling On gate (`GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, `GATE_STOP_PC_PATTERN=0xF9F4`), `78,989,621 → 77,250,227` cycles (**2.20%** fewer, 3/3; **22.32%** total vs `fc67aa01…`, **12.50%** below `0.1.15`). Start `PC=0xF9F9`/`clk=182308` and stop `PC=0xF9F4`/`clk=799668`/`clkcount=3` are unchanged. Start/stop game RAM, TIA read/write, RIOT, CPU registers, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4` all match exactly; `load_failures=0` on every run.
 
@@ -195,7 +195,7 @@ Rejected alternatives in this pass: extending the aligned word path to four equa
 
 ## Follow-up: normal-priority playfield-first ordering (2026-11-29)
 
-`a26/raster.c` now tests `BL_MASK | PF_MASK` before the two player/missile groups in `draw_vector1()`'s normal-priority branch. Player and missile bits still win when they overlap playfield/ball bits, so the resolved color is unchanged; reversed priority is untouched. Playfield pixels are common on the measured rows, so they now avoid two player-bit tests. Plugin SHA-256 `c3d815fcb180f82875b5f5be1cfd8f12d1aa827da64c07daee7689521b748bed`; this is the published `0.1.16` build on top of the inline clear above, and the re-downloaded release asset matched this SHA.
+`2600gba/raster.c` now tests `BL_MASK | PF_MASK` before the two player/missile groups in `draw_vector1()`'s normal-priority branch. Player and missile bits still win when they overlap playfield/ball bits, so the resolved color is unchanged; reversed priority is untouched. Playfield pixels are common on the measured rows, so they now avoid two player-bit tests. Plugin SHA-256 `c3d815fcb180f82875b5f5be1cfd8f12d1aa827da64c07daee7689521b748bed`; this is the published `0.1.16` build on top of the inline clear above, and the re-downloaded release asset matched this SHA.
 
 At the TV10→41 Normal/Off/Scaling On gate (`GATE_START_PC=0xF9F9`, `GATE_START_CLK=182308`, `GATE_STOP_PC_PATTERN=0xF9F4`), `77,250,227 → 77,157,834` cycles (**0.12%** fewer, 3/3; **22.41%** total vs `fc67aa01…`, **12.61%** below `0.1.15`). Start/stop CPU, game RAM, TIA read/write, RIOT, `bscreen`, VRAM and capture FNV64 `367C55793E5697C4` all match the inline-clear build exactly; `load_failures=0` on every run.
 
