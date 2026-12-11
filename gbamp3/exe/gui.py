@@ -220,6 +220,13 @@ def encode_folder(folder, out_root, rate, bitrate_kbps, overwrite, log):
 
 
 def headless_main(argv):
+    # The GUI reads our stdout through a pipe: without line buffering
+    # Python block-buffers it and progress lines only appear in
+    # batches (or at exit), so the log window looks frozen.
+    try:
+        sys.stdout.reconfigure(line_buffering=True)
+    except Exception:
+        pass
     # Current: --mp3-encode <folder> <outfolder> <rate> <bitrate> <overwrite>
     # Legacy:  --mp3-encode <folder> <rate> <bitrate> <overwrite>
     if len(argv) == 6:
@@ -239,7 +246,8 @@ def headless_main(argv):
     if not out_root:
         out_root = os.path.join(os.path.abspath(folder), OUT_DIRNAME)
     ok, failed = encode_folder(folder, out_root, rate, bitrate,
-                               overwrite, print)
+                               overwrite,
+                               lambda msg: print(msg, flush=True))
     return 1 if failed else 0
 
 class App:
@@ -306,10 +314,6 @@ class App:
         self.cancel_btn = ttk.Button(btns, text="Cancel", command=self.cancel,
                                      state="disabled")
         self.cancel_btn.pack(side="left", padx=6)
-        ttk.Label(btns,
-                  text="Mono copies; output defaults to <folder>/GBAmp3"
-                  ).pack(side="left", padx=10)
-
         self.log_box = tk.Text(root, height=10, wrap="word")
         self.log_box.pack(fill="both", expand=True, padx=8, pady=8)
 
@@ -377,7 +381,12 @@ class App:
                 self.log_box.see("end")
         except queue_mod.Empty:
             pass
-        self.root.after(100, self.drain_log)
+        except Exception:
+            pass  # never let the pump chain die silently
+        try:
+            self.root.after(100, self.drain_log)
+        except Exception:
+            pass
 
     def start_encode(self):
         folder = self.folder_var.get().strip()
@@ -414,6 +423,7 @@ class App:
         env = dict(os.environ)
         for var in ("TEMP", "TMP", "TMPDIR"):
             env[var] = out_root
+        env["PYTHONUNBUFFERED"] = "1"
         args = [sys.executable, "--mp3-encode", folder, out_root,
                 rate, bitrate, overwrite]
         self.encode_btn.config(state="disabled")
@@ -428,8 +438,14 @@ class App:
         proc = self.proc
         if proc is None or proc.stdout is None:
             return
-        for line in proc.stdout:
-            self.log(line.rstrip("\n"))
+        # readline loop (not for-line iteration, whose hidden buffer
+        # can hold lines back): each child line reaches the log box
+        # as soon as the child writes it.
+        while True:
+            line = proc.stdout.readline()
+            if not line:
+                break
+            self.log(line.rstrip("\r\n"))
 
     def _wait_proc(self):
         rc = self.proc.wait()
