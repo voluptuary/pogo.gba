@@ -194,7 +194,7 @@ void rommenu(void) {
 
 	if(pogoshell)
 	{
-		loadcart(0,g_emuflags&0x304);		//Also save country
+		loadcart(0,g_emuflags&0x300);		//Modified in this repository: mask matches the rommenu/restart path (0x300, no USCOUNTRY). The country-based joycode stub (io.s) is layout-fragile and Bloody Wolf (U) hangs on first load with USCOUNTRY set while loading fine after a menu Restart (which masks it out); keeping first load identical to restart removes the divergence. The filename country detection above now only affects the UI Machine label.
 	}
 	else
 	{

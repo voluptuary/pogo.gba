@@ -284,6 +284,20 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   WAITCNT timing effects, so harness boots are unchanged apart
   from capture phase; hardware retest of the failing games is
   the confirmation (candidate `pce-269fd365`).
+- **First-load emuflags aligned with restart (2026-12-11, owner
+  report: Bloody Wolf does not load directly but loads after
+  menu Restart):** the Pogoshell first-load path passed
+  `g_emuflags & 0x304` (USCOUNTRY from the filename check),
+  while the rommenu/restart path passes
+  `romflags | (g_emuflags & 0x300)` — romflags read zero from
+  the synthesized header tail, so restart loads always ran
+  with USCOUNTRY clear (joycode JP stub). First load now uses
+  the same `& 0x300` mask, making direct load identical to
+  the restart load the owner verified working. (The US
+  joycode stub is an address-as-instruction trick in `io.s`
+  whose immediate depends on layout; the JP stub is the
+  owner-proven path.) Hardware retest pending
+  (candidate `pce-18585d44`).
 - CD-ROM games need a System Card BIOS (not available); the CD
   path is untested. Multiboot client (`mbclient.c`, `bootclient*`)
   is built verbatim from upstream.
