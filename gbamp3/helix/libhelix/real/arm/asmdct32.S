@@ -12,8 +12,8 @@
    regs: r4=buf r5=dest r6=offset r7=oddBlock r8=es r9=cptr r10=chunk/d r11=endptr
    stack slots (sub sp,#80): A0..A7=[sp,#0..28] B0..B7=[sp,#32..60] tmp=[sp,#64] COS4=[sp,#72] */
 xmp3_FDCT32:
-	ldr r10,[sp,#0]
 	stmfd sp!,{r4-r11,lr}
+	ldr r10,[sp,#36]	@ gb arg. Modified in this repository: load AFTER stmfd (was before, clobbering caller r10 with gb: broke stereo decode layout-dependently)
 	sub sp,sp,#80
 	mov r4,r0
 	mov r5,r1
