@@ -1,10 +1,10 @@
 /* Modified in this repository: hand-written ARM assembly idct9 for
  * GBAmp3 (replaces the static inline C version in imdct.c; identical
- * fixed-point arithmetic via SMULL highs). Runs from EWRAM (IWRAM budget). */
+ * fixed-point arithmetic via SMULL highs). Runs from IWRAM. */
 	.syntax unified
 	.cpu arm7tdmi
 	.arm
-	.section .ewram,"ax",%progbits
+	.section .iwram,"ax",%progbits
 	.global idct9
 	.type idct9,%function
 /* args: r0 = x (int[9], in-place)

@@ -31,7 +31,7 @@ mono mix; for independent L/R files only the left channel is heard.
 MP3 decoding is still compute-bound on the GBA CPU. Measured in
 the harnesses (on-screen CPU figure, decode only):
 
-- 22.05 kHz mono: ~90–110% — essentially realtime
+- 22.05 kHz mono: ~83% (sine) to ~90% (dense content) — realtime
 - 32 kHz mono: ~130% — occasional gaps
 - 44.1 kHz stereo (channel-0 decode): ~167% — frequent gaps
 

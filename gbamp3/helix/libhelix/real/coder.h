@@ -256,8 +256,48 @@ typedef struct _SubbandInfo {
 } SubbandInfo;
 
 /* bitstream.c */
+/* Modified in this repository: GetBits/RefillBitstreamCache inlined
+ * here (bodies verbatim from bitstream.c) so Huffman decode loops
+ * avoid a call per symbol chunk. */
+static __inline void RefillBitstreamCache(BitStreamInfo *bsi)
+{
+	int nBytes = bsi->nBytes;
+	if (nBytes >= 4) {
+		bsi->iCache  = (*bsi->bytePtr++) << 24;
+		bsi->iCache |= (*bsi->bytePtr++) << 16;
+		bsi->iCache |= (*bsi->bytePtr++) <<  8;
+		bsi->iCache |= (*bsi->bytePtr++);
+		bsi->cachedBits = 32;
+		bsi->nBytes -= 4;
+	} else {
+		bsi->iCache = 0;
+		while (nBytes--) {
+			bsi->iCache |= (*bsi->bytePtr++);
+			bsi->iCache <<= 8;
+		}
+		bsi->iCache <<= ((3 - bsi->nBytes)*8);
+		bsi->cachedBits = 8*bsi->nBytes;
+		bsi->nBytes = 0;
+	}
+}
+static __inline unsigned int GetBits(BitStreamInfo *bsi, int nBits)
+{
+	unsigned int data, lowBits;
+	nBits &= 0x1f;
+	data = bsi->iCache >> (31 - nBits);
+	data >>= 1;
+	bsi->iCache <<= nBits;
+	bsi->cachedBits -= nBits;
+	if (bsi->cachedBits < 0) {
+		lowBits = -bsi->cachedBits;
+		RefillBitstreamCache(bsi);
+		data |= bsi->iCache >> (32 - lowBits);
+		bsi->cachedBits -= lowBits;
+		bsi->iCache <<= lowBits;
+	}
+	return data;
+}
 void SetBitstreamPointer(BitStreamInfo *bsi, int nBytes, unsigned char *buf);
-unsigned int GetBits(BitStreamInfo *bsi, int nBits);
 int CalcBitsUsed(BitStreamInfo *bsi, unsigned char *startBuf, int startOffset);
 
 /* dequant.c, dqchan.c, stproc.c */

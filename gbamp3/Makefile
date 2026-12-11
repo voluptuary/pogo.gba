@@ -33,7 +33,7 @@ SC_ASM		:= $(GBASD)/src/supercard_io.s $(GBASD)/src/supercard_write.s
 HELIX_SRC	:= helix/helix_mp3.c $(wildcard helix/libhelix/*.c) $(filter-out helix/libhelix/real/polyphase.c helix/libhelix/real/dct32.c,$(wildcard helix/libhelix/real/*.c))
 HELIX_OBJS	:= $(foreach f,$(HELIX_SRC),$(BUILD)/$(notdir $(f:.c=.o)))
 
-OBJS	:= $(BUILD)/startup.o $(BUILD)/main.o $(BUILD)/sc_disk.o $(HELIX_OBJS) $(BUILD)/asmpoly_gcc.o $(BUILD)/asmdct32.o $(BUILD)/asmdct9.o \
+OBJS	:= $(BUILD)/startup.o $(BUILD)/main.o $(BUILD)/sc_disk.o $(HELIX_OBJS) $(BUILD)/asmpoly_gcc.o $(BUILD)/asmdct32.o $(BUILD)/asmdct9.o $(BUILD)/asmdequant.o \
 			$(patsubst $(GBASD)/src/%.c,$(BUILD)/gbasd-%.o,$(GBASD_SRC)) \
 			$(patsubst $(GBASD)/fatfs/%.c,$(BUILD)/fatfs-%.o,$(FATFS_SRC)) \
 			$(patsubst $(GBASD)/src/%.s,$(BUILD)/gbasd-%.o,$(SC_ASM))
@@ -80,6 +80,9 @@ $(BUILD)/asmdct32.o: helix/libhelix/real/arm/asmdct32.S | $(BUILD)
 	$(CC) $(ASFLAGS) -marm -c $< -o $@
 
 $(BUILD)/asmdct9.o: helix/libhelix/real/arm/asmdct9.S | $(BUILD)
+	$(CC) $(ASFLAGS) -marm -c $< -o $@
+
+$(BUILD)/asmdequant.o: helix/libhelix/real/arm/asmdequant.S | $(BUILD)
 	$(CC) $(ASFLAGS) -marm -c $< -o $@
 
 $(OUT).elf: $(OBJS)

@@ -109,6 +109,8 @@ static __inline short ClipToShort(int x, int fracBits)
  * TODO:        add 32-bit version for platforms where 64-bit mul-acc is not supported
  *                (note max filter gain - see polyCoef[] comments)
  **************************************************************************************/
+/* Modified in this repository: run from IWRAM. */
+__attribute__((section(".iwram")))
 void PolyphaseMono(short *pcm, int *vbuf, const int *coefBase)
 {	
 	int i;
@@ -222,6 +224,8 @@ void PolyphaseMono(short *pcm, int *vbuf, const int *coefBase)
  *
  * TODO:        add 32-bit version for platforms where 64-bit mul-acc is not supported
  **************************************************************************************/
+/* Modified in this repository: run from IWRAM. */
+__attribute__((section(".iwram")))
 void PolyphaseStereo(short *pcm, int *vbuf, const int *coefBase)
 {
 	int i;

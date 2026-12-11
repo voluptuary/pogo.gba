@@ -304,7 +304,12 @@ source, comply with all applicable licenses.
   in `DecodeFrame`, channel-1 dequantize/joint-stereo skip in
   `Dequantize`, single IMDCT, mono polyphase branch in `Subband`),
   marked at each site; the wrapper enables it unconditionally in
-  `helix_mp3_init`.
+  `helix_mp3_init`. Hand-written ARM assembly replacements for
+  `FDCT32` (`real/arm/asmdct32.S`), `idct9` (`real/arm/asmdct9.S`)
+  and `DequantBlock` (`real/arm/asmdequant.S`), all bit-exact vs
+  the C versions (Unicorn-verified), plus `GetBits`/
+  `RefillBitstreamCache` inlined into `coder.h` and `restrict` on
+  `DequantBlock` parameters.
 
 ## argie EZ-FLASH .AGV player/encoder sources
 

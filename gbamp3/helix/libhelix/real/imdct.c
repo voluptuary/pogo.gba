@@ -130,6 +130,8 @@ static void AntiAlias(int *x, int nBfly)
  *              all blocks gain at least 1 guard bit via window (long blocks get extra
  *                sign bit, short blocks can have one addition but max gain < 1.0)
  **************************************************************************************/
+/* Modified in this repository: run from IWRAM. */
+__attribute__((section(".iwram")))
 static void WinPrevious(int *xPrev, int *xPrevWin, int btPrev)
 {
 	int i, x, *xp, *xpwLo, *xpwHi, wLo, wHi;
@@ -183,6 +185,8 @@ static void WinPrevious(int *xPrev, int *xPrevWin, int btPrev)
  *
  * Return:      updated mOut (from new outputs y)
  **************************************************************************************/
+/* Modified in this repository: run from IWRAM. */
+__attribute__((section(".iwram")))
 static int FreqInvertRescale(int *y, int *xPrev, int blockIdx, int es)
 {
 	int i, d, mOut;
@@ -268,8 +272,6 @@ void idct9(int *x);
  *      fastWin[2*j+1] = c(j)*(s(j) - c(j))
  * format = Q30
  */
-/* Modified in this repository: table in EWRAM (IWRAM budget). */
-__attribute__((section(".ewram")))
 int fastWin36[18] = {
 	0x42aace8b, 0xc2e92724, 0x47311c28, 0xc95f619a, 0x4a868feb, 0xd0859d8c,
 	0x4c913b51, 0xd8243ea0, 0x4d413ccc, 0xe0000000, 0x4c913b51, 0xe7dbc161,

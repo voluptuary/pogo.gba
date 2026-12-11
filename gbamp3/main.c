@@ -766,7 +766,7 @@ static int load_track(Mp3 *m, BrowserEntry *e)
         m->duration_sec = (uint32_t)((abits * 8ull) / ((uint64_t)m->kbps * 1000ull));
     }
     /* Prefill ring to ~48K samples (or EOF). */
-    while (m->write_head < 49152u) {
+    while (m->write_head < 16384u) /* prime: smaller prefill = shorter reload silence */ {
         if (mp3_decode_one(m) == 0) break;
     }
     return 0;
@@ -802,7 +802,7 @@ static void seek_to_sample(Mp3 *m, uint64_t target)
     m->samples_played = 0;
     m->dma_base = 0;
     m->ended = 0;
-    while (m->write_head < 49152u) {
+    while (m->write_head < 16384u) /* prime: smaller prefill = shorter reload silence */ {
         if (mp3_decode_one(m) == 0) break;
     }
 }
