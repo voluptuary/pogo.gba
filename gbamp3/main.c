@@ -434,6 +434,75 @@ static int scan_dir(const char *dir)
     return entry_count;
 }
 
+/* Directory search for browser staging. The kernel leaves the ABI
+ * path string empty for appended launches, so the selected file's
+ * directory often must be found by searching: check candidate dirs
+ * (root + common folders, then subdirectories to depth 2) for the
+ * ABI filename, else the first directory containing any .mp3. */
+static int dir_has_mp3(const char *dir, const char *want)
+{
+    DIR d;
+    FILINFO fno;
+    if (f_opendir(&d, dir) != FR_OK) return 0;
+    for (;;) {
+        FRESULT fr = f_readdir(&d, &fno);
+        if (fr != FR_OK || fno.fname[0] == 0) break;
+        if (fno.fattrib & AM_DIR) continue;
+        if (!ends_with_ci(fno.fname, ".mp3")) continue;
+        if (!want[0] || name_equal_ci(fno.fname, want)) { f_closedir(&d); return 1; }
+    }
+    f_closedir(&d);
+    return 0;
+}
+
+static int slash_count(const char *s)
+{
+    int n = 0;
+    while (*s) { if (*s++ == '/') n++; }
+    return n;
+}
+
+/* Stage the browser in the directory containing `want` (or the first
+ * directory with any .mp3 when want is empty). Returns scan count. */
+static int find_music_dir(const char *want)
+{
+    static char queue[24][PATH_CAP] __attribute__((section(".sbss")));
+    static char fallback[PATH_CAP] __attribute__((section(".sbss")));
+    static const char *const roots[] = { "/", "/ROMS", "/MUSIC", "/MP3", "/MEDIA", "/AUDIO" };
+    int qh = 0, qt = 0, have_fallback = 0;
+    for (unsigned i = 0; i < sizeof(roots) / sizeof(roots[0]) && qt < 24; i++)
+        str_copy(queue[qt++], roots[i], PATH_CAP);
+    while (qh < qt) {
+        char *dir = queue[qh++];
+        if (dir_has_mp3(dir, want)) return scan_dir(dir);
+        if (!have_fallback && dir_has_mp3(dir, "")) {
+            str_copy(fallback, dir, PATH_CAP);
+            have_fallback = 1;
+        }
+        if (slash_count(dir) >= 3 || qt >= 24) continue;
+        DIR d;
+        FILINFO fno;
+        if (f_opendir(&d, dir) != FR_OK) continue;
+        for (;;) {
+            FRESULT fr = f_readdir(&d, &fno);
+            if (fr != FR_OK || fno.fname[0] == 0) break;
+            if (!(fno.fattrib & AM_DIR)) continue;
+            if (fno.fname[0] == '.') continue;
+            char *dst = queue[qt];
+            int o = 0;
+            for (const char *s = dir; *s && o < PATH_CAP - 2; s++) dst[o++] = *s;
+            if (o && dst[o - 1] != '/') dst[o++] = '/';
+            for (const char *s = fno.fname; *s && o < PATH_CAP - 1; s++) dst[o++] = *s;
+            dst[o] = 0;
+            if ((int)strlen(dst) >= PATH_CAP) continue; /* does not fit: skip */
+            qt++;
+            if (qt >= 24) break;
+        }
+        f_closedir(&d);
+    }
+    return have_fallback ? scan_dir(fallback) : 0;
+}
+
 /* ---------------- MP3 player ---------------- */
 #define AUDIO_RING_PERIOD 65536u
 #define AUDIO_MIRROR_SIZE 8192u
@@ -530,19 +599,37 @@ static void hx_setup_io(Mp3 *m)
  * L==R already) to mono u8 samples in the ring at write_head. */
 static void write_ring(Mp3 *m, const int16_t *pcm, int nframes)
 {
-    int vol = opt_volume;
-    uint32_t ring_off = m->write_head & (AUDIO_RING_PERIOD - 1);
-    for (int i = 0; i < nframes; i++) {
-        int32_t s = ((int32_t)pcm[i * 2] + (int32_t)pcm[i * 2 + 1]) >> 1;
-        if (i < 1152) eq_frame[i] = (int16_t)s;
-        int32_t scaled = (s * vol) / 100;
-        int32_t u = (scaled >> 8) + 128;
-        if (u < 0) u = 0;
-        if (u > 255) u = 255;
-        audio_ring[ring_off] = (uint8_t)u;
-        if (ring_off < AUDIO_MIRROR_SIZE)
-            audio_ring[AUDIO_RING_PERIOD + ring_off] = (uint8_t)u;
-        ring_off = (ring_off + 1) & (AUDIO_RING_PERIOD - 1);
+    /* Optimized (2026-12-11): the previous per-sample division by
+     * 100 cost ~23% of total CPU on real-music files (measured),
+     * starving the ring into silence bursts. Volume scale is now
+     * fixed-point applied once per chunk, and the copy loops are
+     * pointer-based segments without per-sample indexing/masking. */
+    int vol_q = (opt_volume * 128) / 100;
+    uint32_t off = m->write_head & (AUDIO_RING_PERIOD - 1);
+    const int16_t *p = pcm;
+    int done = 0;
+    while (done < nframes) {
+        int n = (int)(AUDIO_RING_PERIOD - off);
+        uint8_t *d = &audio_ring[off];
+        uint8_t *mir = (off < AUDIO_MIRROR_SIZE)
+                           ? &audio_ring[AUDIO_RING_PERIOD + off] : NULL;
+        int mleft = mir ? (int)(AUDIO_MIRROR_SIZE - off) : 0;
+        int i;
+        if (n > nframes - done) n = nframes - done;
+        if (mleft > n) mleft = n;
+        for (i = 0; i < n; i++) {
+            int32_t s = ((int32_t)p[0] + (int32_t)p[1]) >> 1;
+            int32_t u;
+            p += 2;
+            eq_frame[done + i] = (int16_t)s;
+            u = ((s * vol_q) >> 7 >> 8) + 128;
+            if (u < 0) u = 0;
+            if (u > 255) u = 255;
+            *d++ = (uint8_t)u;
+            if (i < mleft) *mir++ = (uint8_t)u;
+        }
+        done += n;
+        off = 0;
     }
     m->write_head += (uint32_t)nframes;
     m->decoded_total += (uint32_t)nframes;
@@ -582,13 +669,19 @@ static void mp3_fill_ring(Mp3 *m)
 {
     /* Bounded bursts keep key polling responsive even when a decode
      * chunk takes several emulated frames (long bursts starve input
-     * polling and make taps get missed between iterations). */
-    for (int i = 0; i < 2; i++) {
+     * polling and make taps get missed between iterations). The
+     * first two chunks are unconditional (when below target); extra
+     * chunks only fire when the ring is nearly empty, where losing
+     * a key tap beats losing audio continuity. */
+    for (int i = 0; i < 6; i++) {
         /* Signed: when starved, samples_played runs ahead of write_head
          * (timers keep counting) and unsigned ahead would wrap huge and
-         * permanently stall refill. */
+         * permanently stall refill. Fill target is most of the ring:
+         * at >90% total load the small deficit drains a shallow buffer
+         * in seconds (audible chop), while a deep buffer stretches
+         * the same deficit into rare, brief pauses. */
         int32_t ahead = (int32_t)(m->write_head - m->samples_played);
-        if (ahead >= 8192) return;
+        if (ahead >= 49152) return; /* burst up to 6 chunks while below target */
         if (mp3_decode_one(m) == 0) return;
     }
 }
@@ -964,11 +1057,58 @@ static void draw_player_info(Mp3 *m)
             draw_str_right(232, 31, cpu, TEXT_NORMAL);
     }
 }
-static void draw_player_meta(Mp3 *m)
+/* Long metadata lines marquee-scroll while playing: hold at the
+ * start, step one character every ~150 ms, hold at the end, wrap.
+ * Only the line band is repainted, and only when its offset changes. */
+#define META_FIT 29        /* chars that fit from x=8 on 240px screen */
+#define META_HOLD 8        /* scroll ticks to hold at each end */
+static char meta_shown[3][64] __attribute__((section(".sbss")));
+static int meta_last_off[3] = { -1, -1, -1 };
+static uint32_t meta_base_frame;
+static void draw_meta_line(int idx, int y, const char *s, uint32_t frame_no)
+{
+    int len = (int)strlen(s);
+    int off = 0;
+    if (len > META_FIT) {
+        int maxoff = len - META_FIT;
+        uint32_t tick = (frame_no - meta_base_frame) / 9u;
+        uint32_t cyc = (uint32_t)(maxoff + 2 * META_HOLD);
+        uint32_t pos = cyc ? tick % cyc : 0;
+        if (pos >= (uint32_t)META_HOLD)
+            off = (int)(pos - META_HOLD);
+        if (off > maxoff) off = maxoff;
+    }
+    if (meta_last_off[idx] == off && strcmp_n(meta_shown[idx], s) == 0)
+        return;
+    fill_rect(0, y - 2, 240, 11, MENU_BG);
+    if (len > META_FIT) {
+        char tmp[META_FIT + 1];
+        int i;
+        for (i = 0; i < META_FIT && s[off + i]; i++) tmp[i] = s[off + i];
+        tmp[i] = 0;
+        draw_str(8, y, tmp, TEXT_NORMAL, 1);
+    } else if (len) {
+        draw_str(8, y, s, TEXT_NORMAL, 1);
+    }
+    str_copy(meta_shown[idx], s, sizeof(meta_shown[idx]));
+    meta_last_off[idx] = off;
+}
+static void player_meta_scroll_update(Mp3 *m, uint32_t frame_no)
+{
+    static const int ys[3] = { 4, 13, 22 };
+    int i;
+    if (!m->playing) return; /* scroll only while playing */
+    for (i = 0; i < 3; i++)
+        draw_meta_line(i, ys[i], meta_shown[i], frame_no);
+}
+static void draw_player_meta(Mp3 *m, uint32_t frame_no)
 {
     fill_rect(0, 0, 240, 160, MENU_BG);
-    draw_str(8, 4, m->meta.title, TEXT_NORMAL, 1);
-    if (m->meta.artist[0]) draw_str(8, 13, m->meta.artist, TEXT_NORMAL, 1);
+    meta_base_frame = frame_no;
+    meta_last_off[0] = meta_last_off[1] = meta_last_off[2] = -1;
+    draw_meta_line(0, 4, m->meta.title, frame_no);
+    if (m->meta.artist[0]) draw_meta_line(1, 13, m->meta.artist, frame_no);
+    else { meta_shown[1][0] = 0; }
     {
         char line[64];
         line[0] = 0;
@@ -982,7 +1122,8 @@ static void draw_player_meta(Mp3 *m)
             if (line[0]) str_append(line, sizeof(line), " - ");
             str_append(line, sizeof(line), m->meta.genre);
         }
-        if (line[0]) draw_str(8, 22, line, TEXT_NORMAL, 1);
+        if (line[0]) draw_meta_line(2, 22, line, frame_no);
+        else meta_shown[2][0] = 0;
     }
     draw_player_info(m);
     menu_bottom();
@@ -1145,10 +1286,11 @@ static void player_seek_rel(int seconds)
 static int player_loop(void)
 {
     int sel = 0;
+    int starved = 0;
     uint16_t prev = keys_now();
     uint32_t frame_no = 0;
     uint32_t last_load_shown = 0xFFFFFFFFu;
-    draw_player_meta(&mp3);
+    draw_player_meta(&mp3, 0);
     menu_lines_invalidate();
     for (int b = 0; b < 8; b++) { eq_mag[b] = 0; eq_peak[b] = 0; }
     eq_draw();
@@ -1162,6 +1304,28 @@ static int player_loop(void)
         if (mp3.playing &&
             (int32_t)(mp3.samples_played - mp3.dma_base) >= (int32_t)(AUDIO_RING_PERIOD + 128u))
             audio_start_dma_at(&mp3);
+        /* Ring starvation: samples_played is timer-derived and free-runs
+         * ahead of decode under sustained >100% load; DMA then reads
+         * unwritten ring (DC silence with burst garbage). Freeze the
+         * playback clock instead: stop DMA/timers until the ring is
+         * refilled at full decode pace, then resume in place. Playback
+         * pauses briefly rather than emitting silence/noise. */
+        if (!mp3.playing) starved = 0;
+        if (mp3.playing && !starved && !mp3.dec_eof &&
+            (int32_t)(mp3.write_head - mp3.samples_played) < 2048) {
+            stop_audio();
+            starved = 1;
+        }
+        if (starved) {
+            for (int i = 0; i < 8; i++) {
+                if (mp3_decode_one(&mp3) == 0) break;
+            }
+            if (mp3.dec_eof ||
+                (int32_t)(mp3.write_head - mp3.samples_played) >= 24576) {
+                audio_restart_at_current(&mp3);
+                starved = 0;
+            }
+        }
         /* Track end: input exhausted and every decoded sample played. */
         if (mp3.playing && mp3.dec_eof &&
             mp3.samples_played >= mp3.write_head) {
@@ -1181,7 +1345,7 @@ static int player_loop(void)
             prev = keys_now();
             if (was_playing) audio_restart_at_current(&mp3);
             /* Menu painted over the screen: redraw player. */
-            draw_player_meta(&mp3);
+            draw_player_meta(&mp3, frame_no);
             menu_lines_invalidate();
             eq_draw();
             draw_player_progress(&mp3);
@@ -1234,10 +1398,14 @@ static int player_loop(void)
             for (int i = 0; i < CTRL_COUNT; i++)
                 menu_line(4 + i, 88 + i * 9, items[i], i == sel);
         }
-        if ((frame_no % 6u) == 0 && mp3.playing) {
+        /* EQ Goertzel is software-float heavy on ARM7; at high decode
+         * load it alone can push total CPU over 100% and starve the
+         * ring, so drop it under load (bars simply stop updating). */
+        if ((frame_no % 6u) == 0 && mp3.playing && mp3.load_permille < 850u) {
             eq_update(&mp3);
             eq_draw();
         }
+        player_meta_scroll_update(&mp3, frame_no);
         if ((frame_no % 15u) == 0) {
             load_meter_update(mp3.decoded_total);
             if (mp3.load_permille / 10u != last_load_shown) {
@@ -1494,12 +1662,16 @@ int main(void)
             }
         }
         int found = scan_dir(start_dir);
-        if (!found && strcmp_n(start_dir, "/") != 0) found = scan_dir("/");
-        if (!found) {
-            static const char *const tries[] = { "/ROMS", "/MUSIC", "/MP3", "/MEDIA", "/AUDIO" };
-            for (unsigned i = 0; i < sizeof(tries) / sizeof(tries[0]) && !found; i++)
-                found = scan_dir(tries[i]);
-        }
+        /* The ABI path string is empty for appended launches and
+         * the derived dir may simply not contain the file (album
+         * subfolders): if the selected file is not in the staged
+         * listing, search the tree for its directory. */
+        int have_sel = 0;
+        if (abi_file[0])
+            for (int i = 0; i < entry_count; i++)
+                if (name_equal_ci(entries[i].name, abi_file)) { have_sel = 1; break; }
+        if (!found || (abi_file[0] && !have_sel))
+            found = find_music_dir(abi_file);
         int sel = 0;
         if (abi_file[0]) {
             for (int i = 0; i < entry_count; i++)

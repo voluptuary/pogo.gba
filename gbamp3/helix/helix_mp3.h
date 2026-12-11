@@ -48,6 +48,7 @@ typedef struct
     int mp3_buffer_bytes_left;
     int16_t *pcm_buffer;
     size_t pcm_samples_left;
+    size_t pcm_frame_total;   /* samples in current frame (post mono-duplicate) */
     size_t current_pcm_frame;
     uint32_t current_sample_rate;
     uint32_t current_bitrate;

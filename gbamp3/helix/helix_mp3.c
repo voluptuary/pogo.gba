@@ -100,6 +100,7 @@ static size_t helix_mp3_decode_next_frame(helix_mp3_t *mp3)
             if (frame_info.nChans == 1) {
                 helix_mp3_convert_pcm_mono_to_stereo(mp3); // Output data always in 2-channel format
             }
+            mp3->pcm_frame_total = mp3->pcm_samples_left;
 
             pcm_samples_read = mp3->pcm_samples_left;
             break;
@@ -151,9 +152,11 @@ int helix_mp3_init(helix_mp3_t *mp3, const helix_mp3_io_t *io)
     do {
         /* Initialize decoder */
         mp3->dec = MP3InitDecoder();
-        /* Modified in this repository: GBAmp3 decodes everything as
-         * mono (half the transform work on stereo files). */
-        MP3SetForceMono(mp3->dec, 1);
+        /* Modified in this repository: MP3SetForceMono is NOT used.
+         * It made MPEG2 mono files decode to silence (owner-confirmed
+         * on hardware + ring dumps: counters advance, output PCM is
+         * all zero), while stereo files downmix correctly in
+         * write_ring's L/R average. Mono files need no forcing. */
         if (mp3->dec == NULL) {
             err = -ENOMEM;
             break;
@@ -254,8 +257,13 @@ size_t helix_mp3_read_pcm_frames_s16(helix_mp3_t *mp3, int16_t *buffer, size_t f
     while (1) {
         const size_t samples_to_consume = HELIX_MP3_MIN(mp3->pcm_samples_left, samples_to_read);
         
-        /* Get samples from in-memory PCM buffer */
-        memcpy(&buffer[samples_read], &mp3->pcm_buffer[HELIX_MP3_MAX_SAMPLES_PER_FRAME - mp3->pcm_samples_left], samples_to_consume * sizeof(*mp3->pcm_buffer));
+        /* Get samples from in-memory PCM buffer. libhelix writes the
+         * frame PCM at the START of pcm_buffer (outputSamps samples:
+         * 2304 for MPEG1, 1152 for MPEG2), so the consumed offset is
+         * frame_total - left, NOT MAX - left. The old MAX-based
+         * offset read the zero tail for every MPEG2 frame (silent
+         * output at 22050/24000/16000 Hz, any channel layout). */
+        memcpy(&buffer[samples_read], &mp3->pcm_buffer[mp3->pcm_frame_total - mp3->pcm_samples_left], samples_to_consume * sizeof(*mp3->pcm_buffer));
 
         mp3->current_pcm_frame += (samples_to_consume / HELIX_MP3_SAMPLES_PER_FRAME);
         mp3->pcm_samples_left -= samples_to_consume;
