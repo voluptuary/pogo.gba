@@ -271,6 +271,19 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   Hardware load/gameplay on GB Micro + SuperChis is owner-
   confirmed for 021 and 026 (see above; Bonk black on 022/023 —
   both carry the wrong CR gates).
+- **WAITCNT overwrite removed (2026-12-11, owner report: Bloody
+  Wolf and several other games fail on this plugin but play on
+  the SuperFW built-in emulator):** `boot.s` forced
+  `WAITCNT=0x0014` at startup. SuperFW's embedded scptch build
+  carries a documented manual WAITCNT patch that NOPs exactly
+  that store, leaving the kernel's `0x4000` in place; PocketNES'
+  `waitcnt.s` probe documents the same SuperCard-SDRAM misread
+  hazard (SuperFW only patches WAITCNT writes of database
+  games, not plugins). The store is now a nop in `src/boot.s`,
+  mirroring scptch byte-for-byte at that spot. mGBA ignores
+  WAITCNT timing effects, so harness boots are unchanged apart
+  from capture phase; hardware retest of the failing games is
+  the confirmation (candidate `pce-269fd365`).
 - CD-ROM games need a System Card BIOS (not available); the CD
   path is untested. Multiboot client (`mbclient.c`, `bootclient*`)
   is built verbatim from upstream.
