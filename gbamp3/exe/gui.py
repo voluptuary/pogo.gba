@@ -10,7 +10,7 @@ Usage modes:
   GBAmp3-Reencoder.exe                  -> open the GUI
   GBAmp3-Reencoder.exe folder [folder|file ...]
                                         -> open the GUI with paths queued
-  GBAmp3-Reencoder.exe --mp3-encode <folder> <outfolder> <rate> <bitrate_kbps> <overwrite:0|1>
+  GBAmp3-Reencoder.exe --mp3-encode <folder> <outfolder> <rate> <bitrate_kbps> <overwrite:0|1> [normalize:0|1]
                          (legacy 4-arg form without <outfolder> defaults
                          the output to <folder>/GBAmp3)
                                         -> hidden headless batch mode used
@@ -30,7 +30,11 @@ every child process is spawned windowless (CREATE_NO_WINDOW) so a
 batch never pops up console windows.
 
 Defaults (22050 Hz mono, 64 kbps) target the GBAmp3 plugin's
-performance envelope on ARM7TDMI (see ../README.md).
+performance envelope on ARM7TDMI (see ../README.md). For the
+smoothest playback on long/loud files use 16000 Hz (decode load
+scales with sample rate) and/or the loudnorm option, which
+normalizes loudness to -16 LUFS / -2 dBTP instead of passing
+hot masters through at full level.
 """
 
 import os
@@ -47,10 +51,11 @@ except ImportError:  # headless encode mode does not need Tk
     tk = ttk = filedialog = messagebox = None
 
 APP_TITLE = "GBAmp3 Re-encoder — mono / 22050 Hz MP3 copies for GBAmp3"
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 
 RATE_CHOICES = [
     ("22050 Hz (recommended for GBAmp3)", "22050"),
+    ("16000 Hz (smoothest playback, voice-grade)", "16000"),
     ("32000 Hz", "32000"),
     ("44100 Hz (original rate class)", "44100"),
 ]
@@ -128,7 +133,7 @@ def _encoder_in_output(out_root):
         return exe, None
 
 
-def encode_one(src, dst, rate, bitrate_kbps, exe=None):
+def encode_one(src, dst, rate, bitrate_kbps, exe=None, norm=False):
     """Encode src -> dst via a .tmp.mp3 staging file in the output dir.
 
     Returns (ok, message). The staging file lives next to the final
@@ -144,8 +149,10 @@ def encode_one(src, dst, rate, bitrate_kbps, exe=None):
         "-vn", "-ac", "1", "-ar", str(rate),
         "-codec:a", "libmp3lame", "-b:a", str(bitrate_kbps),
         "-id3v2_version", "3",
-        tmp,
     ]
+    if norm:
+        cmd += ["-af", "loudnorm=I=-16:TP=-2:LRA=11"]
+    cmd.append(tmp)
     try:
         proc = subprocess.run(cmd, stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, text=True,
@@ -164,7 +171,8 @@ def encode_one(src, dst, rate, bitrate_kbps, exe=None):
     return True, f"{os.path.getsize(dst) // 1024} KiB"
 
 
-def encode_folder(folder, out_root, rate, bitrate_kbps, overwrite, log):
+def encode_folder(folder, out_root, rate, bitrate_kbps, overwrite, log,
+                  norm=False):
     """Batch encode folder -> out_root; log(msg) receives progress lines.
 
     Returns (ok, failed). Every temp location (FFmpeg av_tempfile via
@@ -191,7 +199,8 @@ def encode_folder(folder, out_root, rate, bitrate_kbps, overwrite, log):
     tempfile._tempdir = None
     tempfile.tempdir = tempfile.gettempdir()
     exe, cleanup = _encoder_in_output(out_root)
-    log(f"{len(files)} file(s) -> {out_root} @ {rate} Hz mono, {bitrate_kbps}")
+    log(f"{len(files)} file(s) -> {out_root} @ {rate} Hz mono, {bitrate_kbps}"
+        + (" loudnorm" if norm else ""))
     log(f"encoder: {exe}")
     ok = failed = skipped = 0
     try:
@@ -202,7 +211,7 @@ def encode_folder(folder, out_root, rate, bitrate_kbps, overwrite, log):
                 skipped += 1
                 log(f"[{i}/{len(files)}] SKIP (exists) {rel}")
                 continue
-            good, msg = encode_one(src, dst, rate, bitrate_kbps, exe)
+            good, msg = encode_one(src, dst, rate, bitrate_kbps, exe, norm)
             if good:
                 ok += 1
                 log(f"[{i}/{len(files)}] OK {rel} ({msg})")
@@ -219,7 +228,30 @@ def encode_folder(folder, out_root, rate, bitrate_kbps, overwrite, log):
     return ok, failed
 
 
+def _log_print(msg):
+    # Logging must never abort an encode: under Wine the GUI-subsystem
+    # stdout handle can be invalid, and a closed pipe (reader gone)
+    # raises OSError [Errno 22/32] on flush. Drop the line instead.
+    try:
+        print(msg, flush=True)
+        return
+    except BrokenPipeError:
+        try:
+            devnull = os.open(os.devnull, os.O_WRONLY)
+            os.dup2(devnull, sys.stdout.fileno())
+        except Exception:
+            pass
+        return
+    except OSError:
+        pass
+    try:
+        print(msg, file=sys.stderr, flush=True)
+    except Exception:
+        pass
+
+
 def headless_main(argv):
+    norm = False
     # The GUI reads our stdout through a pipe: without line buffering
     # Python block-buffers it and progress lines only appear in
     # batches (or at exit), so the log window looks frozen.
@@ -229,7 +261,11 @@ def headless_main(argv):
         pass
     # Current: --mp3-encode <folder> <outfolder> <rate> <bitrate> <overwrite>
     # Legacy:  --mp3-encode <folder> <rate> <bitrate> <overwrite>
-    if len(argv) == 6:
+    if len(argv) == 7:
+        folder, out_root, rate, bitrate, overwrite, norm = (
+            argv[1], argv[2], argv[3], argv[4], argv[5] == "1",
+            argv[6] == "1")
+    elif len(argv) == 6:
         folder, out_root, rate, bitrate, overwrite = (
             argv[1], argv[2], argv[3], argv[4], argv[5] == "1")
     elif len(argv) == 5:
@@ -237,17 +273,17 @@ def headless_main(argv):
             argv[1], argv[2], argv[3], argv[4] == "1")
         out_root = os.path.join(os.path.abspath(folder), OUT_DIRNAME)
     else:
-        print("usage: --mp3-encode <folder> <outfolder> <rate> "
-              "<bitrate_kbps> <overwrite:0|1>")
+        _log_print("usage: --mp3-encode <folder> <outfolder> <rate> "
+                   "<bitrate_kbps> <overwrite:0|1> [normalize:0|1]")
         return 2
     if not os.path.isdir(folder):
-        print(f"not a folder: {folder}")
+        _log_print(f"not a folder: {folder}")
         return 2
     if not out_root:
         out_root = os.path.join(os.path.abspath(folder), OUT_DIRNAME)
     ok, failed = encode_folder(folder, out_root, rate, bitrate,
                                overwrite,
-                               lambda msg: print(msg, flush=True))
+                               _log_print, norm)
     return 1 if failed else 0
 
 class App:
@@ -268,6 +304,7 @@ class App:
         self.rate_var = tk.StringVar(value=RATE_CHOICES[0][1])
         self.bitrate_var = tk.StringVar(value=BITRATE_CHOICES[0][1])
         self.overwrite_var = tk.BooleanVar(value=False)
+        self.norm_var = tk.BooleanVar(value=False)
 
         top = ttk.Frame(root, padding=8)
         top.pack(fill="x")
@@ -314,6 +351,8 @@ class App:
         self.cancel_btn = ttk.Button(btns, text="Cancel", command=self.cancel,
                                      state="disabled")
         self.cancel_btn.pack(side="left", padx=6)
+        ttk.Checkbutton(btns, text="Normalize loudness",
+                        variable=self.norm_var).pack(side="left", padx=6)
         self.log_box = tk.Text(root, height=10, wrap="word")
         self.log_box.pack(fill="both", expand=True, padx=8, pady=8)
 
@@ -414,6 +453,7 @@ class App:
         bitrate = resolve(BITRATE_CHOICES, self.bitrate_box.get(),
                           self.bitrate_var.get())
         overwrite = "1" if self.overwrite_var.get() else "0"
+        norm = "1" if self.norm_var.get() else "0"
         try:
             os.makedirs(out_root, exist_ok=True)
         except OSError as exc:
@@ -425,7 +465,7 @@ class App:
             env[var] = out_root
         env["PYTHONUNBUFFERED"] = "1"
         args = [sys.executable, "--mp3-encode", folder, out_root,
-                rate, bitrate, overwrite]
+                rate, bitrate, overwrite, norm]
         self.encode_btn.config(state="disabled")
         self.cancel_btn.config(state="normal")
         self.proc = subprocess.Popen(

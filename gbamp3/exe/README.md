@@ -15,7 +15,11 @@ are all inside it. Nothing is downloaded or uploaded at runtime.
   needed); a hand-edited output choice is kept when the music
   folder changes.
 - **Settings**: sample rate (22050 Hz recommended for GBAmp3,
-  32000, 44100) and bitrate (48/64/96/128 kbps), overwrite toggle.
+  16000 Hz for the smoothest playback on long/loud files — decode
+  load scales with sample rate, 32000, 44100) and bitrate
+  (48/64/96/128 kbps), overwrite toggle, and an optional
+  **Normalize loudness** toggle (loudnorm to -16 LUFS / -2 dBTP;
+  tames hot masters that would otherwise clip on the GBA).
 - **Output**: the output folder (default `<folder>/GBAmp3/`)
   mirroring relative paths, mono, ID3 metadata preserved.
   Partial encodes stage as `.tmp.mp3` inside the output folder

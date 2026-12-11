@@ -509,7 +509,7 @@ static int find_music_dir(const char *want)
 #define INBUF_SIZE        65536u
 #define PCM_FRAME_MAX     (1152*2)
 
-static uint8_t audio_ring[AUDIO_RING_PERIOD + AUDIO_MIRROR_SIZE]
+static int8_t audio_ring[AUDIO_RING_PERIOD + AUDIO_MIRROR_SIZE]
     __attribute__((section(".sbss"), aligned(16)));
 static uint8_t inbuf[INBUF_SIZE] __attribute__((section(".sbss"), aligned(4)));
 static int16_t pcm_frame[PCM_FRAME_MAX] __attribute__((section(".sbss"), aligned(4)));
@@ -603,15 +603,19 @@ static void write_ring(Mp3 *m, const int16_t *pcm, int nframes)
      * 100 cost ~23% of total CPU on real-music files (measured),
      * starving the ring into silence bursts. Volume scale is now
      * fixed-point applied once per chunk, and the copy loops are
-     * pointer-based segments without per-sample indexing/masking. */
+     * pointer-based segments without per-sample indexing/masking.
+     * Samples are stored SIGNED int8 (silence = 0): the GBA
+     * DirectSound FIFO interprets 8-bit samples as signed, so the
+     * previous unsigned (+128) encoding folded/clipped audibly
+     * on hardware (owner report: over-amplified clipping). */
     int vol_q = (opt_volume * 128) / 100;
     uint32_t off = m->write_head & (AUDIO_RING_PERIOD - 1);
     const int16_t *p = pcm;
     int done = 0;
     while (done < nframes) {
         int n = (int)(AUDIO_RING_PERIOD - off);
-        uint8_t *d = &audio_ring[off];
-        uint8_t *mir = (off < AUDIO_MIRROR_SIZE)
+        int8_t *d = &audio_ring[off];
+        int8_t *mir = (off < AUDIO_MIRROR_SIZE)
                            ? &audio_ring[AUDIO_RING_PERIOD + off] : NULL;
         int mleft = mir ? (int)(AUDIO_MIRROR_SIZE - off) : 0;
         int i;
@@ -622,11 +626,11 @@ static void write_ring(Mp3 *m, const int16_t *pcm, int nframes)
             int32_t u;
             p += 2;
             eq_frame[done + i] = (int16_t)s;
-            u = ((s * vol_q) >> 7 >> 8) + 128;
-            if (u < 0) u = 0;
-            if (u > 255) u = 255;
-            *d++ = (uint8_t)u;
-            if (i < mleft) *mir++ = (uint8_t)u;
+            u = (s * vol_q) >> 7 >> 8;
+            if (u < -128) u = -128;
+            if (u > 127) u = 127;
+            *d++ = (int8_t)u;
+            if (i < mleft) *mir++ = (int8_t)u;
         }
         done += n;
         off = 0;
