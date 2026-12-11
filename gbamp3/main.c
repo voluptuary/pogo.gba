@@ -459,6 +459,8 @@ typedef struct {
     uint32_t rate;
     int channels;
     int kbps;
+    uint32_t br_sum;           /* decoded-frame bitrate sum (bps) */
+    uint32_t br_count;         /* decoded frames sampled for average */
     uint32_t duration_sec;     /* estimated, 0 = unknown */
     /* ring / playback counters (ring coordinates restart on seek) */
     uint32_t write_head;       /* mono samples written to ring */
@@ -556,12 +558,14 @@ static int mp3_decode_one(Mp3 *m)
     uint16_t t1 = meter_now();
     m->decode_cycles += (uint64_t)(uint16_t)(t1 - t0) << 10;
     if (n == 0) { m->dec_eof = 1; return 0; }
+    {
+        MP3FrameInfo fi;
+        MP3GetLastFrameInfo(m->hx.dec, &fi);
+        if (fi.bitrate > 0) { m->br_sum += (uint32_t)fi.bitrate; m->br_count++; }
+    }
     if (m->rate == 0) {
         m->rate = helix_mp3_get_sample_rate(&m->hx);
         m->kbps = (int)(helix_mp3_get_bitrate(&m->hx) / 1000u);
-        MP3FrameInfo fi;
-        MP3GetLastFrameInfo(m->hx.dec, &fi);
-        (void)fi;
         m->channels = 1; /* mono-decode policy: decoder forces mono */
     }
     write_ring(m, pcm_frame, (int)n);
@@ -727,6 +731,58 @@ static void parse_id3(Mp3 *m)
     }
 }
 
+static inline uint32_t rd32be_(const uint8_t *p)
+{
+    return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) |
+           ((uint32_t)p[2] << 8) | p[3];
+}
+
+/* Exact duration from a Xing/Info or VBRI header in the first audio
+ * frame (present in most VBR files); also sets m->kbps to the file
+ * average bitrate. Returns 0 when no usable header. The decoder's
+ * file position is preserved (seek there and back). */
+static uint32_t xing_duration_sec(Mp3 *m)
+{
+    uint32_t spf = (m->rate == 22050 || m->rate == 24000 || m->rate == 16000 ||
+                    m->rate == 11025 || m->rate == 12000 || m->rate == 8000)
+                       ? 576u : 1152u;
+    uint32_t saved = (uint32_t)f_tell(&m->fil);
+    UINT br = 0;
+    uint32_t dur = 0, bytes = 0;
+    if (f_lseek(&m->fil, m->audio_start) != FR_OK) return 0;
+    if (f_read(&m->fil, inbuf, 2048, &br) == FR_OK && br >= 32) {
+        for (uint32_t i = 0; i + 18 <= br && i <= 80; i++) {
+            if (memcmp(inbuf + i, "Xing", 4) == 0 ||
+                memcmp(inbuf + i, "Info", 4) == 0) {
+                uint32_t flags = rd32be_(inbuf + i + 4);
+                uint32_t q = i + 8, frames = 0;
+                if (flags & 1u) { if (q + 4 <= br) frames = rd32be_(inbuf + q); q += 4; }
+                if (flags & 2u) { if (q + 4 <= br) bytes = rd32be_(inbuf + q); q += 4; }
+                if (frames) dur = (uint32_t)(((uint64_t)frames * spf) / m->rate);
+                break;
+            }
+            if (memcmp(inbuf + i, "VBRI", 4) == 0) {
+                bytes = rd32be_(inbuf + i + 10);
+                uint32_t frames = rd32be_(inbuf + i + 14);
+                if (frames) dur = (uint32_t)(((uint64_t)frames * spf) / m->rate);
+                break;
+            }
+        }
+    }
+    f_lseek(&m->fil, (FSIZE_t)saved);
+    if (dur) {
+        if (!bytes && m->fsize > m->audio_start) {
+            bytes = (uint32_t)(m->fsize - m->audio_start);
+            if (m->has_id3v1 && bytes >= 128) bytes -= 128;
+        }
+        if (bytes) {
+            int avg = (int)(((uint64_t)bytes * 8ull / dur) / 1000ull);
+            if (avg > 0) m->kbps = avg;
+        }
+    }
+    return dur;
+}
+
 /* Open and prime a track. Returns 0 on success (first frame decoded,
  * rate/channels sane); -1 if the file is not playable MP3 audio.
  * This is the playability check used for manual and automatic advance:
@@ -760,14 +816,27 @@ static int load_track(Mp3 *m, BrowserEntry *e)
         f_close(&m->fil); m->open = 0; return -1;
     }
     m->tm0_reload = (uint16_t)(65536u - (16777216u + m->rate / 2u) / m->rate);
-    if (m->kbps > 0) {
-        uint64_t abits = (m->fsize > m->audio_start) ? (m->fsize - m->audio_start) : 0;
-        if (m->has_id3v1 && abits >= 128) abits -= 128;
-        m->duration_sec = (uint32_t)((abits * 8ull) / ((uint64_t)m->kbps * 1000ull));
-    }
-    /* Prefill ring to ~48K samples (or EOF). */
+    /* Prefill ring to ~16K samples (or EOF). Prime frames also give
+     * an average-bitrate sample for the fallback duration estimate. */
     while (m->write_head < 16384u) /* prime: smaller prefill = shorter reload silence */ {
         if (mp3_decode_one(m) == 0) break;
+    }
+    /* Duration: Xing/Info/VBRI header exact when present (the norm
+     * for VBR files); otherwise average bitrate over the decoded
+     * prime frames -- never the first frame alone (VBR intro/Xing
+     * frames are far from the file average: a Xing header frame
+     * reports its own 256k placeholder bitrate). */
+    m->duration_sec = xing_duration_sec(m);
+    if (!m->duration_sec) {
+        if (m->br_count) {
+            int avg = (int)(m->br_sum / m->br_count / 1000u);
+            if (avg > 0) m->kbps = avg;
+        }
+        if (m->kbps > 0) {
+            uint64_t abits = (m->fsize > m->audio_start) ? (m->fsize - m->audio_start) : 0;
+            if (m->has_id3v1 && abits >= 128) abits -= 128;
+            m->duration_sec = (uint32_t)((abits * 8ull) / ((uint64_t)m->kbps * 1000ull));
+        }
     }
     return 0;
 }
@@ -1272,25 +1341,53 @@ static void gbamp3_exit(void)
 
 /* ---------------- browser ---------------- */
 static char browser_status[40] __attribute__((section(".sbss")));
-static void draw_browser(int sel, int top)
+/* Last-drawn browser state for incremental redraws: only rows whose
+ * content/selection actually changed are repainted (menu_line cache
+ * per row). A full draw (entry, or returning from the main menu or
+ * the player, which overwrote the screen) clears once. */
+static int br_last_sel = -1, br_last_top = -1, br_last_count = -1;
+static int br_last_zero;
+static char br_last_dir[PATH_CAP] __attribute__((section(".sbss")));
+static char br_last_status[40] __attribute__((section(".sbss")));
+static void draw_browser(int sel, int top, int full)
 {
-    /* Cache must be invalidated here: the full-screen clear below
-     * erases every line, so cached (unchanged) lines would never
-     * repaint and would vanish after navigation. */
-    menu_lines_invalidate();
-    fill_rect(0, 0, 240, 160, MENU_BG);
-    draw_str(8, 6, cur_dir, TEXT_NORMAL, 1);
-    if (entry_count == 0) {
+    const char *status = browser_status[0] ? browser_status
+                                           : "A PLAY  B EXIT  L+R MENU";
+    if (!full && sel == br_last_sel && top == br_last_top &&
+        entry_count == br_last_count &&
+        strcmp_n(br_last_dir, cur_dir) == 0 &&
+        strcmp_n(br_last_status, status) == 0)
+        return; /* nothing changed: repaint nothing */
+    if (full) {
+        menu_lines_invalidate();
+        fill_rect(0, 0, 240, 160, MENU_BG);
+        draw_str(8, 6, cur_dir, TEXT_NORMAL, 1);
+        menu_bottom();
+    } else if (strcmp_n(br_last_dir, cur_dir) != 0) {
+        fill_rect(0, 4, 240, 11, MENU_BG);
+        draw_str(8, 6, cur_dir, TEXT_NORMAL, 1);
+    }
+    for (int i = 0; i < 11; i++) {
+        if (top + i < entry_count)
+            menu_line(i, 20 + i * 10, entries[top + i].name, top + i == sel);
+        else
+            menu_line(i, 20 + i * 10, "", 0); /* clear stale rows */
+    }
+    if (entry_count == 0 && (full || !br_last_zero)) {
         draw_str(8, 40, "NO .MP3 FILES FOUND", TEXT_NORMAL, 1);
         draw_str(8, 52, "PUT .MP3 FILES ON THE CARD", TEXT_NORMAL, 1);
     }
-    for (int i = 0; i < 11 && top + i < entry_count; i++) {
-        int idx = top + i;
-        menu_line(i, 20 + i * 10, entries[idx].name, idx == sel);
+    if (full || strcmp_n(br_last_status, status) != 0) {
+        fill_rect(0, 138, 240, 11, MENU_BG);
+        draw_str(8, 140, status,
+                 browser_status[0] ? TEXT_HILITE : TEXT_NORMAL, 1);
     }
-    if (browser_status[0]) draw_str(8, 140, browser_status, TEXT_HILITE, 1);
-    else draw_str(8, 140, "A PLAY  B EXIT  L+R MENU", TEXT_NORMAL, 1);
-    menu_bottom();
+    br_last_sel = sel;
+    br_last_top = top;
+    br_last_count = entry_count;
+    br_last_zero = entry_count == 0;
+    str_copy(br_last_dir, cur_dir, sizeof(br_last_dir));
+    str_copy(br_last_status, status, sizeof(br_last_status));
 }
 /* Browser loop. Returns selected entry index on A; B exits to kernel. */
 static int run_browser(int sel)
@@ -1298,8 +1395,7 @@ static int run_browser(int sel)
     int top = 0;
     if (sel >= 11) top = sel - 10;
     uint16_t prev = keys_now();
-    menu_lines_invalidate();
-    draw_browser(sel, top);
+    draw_browser(sel, top, 1);
     for (;;) {
         wait_vblank();
         uint16_t keys = keys_now();
@@ -1308,8 +1404,7 @@ static int run_browser(int sel)
         if (combo) {
             if (run_main_menu()) gbamp3_exit();
             prev = keys_now();
-            menu_lines_invalidate();
-            draw_browser(sel, top);
+            draw_browser(sel, top, 1);
             continue;
         }
         prev = keys;
@@ -1324,7 +1419,7 @@ static int run_browser(int sel)
         else continue;
         if (sel < top) top = sel;
         if (sel >= top + 11) top = sel - 10;
-        draw_browser(sel, top);
+        draw_browser(sel, top, 0);
     }
 }
 
