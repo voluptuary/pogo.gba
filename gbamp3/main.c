@@ -685,7 +685,11 @@ static void mp3_fill_ring(Mp3 *m)
          * in seconds (audible chop), while a deep buffer stretches
          * the same deficit into rare, brief pauses. */
         int32_t ahead = (int32_t)(m->write_head - m->samples_played);
-        if (ahead >= 49152) return; /* burst up to 6 chunks while below target */
+        if (ahead >= 49152) return;
+        /* Beyond 2 chunks only when nearly empty: long bursts delay
+         * key polling and EQ updates by their whole duration
+         * (input lag / choppy analyzer on hardware). */
+        if (i >= 2 && ahead >= 8192) return;
         if (mp3_decode_one(m) == 0) return;
     }
 }
@@ -915,7 +919,7 @@ static int load_track(Mp3 *m, BrowserEntry *e)
     m->tm0_reload = (uint16_t)(65536u - (16777216u + m->rate / 2u) / m->rate);
     /* Prefill ring to ~16K samples (or EOF). Prime frames also give
      * an average-bitrate sample for the fallback duration estimate. */
-    while (m->write_head < 16384u) /* prime: smaller prefill = shorter reload silence */ {
+    while (m->write_head < 4096u) /* prime: small prefill = fast load/seek response; fill_ring tops up during playback */ {
         if (mp3_decode_one(m) == 0) break;
     }
     /* Duration: Xing/Info/VBRI header exact when present (the norm
@@ -968,7 +972,7 @@ static void seek_to_sample(Mp3 *m, uint64_t target)
     m->samples_played = 0;
     m->dma_base = 0;
     m->ended = 0;
-    while (m->write_head < 16384u) /* prime: smaller prefill = shorter reload silence */ {
+    while (m->write_head < 4096u) /* prime: small prefill = fast load/seek response; fill_ring tops up during playback */ {
         if (mp3_decode_one(m) == 0) break;
     }
 }
@@ -1332,7 +1336,7 @@ static int player_loop(void)
             starved = 1;
         }
         if (starved) {
-            for (int i = 0; i < 8; i++) {
+            for (int i = 0; i < 4; i++) {
                 if (mp3_decode_one(&mp3) == 0) break;
             }
             if (mp3.dec_eof ||
