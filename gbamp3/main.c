@@ -974,10 +974,12 @@ static void seek_to_sample(Mp3 *m, uint64_t target)
 }
 
 /* ---------------- EQ (8-band Goertzel over last decoded frame) ---------------- */
-/* 5 log-spaced bands (owner request: spread the low end, drop the
- * 8k/12k bands that cannot move at 16-22 kHz rates and were
- * effectively dead). Centers stay below Nyquist at 16000 Hz. */
-#define EQ_BANDS 5
+/* 8 bands, same count as the original layout but respaced:
+ * the old first (62 Hz) band split into three low sub-bands
+ * (45/85/150 Hz, longer windows for selectivity) and the old
+ * top three (4k/8k/12k, dead above 16-22 kHz Nyquist) rolled
+ * into one wide 4.8 kHz band. */
+#define EQ_BANDS 8
 static float eq_mag[EQ_BANDS] __attribute__((section(".sbss")));
 static float eq_disp[EQ_BANDS] __attribute__((section(".sbss")));
 static float eq_peak[EQ_BANDS] __attribute__((section(".sbss")));
@@ -994,8 +996,7 @@ static void eq_update(Mp3 *m)
      * rates. Displayed magnitudes are smoothed toward the target
      * each update (eq_disp) so motion stays fluid between the
      * ~14-19 chunk/sec analysis refreshes. */
-    static const uint16_t band_hz[EQ_BANDS] = { 100, 300, 800, 2000, 4800 };
-    const int N = 128;
+    static const uint16_t band_hz[EQ_BANDS] = { 45, 85, 150, 300, 600, 1200, 2400, 4800 };
     if (m->rate == 0) return;
     if (eq_coeff_rate != m->rate) {
         eq_coeff_rate = m->rate;
@@ -1009,6 +1010,7 @@ static void eq_update(Mp3 *m)
         int32_t q0 = 0, q1 = 0, q2 = 0;
         float mag;
         int i;
+        const int N = (b < 3) ? 512 : 128; /* low sub-bands: longer window */
         for (i = 0; i < N; i++) {
             q0 = (eq_frame[i] >> 6) + ((cq * q1) >> 12) - q2;
             q2 = q1; q1 = q0;
@@ -1037,16 +1039,16 @@ static void eq_draw(void)
         /* Sqrt compression: the lowest band otherwise pegs at max
          * (it sets mx) while upper bands stay invisible. */
         for (b = 0; b < EQ_BANDS; b++) {
-            int x = 12 + b * 44;
+            int x = 10 + b * 28;
             int h = (int)(sqrtf(eq_disp[b] / mx) * (float)max_h);
             int pk = (int)(sqrtf(eq_peak[b] / mx) * (float)max_h);
             if (h > max_h) h = max_h;
             if (pk > max_h) pk = max_h;
             if (h == eq_last_h[b] && pk == eq_last_pk[b]) continue;
-            fill_rect(x, base_y - max_h - 1, 32, max_h + 2, MENU_BG);
-            if (h > 0) fill_rect(x, base_y - h, 32, h, RGB15(10, 26, 22));
-            if (h >= 3) fill_rect(x, base_y - h, 32, 3, TEXT_HILITE);
-            fill_rect(x, base_y - pk - 1, 32, 1, TEXT_NORMAL);
+            fill_rect(x, base_y - max_h - 1, 20, max_h + 2, MENU_BG);
+            if (h > 0) fill_rect(x, base_y - h, 20, h, RGB15(10, 26, 22));
+            if (h >= 3) fill_rect(x, base_y - h, 20, 3, TEXT_HILITE);
+            fill_rect(x, base_y - pk - 1, 20, 1, TEXT_NORMAL);
             eq_last_h[b] = (int8_t)h;
             eq_last_pk[b] = (int8_t)pk;
         }
