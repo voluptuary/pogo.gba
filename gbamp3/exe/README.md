@@ -14,9 +14,9 @@ are all inside it. Nothing is downloaded or uploaded at runtime.
   `<folder>/GBAmp3` and can be changed to any folder (created if
   needed); a hand-edited output choice is kept when the music
   folder changes.
-- **Settings**: sample rate (22050 Hz recommended for GBAmp3,
-  16000 Hz for the smoothest playback on long/loud files — decode
-  load scales with sample rate, 32000, 44100) and bitrate
+- **Settings**: sample rate (16000 Hz default for the smoothest
+  playback — decode load scales with sample rate; 22050 Hz
+  standard, 32000, 44100) and bitrate
   (48/64/96/128 kbps), overwrite toggle, and an optional
   **Normalize loudness** toggle (loudnorm to -16 LUFS / -2 dBTP;
   tames hot masters that would otherwise clip on the GBA).

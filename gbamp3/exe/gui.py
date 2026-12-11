@@ -29,10 +29,9 @@ bundled ffmpeg runs from a copy staged in the output folder, and
 every child process is spawned windowless (CREATE_NO_WINDOW) so a
 batch never pops up console windows.
 
-Defaults (22050 Hz mono, 64 kbps) target the GBAmp3 plugin's
-performance envelope on ARM7TDMI (see ../README.md). For the
-smoothest playback on long/loud files use 16000 Hz (decode load
-scales with sample rate) and/or the loudnorm option, which
+Default (16000 Hz mono, 64 kbps): the lowest decode load for
+smooth playback on ARM7TDMI (see ../README.md); 22050 Hz
+remains available for maximum quality. The loudnorm option
 normalizes loudness to -16 LUFS / -2 dBTP instead of passing
 hot masters through at full level.
 """
@@ -50,12 +49,12 @@ try:
 except ImportError:  # headless encode mode does not need Tk
     tk = ttk = filedialog = messagebox = None
 
-APP_TITLE = "GBAmp3 Re-encoder — mono / 22050 Hz MP3 copies for GBAmp3"
-APP_VERSION = "1.2.0"
+APP_TITLE = "GBAmp3 Re-encoder — mono MP3 copies for GBAmp3"
+APP_VERSION = "1.2.1"
 
 RATE_CHOICES = [
-    ("22050 Hz (recommended for GBAmp3)", "22050"),
-    ("16000 Hz (smoothest playback, voice-grade)", "16000"),
+    ("16000 Hz (default - smoothest playback)", "16000"),
+    ("22050 Hz (standard GBAmp3 rate)", "22050"),
     ("32000 Hz", "32000"),
     ("44100 Hz (original rate class)", "44100"),
 ]
@@ -290,7 +289,7 @@ class App:
     def __init__(self, root, initial_paths):
         self.root = root
         self.root.title(APP_TITLE)
-        self.root.geometry("680x460")
+        self.root.geometry("720x460")
         self.proc = None
         self.log_q = queue_mod.Queue()
         self._setting_output = False
@@ -324,7 +323,7 @@ class App:
         opts = ttk.Frame(root, padding=(8, 0))
         opts.pack(fill="x")
         ttk.Label(opts, text="Sample rate:").pack(side="left")
-        ttk.Combobox(opts, textvariable=self.rate_var, width=34,
+        ttk.Combobox(opts, textvariable=self.rate_var, width=44,
                      values=[label for label, _ in RATE_CHOICES],
                      state="readonly").pack(side="left", padx=(4, 12))
         # Map display labels back to values through the choice lists.
@@ -335,8 +334,6 @@ class App:
             values=[label for label, _ in BITRATE_CHOICES],
             state="readonly")
         self.bitrate_box.pack(side="left", padx=(4, 12))
-        ttk.Checkbutton(opts, text="Overwrite existing",
-                        variable=self.overwrite_var).pack(side="left")
 
         mid = ttk.Frame(root, padding=(8, 8))
         mid.pack(fill="both", expand=True)
@@ -353,6 +350,8 @@ class App:
         self.cancel_btn.pack(side="left", padx=6)
         ttk.Checkbutton(btns, text="Normalize loudness",
                         variable=self.norm_var).pack(side="left", padx=6)
+        ttk.Checkbutton(btns, text="Overwrite existing",
+                        variable=self.overwrite_var).pack(side="left", padx=6)
         self.log_box = tk.Text(root, height=10, wrap="word")
         self.log_box.pack(fill="both", expand=True, padx=8, pady=8)
 
