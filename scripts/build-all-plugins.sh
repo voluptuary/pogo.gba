@@ -152,4 +152,18 @@ if [ "$failures" -ne 0 ]; then
   echo "build-all: $failures failure(s); see work/build-all/ logs"
   exit 1
 fi
+# Refresh the tracked published candidates (candidate/<stage-name>.gba,
+# the a26 rule applied to all plugins) from the verified builds.
+mkdir -p candidate
+cp a26/prototype.gba candidate/a26.gba
+cp pocketnes/pocketnes.gba candidate/nes.gba
+cp pceadvance/pceadvance.gba candidate/pce.gba
+cp gbamp3/mp3.gba candidate/mp3.gba
+cp gbavid/plugin/agv.gba candidate/agv.gba
+for n in jpg jpeg png gif bmp; do cp image/plugin/image.gba "candidate/$n.gba"; done
+for n in ngc ngp; do cp ngpgba/ngpgba.gba "candidate/$n.gba"; done
+for n in sms gg sg sc rom; do cp s8gba/s8gba.gba "candidate/$n.gba"; done
+cp satoru/satoru_ezflash.gba candidate/satoru_ezflash.gba
+cp satoru/satoru_supercard.gba candidate/satoru_supercard.gba
+
 echo "build-all: all plugins built and match their current releases byte-for-byte"

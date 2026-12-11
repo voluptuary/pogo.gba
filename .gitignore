@@ -3,10 +3,29 @@
 *.elf
 *.gba
 *.map
-# Latest generated Atari plugin build is intentionally versioned.
+# Last published plugin binaries are intentionally versioned in
+# candidate/ as <stage-name>.gba (the a26.gba rule, all plugins).
 /candidate/
 !/candidate/
 !/candidate/a26.gba
+!/candidate/agv.gba
+!/candidate/bmp.gba
+!/candidate/gg.gba
+!/candidate/gif.gba
+!/candidate/jpeg.gba
+!/candidate/jpg.gba
+!/candidate/mp3.gba
+!/candidate/nes.gba
+!/candidate/ngc.gba
+!/candidate/ngp.gba
+!/candidate/pce.gba
+!/candidate/png.gba
+!/candidate/rom.gba
+!/candidate/satoru_ezflash.gba
+!/candidate/satoru_supercard.gba
+!/candidate/sc.gba
+!/candidate/sg.gba
+!/candidate/sms.gba
 /candidate/ngpgba/
 /candidate/satoru/
 work/
