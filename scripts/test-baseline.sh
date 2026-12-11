@@ -15,6 +15,9 @@ cc -std=c11 -Wall -Wextra -Werror -pedantic -Iharnesses/include \
   harnesses/src/supercard_model.c harnesses/tests/supercard_model_test.c \
   -o build/harness/supercard-model-test
 build/harness/supercard-model-test
+cc -std=c11 -Wall -Wextra -Werror -no-pie -I2600gba \
+  tests/tia_audio_test.c -o build/harness/tia-audio-test
+build/harness/tia-audio-test
 cmake -S harnesses -B build/harness-cmake -G Ninja >/dev/null
 cmake --build build/harness-cmake --target \
   ezflash-sd-model-test ezflash-psram-model-test ezflash-nor-model-test \
