@@ -978,11 +978,10 @@ static void seek_to_sample(Mp3 *m, uint64_t target)
 }
 
 /* ---------------- EQ (8-band Goertzel over last decoded frame) ---------------- */
-/* 8 bands, same count as the original layout but respaced:
- * the old first (62 Hz) band split into three low sub-bands
- * (45/85/150 Hz, longer windows for selectivity) and the old
- * top three (4k/8k/12k, dead above 16-22 kHz Nyquist) rolled
- * into one wide 4.8 kHz band. */
+/* 8 bands, same count as the original layout but respaced
+ * (owner rebalance): the low region is spread over five
+ * sub-bands (40-230 Hz, longer windows for selectivity), and
+ * the old top three are rolled into one wide 2.4 kHz band. */
 #define EQ_BANDS 8
 static float eq_mag[EQ_BANDS] __attribute__((section(".sbss")));
 static float eq_disp[EQ_BANDS] __attribute__((section(".sbss")));
@@ -1000,7 +999,7 @@ static void eq_update(Mp3 *m)
      * rates. Displayed magnitudes are smoothed toward the target
      * each update (eq_disp) so motion stays fluid between the
      * ~14-19 chunk/sec analysis refreshes. */
-    static const uint16_t band_hz[EQ_BANDS] = { 45, 85, 150, 300, 600, 1200, 2400, 4800 };
+    static const uint16_t band_hz[EQ_BANDS] = { 40, 65, 100, 150, 230, 400, 800, 2400 };
     if (m->rate == 0) return;
     if (eq_coeff_rate != m->rate) {
         eq_coeff_rate = m->rate;
@@ -1014,7 +1013,7 @@ static void eq_update(Mp3 *m)
         int32_t q0 = 0, q1 = 0, q2 = 0;
         float mag;
         int i;
-        const int N = (b < 3) ? 512 : 128; /* low sub-bands: longer window */
+        const int N = (b < 5) ? 512 : (b < 7 ? 256 : 128); /* low bands: longer windows */
         for (i = 0; i < N; i++) {
             q0 = (eq_frame[i] >> 6) + ((cq * q1) >> 12) - q2;
             q2 = q1; q1 = q0;
