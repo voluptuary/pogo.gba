@@ -14,7 +14,7 @@ Supported platform: x86_64 Ubuntu 24.04 with git, Python 3, make and sudo alread
 
 - **Wine/PCEAdvance:** PCEAdvance is built with the original proprietary ARM SDT 2.51 under Wine (the devkitPro/GAS conversion freezes on hardware — see `pceadvance/ADAPTATION.md`). The SDT zip is vendored at `vendor/offline/toolchain/ARM_SDT_251_win32.zip` and extracted by setup to `work/sdt-dl/`; nothing to download. The 32-bit SDT executables need `wine` **with wine32:i386** on Ubuntu (wine64 alone cannot run them). Wine is vendored too: `scripts/install-offline-host-tools.sh` enables the i386 architecture and installs `wine` + `wine32:i386` (and their full dependency closure) from the local package repo — no network needed for this either (verified: a bare-status apt simulation against only the vendored repo resolves the complete 240-package Wine install).
 - **PocketNES is built only with the vendored offline devkitARM — never via Docker** (owner direction, 2026-12-09). `source work/offline/devkitpro/devkitarm.sh && make -C pocketnes -j4` produces the release binary byte-for-byte; the source/object order is pinned in `pocketnes/Makefile`/`Makefile_mb` (do not restore `$(wildcard)` — host and container make sort globs differently, which permutes mapper objects and changes the bytes).
-- **AGV Encoder (`gbavid/exe/AGV-Encoder.exe`) is not part of the plugin builds.** The exe is not tracked in git (the shipped copy is in the GBAVID release's `AGV-Encoder.zip`); rebuilding it with `gbavid/exe/build-windows-exe.sh` needs Wine plus a one-time network fetch of Windows Python/PyInstaller/FFmpeg. See `gbavid/exe/README.md`.
+- **AGV Encoder (`gbavid/exe/AGV-Encoder.exe`) is not part of the plugin builds.** The exe is not tracked in git (the shipped copy is in the GBAvid release's `AGV-Encoder.zip`); rebuilding it with `gbavid/exe/build-windows-exe.sh` needs Wine plus a one-time network fetch of Windows Python/PyInstaller/FFmpeg. See `gbavid/exe/README.md`.
 
 Single-plugin builds (after setup; `source work/offline/devkitpro/devkitarm.sh` first):
 
@@ -22,7 +22,7 @@ Single-plugin builds (after setup; `source work/offline/devkitpro/devkitarm.sh` 
 |---|---|---|
 | Atari 2600 (`a26`) | `bash scripts/build-plugin.sh` | `a26/prototype.gba` |
 | S8GBA | `make -C s8gba -j4` | `s8gba/s8gba.gba` |
-| GBAVID | `make -C gbavid/plugin -j4` | `gbavid/plugin/agv.gba` |
+| GBAvid | `make -C gbavid/plugin -j4` | `gbavid/plugin/agv.gba` |
 | GBAmp3 | `make -C gbamp3 -j4` | `gbamp3/mp3.gba` |
 | Image Viewer | `make -C image/plugin -j4` | `image/plugin/image.gba` |
 | NGPGBA | `make -C ngpgba -j4` | `ngpgba/ngpgba.gba` |

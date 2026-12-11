@@ -88,7 +88,10 @@ if run s8gba s8gba.log make -C s8gba -j4; then
   check s8gba s8gba/s8gba.gba
 fi
 
-# gbavid (AGV video player)
+# gbavid (GBAvid): source browser header renamed GBAVID->GBAvid
+# 2026-12-11 for future builds, so this check mismatches the
+# published v1.0.3 EXPECTED hash until the next GBAvid release
+# updates EXPECTED + candidate/agv.gba (owner direction).
 make -C gbavid/plugin clean >/dev/null 2>&1
 if run gbavid gbavid.log make -C gbavid/plugin -j4; then
   check gbavid gbavid/plugin/agv.gba
