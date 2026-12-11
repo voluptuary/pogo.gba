@@ -310,6 +310,18 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   cost ~0.4% on smoke gates). Hardware retest pending
   (candidate `pce-54cb791c`, includes the WAITCNT and emuflags
   fixes).
+- **Auto-reset after first load (2026-12-11, owner request:
+  Bloody Wolf still loads with audio but black video on
+  direct load, while menu Restart shows video):** the
+  Pogoshell first-load path now triggers the normal menu
+  Restart sequence exactly once after the initial `loadcart`
+  (`restart()` -> `pce_menu_restore()` + stack reset +
+  `rommenu()` again, guarded by a one-shot static so the
+  re-entry does not loop). This replicates the owner-verified
+  manual Restart state (forced chrfinish/sprite reload,
+  restored DISPCNT buffers) on every direct launch.
+  Candidate `pce-50562219` (includes WAITCNT, emuflags and
+  chrsettle fixes); hardware retest pending.
 - CD-ROM games need a System Card BIOS (not available); the CD
   path is untested. Multiboot client (`mbclient.c`, `bootclient*`)
   is built verbatim from upstream.

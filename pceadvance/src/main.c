@@ -23,6 +23,7 @@ const USCOUNTRY=4;
 
 //asm calls
 void loadcart(int,int);			//from cart.s
+void restart(void);				//from ui.c
 void run(int);
 void vdc_init(void);			//vdc.s
 void PaletteTxAll(void);		//vdc.s
@@ -50,6 +51,7 @@ int roms;//total number of roms
 char pogoshell_romname[32];	//keep track of rom name (for state saving, etc)
 char rtc=0;
 char pogoshell=0;
+static int auto_reset_done;	//Modified in this repository: one-shot guard for the post-load auto-restart below
 char gameboyplayer=0;
 char gbaversion;
 int pogosize=0;			//size of rom if starting from pogoshell
@@ -194,7 +196,18 @@ void rommenu(void) {
 
 	if(pogoshell)
 	{
-		loadcart(0,g_emuflags&0x300);		//Modified in this repository: mask matches the rommenu/restart path (0x300, no USCOUNTRY). The country-based joycode stub (io.s) is layout-fragile and Bloody Wolf (U) hangs on first load with USCOUNTRY set while loading fine after a menu Restart (which masks it out); keeping first load identical to restart removes the divergence. The filename country detection above now only affects the UI Machine label.
+		loadcart(0,g_emuflags&0x300);		//Modified in this repository: mask matches the rommenu/restart path (0x300, no USCOUNTRY).
+		/* Modified in this repository: trigger one reset right
+		 * after the initial load (owner request). Bloody Wolf loads
+		 * with audio but black video on direct load, yet loads
+		 * correctly after a menu Restart (pce_menu_restore +
+		 * rommenu again). restart() never returns (it resets the
+		 * stack and re-enters rommenu, which in pogoshell mode
+		 * loadcarts and runs); the guard keeps it to one reset. */
+		if (!auto_reset_done) {
+			auto_reset_done = 1;
+			restart();
+		}
 	}
 	else
 	{
