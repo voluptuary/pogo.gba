@@ -130,7 +130,16 @@ giveup	bhi giveup
 ;	mov r0,#0x0018		;2/1 wait state, not working on flashcarts?
 	mov r0,#0x0014		;3/1 wait state
 	ldr r1,=REG_WAITCNT
-	strh r0,[r1]
+;Modified in this repository: do not write WAITCNT (replaced strh
+;with a nop, mirroring the SuperFW-embedded scptch build's manual
+;WAITCNT patch). The DSSMM kernels already leave a working
+;WAITCNT (0x4000) for cart-space access; forcing 0x0014 here
+;makes SuperCard SDRAM misread ROM banks on hardware (several
+;games fail, e.g. Bloody Wolf, while the SuperFW built-in
+;emulator plays them). mGBA ignores WAITCNT, so this is
+;hardware-only; owner-verified builds of the other plugins
+;likewise leave/set 0x4000 (gbavid startup, PocketNES probe).
+	mov r0,r0
 
 ;	ldr r0,=0x0E000020	;1 waitstate,0x0D000020=2 waitstate
 ;	ldr r1,=0x04000800	;EWRAM WAITCTL
