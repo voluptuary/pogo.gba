@@ -116,14 +116,18 @@ static size_t helix_mp3_decode_next_frame(helix_mp3_t *mp3)
     return pcm_samples_read;
 }
 
+/* Modified in this repository: stdio default-IO callbacks stubbed out
+ * (GBAmp3 always supplies FatFs callbacks; removes fread/fseek refs). */
 static int helix_mp3_seek(void *user_data, int offset)
 {
-    return fseek((FILE *)user_data, offset, SEEK_SET);
+    (void)user_data; (void)offset;
+    return -1;
 }
 
 static size_t helix_mp3_read(void *user_data, void *buffer, size_t size)
 {
-    return fread(buffer, sizeof(uint8_t), size, (FILE *)user_data);
+    (void)user_data; (void)buffer; (void)size;
+    return 0;
 }
 
 static helix_mp3_io_t default_io =
@@ -189,22 +193,14 @@ int helix_mp3_init(helix_mp3_t *mp3, const helix_mp3_io_t *io)
 }
 
 
+/* Modified in this repository: GBAmp3 always uses the custom-I/O
+ * init path (FatFs). The stdio file backend is stubbed out so no
+ * fread/fopen references (and no stdio handle table) are linked. */
 int helix_mp3_init_file(helix_mp3_t *mp3, const char *path)
 {
-    /* Open input file */
-    FILE *fd = fopen(path, "rb");
-    if (fd == NULL) {
-       return -ENOENT;
-    }
-    default_io.user_data = fd;
-
-    /* Initialize decoder */
-    const int err = helix_mp3_init(mp3, &default_io);
-    if (err) {
-        fclose(fd);
-        return err;
-    }
-    return 0;
+    (void)mp3;
+    (void)path;
+    return -1;
 }
 
 
@@ -214,9 +210,7 @@ int helix_mp3_deinit(helix_mp3_t *mp3)
         return -EINVAL;
     }
 
-    if (mp3->io->read == default_io.read) {
-        fclose((FILE *)mp3->io->user_data);
-    }
+    /* Modified in this repository: no stdio file to close. */
     free(mp3->pcm_buffer);
     free(mp3->mp3_buffer);
     MP3FreeDecoder(mp3->dec);

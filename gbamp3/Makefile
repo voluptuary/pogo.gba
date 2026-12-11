@@ -14,7 +14,7 @@ GBAFIX	:= gbafix
 
 OUT	:= mp3
 GBASD	:= ../gbavid/gbaSD
-CFLAGS	:= -mcpu=arm7tdmi -mthumb -mthumb-interwork -O2 -std=gnu99 -Wall -fno-builtin -fno-strict-aliasing \
+CFLAGS	:= -mcpu=arm7tdmi -marm -mthumb-interwork -O3 -std=gnu99 -Wall -fno-builtin -fno-strict-aliasing \
 			-Wno-unused-parameter -ffunction-sections -fdata-sections \
 			-I. -Ihelix -Ihelix/libhelix/pub -I$(GBASD)/include -I$(GBASD)/fatfs
 ASFLAGS	:= -mcpu=arm7tdmi -mthumb -mthumb-interwork -I. -I$(GBASD)/include -I$(GBASD)/fatfs
@@ -28,12 +28,12 @@ GBASD_SRC	:= $(wildcard $(GBASD)/src/*.c)
 FATFS_SRC	:= $(filter-out $(GBASD)/fatfs/diskio.c,$(wildcard $(GBASD)/fatfs/*.c))
 SC_ASM		:= $(GBASD)/src/supercard_io.s $(GBASD)/src/supercard_write.s
 
-# polyphase.c replaced by upstream ARM assembly (real/arm/asmpoly_gcc.S,
-# same xmp3_ statname symbols) for ARM7TDMI speed.
-HELIX_SRC	:= helix/helix_mp3.c $(wildcard helix/libhelix/*.c) $(filter-out helix/libhelix/real/polyphase.c,$(wildcard helix/libhelix/real/*.c))
+# polyphase.c / dct32.c replaced by upstream ARM assembly and a
+# hand-written ARM FDCT32 (same xmp3_ statname symbols).
+HELIX_SRC	:= helix/helix_mp3.c $(wildcard helix/libhelix/*.c) $(filter-out helix/libhelix/real/polyphase.c helix/libhelix/real/dct32.c,$(wildcard helix/libhelix/real/*.c))
 HELIX_OBJS	:= $(foreach f,$(HELIX_SRC),$(BUILD)/$(notdir $(f:.c=.o)))
 
-OBJS	:= $(BUILD)/startup.o $(BUILD)/main.o $(BUILD)/sc_disk.o $(HELIX_OBJS) $(BUILD)/asmpoly_gcc.o \
+OBJS	:= $(BUILD)/startup.o $(BUILD)/main.o $(BUILD)/sc_disk.o $(HELIX_OBJS) $(BUILD)/asmpoly_gcc.o $(BUILD)/asmdct32.o $(BUILD)/asmdct9.o \
 			$(patsubst $(GBASD)/src/%.c,$(BUILD)/gbasd-%.o,$(GBASD_SRC)) \
 			$(patsubst $(GBASD)/fatfs/%.c,$(BUILD)/fatfs-%.o,$(FATFS_SRC)) \
 			$(patsubst $(GBASD)/src/%.s,$(BUILD)/gbasd-%.o,$(SC_ASM))
@@ -74,6 +74,12 @@ $(BUILD)/%.o: helix/libhelix/real/%.c $(HELIX_HDRS) | $(BUILD)
 	$(CC) $(HCFLAGS) -c $< -o $@
 
 $(BUILD)/asmpoly_gcc.o: helix/libhelix/real/arm/asmpoly_gcc.S | $(BUILD)
+	$(CC) $(ASFLAGS) -marm -c $< -o $@
+
+$(BUILD)/asmdct32.o: helix/libhelix/real/arm/asmdct32.S | $(BUILD)
+	$(CC) $(ASFLAGS) -marm -c $< -o $@
+
+$(BUILD)/asmdct9.o: helix/libhelix/real/arm/asmdct9.S | $(BUILD)
 	$(CC) $(ASFLAGS) -marm -c $< -o $@
 
 $(OUT).elf: $(OBJS)

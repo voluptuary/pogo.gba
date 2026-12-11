@@ -367,7 +367,7 @@ typedef struct {
 static FATFS g_fs __attribute__((section(".sbss")));
 static BrowserEntry entries[MAX_ENTRIES] __attribute__((section(".sbss")));
 static int entry_count;
-static char cur_dir[PATH_CAP] = "/";
+static char cur_dir[PATH_CAP] __attribute__((section(".sbss")));
 
 static int ends_with_ci(const char *s, const char *ext)
 {
@@ -808,9 +808,11 @@ static void seek_to_sample(Mp3 *m, uint64_t target)
 }
 
 /* ---------------- EQ (8-band Goertzel over last decoded frame) ---------------- */
-static float eq_mag[8];
-static float eq_peak[8];
-static float eq_coeff[8], eq_sin[8], eq_cos[8];
+static float eq_mag[8] __attribute__((section(".sbss")));
+static float eq_peak[8] __attribute__((section(".sbss")));
+static float eq_coeff[8] __attribute__((section(".sbss")));
+static float eq_sin[8] __attribute__((section(".sbss")));
+static float eq_cos[8] __attribute__((section(".sbss")));
 static uint32_t eq_coeff_rate;
 static void eq_update(Mp3 *m)
 {
@@ -968,11 +970,9 @@ static void draw_controls_page(int page)
         "L/R      PAGE (BROWSER)",
         "L+R      MENU",
         "B        BACK / EXIT",
-        "",
-        "AUTO NEXT TRACK: OTHER SETTINGS",
     };
     static const char *const *const pages[2] = { cp1, cp2 };
-    static const int counts[2] = { 8, 8 };
+    static const int counts[2] = { 8, 7 };
     char pb[9];
     if (!controls_framed) { menu_frame("Controls"); controls_framed = 1; }
     else fill_rect(8, 36, 224, 110, MENU_BG);
@@ -1021,30 +1021,11 @@ static void run_other_settings(void)
         if (pressed & (KEY_A | KEY_LEFT | KEY_RIGHT)) opt_auto_next = !opt_auto_next;
     }
 }
-static void run_about_menu(void)
-{
-    uint16_t prev = keys_now();
-    menu_frame("About");
-    draw_str(8, 64, "MP3 player for DSSMM kernels", TEXT_NORMAL, 1);
-    draw_str(8, 72, "Decoder: Helix fixed-point MP3", TEXT_NORMAL, 1);
-    draw_str(8, 80, "Base: GBAvid SD streaming", TEXT_NORMAL, 1);
-    draw_str(8, 88, "Menu: PocketNES style", TEXT_NORMAL, 1);
-    draw_str(8, 96, "Plugin port: Merkin", TEXT_NORMAL, 1);
-    for (;;) {
-        uint16_t keys, pressed;
-        wait_vblank();
-        keys = keys_now();
-        if (menu_lr_combo(keys, prev)) return;
-        pressed = (uint16_t)(keys & ~(uint16_t)prev);
-        prev = keys;
-        if (pressed & KEY_B) return;
-    }
-}
 /* Returns 1 if EXIT was selected, 0 to resume caller screen. */
 static int run_main_menu(void)
 {
     static const char *const items[] = {
-        "Resume", "Controls->", "Other Settings->", "About->", "Exit"
+        "Resume", "Controls->", "Other Settings->", "Exit"
     };
     int sel = 0;
     uint16_t prev = keys_now();
@@ -1052,8 +1033,8 @@ static int run_main_menu(void)
     menu_lines_invalidate();
     for (;;) {
         int chosen = 0, done = 0;
-        for (int i = 0; i < 5; i++)
-            menu_line(i, 56 + i * 10, items[i], i == sel);
+        for (int i = 0; i < 4; i++)
+            menu_line(i, 61 + i * 10, items[i], i == sel);
         while (!done) {
             uint16_t keys, pressed;
             wait_vblank();
@@ -1062,15 +1043,14 @@ static int run_main_menu(void)
             pressed = (uint16_t)(keys & ~(uint16_t)prev);
             prev = keys;
             if (pressed & KEY_B) return 0;
-            if (pressed & KEY_UP) { sel = (sel + 4) % 5; done = 1; }
-            else if (pressed & KEY_DOWN) { sel = (sel + 1) % 5; done = 1; }
+            if (pressed & KEY_UP) { sel = (sel + 3) & 3; done = 1; }
+            else if (pressed & KEY_DOWN) { sel = (sel + 1) & 3; done = 1; }
             else if (pressed & KEY_A) { chosen = 1; done = 1; }
         }
         if (!chosen) continue;
         if (sel == 0) return 0;
         if (sel == 1) { run_controls_menu(); prev = keys_now(); menu_frame(0); menu_lines_invalidate(); continue; }
         if (sel == 2) { run_other_settings(); prev = keys_now(); menu_frame(0); menu_lines_invalidate(); continue; }
-        if (sel == 3) { run_about_menu(); prev = keys_now(); menu_frame(0); menu_lines_invalidate(); continue; }
         return 1;
     }
 }
@@ -1291,9 +1271,13 @@ static void gbamp3_exit(void)
 }
 
 /* ---------------- browser ---------------- */
-static char browser_status[40];
+static char browser_status[40] __attribute__((section(".sbss")));
 static void draw_browser(int sel, int top)
 {
+    /* Cache must be invalidated here: the full-screen clear below
+     * erases every line, so cached (unchanged) lines would never
+     * repaint and would vanish after navigation. */
+    menu_lines_invalidate();
     fill_rect(0, 0, 240, 160, MENU_BG);
     draw_str(8, 6, cur_dir, TEXT_NORMAL, 1);
     if (entry_count == 0) {

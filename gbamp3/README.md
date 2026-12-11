@@ -15,7 +15,7 @@ list — D-pad selects, A confirms):
 - `START` pause/resume; `Left`/`Right` seek ∓10 s (or adjust Volume
   when the Volume row is selected)
 - `L+R` menu: Resume, Controls, Other Settings (Auto Next Track
-  on/off), About, Exit
+  on/off), Exit
 
 Track end auto-advances to the next playable file unless Auto Next
 Track is turned off in Other Settings.
