@@ -33,7 +33,10 @@ OBJS      := $(SRC)/boot.o $(SRC)/io.o $(SRC)/main.o $(SRC)/cart.o \
 
 ASMFLAGS  := -APCS 3/interwork -CPU ARM7TDMI -ARCH 4T -LIttleend \
              -PreDefine 'BUILD SETS "GBA"'
-BUILD_NUMBER := $(shell git rev-list --count HEAD)
+# BUILD_NUMBER pinned to the v7.7.3 release tag count (1842) so
+# rebuilds stay byte-identical from any later HEAD. Update
+# tag/count with each pceadvance release.
+BUILD_NUMBER := $(shell git rev-list --count pceadvance-v7.7.3 2>/dev/null || echo 1842)
 CCFLAGS   := -c -Ospace -apcs 3/interwork -Isrc -DPCEADVANCE_BUILD_NUMBER=$(BUILD_NUMBER)
 
 all: pceadvance.gba

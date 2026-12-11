@@ -16,6 +16,9 @@
 #define VCOUNT (*(volatile uint16_t *)0x04000006)
 #define VIDEO ((volatile uint16_t *)0x06000000)
 #define LR 0x300u
+#ifndef A26_BUILD_NUMBER
+#define A26_BUILD_NUMBER 0
+#endif
 static uint16_t saved_frame[240 * 160] __attribute__((section(".sbss")));
 static uint8_t goomba_font_tiles[2752] __attribute__((section(".sbss")));
 static uint16_t goomba_font_colors[32] __attribute__((section(".sbss")));
@@ -160,12 +163,21 @@ static void wait_frame(void) {
 static void release_keys(void) {while((KEYS&0x30f)!=0x30f)wait_frame();}
 static void footer(void) {
     /* PocketNES-style bottom line (standardized across this
-     * repository's plugins): name and release version,
-     * centered. Bump the version with each a26.gba release. */
-    const char *s = "2600 GBA v0.3.15";
-    unsigned len = 0;
-    while (s[len]) ++len;
-    text(s, (240 - (len * 8)) / 2, 152, 0);
+     * repository's plugins): name, version and build,
+     * left-aligned. Bump the version with each a26.gba release. */
+    char buf[32];
+    char rev[11];
+    char tmp[12];
+    unsigned n = 0, i, tn = 0, v = A26_BUILD_NUMBER;
+    const char *pre = "2600 GBA v0.3.15 (";
+    if (v == 0) rev[n++] = '0';
+    while (v) { rev[n++] = (char)('0' + v % 10); v /= 10; }
+    for (i = 0; i < n; i++) tmp[tn++] = rev[n - 1 - i];
+    tmp[tn] = 0;
+    strcpy(buf, pre);
+    strcat(buf, tmp);
+    strcat(buf, ")");
+    text(buf, 8, 152, 0);
 }
 static void title(const char *s) {
     text(s,8,24,0);
