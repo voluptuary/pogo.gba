@@ -369,7 +369,10 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   every title-rendering build had the upstream `0x0014` store).
   Store restored. Candidate `pce-5069d75f` (clean rebuild x2
   reproduced, includes paldirty + emuflags fixes); SC + EZ
-  hardware retest pending.
+  hardware retest pending. Published as v7.7.3 (tag
+  `pceadvance-v7.7.3`) with WAITCNT=`0x40c0`: owner hardware
+  works on SuperFW/DSSMM 8.5.0 and EZ-Flash/DSSMM 8.4.3;
+  EZ-Flash/DSSMM 8.5.0 remains black (kernel-side).
 - CD-ROM games need a System Card BIOS (not available); the CD
   path is untested. Multiboot client (`mbclient.c`, `bootclient*`)
   is built verbatim from upstream.
