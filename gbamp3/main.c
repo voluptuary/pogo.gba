@@ -17,7 +17,9 @@
 #include "font8x8n.h"
 
 #include "helix_mp3.h"
-#include "../image/plugin/picojpeg.h" /* public-domain JPEG decoder (shared with image plugin) */
+/* Album art is displayed only from the small BMP thumbnail the
+ * GBAmp3 Re-encoder embeds (APIC image/bmp): instant decode, no
+ * entropy coding, no big buffers. Files without it show no art. */
 
 #ifndef GBAMP3_VERSION_STRING
 #define GBAMP3_VERSION_STRING "1.0.0"
@@ -523,7 +525,7 @@ static int16_t eq_frame[1152] __attribute__((section(".sbss"), aligned(4)));
 #define ART_BOX_H 60
 #define ART_X1 232          /* right-justified edge */
 #define ART_Y0 88
-#define ART_RAW_MAX (512u * 1024u)
+#define ART_MAX_LEN (8u * 1024u * 1024u)
 static uint16_t art_scaled[ART_BOX_W * ART_BOX_H]
     __attribute__((section(".sbss"), aligned(4)));
 
@@ -534,8 +536,8 @@ typedef struct {
     uint32_t audio_start;      /* first MP3 frame byte (after ID3v2) */
     int has_id3v1;
     Meta meta;
-    uint8_t *art_raw;       /* malloc'd embedded picture (JPEG), or NULL */
-    uint32_t art_raw_len;
+    uint32_t art_off;       /* BMP thumbnail offset in file (streamed) */
+    uint32_t art_len;         /* BMP thumbnail length, 0 = none captured */
     int art_has;
     uint16_t art_w, art_h;  /* scaled dimensions in art_scaled */
     helix_mp3_t hx;
@@ -768,30 +770,24 @@ static void samples_account(Mp3 *m)
     m->prev_tm1 = now;
 }
 
-/* Capture an APIC frame body (at file offset body_off, frame size
- * fsize) into m->art_raw when it is a JPEG within the size cap.
- * PNG covers are skipped in this version (JPEG only). */
+/* Record an APIC frame's embedded BMP thumbnail (body at body_off,
+ * frame size fsize) for streamed decoding. Only BMP thumbnails (the
+ * kind the GBAmp3 Re-encoder embeds) are captured; JPEG/PNG covers
+ * are ignored by design. Nothing is copied to RAM. */
 static void capture_apic(Mp3 *m, uint32_t body_off, uint32_t fsize)
 {
-    if (m->art_raw || fsize < 12) return;
+    if (m->art_len || fsize < 12) return;
     static uint8_t hdr_storage[512] __attribute__((section(".sbss")));
     uint8_t *hdr = hdr_storage;
     uint32_t hlen = fsize < sizeof(hdr_storage) ? fsize : (uint32_t)sizeof(hdr_storage);
     UINT br = 0;
+    uint32_t img_len;
     if (f_lseek(&m->fil, body_off) != FR_OK) return;
     if (f_read(&m->fil, hdr, hlen, &br) != FR_OK || br < 8) return;
     uint8_t enc = hdr[0];
     uint32_t i = 1;
     while (i < br && hdr[i]) i++;
-    if (i >= br || i < 2) return;
-    /* mime is hdr[1..i): require image/jpeg (case-insensitive) */
-    const char *want = "image/jpeg";
-    if (i - 1 != 10) return;
-    for (int k = 0; k < 10; k++) {
-        char c = (char)hdr[1 + k];
-        if (c >= 'A' && c <= 'Z') c = (char)(c - 'A' + 'a');
-        if (c != want[k]) return;
-    }
+    if (i >= br) return;
     i += 2; /* NUL + picture type */
     if (i >= br) return;
     /* skip description terminator (encoding dependent) */
@@ -810,22 +806,23 @@ static void capture_apic(Mp3 *m, uint32_t body_off, uint32_t fsize)
         i++; /* past NUL */
     }
     if (i >= fsize) return;
-    uint32_t img_len = fsize - i;
-    if (img_len == 0 || img_len > ART_RAW_MAX) return;
-    uint8_t *buf = (uint8_t *)malloc(img_len);
-    if (!buf) return;
-    if (f_lseek(&m->fil, body_off + i) != FR_OK) { free(buf); return; }
-    uint32_t done = 0;
-    while (done < img_len) {
-        UINT got = 0;
-        if (f_read(&m->fil, buf + done, img_len - done, &got) != FR_OK || got == 0) {
-            free(buf);
-            return;
+    img_len = fsize - i;
+    if (img_len == 0 || img_len > ART_MAX_LEN) return;
+    /* sniff BMP magic at the image start */
+    {
+        uint8_t magic[2] = {0, 0};
+        UINT mr = 0;
+        if (i + 2 <= br) {
+            magic[0] = hdr[i];
+            magic[1] = hdr[i + 1];
+        } else {
+            if (f_lseek(&m->fil, body_off + i) != FR_OK) return;
+            if (f_read(&m->fil, magic, 2, &mr) != FR_OK || mr < 2) return;
         }
-        done += got;
+        if (magic[0] != 'B' || magic[1] != 'M') return;
     }
-    m->art_raw = buf;
-    m->art_raw_len = img_len;
+    m->art_off = body_off + i;
+    m->art_len = img_len;
 }
 
 /* Parse ID3v2 (minimal) + ID3v1 into m->meta. Sets m->audio_start. */
@@ -863,7 +860,7 @@ static void parse_id3(Mp3 *m)
                 const uint8_t *body = fh + 10;
                 uint32_t blen = fsize;
                 if (pos + 10 + blen > br) blen = (pos + 10 < br) ? (br - (pos + 10)) : 0;
-                if (!m->art_raw && memcmp(fh, "APIC", 4) == 0 && fsize > 0)
+                if (!m->art_len && memcmp(fh, "APIC", 4) == 0 && fsize > 0)
                     capture_apic(m, 10 + pos + 10, fsize);
                 char *dst = NULL;
                 int cap = 0;
@@ -884,7 +881,7 @@ static void parse_id3(Mp3 *m)
                 pos += 10 + fsize;
             }
             /* APIC beyond the bounded window: seek-scan frame headers. */
-            if (!m->art_raw && tag_size > to_read) {
+            if (!m->art_len && tag_size > to_read) {
                 uint32_t pos2 = 0;
                 for (int iter = 0; iter < 512 && pos2 + 10 <= tag_size; iter++) {
                     uint8_t fh2[10];
@@ -902,7 +899,7 @@ static void parse_id3(Mp3 *m)
                     if (fs2 == 0) break;
                     if (memcmp(fh2, "APIC", 4) == 0) {
                         capture_apic(m, 10 + pos2 + 10, fs2);
-                        break;
+                        if (m->art_len) break;   /* BMP thumb captured */
                     }
                     pos2 += 10 + fs2;
                 }
@@ -934,78 +931,101 @@ static void parse_id3(Mp3 *m)
     }
 }
 
-/* --- album art (embedded JPEG in APIC, scaled to the player box) --- */
-typedef struct { const uint8_t *data; uint32_t len, pos; } MemReader;
-static unsigned char art_need_bytes(unsigned char *buf, unsigned char size,
-                                    unsigned char *got, void *data)
+/* --- album art (embedded BMP thumbnail in APIC, scaled to the box) --- */
+/* Buffered file reader shared by capture/decode. */
+typedef struct {
+    FIL *fil;
+    uint8_t buf[4096];
+    int have, pos;
+} ArtFileRd;
+static ArtFileRd art_frd __attribute__((section(".sbss")));
+static int art_file_read(void *ctx, uint8_t *dst, int n)
 {
-    MemReader *r = (MemReader *)data;
-    uint32_t remain = (r->pos < r->len) ? (r->len - r->pos) : 0;
-    uint32_t n = size;
-    if (n > remain) n = remain;
-    if (n) memcpy(buf, r->data + r->pos, n);
-    r->pos += n;
-    *got = (unsigned char)n;
-    return 0;
+    ArtFileRd *r = (ArtFileRd *)ctx;
+    int done = 0;
+    while (done < n) {
+        int chunk;
+        if (r->pos >= r->have) {
+            UINT br = 0;
+            if (f_read(r->fil, r->buf, sizeof(r->buf), &br) != FR_OK || br == 0) break;
+            r->have = (int)br;
+            r->pos = 0;
+        }
+        chunk = r->have - r->pos;
+        if (chunk > n - done) chunk = n - done;
+        memcpy(dst + done, r->buf + r->pos, (size_t)chunk);
+        r->pos += chunk;
+        done += chunk;
+    }
+    return done;
 }
+static uint16_t art_rd16le(const uint8_t *p)
+{
+    return (uint16_t)(p[0] | (p[1] << 8));
+}
+static uint32_t art_rd32le(const uint8_t *p)
+{
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
+           ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+/* Decode the BMP thumbnail at m->art_off into art_scaled. BMP rows are
+ * bottom-up (negative height = top-down) and padded to 4 bytes; only
+ * sampled rows/columns are read, one row at a time. */
+static uint8_t bmp_row[2048 * 4] __attribute__((section(".sbss")));
 static void art_decode_scaled(Mp3 *m)
 {
-    MemReader mr;
-    pjpeg_image_info_t pi;
-    unsigned char st;
-    int w, h, step, ow, oh, mw, mh, gray;
-    unsigned mx = 0, my = 0;
-    int bad = 0;
+    uint8_t hdr[54];
+    int w, h, step, ow, oh, topdown, bpp_bytes, oy;
+    uint32_t data_off, stride;
+    uint16_t bitcount;
     m->art_has = 0;
-    if (!m->art_raw || !m->art_raw_len) return;
-    mr.data = m->art_raw; mr.len = m->art_raw_len; mr.pos = 0;
-    st = pjpeg_decode_init(&pi, art_need_bytes, &mr, 0);
-    if (st) return;
-    w = pi.m_width; h = pi.m_height;
-    if (w < 8 || h < 8 || w > 2048 || h > 2048) return;
+    if (!m->art_len) return;
+    if (f_lseek(&m->fil, m->art_off) != FR_OK) return;
+    art_frd.fil = &m->fil;
+    art_frd.have = 0;
+    art_frd.pos = 0;
+    if (art_file_read(&art_frd, hdr, 54) != 54) return;
+    if (hdr[0] != 'B' || hdr[1] != 'M') return;
+    data_off = art_rd32le(hdr + 10);
+    if (art_rd32le(hdr + 14) != 40) return;              /* BITMAPINFOHEADER */
+    w = (int)(int32_t)art_rd32le(hdr + 18);
+    {
+        int hraw = (int)(int32_t)art_rd32le(hdr + 22);
+        topdown = hraw < 0;
+        h = topdown ? -hraw : hraw;
+    }
+    if (art_rd16le(hdr + 26) != 1) return;                /* planes */
+    bitcount = art_rd16le(hdr + 28);
+    if (bitcount != 24 && bitcount != 32) return;
+    if (art_rd32le(hdr + 30) != 0) return;                /* BI_RGB only */
+    if (w < 1 || h < 1 || w > 2048 || h > 2048) return;
+    bpp_bytes = bitcount / 8;
+    stride = (((uint32_t)w * bitcount) + 31) / 32 * 4;
     step = 1;
     while ((w + step - 1) / step > ART_BOX_W || (h + step - 1) / step > ART_BOX_H)
         step++;
     ow = (w + step - 1) / step;
     oh = (h + step - 1) / step;
-    mw = pi.m_MCUWidth; mh = pi.m_MCUHeight;
-    gray = (pi.m_scanType == PJPG_GRAYSCALE);
-    for (;;) {
-        unsigned y;
-        st = pjpeg_decode_mcu();
-        if (st == PJPG_NO_MORE_BLOCKS) break;
-        if (st) { bad = 1; break; }
-        for (y = 0; y < (unsigned)mh; y++) {
-            unsigned ay = my * (unsigned)mh + y;
-            unsigned x;
-            if (ay % (unsigned)step) continue;
-            if ((int)(ay / (unsigned)step) >= ART_BOX_H) continue;
-            for (x = 0; x < (unsigned)mw; x++) {
-                unsigned ax = mx * (unsigned)mw + x;
-                unsigned o, ox, oy;
-                uint16_t px;
-                if (ax % (unsigned)step) continue;
-                ox = ax / (unsigned)step;
-                oy = ay / (unsigned)step;
-                if (ox >= (unsigned)ART_BOX_W || oy >= (unsigned)ART_BOX_H) continue;
-                o = (x >> 3) * 64 + (y >> 3) * 128 + (y & 7) * 8 + (x & 7);
-                if (gray) {
-                    uint32_t v = pi.m_pMCUBufR[o] >> 3;
-                    px = (uint16_t)((v << 10) | (v << 5) | v);
-                } else {
-                    px = (uint16_t)(((uint32_t)(pi.m_pMCUBufB[o] >> 3) << 10) |
-                                    ((uint32_t)(pi.m_pMCUBufG[o] >> 3) << 5) |
-                                    (uint32_t)(pi.m_pMCUBufR[o] >> 3));
-                }
-                art_scaled[oy * ART_BOX_W + ox] = px;
-            }
-        }
-        if (++mx == (unsigned)pi.m_MCUSPerRow) {
-            mx = 0;
-            if (++my >= (unsigned)pi.m_MCUSPerCol) break;
+    for (oy = 0; oy < oh; oy++) {
+        int y = oy * step;
+        int srow = topdown ? y : (h - 1 - y);
+        int x, rowbytes = w * bpp_bytes;
+        if (f_lseek(&m->fil, (FSIZE_t)(m->art_off + data_off +
+                    (uint32_t)srow * stride)) != FR_OK) return;
+        art_frd.have = 0;
+        art_frd.pos = 0;
+        if (art_file_read(&art_frd, bmp_row, rowbytes) != rowbytes) return;
+        for (x = 0; x < w; x += step) {
+            const uint8_t *px = bmp_row + x * bpp_bytes;
+            int ox = x / step;
+            if (ox >= ART_BOX_W) break;
+            art_scaled[oy * ART_BOX_W + ox] =
+                (uint16_t)(((px[0] >> 3) << 10) | ((px[1] >> 3) << 5) | (px[2] >> 3));
         }
     }
-    if (!bad) { m->art_w = (uint16_t)ow; m->art_h = (uint16_t)oh; m->art_has = 1; }
+    m->art_w = (uint16_t)ow;
+    m->art_h = (uint16_t)oh;
+    m->art_has = 1;
 }
 static void draw_album_art(Mp3 *m)
 {
@@ -1082,7 +1102,6 @@ static uint32_t xing_duration_sec(Mp3 *m)
  * unplayable candidates are rejected here and skipped by the caller. */
 static int load_track(Mp3 *m, BrowserEntry *e)
 {
-    free(m->art_raw);
     memset(m, 0, sizeof(*m));
     if (f_open(&m->fil, e->path, FA_READ) != FR_OK) return -1;
     m->open = 1;
@@ -1094,6 +1113,10 @@ static int load_track(Mp3 *m, BrowserEntry *e)
         int L = (int)strlen(m->meta.title);
         if (L > 4 && ends_with_ci(m->meta.title, ".mp3")) m->meta.title[L - 4] = 0;
     }
+    /* Decode art now, before the MP3 decoder allocates its state:
+     * the PNG path mallocs ~48KB of work RAM and the heap must hold
+     * either that or Helix's buffers, never both at once. */
+    art_decode_scaled(m);
     if (f_lseek(&m->fil, m->audio_start) != FR_OK) { f_close(&m->fil); m->open = 0; return -1; }
     hx_setup_io(m);
     if (helix_mp3_init(&m->hx, &hx_io_inst) != 0) { f_close(&m->fil); m->open = 0; return -1; }
@@ -1132,14 +1155,12 @@ static int load_track(Mp3 *m, BrowserEntry *e)
             m->duration_sec = (uint32_t)((abits * 8ull) / ((uint64_t)m->kbps * 1000ull));
         }
     }
-    art_decode_scaled(m);
     return 0;
 }
 static void unload_track(Mp3 *m)
 {
     stop_audio();
-    free(m->art_raw);
-    m->art_raw = NULL;
+    m->art_len = 0;
     m->art_has = 0;
     if (m->hx_open) { helix_mp3_deinit(&m->hx); m->hx_open = 0; }
     if (m->open) { f_close(&m->fil); m->open = 0; }
