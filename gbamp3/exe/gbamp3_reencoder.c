@@ -1277,11 +1277,11 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         int x = 12;
         /* music folder row */
         HWND l1 = make_ctl(L"STATIC", L"Music folder:", WS_CHILD | WS_VISIBLE, x, 16, 126, 24, 0);
-        g_ed_folder = make_ctl(L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_BORDER | ES_AUTOHSCROLL, x + 130, 12, 602, 28, ID_EDIT_FOLDER);
+        g_ed_folder = make_ctl(L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_BORDER | ES_AUTOHSCROLL, x + 130, 12, 602, 30, ID_EDIT_FOLDER);
         make_ctl(L"BUTTON", L"Browse...", WS_CHILD | WS_VISIBLE, x + 752, 12, 110, 28, ID_BROWSE_FOLDER);
         (void)l1;
         make_ctl(L"STATIC", L"Output folder:", WS_CHILD | WS_VISIBLE, x, 52, 126, 24, 0);
-        g_ed_output = make_ctl(L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_BORDER | ES_AUTOHSCROLL, x + 130, 48, 602, 28, ID_EDIT_OUTPUT);
+        g_ed_output = make_ctl(L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_BORDER | ES_AUTOHSCROLL, x + 130, 48, 602, 30, ID_EDIT_OUTPUT);
         make_ctl(L"BUTTON", L"Browse...", WS_CHILD | WS_VISIBLE, x + 752, 48, 110, 28, ID_BROWSE_OUTPUT);
         /* options row */
         make_ctl(L"STATIC", L"Sample rate:", WS_CHILD | WS_VISIBLE, x, 88, 126, 24, 0);
@@ -1291,7 +1291,7 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         SendMessageW(g_cb_rate, CB_SETCURSEL, 0, 0);
         SendMessageW(g_cb_rate, CB_SETDROPPEDWIDTH, 440, 0);
         make_ctl(L"STATIC", L"Bitrate:", WS_CHILD | WS_VISIBLE, x + 538, 88, 64, 24, 0);
-        g_cb_bitrate = make_ctl(L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | CBS_DROPDOWNLIST | WS_VSCROLL, x + 606, 84, 250, 160, ID_COMBO_BITRATE);
+        g_cb_bitrate = make_ctl(L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | CBS_DROPDOWNLIST | WS_VSCROLL, x + 612, 84, 250, 160, ID_COMBO_BITRATE);
         for (int i = 0; i < BITRATE_COUNT; i++)
             SendMessageW(g_cb_bitrate, CB_ADDSTRING, 0, (LPARAM)BITRATE_LABELS[i]);
         SendMessageW(g_cb_bitrate, CB_SETCURSEL, 0, 0);
@@ -1304,9 +1304,9 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         g_chk_norm = make_ctl(L"BUTTON", L"Normalize loudness", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, x + 336, 304, 210, 26, ID_CHECK_NORM);
         g_chk_over = make_ctl(L"BUTTON", L"Overwrite existing", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, x + 566, 304, 220, 26, ID_CHECK_OVER);
         /* status + progress */
-        g_status = make_ctl(L"STATIC", L"Ready", WS_CHILD | WS_VISIBLE, x, 342, 936, 20, ID_STATUS);
+        g_status = make_ctl(L"STATIC", L"Ready", WS_CHILD | WS_VISIBLE, x, 340, 936, 22, ID_STATUS);
         g_progress = CreateWindowExW(WS_EX_CLIENTEDGE, PROGRESS_CLASSW, NULL,
-            WS_CHILD | WS_VISIBLE, x, 366, 936, 18, hwnd, (HMENU)(INT_PTR)ID_PROGRESS, GetModuleHandleW(NULL), NULL);
+            WS_CHILD | WS_VISIBLE, x, 372, 936, 18, hwnd, (HMENU)(INT_PTR)ID_PROGRESS, GetModuleHandleW(NULL), NULL);
         SendMessageW(g_progress, PBM_SETRANGE, 0, MAKELPARAM(0, 1000));
         SendMessageW(g_progress, PBM_SETPOS, 0, 0);
         /* log */
@@ -1548,8 +1548,26 @@ static int text_extent(HDC dc, HFONT font, const wchar_t *s) {
     return sz.cx;
 }
 
+typedef struct { volatile LONG clicked; } DismissCtx;
+static DWORD WINAPI dismiss_thread(LPVOID arg) {
+    DismissCtx *d = (DismissCtx *)arg;
+    for (int i = 0; i < 80 && !d->clicked; i++) {
+        HWND dlg = FindWindowW(L"#32770", APP_TITLE_W);
+        if (dlg && IsWindowVisible(dlg)) {
+            HWND btn = GetDlgItem(dlg, IDOK);
+            if (btn && IsWindowEnabled(btn)) {
+                PostMessageW(dlg, WM_COMMAND, IDOK, (LPARAM)btn);
+                InterlockedExchange(&d->clicked, 1);
+                return 0;
+            }
+        }
+        Sleep(100);
+    }
+    return 0;
+}
+
 static int selftest_main(const wchar_t *result_path, const wchar_t *folder,
-                         int do_cancel, const wchar_t *shot_path) {
+                         int mode, const wchar_t *shot_path) {
     FILE *rf = _wfopen(result_path, L"w");
     int fails = 0;
     #define CHECK(cond, ...) do { \
@@ -1622,6 +1640,62 @@ static int selftest_main(const wchar_t *result_path, const wchar_t *folder,
         int sok = save_window_bmp(hwnd, shot_path);
         CHECK(sok, L"screenshot-saved");
     }
+    /* --- minimize / restore rendering --- */
+    ShowWindow(hwnd, SW_MINIMIZE);
+    pump_messages(400);
+    ShowWindow(hwnd, SW_RESTORE);
+    pump_messages(400);
+    CHECK(!IsIconic(hwnd), L"window-restores-from-minimize");
+
+    /* --- invalid folder: modal warning, no encode --- */
+    {
+        SetWindowTextW(g_ed_folder, L"Z:\\definitely\\not\\a\\folder");
+        DismissCtx dc = {0};
+        HANDLE th = CreateThread(NULL, 0, dismiss_thread, &dc, 0, NULL);
+        SendMessageW(g_btn_encode, BM_CLICK, 0, 0);
+        pump_messages(400);
+        if (th) { WaitForSingleObject(th, 3000); CloseHandle(th); }
+        CHECK(dc.clicked, L"invalid-folder-warned");
+        CHECK(!g_encoding, L"invalid-folder-no-encode");
+    }
+
+    /* --- output == music folder: modal warning, no encode --- */
+    set_folder_ui(folder);
+    {
+        wchar_t *fa = abs_path(folder);
+        SetWindowTextW(g_ed_output, fa);
+        free(fa);
+        DismissCtx dc = {0};
+        HANDLE th = CreateThread(NULL, 0, dismiss_thread, &dc, 0, NULL);
+        SendMessageW(g_btn_encode, BM_CLICK, 0, 0);
+        pump_messages(400);
+        if (th) { WaitForSingleObject(th, 3000); CloseHandle(th); }
+        CHECK(dc.clicked, L"output-eq-folder-warned");
+        CHECK(!g_encoding, L"output-eq-folder-no-encode");
+        g_output_touched = 0;
+        set_folder_ui(folder);
+    }
+
+    /* --- hand-edited output folder survives folder changes --- */
+    {
+        wchar_t *fa = abs_path(folder);
+        wchar_t *custom = path_join(fa, L"customOut");
+        g_output_touched = 1;
+        SetWindowTextW(g_ed_output, custom);
+        set_folder_ui(folder);
+        wchar_t now[32768];
+        GetWindowTextW(g_ed_output, now, 32768);
+        CHECK(path_equal_ci(now, custom), L"output-handedit-preserved");
+        free(fa); free(custom);
+        g_output_touched = 0;
+        set_folder_ui(folder);
+    }
+
+    /* --- selections: 22050 Hz / 96k / loudnorm for the encode below --- */
+    SendMessageW(g_cb_rate, CB_SETCURSEL, 1, 0);
+    SendMessageW(g_cb_bitrate, CB_SETCURSEL, 2, 0);
+    SendMessageW(g_chk_norm, BM_SETCHECK, BST_CHECKED, 0);
+
     /* set folder + refresh */
     set_folder_ui(folder);
     pump_messages(300);
@@ -1631,7 +1705,21 @@ static int selftest_main(const wchar_t *result_path, const wchar_t *folder,
     SendMessageW(g_btn_encode, BM_CLICK, 0, 0);
     pump_messages(200);
     CHECK(g_encoding, L"encoding-started");
-    if (do_cancel) {
+    if (mode == 2) {
+        /* close window mid-encode: WM_CLOSE must cancel + wait + destroy */
+        wchar_t outb[32768];
+        GetWindowTextW(g_ed_output, outb, 32768);
+        wchar_t *oa = abs_path(outb);
+        pump_messages(2500);
+        SendMessageW(hwnd, WM_CLOSE, 0, 0); /* real close path: handler cancels + waits + destroys */
+        pump_messages(500);
+        int residue = count_tmp_residue(oa);
+        CHECK(residue == 0, L"close-no-tmp-residue count=%d", residue);
+        wchar_t *staged = path_join(oa, L".gbamp3-ffmpeg.exe");
+        CHECK(GetFileAttributesW(staged) == INVALID_FILE_ATTRIBUTES,
+              L"close-staged-ffmpeg-removed");
+        free(staged); free(oa);
+    } else if (mode == 1) {
         pump_messages(2500);
         SendMessageW(g_btn_cancel, BM_CLICK, 0, 0);
         DWORD end = GetTickCount() + 30000;
@@ -1666,7 +1754,17 @@ static int selftest_main(const wchar_t *result_path, const wchar_t *folder,
               L"staged-ffmpeg-removed");
         free(staged); free(oa);
     }
-    DestroyWindow(hwnd);
+    if (mode != 2) {
+        int llen = GetWindowTextLengthW(g_log);
+        wchar_t *lbuf = xmalloc(((size_t)llen + 1) * sizeof(wchar_t));
+        if (lbuf) {
+            GetWindowTextW(g_log, lbuf, llen + 1);
+            CHECK(wcsstr(lbuf, L"22050 Hz") != NULL, L"log-shows-rate-selection");
+            CHECK(wcsstr(lbuf, L"loudnorm") != NULL, L"log-shows-loudnorm-selection");
+            free(lbuf);
+        }
+        DestroyWindow(hwnd);
+    }
     pump_messages(300);
     if (g_worker) { CloseHandle(g_worker); g_worker = NULL; }
     /* drain any leaked log allocations best-effort (queue empties via WM_APP_LOG) */
@@ -1679,8 +1777,24 @@ static int selftest_main(const wchar_t *result_path, const wchar_t *folder,
 
 /* ------------------------------------------------------------------ */
 
+/* Per-monitor DPI awareness without an application manifest (avoids
+ * SxS manifest-validation failures on real Windows; Wine accepts
+ * anything, so a bad manifest previously shipped silently). */
+static void set_dpi_awareness(void) {
+    HMODULE u32 = GetModuleHandleW(L"user32.dll");
+    if (u32) {
+        typedef BOOL (WINAPI *PFN)(HANDLE);
+        PFN f = (PFN)GetProcAddress(u32, "SetProcessDpiAwarenessContext");
+        if (f && f((HANDLE)(INT_PTR)-4)) return; /* PER_MONITOR_AWARE_V2 */
+        typedef BOOL (WINAPI *PFN2)(void);
+        PFN2 f2 = (PFN2)GetProcAddress(u32, "SetProcessDPIAware");
+        if (f2) f2();
+    }
+}
+
 int WINAPI wWinMain(HINSTANCE hinst, HINSTANCE hprev, LPWSTR cmdline, int show) {
     (void)hinst; (void)hprev; (void)show;
+    set_dpi_awareness();
     int argc = 0;
     (void)cmdline;
     wchar_t **argv = CommandLineToArgvW(GetCommandLineW(), &argc);
@@ -1703,13 +1817,14 @@ int WINAPI wWinMain(HINSTANCE hinst, HINSTANCE hprev, LPWSTR cmdline, int show) 
     if (argv && argc >= 4 && wcscmp(argv[1], L"--selftest") == 0) {
         const wchar_t *result = argv[2];
         const wchar_t *folder = argv[3];
-        int do_cancel = 0;
+        int mode = 0;
         const wchar_t *shot = NULL;
         for (int i = 4; i < argc; i++) {
-            if (!wcscmp(argv[i], L"cancel")) do_cancel = 1;
+            if (!wcscmp(argv[i], L"cancel")) mode = 1;
+            else if (!wcscmp(argv[i], L"close")) mode = 2;
             else shot = argv[i];
         }
-        return selftest_main(result, folder, do_cancel, shot);
+        return selftest_main(result, folder, mode, shot);
     }
     /* GUI mode: shift argv so gui_main sees [exe, paths...] */
     {
