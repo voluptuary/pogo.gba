@@ -34,3 +34,6 @@ fixture-*.png
 2600gba/fixture.sav
 pceadvance/test-build/
 __pycache__/
+gbamp3/exe/ffmpeg.dat
+gbamp3/exe/resources/
+gbamp3/exe/preview*.png
