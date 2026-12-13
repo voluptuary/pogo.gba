@@ -9,6 +9,7 @@
  * (helix/, Lefucjusz wrapper over libhelix; GPL-3.0, see helix/LICENSE). */
 #include <stdint.h>
 #include <stddef.h>
+#include <stdlib.h>
 #include <math.h>
 #include "ff.h"
 #include "diskio.h"
@@ -16,6 +17,7 @@
 #include "font8x8n.h"
 
 #include "helix_mp3.h"
+#include "../image/plugin/picojpeg.h" /* public-domain JPEG decoder (shared with image plugin) */
 
 #ifndef GBAMP3_VERSION_STRING
 #define GBAMP3_VERSION_STRING "1.0.0"
@@ -515,6 +517,16 @@ static uint8_t inbuf[INBUF_SIZE] __attribute__((section(".sbss"), aligned(4)));
 static int16_t pcm_frame[PCM_FRAME_MAX] __attribute__((section(".sbss"), aligned(4)));
 static int16_t eq_frame[1152] __attribute__((section(".sbss"), aligned(4)));
 
+/* Album art: scaled RGB555 cache (box right of the controls list,
+ * below the progress bar, above the bottom line). */
+#define ART_BOX_W 64
+#define ART_BOX_H 60
+#define ART_X1 232          /* right-justified edge */
+#define ART_Y0 88
+#define ART_RAW_MAX (512u * 1024u)
+static uint16_t art_scaled[ART_BOX_W * ART_BOX_H]
+    __attribute__((section(".sbss"), aligned(4)));
+
 typedef struct {
     FIL fil;
     int open;
@@ -522,6 +534,10 @@ typedef struct {
     uint32_t audio_start;      /* first MP3 frame byte (after ID3v2) */
     int has_id3v1;
     Meta meta;
+    uint8_t *art_raw;       /* malloc'd embedded picture (JPEG), or NULL */
+    uint32_t art_raw_len;
+    int art_has;
+    uint16_t art_w, art_h;  /* scaled dimensions in art_scaled */
     helix_mp3_t hx;
     int hx_open;
     int dec_eof;
@@ -752,6 +768,66 @@ static void samples_account(Mp3 *m)
     m->prev_tm1 = now;
 }
 
+/* Capture an APIC frame body (at file offset body_off, frame size
+ * fsize) into m->art_raw when it is a JPEG within the size cap.
+ * PNG covers are skipped in this version (JPEG only). */
+static void capture_apic(Mp3 *m, uint32_t body_off, uint32_t fsize)
+{
+    if (m->art_raw || fsize < 12) return;
+    static uint8_t hdr_storage[512] __attribute__((section(".sbss")));
+    uint8_t *hdr = hdr_storage;
+    uint32_t hlen = fsize < sizeof(hdr_storage) ? fsize : (uint32_t)sizeof(hdr_storage);
+    UINT br = 0;
+    if (f_lseek(&m->fil, body_off) != FR_OK) return;
+    if (f_read(&m->fil, hdr, hlen, &br) != FR_OK || br < 8) return;
+    uint8_t enc = hdr[0];
+    uint32_t i = 1;
+    while (i < br && hdr[i]) i++;
+    if (i >= br || i < 2) return;
+    /* mime is hdr[1..i): require image/jpeg (case-insensitive) */
+    const char *want = "image/jpeg";
+    if (i - 1 != 10) return;
+    for (int k = 0; k < 10; k++) {
+        char c = (char)hdr[1 + k];
+        if (c >= 'A' && c <= 'Z') c = (char)(c - 'A' + 'a');
+        if (c != want[k]) return;
+    }
+    i += 2; /* NUL + picture type */
+    if (i >= br) return;
+    /* skip description terminator (encoding dependent) */
+    if (enc == 1 || enc == 2) {
+        uint32_t d = i;
+        int found = 0;
+        while (d + 1 < br) {
+            if (hdr[d] == 0 && hdr[d + 1] == 0) { found = 1; d += 2; break; }
+            d += 2;
+        }
+        if (!found) return;
+        i = d;
+    } else {
+        while (i < br && hdr[i]) i++;
+        if (i >= br) return;
+        i++; /* past NUL */
+    }
+    if (i >= fsize) return;
+    uint32_t img_len = fsize - i;
+    if (img_len == 0 || img_len > ART_RAW_MAX) return;
+    uint8_t *buf = (uint8_t *)malloc(img_len);
+    if (!buf) return;
+    if (f_lseek(&m->fil, body_off + i) != FR_OK) { free(buf); return; }
+    uint32_t done = 0;
+    while (done < img_len) {
+        UINT got = 0;
+        if (f_read(&m->fil, buf + done, img_len - done, &got) != FR_OK || got == 0) {
+            free(buf);
+            return;
+        }
+        done += got;
+    }
+    m->art_raw = buf;
+    m->art_raw_len = img_len;
+}
+
 /* Parse ID3v2 (minimal) + ID3v1 into m->meta. Sets m->audio_start. */
 static void parse_id3(Mp3 *m)
 {
@@ -787,6 +863,8 @@ static void parse_id3(Mp3 *m)
                 const uint8_t *body = fh + 10;
                 uint32_t blen = fsize;
                 if (pos + 10 + blen > br) blen = (pos + 10 < br) ? (br - (pos + 10)) : 0;
+                if (!m->art_raw && memcmp(fh, "APIC", 4) == 0 && fsize > 0)
+                    capture_apic(m, 10 + pos + 10, fsize);
                 char *dst = NULL;
                 int cap = 0;
                 if (memcmp(fh, "TIT2", 4) == 0) { dst = m->meta.title; cap = sizeof(m->meta.title); }
@@ -804,6 +882,30 @@ static void parse_id3(Mp3 *m)
                 if (dst && blen > 0) id3_text_decode(body, blen, dst, cap);
                 if (fsize == 0) break;
                 pos += 10 + fsize;
+            }
+            /* APIC beyond the bounded window: seek-scan frame headers. */
+            if (!m->art_raw && tag_size > to_read) {
+                uint32_t pos2 = 0;
+                for (int iter = 0; iter < 512 && pos2 + 10 <= tag_size; iter++) {
+                    uint8_t fh2[10];
+                    UINT br2 = 0;
+                    if (f_lseek(&m->fil, 10 + pos2) != FR_OK) break;
+                    if (f_read(&m->fil, fh2, 10, &br2) != FR_OK || br2 < 10) break;
+                    if (fh2[0] == 0) break;
+                    uint32_t fs2;
+                    if (ver_major >= 4)
+                        fs2 = ((uint32_t)(fh2[4] & 0x7F) << 21) | ((uint32_t)(fh2[5] & 0x7F) << 14) |
+                              ((uint32_t)(fh2[6] & 0x7F) << 7) | (uint32_t)(fh2[7] & 0x7F);
+                    else
+                        fs2 = ((uint32_t)fh2[4] << 24) | ((uint32_t)fh2[5] << 16) |
+                              ((uint32_t)fh2[6] << 8) | (uint32_t)fh2[7];
+                    if (fs2 == 0) break;
+                    if (memcmp(fh2, "APIC", 4) == 0) {
+                        capture_apic(m, 10 + pos2 + 10, fs2);
+                        break;
+                    }
+                    pos2 += 10 + fs2;
+                }
             }
         }
     }
@@ -829,6 +931,96 @@ static void parse_id3(Mp3 *m)
     }
     if (!m->meta.title[0]) {
         /* Fallback: filename without extension (filled by caller via entry). */
+    }
+}
+
+/* --- album art (embedded JPEG in APIC, scaled to the player box) --- */
+typedef struct { const uint8_t *data; uint32_t len, pos; } MemReader;
+static unsigned char art_need_bytes(unsigned char *buf, unsigned char size,
+                                    unsigned char *got, void *data)
+{
+    MemReader *r = (MemReader *)data;
+    uint32_t remain = (r->pos < r->len) ? (r->len - r->pos) : 0;
+    uint32_t n = size;
+    if (n > remain) n = remain;
+    if (n) memcpy(buf, r->data + r->pos, n);
+    r->pos += n;
+    *got = (unsigned char)n;
+    return 0;
+}
+static void art_decode_scaled(Mp3 *m)
+{
+    MemReader mr;
+    pjpeg_image_info_t pi;
+    unsigned char st;
+    int w, h, step, ow, oh, mw, mh, gray;
+    unsigned mx = 0, my = 0;
+    int bad = 0;
+    m->art_has = 0;
+    if (!m->art_raw || !m->art_raw_len) return;
+    mr.data = m->art_raw; mr.len = m->art_raw_len; mr.pos = 0;
+    st = pjpeg_decode_init(&pi, art_need_bytes, &mr, 0);
+    if (st) return;
+    w = pi.m_width; h = pi.m_height;
+    if (w < 8 || h < 8 || w > 2048 || h > 2048) return;
+    step = 1;
+    while ((w + step - 1) / step > ART_BOX_W || (h + step - 1) / step > ART_BOX_H)
+        step++;
+    ow = (w + step - 1) / step;
+    oh = (h + step - 1) / step;
+    mw = pi.m_MCUWidth; mh = pi.m_MCUHeight;
+    gray = (pi.m_scanType == PJPG_GRAYSCALE);
+    for (;;) {
+        unsigned y;
+        st = pjpeg_decode_mcu();
+        if (st == PJPG_NO_MORE_BLOCKS) break;
+        if (st) { bad = 1; break; }
+        for (y = 0; y < (unsigned)mh; y++) {
+            unsigned ay = my * (unsigned)mh + y;
+            unsigned x;
+            if (ay % (unsigned)step) continue;
+            if ((int)(ay / (unsigned)step) >= ART_BOX_H) continue;
+            for (x = 0; x < (unsigned)mw; x++) {
+                unsigned ax = mx * (unsigned)mw + x;
+                unsigned o, ox, oy;
+                uint16_t px;
+                if (ax % (unsigned)step) continue;
+                ox = ax / (unsigned)step;
+                oy = ay / (unsigned)step;
+                if (ox >= (unsigned)ART_BOX_W || oy >= (unsigned)ART_BOX_H) continue;
+                o = (x >> 3) * 64 + (y >> 3) * 128 + (y & 7) * 8 + (x & 7);
+                if (gray) {
+                    uint32_t v = pi.m_pMCUBufR[o] >> 3;
+                    px = (uint16_t)((v << 10) | (v << 5) | v);
+                } else {
+                    px = (uint16_t)(((uint32_t)(pi.m_pMCUBufB[o] >> 3) << 10) |
+                                    ((uint32_t)(pi.m_pMCUBufG[o] >> 3) << 5) |
+                                    (uint32_t)(pi.m_pMCUBufR[o] >> 3));
+                }
+                art_scaled[oy * ART_BOX_W + ox] = px;
+            }
+        }
+        if (++mx == (unsigned)pi.m_MCUSPerRow) {
+            mx = 0;
+            if (++my >= (unsigned)pi.m_MCUSPerCol) break;
+        }
+    }
+    if (!bad) { m->art_w = (uint16_t)ow; m->art_h = (uint16_t)oh; m->art_has = 1; }
+}
+static void draw_album_art(Mp3 *m)
+{
+    int x0, y0, x, y;
+    if (!m->art_has || !m->art_w || !m->art_h) return;
+    x0 = ART_X1 - (int)m->art_w;
+    y0 = ART_Y0 + (ART_BOX_H - (int)m->art_h) / 2;
+    fill_rect(x0 - 1, y0 - 1, m->art_w + 2, 1, RGB15(16, 20, 28));
+    fill_rect(x0 - 1, y0 + m->art_h, m->art_w + 2, 1, RGB15(16, 20, 28));
+    fill_rect(x0 - 1, y0, 1, m->art_h, RGB15(16, 20, 28));
+    fill_rect(x0 + m->art_w, y0, 1, m->art_h, RGB15(16, 20, 28));
+    for (y = 0; y < m->art_h; y++) {
+        uint16_t *row = &VRAM_FB[(y0 + y) * 240 + x0];
+        const uint16_t *src = &art_scaled[y * ART_BOX_W];
+        for (x = 0; x < m->art_w; x++) row[x] = src[x];
     }
 }
 
@@ -890,6 +1082,7 @@ static uint32_t xing_duration_sec(Mp3 *m)
  * unplayable candidates are rejected here and skipped by the caller. */
 static int load_track(Mp3 *m, BrowserEntry *e)
 {
+    free(m->art_raw);
     memset(m, 0, sizeof(*m));
     if (f_open(&m->fil, e->path, FA_READ) != FR_OK) return -1;
     m->open = 1;
@@ -939,11 +1132,15 @@ static int load_track(Mp3 *m, BrowserEntry *e)
             m->duration_sec = (uint32_t)((abits * 8ull) / ((uint64_t)m->kbps * 1000ull));
         }
     }
+    art_decode_scaled(m);
     return 0;
 }
 static void unload_track(Mp3 *m)
 {
     stop_audio();
+    free(m->art_raw);
+    m->art_raw = NULL;
+    m->art_has = 0;
     if (m->hx_open) { helix_mp3_deinit(&m->hx); m->hx_open = 0; }
     if (m->open) { f_close(&m->fil); m->open = 0; }
 }
@@ -990,44 +1187,73 @@ static int32_t eq_coeff_q12[EQ_BANDS] __attribute__((section(".sbss")));
 static int8_t eq_last_h[EQ_BANDS] __attribute__((section(".sbss")));
 static int8_t eq_last_pk[EQ_BANDS] __attribute__((section(".sbss")));
 static uint32_t eq_coeff_rate;
-static float eq_decay = 0.92f; /* per-update peak falloff (scheduler-set) */
+static uint64_t eq_last_decoded; /* decoded_total at last eq_update (smoothing clock) */
 static void eq_update(Mp3 *m)
 {
     /* Fixed-point Goertzel (Q12 coefficients, input prescaled >>6,
-     * int32-only inner loop): the previous all-float version cost
-     * ~10-20% CPU in software floating point, forcing slow update
-     * rates. Displayed magnitudes are smoothed toward the target
-     * each update (eq_disp) so motion stays fluid between the
-     * ~14-19 chunk/sec analysis refreshes. */
+     * int32-only inner loop). Low bands (40-230 Hz) are decimated 4x
+     * with a boxcar average: same selectivity at 1/4 the MACs, and
+     * the 230 Hz top low-band stays far below the decimated Nyquist
+     * even at 8 kHz source rate. Display smoothing (eq_disp) and peak
+     * decay are driven by samples decoded since the last update, so
+     * motion looks the same at any poll rate. */
     static const uint16_t band_hz[EQ_BANDS] = { 40, 65, 100, 150, 230, 400, 800, 2400 };
+    float alpha, decayf;
+    uint64_t dt64;
+    int b;
     if (m->rate == 0) return;
+    dt64 = m->decoded_total - eq_last_decoded;
+    if (dt64 > 8192u) dt64 = 8192u;
+    eq_last_decoded = m->decoded_total;
+    if (dt64 == 0) { alpha = 0.55f; decayf = 0.97f; }
+    else {
+        alpha = (float)dt64 / ((float)dt64 + 1024.0f);
+        decayf = expf(-(float)dt64 * 2.64e-5f); /* 0.97 per 1152 samples */
+    }
     if (eq_coeff_rate != m->rate) {
         eq_coeff_rate = m->rate;
-        for (int b = 0; b < EQ_BANDS; b++) {
-            float w = 6.283185307f * (float)band_hz[b] / (float)m->rate;
+        for (b = 0; b < EQ_BANDS; b++) {
+            float eff_rate = (b < 5) ? (float)m->rate * 0.25f : (float)m->rate;
+            float w = 6.283185307f * (float)band_hz[b] / eff_rate;
             eq_coeff_q12[b] = (int32_t)lrintf(2.0f * cosf(w) * 4096.0f);
         }
     }
-    for (int b = 0; b < EQ_BANDS; b++) {
+    for (b = 0; b < EQ_BANDS; b++) {
         int32_t cq = eq_coeff_q12[b];
         int32_t q0 = 0, q1 = 0, q2 = 0;
         float mag;
         int i;
-        const int N = (b < 5) ? 512 : (b < 7 ? 256 : 128); /* low bands: longer windows */
-        for (i = 0; i < N; i++) {
-            q0 = (eq_frame[i] >> 6) + ((cq * q1) >> 12) - q2;
-            q2 = q1; q1 = q0;
-        }
-        {
-            float fq1 = (float)q1, fq2 = (float)q2;
-            float pw = fq1 * fq1 + fq2 * fq2 -
-                       ((float)cq * (1.0f / 4096.0f)) * fq1 * fq2;
-            mag = sqrtf(pw > 0.0f ? pw : 0.0f) * (2.0f / (float)N) * 64.0f;
+        if (b < 5) {
+            const int N = 512;
+            for (i = 0; i < N; i += 4) {
+                int32_t s = (int32_t)eq_frame[i] + eq_frame[i + 1] +
+                            eq_frame[i + 2] + eq_frame[i + 3];
+                q0 = (s >> 8) + ((cq * q1) >> 12) - q2;
+                q2 = q1; q1 = q0;
+            }
+            {
+                float fq1 = (float)q1, fq2 = (float)q2;
+                float pw = fq1 * fq1 + fq2 * fq2 -
+                           ((float)cq * (1.0f / 4096.0f)) * fq1 * fq2;
+                mag = sqrtf(pw > 0.0f ? pw : 0.0f) * (2.0f / (float)(N / 4)) * 64.0f;
+            }
+        } else {
+            const int N = (b < 7) ? 256 : 128;
+            for (i = 0; i < N; i++) {
+                q0 = (eq_frame[i] >> 6) + ((cq * q1) >> 12) - q2;
+                q2 = q1; q1 = q0;
+            }
+            {
+                float fq1 = (float)q1, fq2 = (float)q2;
+                float pw = fq1 * fq1 + fq2 * fq2 -
+                           ((float)cq * (1.0f / 4096.0f)) * fq1 * fq2;
+                mag = sqrtf(pw > 0.0f ? pw : 0.0f) * (2.0f / (float)N) * 64.0f;
+            }
         }
         eq_mag[b] = mag;
-        eq_disp[b] += (mag - eq_disp[b]) * 0.55f;
+        eq_disp[b] += (mag - eq_disp[b]) * alpha;
         if (eq_disp[b] > eq_peak[b]) eq_peak[b] = eq_disp[b];
-        else eq_peak[b] *= eq_decay;
+        else eq_peak[b] *= decayf;
     }
 }
 static void eq_draw(void)
@@ -1145,6 +1371,7 @@ static void draw_player_meta(Mp3 *m, uint32_t frame_no)
     draw_meta_line(2, 22, m->meta.artist, frame_no);
     draw_player_info(m);
     menu_bottom();
+    draw_album_art(m);
 }
 static void draw_player_progress(Mp3 *m)
 {
@@ -1311,6 +1538,7 @@ static int player_loop(void)
     draw_player_meta(&mp3, 0);
     menu_lines_invalidate();
     for (int b = 0; b < EQ_BANDS; b++) { eq_mag[b] = 0; eq_disp[b] = 0; eq_peak[b] = 0; eq_last_h[b] = -1; eq_last_pk[b] = -1; }
+    eq_last_decoded = 0;
     eq_draw();
     draw_player_progress(&mp3);
     if (!mp3.playing && !mp3.ended) audio_hardware_start(&mp3);
@@ -1416,6 +1644,7 @@ static int player_loop(void)
             for (int i = 0; i < CTRL_COUNT; i++)
                 menu_line(4 + i, 88 + i * 9, items[i], i == sel);
         }
+        draw_album_art(&mp3);
         /* EQ Goertzel is software-float heavy on ARM7; at high decode
          * load it alone can push total CPU over 100% and starve the
          * ring, so drop it under load (bars simply stop updating). */
@@ -1431,9 +1660,8 @@ static int player_loop(void)
          * 85%. Display smoothing in eq_update interpolates motion
          * between chunk-rate analyses. */
         if (mp3.playing && mp3.load_permille < 850u) {
-            int every2 = mp3.load_permille >= 750u;
+            int every2 = mp3.load_permille >= 800u;
             if (!every2 || (frame_no & 1u) == 0) {
-                eq_decay = every2 ? 0.92f : 0.97f;
                 eq_update(&mp3);
                 eq_draw();
             }

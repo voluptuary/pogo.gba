@@ -36,7 +36,8 @@ HELIX_OBJS	:= $(foreach f,$(HELIX_SRC),$(BUILD)/$(notdir $(f:.c=.o)))
 OBJS	:= $(BUILD)/startup.o $(BUILD)/main.o $(BUILD)/sc_disk.o $(HELIX_OBJS) $(BUILD)/asmpoly_gcc.o $(BUILD)/asmdct32.o $(BUILD)/asmdct9.o $(BUILD)/asmdequant.o \
 			$(patsubst $(GBASD)/src/%.c,$(BUILD)/gbasd-%.o,$(GBASD_SRC)) \
 			$(patsubst $(GBASD)/fatfs/%.c,$(BUILD)/fatfs-%.o,$(FATFS_SRC)) \
-			$(patsubst $(GBASD)/src/%.s,$(BUILD)/gbasd-%.o,$(SC_ASM))
+			$(patsubst $(GBASD)/src/%.s,$(BUILD)/gbasd-%.o,$(SC_ASM)) \
+			$(BUILD)/picojpeg.o
 
 .PHONY: all clean
 all: $(OUT).gba
@@ -47,7 +48,7 @@ $(BUILD):
 $(BUILD)/startup.o: startup.S | $(BUILD)
 	$(CC) $(ASFLAGS) -c $< -o $@
 
-$(BUILD)/main.o: main.c helix/helix_mp3.h font8x8n.h ffconf.h $(wildcard $(GBASD)/include/*.h) $(wildcard $(GBASD)/fatfs/*.h) | $(BUILD)
+$(BUILD)/main.o: main.c helix/helix_mp3.h font8x8n.h ffconf.h ../image/plugin/picojpeg.h $(wildcard $(GBASD)/include/*.h) $(wildcard $(GBASD)/fatfs/*.h) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/sc_disk.o: sc_disk.c ffconf.h $(wildcard $(GBASD)/include/*.h) $(wildcard $(GBASD)/fatfs/*.h) | $(BUILD)
@@ -72,6 +73,10 @@ $(BUILD)/%.o: helix/libhelix/%.c $(HELIX_HDRS) | $(BUILD)
 
 $(BUILD)/%.o: helix/libhelix/real/%.c $(HELIX_HDRS) | $(BUILD)
 	$(CC) $(HCFLAGS) -c $< -o $@
+
+$(BUILD)/picojpeg.o: ../image/plugin/picojpeg.c ../image/plugin/picojpeg.h | $(BUILD)
+	$(CC) $(filter-out -ffunction-sections -fdata-sections,$(CFLAGS)) -c $< -o $@
+	$(OBJCOPY) --rename-section .bss=.sbss.picojpeg $@
 
 $(BUILD)/asmpoly_gcc.o: helix/libhelix/real/arm/asmpoly_gcc.S | $(BUILD)
 	$(CC) $(ASFLAGS) -marm -c $< -o $@
