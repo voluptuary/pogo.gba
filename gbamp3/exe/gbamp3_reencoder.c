@@ -1241,12 +1241,16 @@ static void cancel_encode_ui(void) {
     SetWindowTextW(g_status, L"Cancelling...");
 }
 
-static HWND make_ctl(const wchar_t *cls, const wchar_t *text, DWORD style,
-                     int x, int y, int w, int h, int id) {
-    HWND c = CreateWindowExW(0, cls, text, style, x, y, w, h, g_hwnd,
+static HWND make_ctl_ex(DWORD exstyle, const wchar_t *cls, const wchar_t *text,
+                        DWORD style, int x, int y, int w, int h, int id) {
+    HWND c = CreateWindowExW(exstyle, cls, text, style, x, y, w, h, g_hwnd,
                              (HMENU)(INT_PTR)id, GetModuleHandleW(NULL), NULL);
     if (c && g_font) SendMessageW(c, WM_SETFONT, (WPARAM)g_font, TRUE);
     return c;
+}
+static HWND make_ctl(const wchar_t *cls, const wchar_t *text, DWORD style,
+                     int x, int y, int w, int h, int id) {
+    return make_ctl_ex(0, cls, text, style, x, y, w, h, id);
 }
 
 static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
@@ -1275,43 +1279,46 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                                  DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
                                  CLEARTYPE_QUALITY, FIXED_PITCH, L"Consolas");
         int x = 12;
-        /* music folder row */
-        HWND l1 = make_ctl(L"STATIC", L"Music folder:", WS_CHILD | WS_VISIBLE, x, 16, 126, 24, 0);
-        g_ed_folder = make_ctl(L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_BORDER | ES_AUTOHSCROLL, x + 130, 12, 602, 30, ID_EDIT_FOLDER);
-        make_ctl(L"BUTTON", L"Browse...", WS_CHILD | WS_VISIBLE, x + 752, 12, 110, 28, ID_BROWSE_FOLDER);
+        /* music folder row (CLIENTEDGE: themed WS_BORDER top edge can
+         * vanish on real Windows; the classic sunken edge always draws) */
+        HWND l1 = make_ctl(L"STATIC", L"Music folder:", WS_CHILD | WS_VISIBLE, x, 18, 126, 28, 0);
+        g_ed_folder = make_ctl_ex(WS_EX_CLIENTEDGE, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL, x + 130, 12, 602, 34, ID_EDIT_FOLDER);
+        make_ctl(L"BUTTON", L"Browse...", WS_CHILD | WS_VISIBLE, x + 752, 13, 110, 32, ID_BROWSE_FOLDER);
         (void)l1;
-        make_ctl(L"STATIC", L"Output folder:", WS_CHILD | WS_VISIBLE, x, 52, 126, 24, 0);
-        g_ed_output = make_ctl(L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_BORDER | ES_AUTOHSCROLL, x + 130, 48, 602, 30, ID_EDIT_OUTPUT);
-        make_ctl(L"BUTTON", L"Browse...", WS_CHILD | WS_VISIBLE, x + 752, 48, 110, 28, ID_BROWSE_OUTPUT);
+        make_ctl(L"STATIC", L"Output folder:", WS_CHILD | WS_VISIBLE, x, 56, 126, 28, 0);
+        g_ed_output = make_ctl_ex(WS_EX_CLIENTEDGE, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL, x + 130, 50, 602, 34, ID_EDIT_OUTPUT);
+        make_ctl(L"BUTTON", L"Browse...", WS_CHILD | WS_VISIBLE, x + 752, 51, 110, 32, ID_BROWSE_OUTPUT);
         /* options row */
-        make_ctl(L"STATIC", L"Sample rate:", WS_CHILD | WS_VISIBLE, x, 88, 126, 24, 0);
-        g_cb_rate = make_ctl(L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | CBS_DROPDOWNLIST | WS_VSCROLL, x + 130, 84, 388, 200, ID_COMBO_RATE);
+        make_ctl(L"STATIC", L"Sample rate:", WS_CHILD | WS_VISIBLE, x, 92, 126, 28, 0);
+        g_cb_rate = make_ctl(L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | CBS_DROPDOWNLIST | WS_VSCROLL, x + 130, 88, 388, 200, ID_COMBO_RATE);
         for (int i = 0; i < RATE_COUNT; i++)
             SendMessageW(g_cb_rate, CB_ADDSTRING, 0, (LPARAM)RATE_LABELS[i]);
         SendMessageW(g_cb_rate, CB_SETCURSEL, 0, 0);
         SendMessageW(g_cb_rate, CB_SETDROPPEDWIDTH, 440, 0);
-        make_ctl(L"STATIC", L"Bitrate:", WS_CHILD | WS_VISIBLE, x + 538, 88, 64, 24, 0);
-        g_cb_bitrate = make_ctl(L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | CBS_DROPDOWNLIST | WS_VSCROLL, x + 612, 84, 250, 160, ID_COMBO_BITRATE);
+        make_ctl(L"STATIC", L"Bitrate:", WS_CHILD | WS_VISIBLE, x + 538, 92, 64, 28, 0);
+        g_cb_bitrate = make_ctl(L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | CBS_DROPDOWNLIST | WS_VSCROLL, x + 612, 88, 250, 160, ID_COMBO_BITRATE);
         for (int i = 0; i < BITRATE_COUNT; i++)
             SendMessageW(g_cb_bitrate, CB_ADDSTRING, 0, (LPARAM)BITRATE_LABELS[i]);
         SendMessageW(g_cb_bitrate, CB_SETCURSEL, 0, 0);
         SendMessageW(g_cb_bitrate, CB_SETDROPPEDWIDTH, 270, 0);
         /* file list */
-        g_list = make_ctl(L"LISTBOX", L"", WS_CHILD | WS_VISIBLE | WS_BORDER | WS_VSCROLL, x, 120, 936, 168, ID_FILE_LIST);
+        g_list = make_ctl(L"LISTBOX", L"", WS_CHILD | WS_VISIBLE | WS_BORDER | WS_VSCROLL, x, 124, 936, 168, ID_FILE_LIST);
         /* buttons + checks */
-        g_btn_encode = make_ctl(L"BUTTON", L"Encode", WS_CHILD | WS_VISIBLE, x, 300, 170, 34, ID_ENCODE);
-        g_btn_cancel = make_ctl(L"BUTTON", L"Cancel", WS_CHILD | WS_VISIBLE | WS_DISABLED, x + 182, 300, 130, 34, ID_CANCEL);
-        g_chk_norm = make_ctl(L"BUTTON", L"Normalize loudness", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, x + 336, 304, 210, 26, ID_CHECK_NORM);
-        g_chk_over = make_ctl(L"BUTTON", L"Overwrite existing", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, x + 566, 304, 220, 26, ID_CHECK_OVER);
-        /* status + progress */
-        g_status = make_ctl(L"STATIC", L"Ready", WS_CHILD | WS_VISIBLE, x, 340, 936, 22, ID_STATUS);
+        g_btn_encode = make_ctl(L"BUTTON", L"Encode", WS_CHILD | WS_VISIBLE, x, 304, 170, 34, ID_ENCODE);
+        g_btn_cancel = make_ctl(L"BUTTON", L"Cancel", WS_CHILD | WS_VISIBLE | WS_DISABLED, x + 182, 304, 130, 34, ID_CANCEL);
+        g_chk_norm = make_ctl(L"BUTTON", L"Normalize loudness", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, x + 336, 308, 210, 28, ID_CHECK_NORM);
+        g_chk_over = make_ctl(L"BUTTON", L"Overwrite existing", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, x + 566, 308, 220, 28, ID_CHECK_OVER);
+        /* status + progress (generous gaps: the 20px font's line height
+         * exceeds a 22px static on real Windows, spilling onto the
+         * progress bar below if given no room) */
+        g_status = make_ctl(L"STATIC", L"Ready", WS_CHILD | WS_VISIBLE, x, 350, 936, 28, ID_STATUS);
         g_progress = CreateWindowExW(WS_EX_CLIENTEDGE, PROGRESS_CLASSW, NULL,
-            WS_CHILD | WS_VISIBLE, x, 372, 936, 18, hwnd, (HMENU)(INT_PTR)ID_PROGRESS, GetModuleHandleW(NULL), NULL);
+            WS_CHILD | WS_VISIBLE, x, 386, 936, 18, hwnd, (HMENU)(INT_PTR)ID_PROGRESS, GetModuleHandleW(NULL), NULL);
         SendMessageW(g_progress, PBM_SETRANGE, 0, MAKELPARAM(0, 1000));
         SendMessageW(g_progress, PBM_SETPOS, 0, 0);
         /* log */
         g_log = make_ctl(L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_BORDER | WS_VSCROLL |
-                         ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY, x, 396, 936, 240, ID_LOG);
+                         ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY, x, 412, 936, 240, ID_LOG);
         if (g_font_log)
             SendMessageW(g_log, WM_SETFONT, (WPARAM)g_font_log, TRUE);
         return 0;
@@ -1390,7 +1397,7 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 }
 
 #define CLIENT_W 960
-#define CLIENT_H 648
+#define CLIENT_H 666
 
 static HWND create_main_window(void) {
     WNDCLASSEXW wc = {0};
