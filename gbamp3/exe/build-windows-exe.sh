@@ -62,7 +62,7 @@ echo "Compiling resources..."
 echo "Linking GBAmp3 Re-encoder.exe..."
 "$CC" -O2 -Wall -Wextra -mwindows -municode -static-libgcc \
   -o "GBAmp3 Re-encoder.exe" gbamp3_reencoder.c build/res.o \
-  -lz -lcomctl32 -lshell32 -lole32
+  -Wl,-Bstatic -lz -Wl,-Bdynamic -lcomctl32 -lshell32 -lole32
 
 echo "Built: GBAmp3 Re-encoder.exe ($(stat -c%s 'GBAmp3 Re-encoder.exe') bytes)"
 echo "Smoke test (headless):  wine 'GBAmp3 Re-encoder.exe' --mp3-encode <folder> <out> 16000 64k 0 0"

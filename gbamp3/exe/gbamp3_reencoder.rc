@@ -3,3 +3,4 @@
 #define IDI_APPICON 201
 IDI_APPICON ICON "app.ico"
 IDR_FFMPEG RCDATA "ffmpeg.dat"
+1 RT_MANIFEST "gbamp3_reencoder.manifest"

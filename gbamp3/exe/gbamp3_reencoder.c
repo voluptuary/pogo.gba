@@ -24,8 +24,11 @@
  * selected sample rate/bitrate with FFmpeg (libmp3lame, ID3v2.3,
  * metadata copied by FFmpeg defaults), and writes the copies into
  * the output folder (default <folder>/GBAmp3, user-definable)
- * preserving relative paths. Partial files are staged as .tmp.mp3
- * next to the destination and renamed on success.
+ * preserving relative paths and the source ID3 tags byte-for-byte
+ * (the original ID3v2 chunk incl. album art, and ID3v1 trailer if
+ * present, are spliced onto the re-encoded audio). Partial files
+ * are staged as .tmp next to the destination and renamed on
+ * success.
  */
 
 #define UNICODE 1
@@ -195,7 +198,14 @@ static int mkdirs(const wchar_t *path) {
     wchar_t *copy = xstrdup(path);
     if (!copy) return 0;
     size_t len = wcslen(copy);
-    for (size_t i = 1; i <= len; i++) {
+    size_t start = 1;
+    if (len >= 2 && copy[0] == L'\\' && copy[1] == L'\\') {
+        /* UNC: never create the \\server\share part itself. */
+        const wchar_t *p1 = wcschr(copy + 2, L'\\');
+        const wchar_t *p2 = p1 ? wcschr(p1 + 1, L'\\') : NULL;
+        start = p2 ? (size_t)(p2 - copy) : len;
+    }
+    for (size_t i = start; i <= len; i++) {
         if (copy[i] == L'\\' || copy[i] == L'/' || copy[i] == 0) {
             wchar_t save = copy[i];
             copy[i] = 0;
@@ -240,6 +250,8 @@ typedef struct {
     LogFn log; void *log_ctx;
 } FindCtx;
 
+static volatile LONG g_cancel = 0;
+
 static void scan_dir(FindCtx *ctx, const wchar_t *dir_abs, StrList *out) {
     WStr pat; wstr_init(&pat);
     wstr_cat(&pat, dir_abs);
@@ -257,6 +269,7 @@ static void scan_dir(FindCtx *ctx, const wchar_t *dir_abs, StrList *out) {
         return;
     }
     do {
+        if (g_cancel) break;
         if (!wcscmp(fd.cFileName, L".") || !wcscmp(fd.cFileName, L".."))
             continue;
         wchar_t *full = path_join(dir_abs, fd.cFileName);
@@ -298,18 +311,14 @@ static wchar_t *rel_of(const wchar_t *root_abs, const wchar_t *full) {
     return xstrdup(p);
 }
 
-static int g_sort_rootl;
-static int cmp_full_by_rel(const void *a, const void *b) {
-    const wchar_t *pa = *(wchar_t *const *)a;
-    const wchar_t *pb = *(wchar_t *const *)b;
-    const wchar_t *ra = pa + g_sort_rootl + (pa[g_sort_rootl] ? 1 : 0);
-    const wchar_t *rb = pb + g_sort_rootl + (pb[g_sort_rootl] ? 1 : 0);
-    /* skip the separator only when present in both (same root) */
-    if (pa[g_sort_rootl] == L'\\') ra = pa + g_sort_rootl + 1;
-    if (pb[g_sort_rootl] == L'\\') rb = pb + g_sort_rootl + 1;
-    int c = rel_cmp_ci(ra, rb);
+typedef struct { wchar_t *full; wchar_t *rel; } FullRel;
+
+static int cmp_fullrel(const void *a, const void *b) {
+    const FullRel *pa = (const FullRel *)a;
+    const FullRel *pb = (const FullRel *)b;
+    int c = rel_cmp_ci(pa->rel, pb->rel);
     if (c) return c;
-    return _wcsicmp(pa, pb);
+    return _wcsicmp(pa->full, pb->full);
 }
 
 /* Returns sorted list of absolute .mp3 paths (caller sl_free). */
@@ -318,8 +327,21 @@ static StrList find_mp3s(const wchar_t *root_abs, const wchar_t *out_abs,
     StrList out = {0};
     FindCtx ctx = {root_abs, out_abs, log, log_ctx};
     scan_dir(&ctx, root_abs, &out);
-    g_sort_rootl = (int)wcslen(root_abs);
-    if (out.n > 1) qsort(out.v, out.n, sizeof(wchar_t *), cmp_full_by_rel);
+    if (out.n > 1) {
+        FullRel *pairs = xmalloc(out.n * sizeof(FullRel));
+        if (pairs) {
+            for (size_t i = 0; i < out.n; i++) {
+                pairs[i].full = out.v[i];
+                pairs[i].rel = rel_of(root_abs, out.v[i]);
+            }
+            qsort(pairs, out.n, sizeof(FullRel), cmp_fullrel);
+            for (size_t i = 0; i < out.n; i++) {
+                out.v[i] = pairs[i].full;
+                free(pairs[i].rel);
+            }
+            free(pairs);
+        }
+    }
     return out;
 }
 
@@ -380,7 +402,9 @@ static wchar_t *stage_ffmpeg(const wchar_t *out_root, LogFn log, void *ctx) {
     }
     DWORD rsize = SizeofResource(NULL, hrs);
     if (rsize < 8) { free(staged); return NULL; }
-    const unsigned char *hdr = (const unsigned char *)LockResource(LoadResource(NULL, hrs));
+    HGLOBAL hg = LoadResource(NULL, hrs);
+    const unsigned char *hdr = hg ? (const unsigned char *)LockResource(hg) : NULL;
+    if (!hdr) { free(staged); return NULL; }
     uint64_t raw = 0;
     for (int i = 0; i < 8; i++) raw |= (uint64_t)hdr[i] << (8 * i);
     if (file_size_of(staged) == raw) return staged;  /* already staged */
@@ -398,8 +422,6 @@ static wchar_t *stage_ffmpeg(const wchar_t *out_root, LogFn log, void *ctx) {
 /* ------------------------------------------------------------------ */
 /* child process helpers                                               */
 /* ------------------------------------------------------------------ */
-
-static volatile LONG g_cancel = 0;
 
 /* Quote/build a command line from an argv array (incl. exe at [0]). */
 static wchar_t *build_cmdline(wchar_t **argv, int argc) {
@@ -433,12 +455,15 @@ static int run_merged(wchar_t **argv, int argc, BytesFn on_bytes, void *bctx,
     STARTUPINFOW si = {0};
     si.cb = sizeof(si);
     si.dwFlags = STARTF_USESTDHANDLES;
-    si.hStdInput = hin == INVALID_HANDLE_VALUE ? GetStdHandle(STD_INPUT_HANDLE) : hin;
+    si.hStdInput = hin;
     si.hStdOutput = wr;
     si.hStdError = wr;
     PROCESS_INFORMATION pi = {0};
-    BOOL ok = CreateProcessW(NULL, cmd, NULL, NULL, TRUE,
-                             CREATE_NO_WINDOW, NULL, NULL, &si, &pi);
+    BOOL ok = FALSE;
+    if (hin != INVALID_HANDLE_VALUE) {
+        ok = CreateProcessW(NULL, cmd, NULL, NULL, TRUE,
+                            CREATE_NO_WINDOW, NULL, NULL, &si, &pi);
+    }
     free(cmd);
     CloseHandle(wr);
     if (hin != INVALID_HANDLE_VALUE) CloseHandle(hin);
@@ -586,10 +611,10 @@ static wchar_t *utf8_to_wide(const char *s) {
 
 /* Probe duration (microseconds, 0 = unknown) via ffmpeg -i stderr. */
 static uint64_t probe_duration_us(const wchar_t *exe, const wchar_t *src) {
-    wchar_t *args[] = {(wchar_t *)exe, L"-hide_banner", L"-i", (wchar_t *)src};
+    wchar_t *args[] = {(wchar_t *)exe, L"-hide_banner", L"-nostdin", L"-i", (wchar_t *)src};
     PipeSink sink = {0};
     ChildResult res;
-    if (run_merged(args, 4, sink_bytes, &sink, &res)) CloseHandle(res.hproc);
+    if (run_merged(args, 5, sink_bytes, &sink, &res)) CloseHandle(res.hproc);
     uint64_t d = parse_duration_us(sink.buf ? sink.buf : "");
     free(sink.buf);
     return d;
@@ -606,13 +631,132 @@ typedef struct {
 
 static void log_fmt(EncodeHooks *hk, const wchar_t *fmt, ...) {
     if (!hk->log) return;
-    wchar_t buf[2048];
+    wchar_t buf[8192];
     va_list ap;
     va_start(ap, fmt);
-    _vsnwprintf(buf, 2048, fmt, ap);
+    _vsnwprintf(buf, 8192, fmt, ap);
     va_end(ap);
-    buf[2047] = 0;
+    buf[8191] = 0;
     hk->log(hk->log_ctx, buf);
+}
+
+/* --- ID3 tag splice -------------------------------------------------
+ * FFmpeg rewrites tags (values preserved, bytes not: frame order and
+ * custom frames differ, APIC dropped with -vn). To retain all source
+ * metadata byte-for-byte (incl. album art and ID3v1 trailer), the
+ * source file's original ID3v2 tag chunk (and ID3v1 trailer, if any)
+ * is copied verbatim around the re-encoded audio frames. */
+static int read_at(HANDLE h, uint64_t off, void *buf, DWORD len) {
+    LARGE_INTEGER li;
+    li.QuadPart = (LONGLONG)off;
+    if (!SetFilePointerEx(h, li, NULL, FILE_BEGIN)) return 0;
+    DWORD done = 0;
+    while (done < len) {
+        DWORD got = 0;
+        if (!ReadFile(h, (unsigned char *)buf + done, len - done, &got, NULL) || !got)
+            return 0;
+        done += got;
+    }
+    return 1;
+}
+static int handle_size(HANDLE h, uint64_t *out) {
+    LARGE_INTEGER li;
+    if (!GetFileSizeEx(h, &li)) return 0;
+    *out = (uint64_t)li.QuadPart;
+    return 1;
+}
+static int id3v2_total(HANDLE h, uint64_t fsize, uint64_t *total) {
+    *total = 0;
+    if (fsize < 10) return 0;
+    unsigned char hdr[10];
+    if (!read_at(h, 0, hdr, 10)) return 0;
+    if (hdr[0] != 'I' || hdr[1] != 'D' || hdr[2] != '3') return 0;
+    if (hdr[3] < 2 || hdr[3] > 4) return 0;
+    if ((hdr[6] & 0x80) || (hdr[7] & 0x80) || (hdr[8] & 0x80) || (hdr[9] & 0x80))
+        return 0; /* size must be synchsafe */
+    uint64_t sz = ((uint64_t)hdr[6] << 21) | ((uint64_t)hdr[7] << 14) |
+                  ((uint64_t)hdr[8] << 7) | hdr[9];
+    uint64_t tot = 10 + sz + ((hdr[5] & 0x10) ? 10 : 0); /* optional footer */
+    if (tot > fsize) return 0;
+    *total = tot;
+    return 1;
+}
+static int has_id3v1(HANDLE h, uint64_t fsize) {
+    if (fsize < 128) return 0;
+    char tag[3];
+    return read_at(h, fsize - 128, tag, 3) && !memcmp(tag, "TAG", 3);
+}
+static int copy_range(HANDLE in, uint64_t off, uint64_t len, HANDLE out) {
+    LARGE_INTEGER li;
+    li.QuadPart = (LONGLONG)off;
+    if (!SetFilePointerEx(in, li, NULL, FILE_BEGIN)) return 0;
+    unsigned char buf[65536];
+    while (len) {
+        DWORD want = len > sizeof(buf) ? (DWORD)sizeof(buf) : (DWORD)len;
+        DWORD got = 0;
+        if (!ReadFile(in, buf, want, &got, NULL) || !got) return 0;
+        DWORD put = 0;
+        if (!WriteFile(out, buf, got, &put, NULL) || put != got) return 0;
+        len -= got;
+    }
+    return 1;
+}
+/* Returns 1 = spliced (*out_path set), 0 = nothing to preserve,
+ * -1 = splice failed (caller falls back to the unspliced temp file). */
+static int splice_file_tags(const wchar_t *src, const wchar_t *tmp,
+                            const wchar_t *dst, EncodeHooks *hk,
+                            wchar_t **out_path) {
+    *out_path = NULL;
+    HANDLE hs = CreateFileW(src, GENERIC_READ, FILE_SHARE_READ, NULL,
+                            OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (hs == INVALID_HANDLE_VALUE) return -1;
+    HANDLE ht = CreateFileW(tmp, GENERIC_READ, FILE_SHARE_READ, NULL,
+                            OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (ht == INVALID_HANDLE_VALUE) { CloseHandle(hs); return -1; }
+    uint64_t ssz = 0, tsz = 0, stag = 0, ttag = 0;
+    int ok = handle_size(hs, &ssz) && handle_size(ht, &tsz);
+    int sHas2 = ok && id3v2_total(hs, ssz, &stag);
+    int tHas2 = ok && id3v2_total(ht, tsz, &ttag);
+    int sHas1 = ok && has_id3v1(hs, ssz);
+    int tHas1 = ok && has_id3v1(ht, tsz);
+    int result = 0;
+    if (ok && (sHas2 || sHas1)) {
+        WStr w; wstr_init(&w);
+        wstr_cat(&w, dst);
+        wstr_cat(&w, L".spl");
+        wchar_t *opath = w.buf;
+        HANDLE ho = CreateFileW(opath, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,
+                                FILE_ATTRIBUTE_NORMAL, NULL);
+        if (ho != INVALID_HANDLE_VALUE) {
+            uint64_t audio_end = tsz - (tHas1 ? 128 : 0);
+            uint64_t audio_start = tHas2 ? ttag : 0;
+            int good = 1;
+            if (sHas2) good = copy_range(hs, 0, stag, ho);
+            else if (tHas2) good = copy_range(ht, 0, ttag, ho);
+            if (good && audio_end > audio_start)
+                good = copy_range(ht, audio_start, audio_end - audio_start, ho);
+            if (good && sHas1) good = copy_range(hs, ssz - 128, 128, ho);
+            CloseHandle(ho);
+            if (good) {
+                *out_path = opath;
+                result = 1;
+            } else {
+                DeleteFileW(opath);
+                free(opath);
+                result = -1;
+                if (hk && hk->log)
+                    log_fmt(hk, L"WARN tag splice failed for %s (kept ffmpeg tags)", dst);
+            }
+        } else {
+            free(opath);
+            result = -1;
+            if (hk && hk->log)
+                log_fmt(hk, L"WARN tag splice failed for %s (kept ffmpeg tags)", dst);
+        }
+    }
+    CloseHandle(ht);
+    CloseHandle(hs);
+    return result;
 }
 
 /* Encode one file. Returns 1 ok, 0 fail, -1 cancelled. msg_out (wide,
@@ -624,7 +768,7 @@ static int encode_one(const wchar_t *exe, const wchar_t *src, const wchar_t *dst
     *msg_out = NULL;
     WStr tmpw; wstr_init(&tmpw);
     wstr_cat(&tmpw, dst);
-    wstr_cat(&tmpw, L".tmp.mp3");
+    wstr_cat(&tmpw, L".tmp");
     wchar_t *tmp = tmpw.buf;
     /* parent dir */
     wchar_t *parent = xstrdup(tmp);
@@ -648,6 +792,7 @@ static int encode_one(const wchar_t *exe, const wchar_t *src, const wchar_t *dst
     args[argc++] = L"-y";
     args[argc++] = L"-v";
     args[argc++] = L"error";
+    args[argc++] = L"-nostdin";
     args[argc++] = L"-progress";
     args[argc++] = L"pipe:1";
     args[argc++] = L"-i";
@@ -667,6 +812,8 @@ static int encode_one(const wchar_t *exe, const wchar_t *src, const wchar_t *dst
         args[argc++] = L"-af";
         args[argc++] = L"loudnorm=I=-16:TP=-2:LRA=11";
     }
+    args[argc++] = L"-f";
+    args[argc++] = L"mp3";
     args[argc++] = tmp;
     PipeSink sink = {0};
     sink.duration_us = duration_us;
@@ -704,6 +851,17 @@ static int encode_one(const wchar_t *exe, const wchar_t *src, const wchar_t *dst
         free(sink.buf);
         free(tmp);
         return 0;
+    }
+    {
+        wchar_t *spliced = NULL;
+        int sr = splice_file_tags(src, tmp, dst, hk, &spliced);
+        if (sr > 0) {
+            DeleteFileW(tmp);
+            free(tmp);
+            tmp = spliced;
+        } else {
+            free(spliced);
+        }
     }
     if (!MoveFileExW(tmp, dst, MOVEFILE_REPLACE_EXISTING)) {
         wchar_t b[128];
@@ -896,8 +1054,9 @@ static int headless_main(int argc, wchar_t **argv) {
     wchar_t *rate_end = NULL;
     long rate = wcstol(rate_s, &rate_end, 10);
     if (!rate_end || *rate_end || rate <= 0 || rate > 192000) {
-        console_write(L"invalid sample rate (expected e.g. 16000):");
-        console_write(rate_s);
+        wchar_t rbuf[256];
+        _snwprintf(rbuf, 256, L"invalid sample rate: %s", rate_s);
+        console_write(rbuf);
         return 2;
     }
     overwrite = (wcscmp(over_s, L"1") == 0);
@@ -1372,7 +1531,7 @@ static int count_tmp_residue(const wchar_t *dir) {
         wchar_t *full = path_join(dir, fd.cFileName);
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
             count += count_tmp_residue(full);
-        } else if (ends_with_ci(fd.cFileName, L".tmp.mp3")) {
+        } else if (ends_with_ci(fd.cFileName, L".tmp")) {
             count++;
         }
         free(full);
@@ -1394,8 +1553,8 @@ static int selftest_main(const wchar_t *result_path, const wchar_t *folder,
     FILE *rf = _wfopen(result_path, L"w");
     int fails = 0;
     #define CHECK(cond, ...) do { \
-        if (cond) { if (rf) { fwprintf(rf, L"PASS " __VA_ARGS__); fwprintf(rf, L"\n"); } } \
-        else { fails++; if (rf) { fwprintf(rf, L"FAIL " __VA_ARGS__); fwprintf(rf, L"\n"); } } \
+        if (cond) { if (rf) { fwprintf(rf, L"PASS " __VA_ARGS__); fwprintf(rf, L"\n"); fflush(rf); } } \
+        else { fails++; if (rf) { fwprintf(rf, L"FAIL " __VA_ARGS__); fwprintf(rf, L"\n"); fflush(rf); } } \
     } while (0)
     CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
     INITCOMMONCONTROLSEX icc = {sizeof(icc), ICC_PROGRESS_CLASS | ICC_STANDARD_CLASSES};
@@ -1525,6 +1684,7 @@ int WINAPI wWinMain(HINSTANCE hinst, HINSTANCE hprev, LPWSTR cmdline, int show) 
     int argc = 0;
     (void)cmdline;
     wchar_t **argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    if (!argv) { wchar_t *empty[] = {(wchar_t *)L""}; argv = empty; argc = 1; }
     /* argv[0] is the exe path as typed by the shell; normalize by
        prepending a dummy so indices below match python-style argv. */
     if (argv && argc >= 1 && !wcscmp(argv[0], L"--mp3-encode")) {
