@@ -22,7 +22,11 @@ no Python/FFmpeg install is needed on the target machine.
   standard, 32000, 44100) and bitrate
   (48/64/96/128 kbps), overwrite toggle, and an optional
   **Normalize loudness** toggle (loudnorm to -16 LUFS / -2 dBTP;
-  tames hot masters that would otherwise clip on the GBA).
+  tames hot masters that would otherwise clip on the GBA), and a
+  **GBAmp3 thumbnail** toggle (default on: embeds a small 64×60 BMP
+  copy of the cover as an extra APIC frame, which the GBAmp3 plugin
+  displays instantly; the original cover frame is kept for desktop
+  players).
 - **Output**: the output folder (default `<folder>/GBAmp3/`)
   mirroring relative paths, mono, ID3 metadata preserved.
   Partial encodes stage as `.tmp.mp3` inside the output folder
@@ -40,7 +44,7 @@ no Python/FFmpeg install is needed on the target machine.
   cleanly (staged files removed); closing the window mid-encode
   cancels first, then exits.
 - **Headless mode** (same core, for scripts/tests):
-  `"GBAmp3 Re-encoder.exe" --mp3-encode <folder> <outfolder> <rate> <bitrate> <overwrite> [normalize]`
+  `"GBAmp3 Re-encoder.exe" --mp3-encode <folder> <outfolder> <rate> <bitrate> <overwrite> [normalize] [thumb]`
   (legacy form without `<outfolder>` defaults to
   `<folder>/GBAmp3`). Log lines match the former Python app's
   format, plus `PROGRESS\t<overall_per_mille>\t<file_per_mille>`

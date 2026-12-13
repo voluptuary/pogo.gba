@@ -13,7 +13,8 @@
  *   GBAmp3 Re-encoder.exe                     GUI
  *   GBAmp3 Re-encoder.exe folder|file ...     GUI with paths queued
  *   GBAmp3 Re-encoder.exe --mp3-encode <folder> <outfolder> <rate>
- *        <bitrate_kbps> <overwrite:0|1> [normalize:0|1]   headless batch
+ *        <bitrate_kbps> <overwrite:0|1> [normalize:0|1] [thumb:0|1]
+ *        headless batch (thumb defaults to 1)
  *        (legacy 4-arg form without <outfolder> defaults to
  *         <folder>/GBAmp3; log lines match the former Python app)
  *   GBAmp3 Re-encoder.exe --selftest <resultfile> <folder> [cancel] [shot.bmp]
@@ -68,6 +69,7 @@
 #define ID_PROGRESS      1012
 #define ID_STATUS        1013
 #define ID_LOG           1014
+#define ID_CHECK_THUMB   1015
 
 #define WM_APP_LOG       (WM_APP + 1)
 #define WM_APP_PROGRESS  (WM_APP + 2)
@@ -759,10 +761,164 @@ static int splice_file_tags(const wchar_t *src, const wchar_t *tmp,
     return result;
 }
 
+/* --- GBAmp3 fast thumbnail (small BMP APIC) ---------------------------
+ * The GBAmp3 plugin displays album art only from this thumbnail: a BMP
+ * of at most 64x60, produced by FFmpeg from the source cover and
+ * embedded as an extra APIC frame after the preserved source frames
+ * (original cover kept for desktop players). BMP needs no entropy
+ * decoding on the GBA, so the thumbnail appears instantly. */
+
+static int write_all(HANDLE h, const uint8_t *buf, uint32_t len)
+{
+    DWORD put = 0;
+    while (put < len) {
+        DWORD n = 0;
+        if (!WriteFile(h, buf + put, len - put, &n, NULL) || n == 0) return 0;
+        put += n;
+    }
+    return 1;
+}
+
+static uint32_t synchsafe_decode(const uint8_t *p)
+{
+    return ((uint32_t)(p[0] & 0x7F) << 21) | ((uint32_t)(p[1] & 0x7F) << 14) |
+           ((uint32_t)(p[2] & 0x7F) << 7) | (uint32_t)(p[3] & 0x7F);
+}
+
+static void synchsafe_encode(uint8_t *p, uint32_t v)
+{
+    p[0] = (uint8_t)((v >> 21) & 0x7F);
+    p[1] = (uint8_t)((v >> 14) & 0x7F);
+    p[2] = (uint8_t)((v >> 7) & 0x7F);
+    p[3] = (uint8_t)(v & 0x7F);
+}
+
+/* Extract a <=64x60 BMP thumbnail of src's cover via FFmpeg.
+ * Returns malloc'd BMP bytes, or NULL (no cover / FFmpeg failed). */
+static uint8_t *extract_thumb_bmp(const wchar_t *exe, const wchar_t *src,
+                                  const wchar_t *thumb_path, uint32_t *out_len)
+{
+    wchar_t *args[] = {(wchar_t *)exe, L"-y", L"-v", L"error", L"-nostdin",
+                       L"-i", (wchar_t *)src, L"-map", L"0:v:0",
+                       L"-frames:v", L"1", L"-vf",
+                       L"scale=64:60:force_original_aspect_ratio=decrease",
+                       (wchar_t *)thumb_path};   /* .bmp extension selects the encoder */
+    PipeSink sink = {0};
+    ChildResult res;
+    uint8_t *buf = NULL;
+    *out_len = 0;
+    if (run_merged(args, 14, sink_bytes, &sink, &res)) CloseHandle(res.hproc);
+    free(sink.buf);
+    if (res.exit_code != 0 || res.cancelled || g_cancel) return NULL;
+    {
+        HANDLE hf = CreateFileW(thumb_path, GENERIC_READ, FILE_SHARE_READ,
+                                NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+        uint64_t sz = 0;
+        if (hf != INVALID_HANDLE_VALUE && handle_size(hf, &sz) &&
+            sz > 54 && sz < (1u << 20)) {
+            buf = (uint8_t *)xmalloc((size_t)sz);
+            if (buf && read_at(hf, 0, buf, (uint32_t)sz)) *out_len = (uint32_t)sz;
+            else { free(buf); buf = NULL; }
+        }
+        if (hf != INVALID_HANDLE_VALUE) CloseHandle(hf);
+    }
+    return buf;
+}
+
+/* Insert a BMP APIC (front cover) frame at the end of the ID3v2 frames
+ * in the file at path, rewriting via a sibling temp file. Original
+ * frames (incl. the real cover) are preserved byte-for-byte; tag
+ * padding and any footer are dropped. Returns 1 on success. */
+static int insert_bmp_apic(const wchar_t *path, const uint8_t *bmp, uint32_t bmp_len)
+{
+    HANDLE hf;
+    uint64_t fsz = 0;
+    uint8_t hdr[10];
+    int major, flags, ok = 0;
+    uint32_t tag_size, pos;
+    uint64_t tag_total;
+    uint8_t *tag = NULL;
+
+    hf = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL,
+                     OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (hf == INVALID_HANDLE_VALUE) return 0;
+    if (!handle_size(hf, &fsz) || fsz < 10 || !read_at(hf, 0, hdr, 10) ||
+        memcmp(hdr, "ID3", 3) != 0) goto done;
+    major = hdr[3];
+    flags = hdr[5];
+    if ((major != 3 && major != 4) || (flags & 0x40)) goto done; /* no ext-header */
+    tag_size = synchsafe_decode(hdr + 6);
+    tag_total = 10ull + tag_size + ((flags & 0x10) ? 10 : 0);
+    if (tag_size == 0 || tag_total > fsz || tag_size > (32u << 20)) goto done;
+    tag = (uint8_t *)xmalloc(tag_size);
+    if (!tag || !read_at(hf, 10, tag, tag_size)) goto done;
+    pos = 0;
+    while (pos + 10 <= tag_size) {
+        const uint8_t *fh = tag + pos;
+        uint32_t fs;
+        int i, valid = 1;
+        for (i = 0; i < 4; i++)
+            if (!((fh[i] >= 'A' && fh[i] <= 'Z') || (fh[i] >= '0' && fh[i] <= '9')))
+                valid = 0;
+        if (!valid) break;
+        fs = (major == 4) ? synchsafe_decode(fh + 4)
+                          : (((uint32_t)fh[4] << 24) | ((uint32_t)fh[5] << 16) |
+                             ((uint32_t)fh[6] << 8) | fh[7]);
+        if (fs == 0 || pos + 10 + fs > tag_size) break;
+        pos += 10 + fs;
+    }
+    {
+        static const uint8_t apic_pre[] = {
+            0, 'i', 'm', 'a', 'g', 'e', '/', 'b', 'm', 'p', 0, 3, 0
+        };
+        uint32_t body_len = (uint32_t)sizeof(apic_pre) + bmp_len;
+        uint32_t frame_len = 10 + body_len;
+        uint32_t new_tag_size = pos + frame_len;
+        uint8_t fh2[10];
+        uint8_t nhdr[10];
+        WStr tw;
+        wchar_t *tpath;
+        HANDLE ho;
+        memset(fh2, 0, sizeof(fh2));
+        memcpy(fh2, "APIC", 4);
+        if (major == 4) synchsafe_encode(fh2 + 4, body_len);
+        else {
+            fh2[4] = (uint8_t)(body_len >> 24);
+            fh2[5] = (uint8_t)(body_len >> 16);
+            fh2[6] = (uint8_t)(body_len >> 8);
+            fh2[7] = (uint8_t)body_len;
+        }
+        memcpy(nhdr, hdr, 10);
+        nhdr[5] = (uint8_t)(flags & ~0x10);   /* footer dropped */
+        synchsafe_encode(nhdr + 6, new_tag_size);
+
+        wstr_init(&tw); wstr_cat(&tw, path); wstr_cat(&tw, L".thb2");
+        tpath = tw.buf;
+        ho = CreateFileW(tpath, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,
+                         FILE_ATTRIBUTE_NORMAL, NULL);
+        if (ho == INVALID_HANDLE_VALUE) { free(tw.buf); goto done; }
+        ok = write_all(ho, nhdr, 10) && write_all(ho, tag, pos) &&
+             write_all(ho, fh2, 10) &&
+             write_all(ho, apic_pre, (uint32_t)sizeof(apic_pre)) &&
+             write_all(ho, bmp, bmp_len) &&
+             copy_range(hf, tag_total, fsz - tag_total, ho);
+        CloseHandle(ho);
+        CloseHandle(hf);
+        hf = INVALID_HANDLE_VALUE;
+        if (ok && MoveFileExW(tpath, path, MOVEFILE_REPLACE_EXISTING)) ok = 1;
+        else { ok = 0; DeleteFileW(tpath); }
+        free(tw.buf);
+    }
+done:
+    free(tag);
+    if (hf != INVALID_HANDLE_VALUE) CloseHandle(hf);
+    return ok;
+}
+
 /* Encode one file. Returns 1 ok, 0 fail, -1 cancelled. msg_out (wide,
  * caller frees) receives "12 KiB" or the error tail. */
 static int encode_one(const wchar_t *exe, const wchar_t *src, const wchar_t *dst,
-                      int rate, const wchar_t *bitrate_kbps, int norm,
+                      int rate, const wchar_t *bitrate_kbps, int norm, int thumb,
                       uint64_t duration_us, int idx, int total,
                       EncodeHooks *hk, const wchar_t *rel, wchar_t **msg_out) {
     *msg_out = NULL;
@@ -863,6 +1019,20 @@ static int encode_one(const wchar_t *exe, const wchar_t *src, const wchar_t *dst
             free(spliced);
         }
     }
+    if (thumb && !g_cancel) {
+        WStr tw;
+        uint32_t blen = 0;
+        uint8_t *bmp;
+        wstr_init(&tw); wstr_cat(&tw, dst); wstr_cat(&tw, L".thb.bmp");
+        bmp = extract_thumb_bmp(exe, src, tw.buf, &blen);
+        if (bmp) {
+            if (!insert_bmp_apic(tmp, bmp, blen))
+                log_fmt(hk, L"WARN thumbnail embed failed for %s", dst);
+            free(bmp);
+        }
+        DeleteFileW(tw.buf);
+        free(tw.buf);
+    }
     if (!MoveFileExW(tmp, dst, MOVEFILE_REPLACE_EXISTING)) {
         wchar_t b[128];
         _snwprintf(b, 128, L"cannot write output (error %lu)", GetLastError());
@@ -886,7 +1056,7 @@ typedef struct { int ok, failed, skipped, cancelled; } EncodeStats;
 
 static EncodeStats encode_folder(const wchar_t *folder, const wchar_t *out_root_in,
                                  int rate, const wchar_t *bitrate_kbps,
-                                 int overwrite, int norm, EncodeHooks *hk) {
+                                 int overwrite, int norm, int thumb, EncodeHooks *hk) {
     EncodeStats st = {0, 0, 0, 0};
     wchar_t *folder_abs = abs_path(folder);
     wchar_t *out_root = abs_path(out_root_in);
@@ -920,8 +1090,9 @@ static EncodeStats encode_folder(const wchar_t *folder, const wchar_t *out_root_
         free(folder_abs); free(out_root);
         return st;
     }
-    log_fmt(hk, L"%d file(s) -> %s @ %d Hz mono, %s%s",
-            (int)files.n, out_root, rate, bitrate_kbps, norm ? L" loudnorm" : L"");
+    log_fmt(hk, L"%d file(s) -> %s @ %d Hz mono, %s%s%s",
+            (int)files.n, out_root, rate, bitrate_kbps, norm ? L" loudnorm" : L"",
+            thumb ? L" +GBAmp3-thumb" : L"");
     log_fmt(hk, L"encoder: %s", exe);
     if (hk->prog) hk->prog(hk->prog_ctx, 0, 0, NULL);
     for (size_t i = 0; i < files.n; i++) {
@@ -938,7 +1109,7 @@ static EncodeStats encode_folder(const wchar_t *folder, const wchar_t *out_root_
         }
         uint64_t dur = hk->prog ? probe_duration_us(exe, src) : 0;
         wchar_t *msg = NULL;
-        int r = encode_one(exe, src, dst, rate, bitrate_kbps, norm, dur,
+        int r = encode_one(exe, src, dst, rate, bitrate_kbps, norm, thumb, dur,
                            (int)i + 1, (int)files.n, hk, rel, &msg);
         if (r > 0) {
             st.ok++;
@@ -1029,10 +1200,15 @@ static int headless_main(int argc, wchar_t **argv) {
     SetConsoleCtrlHandler(ctrl_handler, TRUE);
     const wchar_t *folder = NULL, *out_root = NULL, *rate_s = NULL;
     const wchar_t *bitrate = NULL, *over_s = NULL;
-    int norm = 0, overwrite = 0;
+    int norm = 0, overwrite = 0, thumb = 1;
     /* argv[0] is "--mp3-encode"; tokens follow python-style layout. */
     int ntok = argc - 1;
-    if (ntok == 6) {
+    if (ntok == 7) {
+        folder = argv[1]; out_root = argv[2]; rate_s = argv[3];
+        bitrate = argv[4]; over_s = argv[5];
+        norm = (wcscmp(argv[6], L"1") == 0);
+        thumb = (wcscmp(argv[7], L"1") == 0);
+    } else if (ntok == 6) {
         folder = argv[1]; out_root = argv[2]; rate_s = argv[3];
         bitrate = argv[4]; over_s = argv[5];
         norm = (wcscmp(argv[6], L"1") == 0);
@@ -1042,7 +1218,7 @@ static int headless_main(int argc, wchar_t **argv) {
     } else if (ntok == 4) {
         folder = argv[1]; rate_s = argv[2]; bitrate = argv[3]; over_s = argv[4];
     } else {
-        console_write(L"usage: --mp3-encode <folder> <outfolder> <rate> <bitrate_kbps> <overwrite:0|1> [normalize:0|1]");
+        console_write(L"usage: --mp3-encode <folder> <outfolder> <rate> <bitrate_kbps> <overwrite:0|1> [normalize:0|1] [thumb:0|1]");
         return 2;
     }
     if (!path_is_dir(folder)) {
@@ -1070,7 +1246,7 @@ static int headless_main(int argc, wchar_t **argv) {
     }
     EncodeHooks hk = {headless_log, NULL, headless_prog, NULL};
     EncodeStats st = encode_folder(folder, out_abs, (int)rate, bitrate,
-                                   overwrite, norm, &hk);
+                                   overwrite, norm, thumb, &hk);
     free(out_abs);
     return st.failed ? 1 : 0;
 }
@@ -1083,7 +1259,7 @@ static HWND g_hwnd = NULL;
 static HWND g_ed_folder = NULL, g_ed_output = NULL;
 static HWND g_cb_rate = NULL, g_cb_bitrate = NULL;
 static HWND g_list = NULL, g_btn_encode = NULL, g_btn_cancel = NULL;
-static HWND g_chk_norm = NULL, g_chk_over = NULL;
+static HWND g_chk_norm = NULL, g_chk_over = NULL, g_chk_thumb = NULL;
 static HWND g_progress = NULL, g_status = NULL, g_log = NULL;
 static HFONT g_font = NULL, g_font_log = NULL;
 static HBRUSH g_bg_brush = NULL, g_white_brush = NULL;
@@ -1108,14 +1284,14 @@ typedef struct {
     wchar_t *folder, *out_root;
     int rate;
     wchar_t bitrate[32];
-    int overwrite, norm;
+    int overwrite, norm, thumb;
 } WorkerParams;
 
 static DWORD WINAPI encode_thread(LPVOID arg) {
     WorkerParams *p = (WorkerParams *)arg;
     EncodeHooks hk = {gui_log_cb, NULL, gui_prog_cb, NULL};
     encode_folder(p->folder, p->out_root, p->rate, p->bitrate,
-                  p->overwrite, p->norm, &hk);
+                  p->overwrite, p->norm, p->thumb, &hk);
     free(p->folder); free(p->out_root); free(p);
     if (g_hwnd) PostMessageW(g_hwnd, WM_APP_DONE, 0, 0);
     return 0;
@@ -1218,6 +1394,7 @@ static void start_encode_ui(void) {
     wcscpy(p->bitrate, bits ? bits : L"64k");
     p->overwrite = (int)SendMessageW(g_chk_over, BM_GETCHECK, 0, 0) == BST_CHECKED;
     p->norm = (int)SendMessageW(g_chk_norm, BM_GETCHECK, 0, 0) == BST_CHECKED;
+    p->thumb = (int)SendMessageW(g_chk_thumb, BM_GETCHECK, 0, 0) == BST_CHECKED;
     InterlockedExchange(&g_cancel, 0);
     g_encoding = 1;
     EnableWindow(g_btn_encode, FALSE);
@@ -1308,17 +1485,19 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         g_btn_cancel = make_ctl(L"BUTTON", L"Cancel", WS_CHILD | WS_VISIBLE | WS_DISABLED, x + 182, 304, 130, 34, ID_CANCEL);
         g_chk_norm = make_ctl(L"BUTTON", L"Normalize loudness", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, x + 336, 308, 210, 28, ID_CHECK_NORM);
         g_chk_over = make_ctl(L"BUTTON", L"Overwrite existing", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, x + 566, 308, 220, 28, ID_CHECK_OVER);
+        g_chk_thumb = make_ctl(L"BUTTON", L"GBAmp3 thumbnail (small BMP cover)", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, x, 338, 560, 28, ID_CHECK_THUMB);
+        SendMessageW(g_chk_thumb, BM_SETCHECK, BST_CHECKED, 0);
         /* status + progress (generous gaps: the 20px font's line height
          * exceeds a 22px static on real Windows, spilling onto the
          * progress bar below if given no room) */
-        g_status = make_ctl(L"STATIC", L"Ready", WS_CHILD | WS_VISIBLE, x, 350, 936, 28, ID_STATUS);
+        g_status = make_ctl(L"STATIC", L"Ready", WS_CHILD | WS_VISIBLE, x, 380, 936, 28, ID_STATUS);
         g_progress = CreateWindowExW(WS_EX_CLIENTEDGE, PROGRESS_CLASSW, NULL,
-            WS_CHILD | WS_VISIBLE, x, 386, 936, 18, hwnd, (HMENU)(INT_PTR)ID_PROGRESS, GetModuleHandleW(NULL), NULL);
+            WS_CHILD | WS_VISIBLE, x, 416, 936, 18, hwnd, (HMENU)(INT_PTR)ID_PROGRESS, GetModuleHandleW(NULL), NULL);
         SendMessageW(g_progress, PBM_SETRANGE, 0, MAKELPARAM(0, 1000));
         SendMessageW(g_progress, PBM_SETPOS, 0, 0);
         /* log */
         g_log = make_ctl(L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_BORDER | WS_VSCROLL |
-                         ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY, x, 412, 936, 240, ID_LOG);
+                         ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY, x, 442, 936, 240, ID_LOG);
         if (g_font_log)
             SendMessageW(g_log, WM_SETFONT, (WPARAM)g_font_log, TRUE);
         return 0;
@@ -1397,7 +1576,7 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 }
 
 #define CLIENT_W 960
-#define CLIENT_H 666
+#define CLIENT_H 694
 
 static HWND create_main_window(void) {
     WNDCLASSEXW wc = {0};
@@ -1634,6 +1813,9 @@ static int selftest_main(const wchar_t *result_path, const wchar_t *folder,
     need = text_extent(dc, g_font, L"Overwrite existing");
     GetWindowRect(g_chk_over, &br);
     CHECK((br.right - br.left) >= need + 24, L"overwrite-checkbox-width %d >= text %d", br.right - br.left, need);
+    need = text_extent(dc, g_font, L"GBAmp3 thumbnail (small BMP cover)");
+    GetWindowRect(g_chk_thumb, &br);
+    CHECK((br.right - br.left) >= need + 24, L"thumb-checkbox-width %d >= text %d", br.right - br.left, need);
     /* closed combo must show the full selected label (width minus arrow) */
     GetWindowRect(g_cb_rate, &br);
     need = text_extent(dc, g_font, RATE_LABELS[0]);
