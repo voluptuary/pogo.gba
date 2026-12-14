@@ -31,7 +31,7 @@
 
 #include "agvcore.h"
 
-#define APP_TITLE_W L"AGV Encoder \u2014 EZ-FLASH .AGV SD Video Studio"
+#define APP_TITLE_W L"AGV Encoder \u2014 EZ-FLASH .AGV Video Studio"
 #define IDR_FFMPEG 201
 #define IDR_STUB   202
 #define IDI_APPICON 200
@@ -472,7 +472,7 @@ static double entry_double(HWND ed, double dflt, int *ok)
 
 static HWND make_label(int x, int y, int w, const wchar_t *text)
 {
-    return make_ctl(L"STATIC", text, WS_CHILD | WS_VISIBLE, x, y, w, 24, 0);
+    return make_ctl(L"STATIC", text, WS_CHILD | WS_VISIBLE, x, y, w, 26, 0);
 }
 static HWND make_label_b(int x, int y, int w, const wchar_t *text)
 {
@@ -481,7 +481,7 @@ static HWND make_label_b(int x, int y, int w, const wchar_t *text)
 static HWND make_entry(int x, int y, int w, const wchar_t *text, int id)
 {
     return make_ctl_ex2(WS_EX_CLIENTEDGE, L"EDIT", text,
-                        WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL, x, y, w, 30, id, g_font);
+                        WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL, x, y, w, 32, id, g_font);
 }
 static HWND make_check(int x, int y, int w, const wchar_t *text, int id, int checked)
 {
@@ -533,38 +533,38 @@ static void gui_build_controls(HWND hwnd)
     g_hwnd = hwnd;
     if (!g_bg_brush) g_bg_brush = CreateSolidBrush(RGB(255, 255, 255));
     if (!g_white_brush) g_white_brush = CreateSolidBrush(RGB(255, 255, 255));
-    g_font = CreateFontW(-20, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+    g_font = CreateFontW(-17, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
                          DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
                          CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
-    g_font_bold = CreateFontW(-22, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
+    g_font_bold = CreateFontW(-19, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
                               DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
                               CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
     g_font_log = CreateFontW(-17, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
                              DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
                              CLEARTYPE_QUALITY, FIXED_PITCH, L"Consolas");
 
-    make_label_b(12, 8, 936, L"EZ-FLASH .AGV SD Video Studio");
-    make_label(12, 36, 936, L"Add one or more videos, pick settings, then Encode All. Drag files onto the exe.");
+    make_label_b(12, 8, 936, L"EZ-FLASH .AGV Video Studio");
+    make_label(12, 36, 936, L"Add one or more videos, pick settings, then Encode.");
 
     /* settings rows */
-    make_label(12, 70, 120, L"Frame Rate:");
-    g_cmb_fps = make_combo(136, 66, 194, FPS_CHOICES, 7, 0, ID_CMB_FPS);
+    make_label(12, 70, 136, L"Frame Rate:");
+    g_cmb_fps = make_combo(152, 66, 196, FPS_CHOICES, 7, 0, ID_CMB_FPS);
     SendMessageW(g_cmb_fps, CB_SETDROPPEDWIDTH, 270, 0);
-    make_label(342, 70, 76, L"Aspect:");
-    g_cmb_aspect = make_combo(422, 66, 290, ASPECT_CHOICES, 8, 0, ID_CMB_ASPECT);
+    make_label(360, 70, 66, L"Aspect:");
+    g_cmb_aspect = make_combo(430, 66, 268, ASPECT_CHOICES, 8, 0, ID_CMB_ASPECT);
     SendMessageW(g_cmb_aspect, CB_SETDROPPEDWIDTH, 340, 0);
-    make_label(724, 70, 62, L"Bitrate:");
-    g_ed_kbps = make_entry(790, 66, 64, L"150", ID_ED_KBPS);
-    g_chk_auto = make_check(858, 70, 90, L"Auto", ID_CHK_AUTO, 0);
+    make_label(710, 70, 62, L"Bitrate:");
+    g_ed_kbps = make_entry(776, 66, 64, L"150", ID_ED_KBPS);
+    g_chk_auto = make_check(848, 70, 100, L"Auto", ID_CHK_AUTO, 0);
 
-    make_label(12, 108, 104, L"Audio Rate:");
-    g_cmb_audio = make_combo(120, 104, 210, AUDIO_CHOICES, 4, 0, ID_CMB_AUDIO);
+    make_label(12, 108, 136, L"Audio Rate:");
+    g_cmb_audio = make_combo(152, 104, 196, AUDIO_CHOICES, 4, 0, ID_CMB_AUDIO);
     SendMessageW(g_cmb_audio, CB_SETDROPPEDWIDTH, 270, 0);
-    make_label(342, 108, 128, L"Subtitle Track:");
-    g_cmb_subtrack = make_combo(474, 104, 210, SUBTRACK_CHOICES, 8, 0, ID_CMB_SUBTRACK);
+    make_label(360, 108, 104, L"Sub Track:");
+    g_cmb_subtrack = make_combo(468, 104, 230, SUBTRACK_CHOICES, 8, 0, ID_CMB_SUBTRACK);
     SendMessageW(g_cmb_subtrack, CB_SETDROPPEDWIDTH, 270, 0);
-    make_label(696, 108, 62, L"Format:");
-    g_cmb_format = make_combo(762, 104, 186, FORMAT_CHOICES, 3, 0, ID_CMB_FORMAT);
+    make_label(710, 108, 58, L"Format:");
+    g_cmb_format = make_combo(772, 104, 176, FORMAT_CHOICES, 3, 0, ID_CMB_FORMAT);
     SendMessageW(g_cmb_format, CB_SETDROPPEDWIDTH, 260, 0);
 
     make_label(12, 146, 76, L"Contrast:");
@@ -577,10 +577,10 @@ static void gui_build_controls(HWND hwnd)
     g_ed_subol = make_entry(604, 142, 56, L"2", ID_ED_SUBOL);
     g_chk_vertical = make_check(668, 146, 180, L"Vertical (TATE)", ID_CHK_VERTICAL, 0);
 
-    g_chk_subs = make_check(12, 184, 170, L"Include Subtitles", ID_CHK_SUBS, 1);
-    g_chk_white = make_check(190, 184, 170, L"Plain White Subs", ID_CHK_WHITE, 1);
+    g_chk_subs = make_check(12, 184, 170, L"Include Subtitles", ID_CHK_SUBS, 0);
+    g_chk_white = make_check(190, 184, 170, L"Plain White Subs", ID_CHK_WHITE, 0);
     g_chk_voice = make_check(368, 184, 190, L"Voice Compression", ID_CHK_VOICE, 0);
-    g_chk_overwrite = make_check(566, 184, 192, L"Overwrite Existing", ID_CHK_OVERWRITE, 1);
+    g_chk_overwrite = make_check(566, 184, 192, L"Overwrite Existing", ID_CHK_OVERWRITE, 0);
     g_chk_live = make_check(766, 184, 182, L"Live Action +30%", ID_CHK_LIVE, 0);
     /* NOTE: the Live Action toggle existed in the Python GUI but was
      * never read by its settings pipeline (dead checkbox); kept for
@@ -602,7 +602,7 @@ static void gui_build_controls(HWND hwnd)
     make_button(786, 370, 80, L"Open", ID_BTN_OPEN);
 
     /* actions + status */
-    g_btn_encode = make_button(12, 408, 170, L"Encode All", ID_ENCODE);
+    g_btn_encode = make_button(12, 408, 170, L"Encode", ID_ENCODE);
     g_btn_cancel = make_button(190, 408, 130, L"Cancel", ID_CANCEL);
     EnableWindow(g_btn_encode, FALSE);
     EnableWindow(g_btn_cancel, FALSE);
@@ -2113,7 +2113,7 @@ int WINAPI wWinMain(HINSTANCE hinst, HINSTANCE hprev, LPWSTR cmdline, int show)
         if (!hwnd) return 1;
         ShowWindow(hwnd, SW_SHOW);
         UpdateWindow(hwnd);
-        append_log_w(L"AGV Encoder ready. Add videos above, adjust settings, then Encode All.\n");
+        append_log_w(L"AGV Encoder ready. Add videos above, adjust settings, then Encode.\n");
         if (argc > 1) {
             wchar_t **paths = NULL;
             int npaths = 0, pcap = 0, i;
