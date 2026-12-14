@@ -825,10 +825,20 @@ static uint8_t *extract_thumb_bmp(const wchar_t *exe, const wchar_t *src,
     return buf;
 }
 
-/* Insert a BMP APIC (front cover) frame at the end of the ID3v2 frames
- * in the file at path, rewriting via a sibling temp file. Original
- * frames (incl. the real cover) are preserved byte-for-byte; tag
- * padding and any footer are dropped. Returns 1 on success. */
+static int thumb_frame_id_ok(const uint8_t *p, int n)
+{
+    int i;
+    for (i = 0; i < n; i++)
+        if (!((p[i] >= 'A' && p[i] <= 'Z') || (p[i] >= '0' && p[i] <= '9')))
+            return 0;
+    return 1;
+}
+
+/* Insert a BMP picture frame at the end of the ID3v2 frames in the
+ * file at path, rewriting via a sibling temp file. Original frames
+ * (incl. the real cover) are preserved byte-for-byte; tag padding
+ * and any footer are dropped. Handles ID3v2.2 (PIC frame, 6-byte
+ * headers) and extended headers on v2.3/v2.4. Returns 1 on success. */
 static int insert_bmp_apic(const wchar_t *path, const uint8_t *bmp, uint32_t bmp_len)
 {
     HANDLE hf;
@@ -846,68 +856,102 @@ static int insert_bmp_apic(const wchar_t *path, const uint8_t *bmp, uint32_t bmp
         memcmp(hdr, "ID3", 3) != 0) goto done;
     major = hdr[3];
     flags = hdr[5];
-    if ((major != 3 && major != 4) || (flags & 0x40)) goto done; /* no ext-header */
+    if (major < 2 || major > 4) goto done;
+    if (major == 2 && (flags & 0x40)) goto done;   /* v2.2 compression flag */
     tag_size = synchsafe_decode(hdr + 6);
     tag_total = 10ull + tag_size + ((flags & 0x10) ? 10 : 0);
     if (tag_size == 0 || tag_total > fsz || tag_size > (32u << 20)) goto done;
     tag = (uint8_t *)xmalloc(tag_size);
     if (!tag || !read_at(hf, 10, tag, tag_size)) goto done;
-    pos = 0;
-    while (pos + 10 <= tag_size) {
-        const uint8_t *fh = tag + pos;
-        uint32_t fs;
-        int i, valid = 1;
-        for (i = 0; i < 4; i++)
-            if (!((fh[i] >= 'A' && fh[i] <= 'Z') || (fh[i] >= '0' && fh[i] <= '9')))
-                valid = 0;
-        if (!valid) break;
-        fs = (major == 4) ? synchsafe_decode(fh + 4)
-                          : (((uint32_t)fh[4] << 24) | ((uint32_t)fh[5] << 16) |
-                             ((uint32_t)fh[6] << 8) | fh[7]);
-        if (fs == 0 || pos + 10 + fs > tag_size) break;
-        pos += 10 + fs;
-    }
     {
-        static const uint8_t apic_pre[] = {
-            0, 'i', 'm', 'a', 'g', 'e', '/', 'b', 'm', 'p', 0, 3, 0
-        };
-        uint32_t body_len = (uint32_t)sizeof(apic_pre) + bmp_len;
-        uint32_t frame_len = 10 + body_len;
-        uint32_t new_tag_size = pos + frame_len;
-        uint8_t fh2[10];
-        uint8_t nhdr[10];
-        WStr tw;
-        wchar_t *tpath;
-        HANDLE ho;
-        memset(fh2, 0, sizeof(fh2));
-        memcpy(fh2, "APIC", 4);
-        if (major == 4) synchsafe_encode(fh2 + 4, body_len);
-        else {
-            fh2[4] = (uint8_t)(body_len >> 24);
-            fh2[5] = (uint8_t)(body_len >> 16);
-            fh2[6] = (uint8_t)(body_len >> 8);
-            fh2[7] = (uint8_t)body_len;
+        const int hdrlen = (major == 2) ? 6 : 10;
+        const int idlen = (major == 2) ? 3 : 4;
+        uint32_t frames_end;
+        /* skip extended header (v2.3 size excludes the size field,
+         * v2.4 synchsafe size includes it; accept either for v2.3) */
+        pos = 0;
+        if (major >= 3 && (flags & 0x40) && tag_size >= 4) {
+            if (major >= 4) {
+                uint32_t v = synchsafe_decode(tag);
+                if (v >= 10 && v <= tag_size) pos = v;
+            } else {
+                uint32_t v = ((uint32_t)tag[0] << 24) | ((uint32_t)tag[1] << 16) |
+                             ((uint32_t)tag[2] << 8) | tag[3];
+                uint32_t c1 = 4 + v, c2 = v;
+                if (c1 + 4 <= tag_size && (tag[c1] == 0 || thumb_frame_id_ok(tag + c1, 4)))
+                    pos = c1;
+                else if (c2 + 4 <= tag_size && (tag[c2] == 0 || thumb_frame_id_ok(tag + c2, 4)))
+                    pos = c2;
+            }
         }
-        memcpy(nhdr, hdr, 10);
-        nhdr[5] = (uint8_t)(flags & ~0x10);   /* footer dropped */
-        synchsafe_encode(nhdr + 6, new_tag_size);
+        while (pos + (uint32_t)hdrlen <= tag_size) {
+            const uint8_t *fh = tag + pos;
+            uint32_t fs;
+            if (!thumb_frame_id_ok(fh, idlen)) break;
+            if (major == 2)
+                fs = ((uint32_t)fh[3] << 16) | ((uint32_t)fh[4] << 8) | fh[5];
+            else if (major == 4)
+                fs = synchsafe_decode(fh + 4);
+            else
+                fs = (((uint32_t)fh[4] << 24) | ((uint32_t)fh[5] << 16) |
+                      ((uint32_t)fh[6] << 8) | fh[7]);
+            if (fs == 0 || pos + (uint32_t)hdrlen + fs > tag_size) break;
+            pos += (uint32_t)hdrlen + fs;
+        }
+        frames_end = pos;
+        {
+            static const uint8_t apic_pre[] = {
+                0, 'i', 'm', 'a', 'g', 'e', '/', 'b', 'm', 'p', 0, 3, 0
+            };
+            static const uint8_t pic_pre[] = {0, 'B', 'M', 'P', 3, 0};
+            const uint8_t *pre = (major == 2) ? pic_pre : apic_pre;
+            uint32_t pre_len = (major == 2) ? (uint32_t)sizeof(pic_pre)
+                                            : (uint32_t)sizeof(apic_pre);
+            uint32_t body_len = pre_len + bmp_len;
+            uint32_t frame_len = (uint32_t)hdrlen + body_len;
+            uint32_t new_tag_size = frames_end + frame_len;
+            uint8_t fh2[10];
+            uint8_t nhdr[10];
+            WStr tw;
+            wchar_t *tpath;
+            HANDLE ho;
+            memset(fh2, 0, sizeof(fh2));
+            if (major == 2) {
+                memcpy(fh2, "PIC", 3);
+                fh2[3] = (uint8_t)(body_len >> 16);
+                fh2[4] = (uint8_t)(body_len >> 8);
+                fh2[5] = (uint8_t)body_len;
+            } else {
+                memcpy(fh2, "APIC", 4);
+                if (major == 4) synchsafe_encode(fh2 + 4, body_len);
+                else {
+                    fh2[4] = (uint8_t)(body_len >> 24);
+                    fh2[5] = (uint8_t)(body_len >> 16);
+                    fh2[6] = (uint8_t)(body_len >> 8);
+                    fh2[7] = (uint8_t)body_len;
+                }
+            }
+            memcpy(nhdr, hdr, 10);
+            nhdr[5] = (uint8_t)(flags & ~0x10);   /* footer dropped */
+            synchsafe_encode(nhdr + 6, new_tag_size);
 
-        wstr_init(&tw); wstr_cat(&tw, path); wstr_cat(&tw, L".thb2");
-        tpath = tw.buf;
-        ho = CreateFileW(tpath, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,
-                         FILE_ATTRIBUTE_NORMAL, NULL);
-        if (ho == INVALID_HANDLE_VALUE) { free(tw.buf); goto done; }
-        ok = write_all(ho, nhdr, 10) && write_all(ho, tag, pos) &&
-             write_all(ho, fh2, 10) &&
-             write_all(ho, apic_pre, (uint32_t)sizeof(apic_pre)) &&
-             write_all(ho, bmp, bmp_len) &&
-             copy_range(hf, tag_total, fsz - tag_total, ho);
-        CloseHandle(ho);
-        CloseHandle(hf);
-        hf = INVALID_HANDLE_VALUE;
-        if (ok && MoveFileExW(tpath, path, MOVEFILE_REPLACE_EXISTING)) ok = 1;
-        else { ok = 0; DeleteFileW(tpath); }
-        free(tw.buf);
+            wstr_init(&tw); wstr_cat(&tw, path); wstr_cat(&tw, L".thb2");
+            tpath = tw.buf;
+            ho = CreateFileW(tpath, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,
+                             FILE_ATTRIBUTE_NORMAL, NULL);
+            if (ho == INVALID_HANDLE_VALUE) { free(tw.buf); goto done; }
+            ok = write_all(ho, nhdr, 10) && write_all(ho, tag, frames_end) &&
+                 write_all(ho, fh2, (uint32_t)hdrlen) &&
+                 write_all(ho, pre, pre_len) &&
+                 write_all(ho, bmp, bmp_len) &&
+                 copy_range(hf, tag_total, fsz - tag_total, ho);
+            CloseHandle(ho);
+            CloseHandle(hf);
+            hf = INVALID_HANDLE_VALUE;
+            if (ok && MoveFileExW(tpath, path, MOVEFILE_REPLACE_EXISTING)) ok = 1;
+            else { ok = 0; DeleteFileW(tpath); }
+            free(tw.buf);
+        }
     }
 done:
     free(tag);
@@ -1025,6 +1069,31 @@ static int encode_one(const wchar_t *exe, const wchar_t *src, const wchar_t *dst
         uint8_t *bmp;
         wstr_init(&tw); wstr_cat(&tw, dst); wstr_cat(&tw, L".thb.bmp");
         bmp = extract_thumb_bmp(exe, src, tw.buf, &blen);
+        if (!bmp) {
+            /* No embedded cover: fall back to a cover image file in
+             * the source folder (folder.jpg, WMP AlbumArtLarge.jpg,
+             * cover/front images) — where Windows gets the art for
+             * files that carry none themselves. */
+            static const wchar_t *cand[] = {
+                L"folder.jpg", L"folder.jpeg", L"folder.png",
+                L"cover.jpg", L"cover.jpeg", L"cover.png",
+                L"front.jpg", L"front.png",
+                L"AlbumArtLarge.jpg", L"AlbumArtSmall.jpg"
+            };
+            wchar_t *dir = xstrdup(src);
+            wchar_t *slash = wcsrchr(dir, L'\\');
+            if (slash) {
+                size_t ci;
+                *slash = 0;
+                for (ci = 0; ci < sizeof(cand) / sizeof(cand[0]) && !bmp; ci++) {
+                    wchar_t *ip = path_join(dir, cand[ci]);
+                    if (GetFileAttributesW(ip) != INVALID_FILE_ATTRIBUTES)
+                        bmp = extract_thumb_bmp(exe, ip, tw.buf, &blen);
+                    free(ip);
+                }
+            }
+            free(dir);
+        }
         if (bmp) {
             if (!insert_bmp_apic(tmp, bmp, blen))
                 log_fmt(hk, L"WARN thumbnail embed failed for %s", dst);
