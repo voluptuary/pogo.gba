@@ -66,6 +66,7 @@
 #define ID_CHK_VOICE 1114
 #define ID_CHK_OVERWRITE 1115
 #define ID_CHK_LIVE  1116
+#define ID_CHK_BOOST 1117
 
 #define WM_APP_LOG      (WM_APP + 1)
 #define WM_APP_PROGRESS (WM_APP + 2)
@@ -298,6 +299,7 @@ static HWND g_ed_subh = NULL, g_ed_subol = NULL;
 static HWND g_chk_auto = NULL, g_chk_vertical = NULL, g_chk_subs = NULL;
 static HWND g_chk_white = NULL, g_chk_voice = NULL, g_chk_overwrite = NULL;
 static HWND g_chk_live = NULL;
+static HWND g_chk_boost = NULL;
 static HFONT g_font = NULL, g_font_bold = NULL, g_font_log = NULL;
 static HBRUSH g_bg_brush = NULL, g_white_brush = NULL;
 static HANDLE g_worker = NULL;
@@ -555,7 +557,8 @@ static void gui_build_controls(HWND hwnd)
     SendMessageW(g_cmb_aspect, CB_SETDROPPEDWIDTH, 340, 0);
     make_label(546, 56, 200, L"Bitrate (kbps)");
     g_ed_kbps = make_entry(546, 78, 90, L"150", ID_ED_KBPS);
-    g_chk_auto = make_check(644, 80, 110, L"Auto", ID_CHK_AUTO, 0);
+    g_chk_auto = make_check(644, 80, 64, L"Auto", ID_CHK_AUTO, 0);
+    g_chk_boost = make_check(720, 80, 228, L"Audio Boost", ID_CHK_BOOST, 0);
 
     make_label(12, 112, 210, L"Audio Rate");
     g_cmb_audio = make_combo(12, 134, 210, AUDIO_CHOICES, 4, 0, ID_CMB_AUDIO);
@@ -875,6 +878,8 @@ static void settings_to_options(AgvOptions *opt)
     opt->no_subs = SendMessageW(g_chk_subs, BM_GETCHECK, 0, 0) != BST_CHECKED;
     opt->keep_sub_colors = SendMessageW(g_chk_white, BM_GETCHECK, 0, 0) != BST_CHECKED;
     opt->voice = SendMessageW(g_chk_voice, BM_GETCHECK, 0, 0) == BST_CHECKED;
+    /* Boost Audio: +20% level via the core volume multiplier (default 1.0) */
+    if (SendMessageW(g_chk_boost, BM_GETCHECK, 0, 0) == BST_CHECKED) opt->volume = 1.2;
     opt->vertical = SendMessageW(g_chk_vertical, BM_GETCHECK, 0, 0) == BST_CHECKED;
     opt->overwrite = SendMessageW(g_chk_overwrite, BM_GETCHECK, 0, 0) == BST_CHECKED;
     /* live_action: read by the Python GUI but never used downstream
@@ -2001,6 +2006,22 @@ static int selftest_main(const wchar_t *result_path, const wchar_t *folder,
         }
     }
     ReleaseDC(hwnd, dc);
+
+    /* Boost Audio tick box -> volume multiplier 1.2 (unchecked = 1.0) */
+    {
+        AgvOptions bopt;
+        double v_off, v_on;
+        settings_to_options(&bopt);
+        v_off = bopt.volume;
+        if (bopt.out_dir) free(bopt.out_dir);
+        SendMessageW(g_chk_boost, BM_CLICK, 0, 0);
+        settings_to_options(&bopt);
+        v_on = bopt.volume;
+        if (bopt.out_dir) free(bopt.out_dir);
+        SendMessageW(g_chk_boost, BM_CLICK, 0, 0); /* restore unchecked */
+        ST_CHECK(v_off > 0.99 && v_off < 1.01 && v_on > 1.19 && v_on < 1.21,
+                 L"boost-audio-volume", L"off=%.2f on=%.2f", v_off, v_on);
+    }
 
     if (shot_path) {
         int sok;
