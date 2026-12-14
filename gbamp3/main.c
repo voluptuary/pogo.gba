@@ -139,6 +139,37 @@ static void wait_vblank(void)
 }
 static uint16_t keys_now(void) { return (uint16_t)(~REG_KEYINPUT & 0x03FF); }
 
+/* Polling key latch: the player loop can go several vblanks without
+ * reaching its key check (decode bursts: one 1152-sample chunk is
+ * ~90 ms of decode on a 16 kHz file at high load), so a tap that
+ * starts and ends between loop polls was silently dropped -- buttons
+ * felt like they needed repeat presses. key_poll() samples the keys
+ * and accumulates press edges; it is called between decode chunks
+ * and from hx_read (the decoder's file-read callback, several times
+ * per frame decode), shrinking the blind window to the gaps between
+ * decoder input reads. Loops consume the accumulated edges each
+ * iteration (ORed with the polled edge) and reset the latch on
+ * screen transitions so menu-time presses cannot leak elsewhere. */
+static uint16_t key_poll_prev;
+static uint16_t key_edge_acc;
+static void key_poll(void)
+{
+    uint16_t cur = keys_now();
+    key_edge_acc |= (uint16_t)(cur & ~key_poll_prev);
+    key_poll_prev = cur;
+}
+static uint16_t take_key_edges(void)
+{
+    uint16_t e = key_edge_acc;
+    key_edge_acc = 0;
+    return e;
+}
+static void key_poll_reset(void)
+{
+    key_poll_prev = keys_now();
+    key_edge_acc = 0;
+}
+
 static void fill_rect(int x, int y, int w, int h, uint16_t color)
 {
     if (x < 0) { w += x; x = 0; }
@@ -788,6 +819,7 @@ static size_t hx_read(void *ud, void *buf, size_t size)
 {
     Mp3 *m = (Mp3 *)ud;
     UINT br = 0;
+    key_poll(); /* sample keys between decoder input reads (see key latch) */
     if (f_read(&m->fil, buf, (UINT)size, &br) != FR_OK) return 0;
     return br;
 }
@@ -883,6 +915,7 @@ static void mp3_fill_ring(Mp3 *m)
      * chunks only fire when the ring is nearly empty, where losing
      * a key tap beats losing audio continuity. */
     for (int i = 0; i < 6; i++) {
+        key_poll(); /* poll between decode chunks (see key latch) */
         /* Signed: when starved, samples_played runs ahead of write_head
          * (timers keep counting) and unsigned ahead would wrap huge and
          * permanently stall refill. Fill target is most of the ring:
@@ -1836,6 +1869,8 @@ static int player_loop(void)
     int sel = 0;
     int starved = 0;
     uint16_t prev = keys_now();
+    uint16_t prev_eff = prev;
+    key_poll_reset(); /* discard presses made before entering */
     uint32_t frame_no = 0;
     uint32_t last_load_shown = 0xFFFFFFFFu;
     draw_player_meta(&mp3, 0);
@@ -1867,6 +1902,7 @@ static int player_loop(void)
         }
         if (starved) {
             for (int i = 0; i < 4; i++) {
+                key_poll();
                 if (mp3_decode_one(&mp3) == 0) break;
             }
             if (mp3.dec_eof ||
@@ -1884,14 +1920,19 @@ static int player_loop(void)
             if (opt_auto_next) return PA_NEXT;
         }
         uint16_t keys = keys_now();
-        int combo = menu_lr_combo(keys, prev);
-        uint16_t pressed = (uint16_t)(keys & ~(uint16_t)prev);
+        key_poll();
+        uint16_t latched = take_key_edges();
+        uint16_t eff = (uint16_t)(keys | latched);
+        int combo = menu_lr_combo(eff, prev_eff);
+        uint16_t pressed = (uint16_t)((keys & ~(uint16_t)prev) | latched);
         if (combo) {
             int was_playing = mp3.playing;
             stop_audio();
             mp3.playing = 0;
             if (run_main_menu()) gbamp3_exit();
             prev = keys_now();
+            prev_eff = prev;
+            key_poll_reset(); /* discard menu-time presses */
             if (was_playing) audio_restart_at_current(&mp3);
             /* Menu painted over the screen: redraw player. */
             draw_player_meta(&mp3, frame_no);
@@ -1901,6 +1942,7 @@ static int player_loop(void)
             continue;
         }
         prev = keys;
+        prev_eff = eff;
         if (pressed & KEY_B) { stop_audio(); mp3.playing = 0; return PA_BROWSER; }
         if (pressed & KEY_L) { stop_audio(); mp3.playing = 0; return PA_PREV; }
         if (pressed & KEY_R) { stop_audio(); mp3.playing = 0; return PA_NEXT; }
@@ -2134,19 +2176,27 @@ static int run_browser(int sel)
     int top = 0;
     if (sel >= 11) top = sel - 10;
     uint16_t prev = keys_now();
+    uint16_t prev_eff = prev;
+    key_poll_reset(); /* discard presses made before entering */
     draw_browser(sel, top, 1);
     for (;;) {
         wait_vblank();
         uint16_t keys = keys_now();
-        int combo = menu_lr_combo(keys, prev);
-        uint16_t pressed = (uint16_t)(keys & ~(uint16_t)prev);
+        key_poll();
+        uint16_t latched = take_key_edges();
+        uint16_t eff = (uint16_t)(keys | latched);
+        int combo = menu_lr_combo(eff, prev_eff);
+        uint16_t pressed = (uint16_t)((keys & ~(uint16_t)prev) | latched);
         if (combo) {
             if (run_main_menu()) gbamp3_exit();
             prev = keys_now();
+            prev_eff = prev;
+            key_poll_reset(); /* discard menu-time presses */
             draw_browser(sel, top, 1);
             continue;
         }
         prev = keys;
+        prev_eff = eff;
         browser_status[0] = 0;
         if (pressed & KEY_B) gbamp3_exit();
         else if (entry_count == 0) { /* nothing to navigate */ }
@@ -2170,6 +2220,7 @@ int main(void)
     REG_SOUNDCNT_L = 0;
     REG_SOUNDCNT_H = 0;
     memset((void *)VRAM_FB, 0, 240 * 160 * 2);
+    key_poll_reset();
 
     /* Selected-file strings from the kernel ABI ("plugin\0file\0path\0"
      * after the magic at 0x0203FBF8+8), same pattern as gbavid. */
