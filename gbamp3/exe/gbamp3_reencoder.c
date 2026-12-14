@@ -1299,7 +1299,7 @@ static DWORD WINAPI encode_thread(LPVOID arg) {
 
 static void append_log(const wchar_t *msg) {
     int len = GetWindowTextLengthW(g_log);
-    if (len > 4 * 1024 * 1024) { SetWindowTextW(g_log, L""); len = 0; }
+    if (len > 1024 * 1024) { SetWindowTextW(g_log, L""); len = 0; }
     SendMessageW(g_log, EM_SETSEL, (WPARAM)len, (LPARAM)len);
     SendMessageW(g_log, EM_REPLACESEL, FALSE, (LPARAM)msg);
     SendMessageW(g_log, EM_REPLACESEL, FALSE, (LPARAM)L"\r\n");
@@ -1500,6 +1500,11 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                          ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY, x, 442, 936, 240, ID_LOG);
         if (g_font_log)
             SendMessageW(g_log, WM_SETFONT, (WPARAM)g_font_log, TRUE);
+        /* The EDIT default text limit (~32K chars) silently truncates
+         * appends mid-line on long batches (owner report: log froze at
+         * "[401/1617] OK Green Day\In" while encoding completed).
+         * Raise it well above the clear threshold in append_log. */
+        SendMessageW(g_log, EM_SETLIMITTEXT, 16 * 1024 * 1024, 0);
         return 0;
     }
     case WM_COMMAND: {
@@ -1816,6 +1821,10 @@ static int selftest_main(const wchar_t *result_path, const wchar_t *folder,
     need = text_extent(dc, g_font, L"GBAmp3 thumbnail (small BMP cover)");
     GetWindowRect(g_chk_thumb, &br);
     CHECK((br.right - br.left) >= need + 24, L"thumb-checkbox-width %d >= text %d", br.right - br.left, need);
+    {
+        LRESULT lim = SendMessageW(g_log, EM_GETLIMITTEXT, 0, 0);
+        CHECK(lim >= 4 * 1024 * 1024, L"log-text-limit %d >= 4M chars", (int)lim);
+    }
     /* closed combo must show the full selected label (width minus arrow) */
     GetWindowRect(g_cb_rate, &br);
     need = text_extent(dc, g_font, RATE_LABELS[0]);
