@@ -628,42 +628,70 @@ static int slash_count(const char *s)
 }
 
 /* Stage the browser in the directory containing `want` (or the first
- * directory with any .mp3 when want is empty). Returns scan count. */
+ * directory with any .mp3 when want is empty). Returns scan count.
+ *
+ * Depth-first search (depth limited by slash_count <= 3, as before):
+ * the named music roots' subtrees are searched first, then the rest of
+ * the tree from "/". The previous 24-entry breadth-first queue filled
+ * with root-level folders on real cards before /MUSIC's children were
+ * enqueued, so mp3s in subfolders (e.g. /Music/Tool/<album>) were
+ * never reached and the browser came up empty. Children are collected
+ * into the stack and the directory closed before descending --
+ * FatFs DIRs share the FS sector window, so nested iteration would
+ * corrupt the parent listing. */
 static int find_music_dir(const char *want)
 {
-    static char queue[24][PATH_CAP] __attribute__((section(".sbss")));
+    static char stack[128][PATH_CAP] __attribute__((section(".sbss")));
     static char fallback[PATH_CAP] __attribute__((section(".sbss")));
-    static const char *const roots[] = { "/", "/ROMS", "/MUSIC", "/MP3", "/MEDIA", "/AUDIO" };
-    int qh = 0, qt = 0, have_fallback = 0;
-    for (unsigned i = 0; i < sizeof(roots) / sizeof(roots[0]) && qt < 24; i++)
-        str_copy(queue[qt++], roots[i], PATH_CAP);
-    while (qh < qt) {
-        char *dir = queue[qh++];
-        if (dir_has_mp3(dir, want)) return scan_dir(dir);
-        if (!have_fallback && dir_has_mp3(dir, "")) {
-            str_copy(fallback, dir, PATH_CAP);
-            have_fallback = 1;
+    static const char *const roots[] = { "/MUSIC", "/MP3", "/MEDIA", "/AUDIO", "/ROMS" };
+    int have_fallback = 0, visited = 0;
+    for (int phase = 0; phase <= 1; phase++) {
+        int sp = 0;
+        if (phase == 0) {
+            /* reverse order: LIFO stack pops /MUSIC first */
+            for (int i = (int)(sizeof(roots) / sizeof(roots[0])) - 1; i >= 0; i--)
+                str_copy(stack[sp++], roots[i], PATH_CAP);
+        } else {
+            str_copy(stack[sp++], "/", PATH_CAP);
         }
-        if (slash_count(dir) >= 3 || qt >= 24) continue;
-        DIR d;
-        FILINFO fno;
-        if (f_opendir(&d, dir) != FR_OK) continue;
-        for (;;) {
-            FRESULT fr = f_readdir(&d, &fno);
-            if (fr != FR_OK || fno.fname[0] == 0) break;
-            if (!(fno.fattrib & AM_DIR)) continue;
-            if (fno.fname[0] == '.') continue;
-            char *dst = queue[qt];
-            int o = 0;
-            for (const char *s = dir; *s && o < PATH_CAP - 2; s++) dst[o++] = *s;
-            if (o && dst[o - 1] != '/') dst[o++] = '/';
-            for (const char *s = fno.fname; *s && o < PATH_CAP - 1; s++) dst[o++] = *s;
-            dst[o] = 0;
-            if ((int)strlen(dst) >= PATH_CAP) continue; /* does not fit: skip */
-            qt++;
-            if (qt >= 24) break;
+        while (sp > 0 && visited < 4096) {
+            char cur[PATH_CAP];
+            str_copy(cur, stack[--sp], PATH_CAP);
+            visited++;
+            if (dir_has_mp3(cur, want)) return scan_dir(cur);
+            if (!have_fallback && dir_has_mp3(cur, "")) {
+                str_copy(fallback, cur, PATH_CAP);
+                have_fallback = 1;
+            }
+            if (slash_count(cur) >= 3) continue;
+            DIR d;
+            FILINFO fno;
+            if (f_opendir(&d, cur) != FR_OK) continue;
+            for (;;) {
+                FRESULT fr = f_readdir(&d, &fno);
+                if (fr != FR_OK || fno.fname[0] == 0) break;
+                if (!(fno.fattrib & AM_DIR)) continue;
+                if (fno.fname[0] == '.') continue;
+                if (sp >= 128) break; /* stack full: drop remaining siblings */
+                char *dst = stack[sp];
+                int o = 0;
+                for (const char *s = cur; *s && o < PATH_CAP - 2; s++) dst[o++] = *s;
+                if (o && dst[o - 1] != '/') dst[o++] = '/';
+                for (const char *s = fno.fname; *s && o < PATH_CAP - 1; s++) dst[o++] = *s;
+                dst[o] = 0;
+                if ((int)strlen(dst) >= PATH_CAP) continue; /* does not fit: skip */
+                if (phase == 1) {
+                    /* skip named roots already searched in phase 0 */
+                    unsigned i;
+                    int dup = 0;
+                    for (i = 0; i < sizeof(roots) / sizeof(roots[0]); i++)
+                        if (name_equal_ci(dst, roots[i])) { dup = 1; break; }
+                    if (dup) continue;
+                }
+                sp++;
+            }
+            f_closedir(&d);
         }
-        f_closedir(&d);
     }
     return have_fallback ? scan_dir(fallback) : 0;
 }
