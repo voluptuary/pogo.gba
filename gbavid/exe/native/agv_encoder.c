@@ -575,13 +575,13 @@ static void gui_build_controls(HWND hwnd)
     g_ed_subh = make_entry(216, 190, 90, L"8.0", ID_ED_SUBH);
     make_label(318, 168, 70, L"Outline");
     g_ed_subol = make_entry(318, 190, 70, L"2", ID_ED_SUBOL);
-    g_chk_vertical = make_check(388, 194, 190, L"Vertical (TATE)", ID_CHK_VERTICAL, 0);
+    g_chk_vertical = make_check(400, 194, 190, L"Vertical (TATE)", ID_CHK_VERTICAL, 0);
 
     g_chk_subs = make_check(12, 226, 180, L"Include Subtitles", ID_CHK_SUBS, 0);
     g_chk_white = make_check(216, 226, 160, L"Plain White Subs", ID_CHK_WHITE, 0);
-    g_chk_voice = make_check(388, 226, 180, L"Voice Compression", ID_CHK_VOICE, 0);
-    g_chk_overwrite = make_check(576, 226, 180, L"Overwrite Existing", ID_CHK_OVERWRITE, 0);
-    g_chk_live = make_check(764, 226, 184, L"Live Action +30%", ID_CHK_LIVE, 0);
+    g_chk_voice = make_check(400, 226, 180, L"Voice Compression", ID_CHK_VOICE, 0);
+    g_chk_overwrite = make_check(592, 226, 180, L"Overwrite Existing", ID_CHK_OVERWRITE, 0);
+    g_chk_live = make_check(780, 226, 168, L"Live Action +30%", ID_CHK_LIVE, 0);
     /* NOTE: the Live Action toggle existed in the Python GUI but was
      * never read by its settings pipeline (dead checkbox); kept for
      * layout parity and likewise ignored here. */
