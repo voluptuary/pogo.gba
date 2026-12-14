@@ -288,6 +288,120 @@ typedef struct {
     char genre[24];
 } Meta;
 
+/* Transliterate a Latin letter codepoint to ASCII base letter(s)
+ * (ñ->n, ë->e, Æ->AE, Œ->OE, ß->ss, Þ->TH, ...). Writes 1-2 chars
+ * into out2 and returns the count, or 0 when unmapped. */
+static int translit_cp(uint32_t cp, char *out2)
+{
+    char up = 0;
+    const char *pair = NULL;
+    if (cp >= 0xC0 && cp <= 0xC5) up = 'A';
+    else if (cp == 0xC6) pair = "AE";
+    else if (cp == 0xC7) up = 'C';
+    else if (cp >= 0xC8 && cp <= 0xCB) up = 'E';
+    else if (cp >= 0xCC && cp <= 0xCF) up = 'I';
+    else if (cp == 0xD0) up = 'D';
+    else if (cp == 0xD1) up = 'N';
+    else if ((cp >= 0xD2 && cp <= 0xD6) || cp == 0xD8) up = 'O';
+    else if (cp >= 0xD9 && cp <= 0xDC) up = 'U';
+    else if (cp == 0xDD) up = 'Y';
+    else if (cp == 0xDE) pair = "TH";
+    else if (cp == 0xDF) pair = "ss";
+    else if (cp >= 0xE0 && cp <= 0xE5) up = 'a';
+    else if (cp == 0xE6) pair = "ae";
+    else if (cp == 0xE7) up = 'c';
+    else if (cp >= 0xE8 && cp <= 0xEB) up = 'e';
+    else if (cp >= 0xEC && cp <= 0xEF) up = 'i';
+    else if (cp == 0xF0) up = 'd';
+    else if (cp == 0xF1) up = 'n';
+    else if ((cp >= 0xF2 && cp <= 0xF6) || cp == 0xF8) up = 'o';
+    else if (cp >= 0xF9 && cp <= 0xFC) up = 'u';
+    else if (cp == 0xFD || cp == 0xFF) up = 'y';
+    else if (cp == 0xFE) pair = "th";
+    else if (cp == 0x130) up = 'I';
+    else if (cp == 0x131) up = 'i';
+    else if (cp == 0x132) pair = "IJ";
+    else if (cp == 0x133) pair = "ij";
+    else if (cp == 0x138) up = 'k';
+    else if (cp == 0x149) up = 'n';
+    else if (cp == 0x152) pair = "OE";
+    else if (cp == 0x153) pair = "oe";
+    else if (cp == 0x17F) up = 's';
+    else if (cp == 0x192) up = 'f';
+    else if (cp >= 0x100 && cp <= 0x17E) {
+        static const struct { uint16_t lo, hi; char base; } ranges[] = {
+            {0x100, 0x105, 'A'}, {0x106, 0x10D, 'C'}, {0x10E, 0x111, 'D'},
+            {0x112, 0x11B, 'E'}, {0x11C, 0x123, 'G'}, {0x124, 0x127, 'H'},
+            {0x128, 0x12F, 'I'}, {0x134, 0x137, 'J'}, {0x139, 0x142, 'L'},
+            {0x143, 0x14B, 'N'}, {0x14C, 0x151, 'O'}, {0x154, 0x159, 'R'},
+            {0x15A, 0x161, 'S'}, {0x162, 0x167, 'T'}, {0x168, 0x173, 'U'},
+            {0x174, 0x175, 'W'}, {0x176, 0x178, 'Y'}, {0x179, 0x17E, 'Z'},
+        };
+        size_t q;
+        for (q = 0; q < sizeof(ranges) / sizeof(ranges[0]); q++) {
+            if (cp >= ranges[q].lo && cp <= ranges[q].hi) {
+                char b = ranges[q].base;
+                up = (cp & 1) ? (char)(b - 'A' + 'a') : b;
+                break;
+            }
+        }
+    }
+    if (pair) { out2[0] = pair[0]; out2[1] = pair[1]; return 2; }
+    if (up) { out2[0] = up; return 1; }
+    return 0;
+}
+
+/* Sanitize a byte string for the ASCII-only font: UTF-8 sequences and
+ * Latin-1 bytes are decoded to codepoints and transliterated to their
+ * base letters (unmapped -> '?'). src/dst may overlap via tmp use by
+ * callers (dst must not alias src here). */
+static void sanitize_to_ascii(char *dst, size_t dstcap, const char *src)
+{
+    const unsigned char *s = (const unsigned char *)src;
+    size_t o = 0, i = 0, len = strlen(src);
+    if (!dstcap) return;
+    while (s[i] && o + 1 < dstcap) {
+        unsigned char c = s[i];
+        uint32_t cp;
+        int adv;
+        char tmp2[2];
+        int n;
+        if (c < 0x80) {
+            dst[o++] = (c >= 32 && c < 127) ? (char)c : (c == '\t' ? ' ' : '?');
+            i++;
+            continue;
+        }
+        if (c >= 0xC2 && c <= 0xDF && i + 1 < len && (s[i + 1] & 0xC0) == 0x80) {
+            cp = ((uint32_t)(c & 0x1F) << 6) | (s[i + 1] & 0x3F);
+            adv = 2;
+        } else if (c >= 0xE0 && c <= 0xEF && i + 2 < len &&
+                   (s[i + 1] & 0xC0) == 0x80 && (s[i + 2] & 0xC0) == 0x80) {
+            cp = ((uint32_t)(c & 0x0F) << 12) | ((uint32_t)(s[i + 1] & 0x3F) << 6) |
+                 (s[i + 2] & 0x3F);
+            adv = 3;
+        } else if (c >= 0xF0 && c <= 0xF4 && i + 3 < len &&
+                   (s[i + 1] & 0xC0) == 0x80 && (s[i + 2] & 0xC0) == 0x80 &&
+                   (s[i + 3] & 0xC0) == 0x80) {
+            cp = ((uint32_t)(c & 0x07) << 18) | ((uint32_t)(s[i + 1] & 0x3F) << 12) |
+                 ((uint32_t)(s[i + 2] & 0x3F) << 6) | (s[i + 3] & 0x3F);
+            adv = 4;
+        } else {
+            cp = c;   /* Latin-1 byte */
+            adv = 1;
+        }
+        if (cp < 128) {
+            if (o + 1 < dstcap) dst[o++] = (char)cp;
+        } else if ((n = translit_cp(cp, tmp2)) > 0) {
+            int q;
+            for (q = 0; q < n && o + 1 < dstcap; q++) dst[o++] = tmp2[q];
+        } else if (o + 1 < dstcap) {
+            dst[o++] = '?';
+        }
+        i += adv;
+    }
+    dst[o] = 0;
+}
+
 /* Decode an ID3v2 text frame body (first byte = encoding) to ASCII. */
 static void id3_text_decode(const uint8_t *p, uint32_t len, char *out, int cap)
 {
@@ -304,15 +418,62 @@ static void id3_text_decode(const uint8_t *p, uint32_t len, char *out, int cap)
         }
         for (uint32_t i = 0; i + 1 < len && o < cap - 1; i += 2) {
             uint32_t u = be ? ((p[i] << 8) | p[i + 1]) : (p[i] | (p[i + 1] << 8));
+            char tmp2[2];
+            int n;
             if (u == 0) break;
-            out[o++] = (u >= 32 && u < 127) ? (char)u : '?';
+            if (u >= 0xD800 && u <= 0xDBFF && i + 3 < len) {
+                uint32_t u2 = be ? ((p[i + 2] << 8) | p[i + 3]) : (p[i + 2] | (p[i + 3] << 8));
+                if (u2 >= 0xDC00 && u2 <= 0xDFFF) {
+                    out[o++] = '?';   /* astral plane: single replacement */
+                    i += 2;
+                    continue;
+                }
+            }
+            if (u >= 32 && u < 127) {
+                out[o++] = (char)u;
+            } else if (u >= 127 && (n = translit_cp(u, tmp2)) > 0) {
+                int q;
+                for (q = 0; q < n && o < cap - 1; q++) out[o++] = tmp2[q];
+            } else if (o < cap - 1) {
+                out[o++] = '?';
+            }
         }
-    } else { /* Latin-1 (0) or UTF-8 (3): keep printable ASCII */
-        for (uint32_t i = 0; i < len && o < cap - 1; i++) {
+    } else { /* Latin-1 (0) or UTF-8 (3): transliterate to ASCII */
+        uint32_t i = 0;
+        while (i < len && o < cap - 1) {
             uint8_t c = p[i];
+            uint32_t cp;
+            int adv;
+            char tmp2[2];
+            int n;
             if (c == 0) break;
-            if (enc == 3 && (c & 0xC0) == 0x80) continue; /* UTF-8 continuation */
-            out[o++] = (c >= 32 && c < 127) ? (char)c : '?';
+            if (enc == 3 && c >= 0xC2 && c <= 0xDF && i + 1 < len && (p[i + 1] & 0xC0) == 0x80) {
+                cp = ((uint32_t)(c & 0x1F) << 6) | (p[i + 1] & 0x3F);
+                adv = 2;
+            } else if (enc == 3 && c >= 0xE0 && c <= 0xEF && i + 2 < len &&
+                       (p[i + 1] & 0xC0) == 0x80 && (p[i + 2] & 0xC0) == 0x80) {
+                cp = ((uint32_t)(c & 0x0F) << 12) | ((uint32_t)(p[i + 1] & 0x3F) << 6) |
+                     (p[i + 2] & 0x3F);
+                adv = 3;
+            } else if (enc == 3 && c >= 0xF0 && c <= 0xF4 && i + 3 < len &&
+                       (p[i + 1] & 0xC0) == 0x80 && (p[i + 2] & 0xC0) == 0x80 &&
+                       (p[i + 3] & 0xC0) == 0x80) {
+                cp = ((uint32_t)(c & 0x07) << 18) | ((uint32_t)(p[i + 1] & 0x3F) << 12) |
+                     ((uint32_t)(p[i + 2] & 0x3F) << 6) | (p[i + 3] & 0x3F);
+                adv = 4;
+            } else {
+                cp = c;
+                adv = 1;
+            }
+            if (cp >= 32 && cp < 127) {
+                out[o++] = (char)cp;
+            } else if (cp >= 127 && (n = translit_cp(cp, tmp2)) > 0) {
+                int q;
+                for (q = 0; q < n && o < cap - 1; q++) out[o++] = tmp2[q];
+            } else if (o < cap - 1) {
+                out[o++] = '?';
+            }
+            i += (uint32_t)adv;
         }
     }
     out[o] = 0;
@@ -989,6 +1150,21 @@ static void parse_id3(Mp3 *m)
             if (!m->meta.genre[0]) id3v1_genre_name(tag[127], m->meta.genre, sizeof(m->meta.genre));
         }
     }
+    /* Transliterate any remaining non-ASCII (ID3v1 Latin-1 fields) so
+     * accented letters render as their base letters (ñ->n, Æ->AE...). */
+    {
+        char tmp[96];
+        sanitize_to_ascii(tmp, sizeof(tmp), m->meta.title);
+        str_copy(m->meta.title, tmp, sizeof(m->meta.title));
+        sanitize_to_ascii(tmp, sizeof(tmp), m->meta.artist);
+        str_copy(m->meta.artist, tmp, sizeof(m->meta.artist));
+        sanitize_to_ascii(tmp, sizeof(tmp), m->meta.album);
+        str_copy(m->meta.album, tmp, sizeof(m->meta.album));
+        sanitize_to_ascii(tmp, sizeof(tmp), m->meta.year);
+        str_copy(m->meta.year, tmp, sizeof(m->meta.year));
+        sanitize_to_ascii(tmp, sizeof(tmp), m->meta.genre);
+        str_copy(m->meta.genre, tmp, sizeof(m->meta.genre));
+    }
     if (!m->meta.title[0]) {
         /* Fallback: filename without extension (filled by caller via entry). */
     }
@@ -1172,7 +1348,9 @@ static int load_track(Mp3 *m, BrowserEntry *e)
     if (m->fsize < 512) { f_close(&m->fil); m->open = 0; return -1; }
     parse_id3(m);
     if (!m->meta.title[0]) {
-        str_copy(m->meta.title, e->name, sizeof(m->meta.title));
+        char tmp[96];
+        sanitize_to_ascii(tmp, sizeof(tmp), e->name);
+        str_copy(m->meta.title, tmp, sizeof(m->meta.title));
         int L = (int)strlen(m->meta.title);
         if (L > 4 && ends_with_ci(m->meta.title, ".mp3")) m->meta.title[L - 4] = 0;
     }
@@ -1872,17 +2050,24 @@ static void draw_browser(int sel, int top, int full)
         strcmp_n(br_last_status, status) == 0)
         return; /* nothing changed: repaint nothing */
     if (full) {
+        char dtmp[PATH_CAP];
         menu_lines_invalidate();
         fill_rect(0, 0, 240, 160, MENU_BG);
-        draw_str(8, 6, cur_dir, TEXT_NORMAL, 1);
+        sanitize_to_ascii(dtmp, sizeof(dtmp), cur_dir);
+        draw_str(8, 6, dtmp, TEXT_NORMAL, 1);
         menu_bottom();
     } else if (strcmp_n(br_last_dir, cur_dir) != 0) {
+        char dtmp[PATH_CAP];
         fill_rect(0, 4, 240, 11, MENU_BG);
-        draw_str(8, 6, cur_dir, TEXT_NORMAL, 1);
+        sanitize_to_ascii(dtmp, sizeof(dtmp), cur_dir);
+        draw_str(8, 6, dtmp, TEXT_NORMAL, 1);
     }
     for (int i = 0; i < 11; i++) {
-        if (top + i < entry_count)
-            menu_line(i, 20 + i * 10, entries[top + i].name, top + i == sel);
+        if (top + i < entry_count) {
+            char ntmp[96];
+            sanitize_to_ascii(ntmp, sizeof(ntmp), entries[top + i].name);
+            menu_line(i, 20 + i * 10, ntmp, top + i == sel);
+        }
         else
             menu_line(i, 20 + i * 10, "", 0); /* clear stale rows */
     }
