@@ -37,3 +37,5 @@ __pycache__/
 gbamp3/exe/ffmpeg.dat
 gbamp3/exe/resources/
 gbamp3/exe/preview*.png
+# Local editor settings (may contain absolute paths)
+.vscode/
