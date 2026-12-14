@@ -706,7 +706,6 @@ static int8_t audio_ring[AUDIO_RING_PERIOD + AUDIO_MIRROR_SIZE]
     __attribute__((section(".sbss"), aligned(16)));
 static uint8_t inbuf[INBUF_SIZE] __attribute__((section(".sbss"), aligned(4)));
 static int16_t pcm_frame[PCM_FRAME_MAX] __attribute__((section(".sbss"), aligned(4)));
-static int16_t eq_frame[1152] __attribute__((section(".sbss"), aligned(4)));
 
 /* Album art: scaled RGB555 cache (box right of the controls list,
  * below the progress bar, above the bottom line). */
@@ -832,7 +831,6 @@ static void write_ring(Mp3 *m, const int16_t *pcm, int nframes)
             int32_t s = ((int32_t)p[0] + (int32_t)p[1]) >> 1;
             int32_t u;
             p += 2;
-            eq_frame[done + i] = (int16_t)s;
             u = (s * vol_q) >> 7 >> 8;
             if (u < -128) u = -128;
             if (u > 127) u = 127;
@@ -1464,7 +1462,7 @@ static void seek_to_sample(Mp3 *m, uint64_t target)
     }
 }
 
-/* ---------------- EQ (8-band Goertzel over last decoded frame) ---------------- */
+/* ---------------- EQ (8-band Goertzel at the playback position) ---------------- */
 /* 8 bands, same count as the original layout but respaced
  * (owner rebalance): the low region is spread over five
  * sub-bands (40-230 Hz, longer windows for selectivity), and
@@ -1477,24 +1475,35 @@ static int32_t eq_coeff_q12[EQ_BANDS] __attribute__((section(".sbss")));
 static int8_t eq_last_h[EQ_BANDS] __attribute__((section(".sbss")));
 static int8_t eq_last_pk[EQ_BANDS] __attribute__((section(".sbss")));
 static uint32_t eq_coeff_rate;
-static uint64_t eq_last_decoded; /* decoded_total at last eq_update (smoothing clock) */
+static uint64_t eq_last_played; /* samples_played at last eq_update (smoothing clock) */
 static void eq_update(Mp3 *m)
 {
     /* Fixed-point Goertzel (Q12 coefficients, input prescaled >>6,
      * int32-only inner loop). Low bands (40-230 Hz) are decimated 4x
      * with a boxcar average: same selectivity at 1/4 the MACs, and
      * the 230 Hz top low-band stays far below the decimated Nyquist
-     * even at 8 kHz source rate. Display smoothing (eq_disp) and peak
-     * decay are driven by samples decoded since the last update, so
-     * motion looks the same at any poll rate. */
+     * even at 8 kHz source rate. The analyzed window starts at the
+     * playback position (samples_played, the samples being heard now)
+     * in the ring -- NOT the latest decoded chunk, which the fill
+     * target keeps up to ~49k samples ahead of playback and made the
+     * bars lead the audio by up to ~1-3 s. Display smoothing (eq_disp)
+     * and peak decay are driven by samples played since the last
+     * update, so motion looks the same at any poll rate and new data
+     * arrives every vblank instead of stepping at decode-chunk pace. */
     static const uint16_t band_hz[EQ_BANDS] = { 40, 65, 100, 150, 230, 400, 800, 2400 };
     float alpha, decayf;
     uint64_t dt64;
+    uint32_t pos;
     int b;
-    if (m->rate == 0) return;
-    dt64 = m->decoded_total - eq_last_decoded;
+    if (m->rate == 0 || !m->playing) return;
+    /* The 512-sample window at the playback position must already be
+     * written (near EOF / starved: hold the last bars instead). */
+    if ((int32_t)(m->write_head - m->samples_played) < 512) return;
+    pos = m->samples_played & (AUDIO_RING_PERIOD - 1u);
+    dt64 = (m->samples_played >= eq_last_played)
+               ? (m->samples_played - eq_last_played) : 8192u; /* seek reset */
     if (dt64 > 8192u) dt64 = 8192u;
-    eq_last_decoded = m->decoded_total;
+    eq_last_played = m->samples_played;
     if (dt64 == 0) { alpha = 0.55f; decayf = 0.97f; }
     else {
         alpha = (float)dt64 / ((float)dt64 + 1024.0f);
@@ -1516,8 +1525,11 @@ static void eq_update(Mp3 *m)
         if (b < 5) {
             const int N = 512;
             for (i = 0; i < N; i += 4) {
-                int32_t s = (int32_t)eq_frame[i] + eq_frame[i + 1] +
-                            eq_frame[i + 2] + eq_frame[i + 3];
+                /* ring samples (int8, volume applied) scaled to s16 range */
+                int32_t s = ((int32_t)audio_ring[(pos + i) & (AUDIO_RING_PERIOD - 1u)] +
+                             (int32_t)audio_ring[(pos + i + 1) & (AUDIO_RING_PERIOD - 1u)] +
+                             (int32_t)audio_ring[(pos + i + 2) & (AUDIO_RING_PERIOD - 1u)] +
+                             (int32_t)audio_ring[(pos + i + 3) & (AUDIO_RING_PERIOD - 1u)]) << 8;
                 q0 = (s >> 8) + ((cq * q1) >> 12) - q2;
                 q2 = q1; q1 = q0;
             }
@@ -1530,7 +1542,8 @@ static void eq_update(Mp3 *m)
         } else {
             const int N = (b < 7) ? 256 : 128;
             for (i = 0; i < N; i++) {
-                q0 = (eq_frame[i] >> 6) + ((cq * q1) >> 12) - q2;
+                int32_t v = (int32_t)audio_ring[(pos + i) & (AUDIO_RING_PERIOD - 1u)] << 8;
+                q0 = (v >> 6) + ((cq * q1) >> 12) - q2;
                 q2 = q1; q1 = q0;
             }
             {
@@ -1828,7 +1841,7 @@ static int player_loop(void)
     draw_player_meta(&mp3, 0);
     menu_lines_invalidate();
     for (int b = 0; b < EQ_BANDS; b++) { eq_mag[b] = 0; eq_disp[b] = 0; eq_peak[b] = 0; eq_last_h[b] = -1; eq_last_pk[b] = -1; }
-    eq_last_decoded = 0;
+    eq_last_played = 0;
     eq_draw();
     draw_player_progress(&mp3);
     if (!mp3.playing && !mp3.ended) audio_hardware_start(&mp3);
@@ -1944,12 +1957,12 @@ static int player_loop(void)
          * exactly the moments it should stay fluid. ~60 fps when load
          * is low, ~30 fps mid-range, off above 85% (fixed-point
          * Goertzel keeps the cost small in either case). */
-        /* Cranked analyzer: update every loop iteration while load
-         * is low (fixed-point Goertzel + per-band redraw skip keeps
-         * it cheap), every 2nd iteration at mid load, off above
-         * 85%. Display smoothing in eq_update interpolates motion
-         * between chunk-rate analyses. */
-        if (mp3.playing && mp3.load_permille < 850u) {
+        /* Analyzer reads the ring at the playback position, so every
+         * vblank brings genuinely new samples (no chunk-rate stepping).
+         * Update every vblank while decode load is low, every 2nd
+         * vblank (~30 fps) up to 95% load, off only near saturation
+         * where the fixed-point Goertzel could starve the ring. */
+        if (mp3.playing && mp3.load_permille < 950u) {
             int every2 = mp3.load_permille >= 800u;
             if (!every2 || (frame_no & 1u) == 0) {
                 eq_update(&mp3);
