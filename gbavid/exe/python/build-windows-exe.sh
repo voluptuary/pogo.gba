@@ -30,13 +30,13 @@ timeout 900 xvfb-run -a wine "$PYEXE" -c "import PyInstaller, numpy" 2>/dev/null
 rm -rf build dist
 mkdir -p build
 cp gui.py build/gui.py
-cp ../converter/agv_batch_encode.py build/agv_encoder.py
+cp ../../converter/agv_batch_encode.py build/agv_encoder.py
 
 if [ -f resources/encoder/ffmpeg.exe ]; then
   cp resources/encoder/ffmpeg.exe build/ffmpeg.exe
   cp resources/encoder/FFMPEG-LICENSE.txt build/FFMPEG-LICENSE.txt 2>/dev/null || true
-elif [ -f ../converter/ffmpeg.exe ]; then
-  cp ../converter/ffmpeg.exe build/ffmpeg.exe
+elif [ -f ../../converter/ffmpeg.exe ]; then
+  cp ../../converter/ffmpeg.exe build/ffmpeg.exe
 else
   echo "Downloading static FFmpeg (essentials)..."
   curl -fL "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -o /tmp/ffmpeg.zip

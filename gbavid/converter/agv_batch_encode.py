@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # Local modification (pogo.gba): added --vertical (90-degree CCW TATE
 # rotation, matching the web encoder's Vertical Video option) for the
-# bundled desktop GUI in ../../exe/. Everything else is upstream argie
+# bundled desktop GUIs in ../../exe/python/ (Python original) and
+# ../../exe/native/ (native C port). Everything else is upstream argie
 # v4.9f (CC0 / Public Domain), vendored in gbavid/converter/.
 r"""
 GBA Video Studio & Overnight Batch Encoder v4.9f (agv_batch_encode.py / gba_video_studio.py)
