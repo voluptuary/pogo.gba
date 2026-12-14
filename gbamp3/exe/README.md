@@ -26,9 +26,9 @@ no Python/FFmpeg install is needed on the target machine.
   **GBAmp3 thumbnail** toggle (default on: embeds a small 64×60 BMP
   copy of the cover as an extra APIC frame, which the GBAmp3 plugin
   displays instantly; the original cover frame is kept for desktop
-  players). If a file has no embedded cover, a cover image in the
-  same folder (`folder.jpg`, `cover.jpg`, `AlbumArtLarge.jpg`, …)
-  is used instead — the files Windows shows art for via WMP.
+  players). If a file has no embedded cover (e.g. stripped by an
+  older converter), a cover image in the same folder (`folder.jpg`,
+  `cover.jpg`, `AlbumArtLarge.jpg`, …) is used instead.
 - **Output**: the output folder (default `<folder>/GBAmp3/`)
   mirroring relative paths, mono, ID3 metadata preserved.
   Partial encodes stage as `.tmp.mp3` inside the output folder
