@@ -481,7 +481,7 @@ static HWND make_label_b(int x, int y, int w, const wchar_t *text)
 static HWND make_entry(int x, int y, int w, const wchar_t *text, int id)
 {
     return make_ctl_ex2(WS_EX_CLIENTEDGE, L"EDIT", text,
-                        WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL, x, y, w, 32, id, g_font);
+                        WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL, x, y, w, 30, id, g_font);
 }
 static HWND make_check(int x, int y, int w, const wchar_t *text, int id, int checked)
 {
@@ -533,83 +533,83 @@ static void gui_build_controls(HWND hwnd)
     g_hwnd = hwnd;
     if (!g_bg_brush) g_bg_brush = CreateSolidBrush(RGB(255, 255, 255));
     if (!g_white_brush) g_white_brush = CreateSolidBrush(RGB(255, 255, 255));
-    g_font = CreateFontW(-17, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+    g_font = CreateFontW(-14, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
                          DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
                          CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
-    g_font_bold = CreateFontW(-19, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
+    g_font_bold = CreateFontW(-16, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
                               DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
                               CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
-    g_font_log = CreateFontW(-17, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+    g_font_log = CreateFontW(-14, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
                              DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
                              CLEARTYPE_QUALITY, FIXED_PITCH, L"Consolas");
 
-    make_label_b(12, 8, 936, L"EZ-FLASH .AGV Video Studio");
-    make_label(12, 36, 936, L"Add one or more videos, pick settings, then Encode.");
+    make_label_b(12, 6, 936, L"EZ-FLASH .AGV Video Studio");
+    make_label(12, 30, 936, L"Add one or more videos, pick settings, then Encode.");
 
-    /* settings rows */
-    make_label(12, 70, 136, L"Frame Rate:");
-    g_cmb_fps = make_combo(152, 66, 196, FPS_CHOICES, 7, 0, ID_CMB_FPS);
+    /* settings: label-above-control columns (aligned starts/ends) */
+    make_label(12, 56, 210, L"Frame Rate");
+    g_cmb_fps = make_combo(12, 78, 210, FPS_CHOICES, 7, 0, ID_CMB_FPS);
     SendMessageW(g_cmb_fps, CB_SETDROPPEDWIDTH, 270, 0);
-    make_label(360, 70, 66, L"Aspect:");
-    g_cmb_aspect = make_combo(430, 66, 268, ASPECT_CHOICES, 8, 0, ID_CMB_ASPECT);
+    make_label(234, 56, 300, L"Aspect");
+    g_cmb_aspect = make_combo(234, 78, 300, ASPECT_CHOICES, 8, 0, ID_CMB_ASPECT);
     SendMessageW(g_cmb_aspect, CB_SETDROPPEDWIDTH, 340, 0);
-    make_label(710, 70, 62, L"Bitrate:");
-    g_ed_kbps = make_entry(776, 66, 64, L"150", ID_ED_KBPS);
-    g_chk_auto = make_check(848, 70, 100, L"Auto", ID_CHK_AUTO, 0);
+    make_label(546, 56, 200, L"Bitrate (kbps)");
+    g_ed_kbps = make_entry(546, 78, 90, L"150", ID_ED_KBPS);
+    g_chk_auto = make_check(644, 80, 110, L"Auto", ID_CHK_AUTO, 0);
 
-    make_label(12, 108, 136, L"Audio Rate:");
-    g_cmb_audio = make_combo(152, 104, 196, AUDIO_CHOICES, 4, 0, ID_CMB_AUDIO);
+    make_label(12, 112, 210, L"Audio Rate");
+    g_cmb_audio = make_combo(12, 134, 210, AUDIO_CHOICES, 4, 0, ID_CMB_AUDIO);
     SendMessageW(g_cmb_audio, CB_SETDROPPEDWIDTH, 270, 0);
-    make_label(360, 108, 104, L"Sub Track:");
-    g_cmb_subtrack = make_combo(468, 104, 230, SUBTRACK_CHOICES, 8, 0, ID_CMB_SUBTRACK);
+    make_label(234, 112, 300, L"Subtitle Track");
+    g_cmb_subtrack = make_combo(234, 134, 300, SUBTRACK_CHOICES, 8, 0, ID_CMB_SUBTRACK);
     SendMessageW(g_cmb_subtrack, CB_SETDROPPEDWIDTH, 270, 0);
-    make_label(710, 108, 58, L"Format:");
-    g_cmb_format = make_combo(772, 104, 176, FORMAT_CHOICES, 3, 0, ID_CMB_FORMAT);
-    SendMessageW(g_cmb_format, CB_SETDROPPEDWIDTH, 260, 0);
+    make_label(546, 112, 402, L"Output Format");
+    g_cmb_format = make_combo(546, 134, 402, FORMAT_CHOICES, 3, 0, ID_CMB_FORMAT);
+    SendMessageW(g_cmb_format, CB_SETDROPPEDWIDTH, 300, 0);
 
-    make_label(12, 146, 76, L"Contrast:");
-    g_ed_contrast = make_entry(92, 142, 64, L"1.10", ID_ED_CONTRAST);
-    make_label(164, 146, 104, L"Saturation:");
-    g_ed_saturation = make_entry(272, 142, 64, L"1.25", ID_ED_SATURATION);
-    make_label(344, 146, 122, L"Sub Height %:");
-    g_ed_subh = make_entry(470, 142, 56, L"8.0", ID_ED_SUBH);
-    make_label(534, 146, 66, L"Outline:");
-    g_ed_subol = make_entry(604, 142, 56, L"2", ID_ED_SUBOL);
-    g_chk_vertical = make_check(668, 146, 180, L"Vertical (TATE)", ID_CHK_VERTICAL, 0);
+    make_label(12, 168, 90, L"Contrast");
+    g_ed_contrast = make_entry(12, 190, 90, L"1.10", ID_ED_CONTRAST);
+    make_label(114, 168, 90, L"Saturation");
+    g_ed_saturation = make_entry(114, 190, 90, L"1.25", ID_ED_SATURATION);
+    make_label(216, 168, 90, L"Sub Height %");
+    g_ed_subh = make_entry(216, 190, 90, L"8.0", ID_ED_SUBH);
+    make_label(318, 168, 70, L"Outline");
+    g_ed_subol = make_entry(318, 190, 70, L"2", ID_ED_SUBOL);
+    g_chk_vertical = make_check(400, 194, 190, L"Vertical (TATE)", ID_CHK_VERTICAL, 0);
 
-    g_chk_subs = make_check(12, 184, 170, L"Include Subtitles", ID_CHK_SUBS, 0);
-    g_chk_white = make_check(190, 184, 170, L"Plain White Subs", ID_CHK_WHITE, 0);
-    g_chk_voice = make_check(368, 184, 190, L"Voice Compression", ID_CHK_VOICE, 0);
-    g_chk_overwrite = make_check(566, 184, 192, L"Overwrite Existing", ID_CHK_OVERWRITE, 0);
-    g_chk_live = make_check(766, 184, 182, L"Live Action +30%", ID_CHK_LIVE, 0);
+    g_chk_subs = make_check(12, 226, 180, L"Include Subtitles", ID_CHK_SUBS, 0);
+    g_chk_white = make_check(200, 226, 180, L"Plain White Subs", ID_CHK_WHITE, 0);
+    g_chk_voice = make_check(388, 226, 180, L"Voice Compression", ID_CHK_VOICE, 0);
+    g_chk_overwrite = make_check(576, 226, 180, L"Overwrite Existing", ID_CHK_OVERWRITE, 0);
+    g_chk_live = make_check(764, 226, 184, L"Live Action +30%", ID_CHK_LIVE, 0);
     /* NOTE: the Live Action toggle existed in the Python GUI but was
      * never read by its settings pipeline (dead checkbox); kept for
      * layout parity and likewise ignored here. */
 
     /* queue buttons + list */
-    make_button(12, 222, 130, L"Add Videos\u2026", ID_BTN_ADD);
-    make_button(150, 222, 130, L"Add Folder\u2026", ID_BTN_ADDFOLDER);
-    make_button(288, 222, 160, L"Remove Selected", ID_BTN_REMOVE);
-    make_button(456, 222, 130, L"Clear Queue", ID_BTN_CLEAR);
+    make_button(12, 260, 130, L"Add Videos\u2026", ID_BTN_ADD);
+    make_button(150, 260, 130, L"Add Folder\u2026", ID_BTN_ADDFOLDER);
+    make_button(288, 260, 160, L"Remove Selected", ID_BTN_REMOVE);
+    make_button(456, 260, 130, L"Clear Queue", ID_BTN_CLEAR);
     g_lst_queue = make_ctl_ex2(WS_EX_CLIENTEDGE, L"LISTBOX", L"",
                                WS_CHILD | WS_VISIBLE | WS_BORDER | WS_VSCROLL | LBS_NOTIFY,
-                               12, 262, 936, 104, ID_LIST, g_font);
+                               12, 300, 936, 100, ID_LIST, g_font);
 
     /* output folder row */
-    make_label(12, 374, 150, L"Output Folder:");
-    g_ed_outdir = make_entry(166, 370, 504, L"", ID_ED_OUTDIR);
-    make_button(678, 370, 100, L"Browse\u2026", ID_BTN_BROWSE);
-    make_button(786, 370, 80, L"Open", ID_BTN_OPEN);
+    make_label(12, 410, 118, L"Output Folder:");
+    g_ed_outdir = make_entry(134, 406, 536, L"", ID_ED_OUTDIR);
+    make_button(678, 406, 100, L"Browse\u2026", ID_BTN_BROWSE);
+    make_button(786, 406, 80, L"Open", ID_BTN_OPEN);
 
     /* actions + status */
-    g_btn_encode = make_button(12, 408, 170, L"Encode", ID_ENCODE);
-    g_btn_cancel = make_button(190, 408, 130, L"Cancel", ID_CANCEL);
+    g_btn_encode = make_button(12, 444, 170, L"Encode", ID_ENCODE);
+    g_btn_cancel = make_button(190, 444, 130, L"Cancel", ID_CANCEL);
     EnableWindow(g_btn_encode, FALSE);
     EnableWindow(g_btn_cancel, FALSE);
-    g_status = make_label(332, 412, 616, L"");
+    g_status = make_label(332, 448, 616, L"");
 
     g_progress = CreateWindowExW(WS_EX_CLIENTEDGE, PROGRESS_CLASSW, NULL,
-                                 WS_CHILD | WS_VISIBLE, 12, 450, 936, 18, hwnd,
+                                 WS_CHILD | WS_VISIBLE, 12, 484, 936, 16, hwnd,
                                  (HMENU)(INT_PTR)ID_PROGRESS, GetModuleHandleW(NULL), NULL);
     SendMessageW(g_progress, PBM_SETRANGE, 0, MAKELPARAM(0, 1000));
     SendMessageW(g_progress, PBM_SETPOS, 0, 0);
@@ -617,7 +617,7 @@ static void gui_build_controls(HWND hwnd)
     g_log = make_ctl_ex2(WS_EX_CLIENTEDGE, L"EDIT", L"",
                          WS_CHILD | WS_VISIBLE | WS_VSCROLL |
                          ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY,
-                         12, 476, 936, 168, ID_EDIT_LOG, g_font_log);
+                         12, 508, 936, 130, ID_EDIT_LOG, g_font_log);
     /* Raise the EDIT text limit: the default (~32K chars) silently
      * truncates appends mid-line on long batches. */
     SendMessageW(g_log, EM_SETLIMITTEXT, 16 * 1024 * 1024, 0);
@@ -625,7 +625,7 @@ static void gui_build_controls(HWND hwnd)
     {
         HWND foot = make_ctl(L"STATIC",
                              L"AGV encoder by argie (CC0), with a local vertical-video addition. FFmpeg is GPLv3.",
-                             WS_CHILD | WS_VISIBLE | SS_CENTER, 12, 652, 936, 20, 0);
+                             WS_CHILD | WS_VISIBLE | SS_CENTER, 12, 646, 936, 20, 0);
         (void)foot;
     }
     DragAcceptFiles(hwnd, TRUE);
