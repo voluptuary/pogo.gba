@@ -1035,12 +1035,58 @@ static void cancel_encode(void)
 
 /* ---------------- dialogs + window proc ---------------- */
 
+/* Parse a GetOpenFileNameW result buffer. Explorer-style format (MSDN):
+ *   single selection: "C:\dir\file.ext" NUL          (no separator)
+ *   multi selection:  "C:\dir" NUL "file1" NUL "file2" NUL NUL
+ * Tell them apart by whether the character after the first string's NUL
+ * is non-zero. Do NOT rebuild paths from nFileOffset chars: in the multi
+ * case that range includes the separator NUL, embedding a NUL in every
+ * reconstructed path (truncating it to the bare directory, extension
+ * lost) -- that was the "No new videos added" multi-select bug.
+ * The caller zero-fills the buffer so single picks are double-NUL
+ * terminated too. Returns a malloc'd array of malloc'd paths. */
+static wchar_t **parse_ofn_paths(const wchar_t *buf, size_t max_chars, int *out_n)
+{
+    wchar_t **arr = NULL;
+    int n = 0, cap = 0;
+    const wchar_t *second;
+    if (out_n) *out_n = 0;
+    if (!buf || !buf[0]) return NULL;
+    second = buf + wcslen(buf) + 1;
+    if (second >= buf + max_chars || !*second) {
+        arr = (wchar_t **)xmalloc(sizeof(wchar_t *));
+        arr[0] = xstrdup(buf);
+        n = 1;
+    } else {
+        const wchar_t *p = second;
+        while (p < buf + max_chars && *p) {
+            if (n == cap) {
+                cap = cap ? cap * 2 : 16;
+                arr = (wchar_t **)realloc(arr, (size_t)cap * sizeof(wchar_t *));
+            }
+            arr[n++] = path_join(buf, p);
+            p += wcslen(p) + 1;
+        }
+    }
+    if (out_n) *out_n = n;
+    return arr;
+}
+
+static void free_ofn_paths(wchar_t **arr, int n)
+{
+    int i;
+    for (i = 0; i < n; i++) free(arr[i]);
+    free(arr);
+}
+
 static void browse_add_videos(void)
 {
     wchar_t buf[65536];
     OPENFILENAMEW ofn;
+    wchar_t **arr;
+    int n = 0;
     memset(&ofn, 0, sizeof(ofn));
-    buf[0] = 0;
+    memset(buf, 0, sizeof(buf));
     ofn.lStructSize = sizeof(ofn);
     ofn.hwndOwner = g_hwnd;
     ofn.lpstrTitle = L"Select videos (and optional subtitle files)";
@@ -1050,34 +1096,9 @@ static void browse_add_videos(void)
     ofn.nMaxFile = 65536;
     ofn.Flags = OFN_ALLOWMULTISELECT | OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST;
     if (!GetOpenFileNameW(&ofn)) return;
-    if (ofn.nFileOffset == 0) {
-        wchar_t *one = (wchar_t *)xmalloc((wcslen(buf) + 1) * sizeof(wchar_t));
-        wchar_t *arr[1];
-        wcscpy(one, buf);
-        arr[0] = one;
-        queue_add_paths(arr, 1);
-        free(one);
-    } else {
-        wchar_t *p = buf + ofn.nFileOffset;
-        wchar_t **arr = NULL;
-        int n = 0, cap = 0;
-        while (*p) {
-            WStr w;
-            wstr_init(&w);
-            wstr_catn(&w, buf, ofn.nFileOffset);
-            if (w.len && w.buf[w.len - 1] != L'\\') wstr_cat(&w, L"\\");
-            wstr_cat(&w, p);
-            if (n == cap) { cap = cap ? cap * 2 : 16; arr = (wchar_t **)realloc(arr, cap * sizeof(wchar_t *)); }
-            arr[n++] = w.buf;
-            p += wcslen(p) + 1;
-        }
-        queue_add_paths(arr, n);
-        {
-            int i;
-            for (i = 0; i < n; i++) free(arr[i]);
-        }
-        free(arr);
-    }
+    arr = parse_ofn_paths(buf, 65536, &n);
+    if (arr && n) queue_add_paths(arr, n);
+    free_ofn_paths(arr, n);
 }
 
 static void browse_add_folder(void)
@@ -1974,6 +1995,43 @@ static int selftest_main(const wchar_t *result_path, const wchar_t *folder,
         pump_messages_ms(300);
         sok = save_window_bmp(hwnd, shot_path);
         ST_CHECK0(sok, L"screenshot-saved");
+    }
+
+    /* GetOpenFileNameW buffer parsing (Windows format, synthetic):
+     * multi: dir\0name1\0name2\0\0 ; single: fullpath\0\0 (zero-filled) */
+    {
+        wchar_t mbuf[4096];
+        wchar_t *exp1, *exp2, **marr;
+        int mn = 0, mok;
+        size_t fl = wcslen(folder);
+        memset(mbuf, 0, sizeof(mbuf));
+        wcscpy(mbuf, folder);
+        wcscpy(mbuf + fl + 1, L"clip.mp4");
+        wcscpy(mbuf + fl + 1 + wcslen(L"clip.mp4") + 1, L"second clip.mp4");
+        exp1 = path_join(folder, L"clip.mp4");
+        exp2 = path_join(folder, L"second clip.mp4");
+        marr = parse_ofn_paths(mbuf, 4096, &mn);
+        mok = marr && mn == 2 && !wcscmp(marr[0], exp1) && !wcscmp(marr[1], exp2) &&
+              path_is_video_ext(marr[0]) && path_is_video_ext(marr[1]);
+        ST_CHECK(mok, L"dialog-multiselect-parse", L"n=%d first='%s'", mn,
+                 marr && mn > 0 ? marr[0] : L"(none)");
+        free_ofn_paths(marr, mn);
+        free(exp1);
+        free(exp2);
+    }
+    {
+        wchar_t sbuf[4096];
+        wchar_t *exp1, **sarr;
+        int sn = 0, sok2;
+        memset(sbuf, 0, sizeof(sbuf));
+        exp1 = path_join(folder, L"clip.mp4");
+        wcscpy(sbuf, exp1);
+        sarr = parse_ofn_paths(sbuf, 4096, &sn);
+        sok2 = sarr && sn == 1 && !wcscmp(sarr[0], exp1) && path_is_video_ext(sarr[0]);
+        ST_CHECK(sok2, L"dialog-single-parse", L"n=%d first='%s'", sn,
+                 sarr && sn > 0 ? sarr[0] : L"(none)");
+        free_ofn_paths(sarr, sn);
+        free(exp1);
     }
 
     /* queue videos from folder (non-recursive) */
