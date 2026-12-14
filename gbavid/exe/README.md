@@ -14,9 +14,9 @@ Two implementations live here, sharing the upstream encoder core in
 Both produce the same `.AGV` files (video payloads byte-identical;
 audio may differ by ±1 LSB dither rounding on some CPUs due to
 floating-point library differences). Only one of them is shipped in a
-release at a time — currently the native build is not yet in the
-GBAvid release zip; the published `AGV-Encoder.zip` carries the Python
-build until the next GBAvid release.
+release at a time — the published `AGV-Encoder.zip` carries the native
+C build (since the v1.0.3 release-asset replacement, 2026-12-14); the
+Python build is preserved here as the reference implementation.
 
 **`AGV-Encoder.exe`** (one file, no installer, no support frameworks)
 is a self-contained offline desktop GUI for converting videos (with
