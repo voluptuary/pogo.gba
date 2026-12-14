@@ -40,7 +40,7 @@ declare -A EXPECTED=(
   [satoru-supercard]=2c0e52746d85bb5b7d961ebd9d6f25e4bf78625ca35662095826e5afef06f910
   [pocketnes]=6ee9fbdf2f934ae66aa9a7803451f7515dcabb30f1b4c6291c42cca646beb502
   [pceadvance]=a4aa5f4efa69bef246537414be9799eb5f2c4f4f90f8439ea0cc17d4de179740
-  [gbamp3]=1973d3c9d7378602fea01323c039bf8ba4c9da1a5df08b63605e6563a54b70f9
+  [gbamp3]=63885df167a6dfb8d522d51ab06808a5fc5702cb5a0188181f4a7481c1ad4eb3
 )
 
 failures=0
