@@ -3384,7 +3384,7 @@ AgvStats agv_encode_files(const wchar_t *const *videos,
         agv_logf(hk, L"\n======================================================================");
         agv_logf(hk, L"  Batch Complete! %d/%d video(s) ready in %.1f min.", st.ok, n, total_min);
         if (st.ok > 0)
-            agv_logf(hk, L"  Copy your .agv/.gba files + argie_ezflash_sd_player.gba to your SD card!");
+            agv_logf(hk, L"  Copy your .agv/.gba files to your SD card!");
         else
             agv_logf(hk, L"  No videos were encoded. Check the error output above.");
         agv_logf(hk, L"======================================================================");
