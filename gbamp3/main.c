@@ -770,11 +770,13 @@ static void samples_account(Mp3 *m)
     m->prev_tm1 = now;
 }
 
-/* Record an APIC frame's embedded BMP thumbnail (body at body_off,
- * frame size fsize) for streamed decoding. Only BMP thumbnails (the
- * kind the GBAmp3 Re-encoder embeds) are captured; JPEG/PNG covers
- * are ignored by design. Nothing is copied to RAM. */
-static void capture_apic(Mp3 *m, uint32_t body_off, uint32_t fsize)
+/* Record an APIC/PIC frame's embedded BMP thumbnail (body at
+ * body_off, frame size fsize) for streamed decoding. Only BMP
+ * thumbnails (the kind the GBAmp3 Re-encoder embeds) are captured;
+ * JPEG/PNG covers are ignored by design. Nothing is copied to RAM.
+ * v22 = ID3v2.2 PIC layout (enc + 3-char format + type), else
+ * ID3v2.3+ APIC layout (enc + MIME string + type). */
+static void capture_apic(Mp3 *m, uint32_t body_off, uint32_t fsize, int v22)
 {
     if (m->art_len || fsize < 12) return;
     static uint8_t hdr_storage[512] __attribute__((section(".sbss")));
@@ -785,11 +787,17 @@ static void capture_apic(Mp3 *m, uint32_t body_off, uint32_t fsize)
     if (f_lseek(&m->fil, body_off) != FR_OK) return;
     if (f_read(&m->fil, hdr, hlen, &br) != FR_OK || br < 8) return;
     uint8_t enc = hdr[0];
-    uint32_t i = 1;
-    while (i < br && hdr[i]) i++;
-    if (i >= br) return;
-    i += 2; /* NUL + picture type */
-    if (i >= br) return;
+    uint32_t i;
+    if (v22) {
+        i = 5; /* enc + format(3) + type(1) */
+        if (i >= br) return;
+    } else {
+        i = 1;
+        while (i < br && hdr[i]) i++;
+        if (i >= br) return;
+        i += 2; /* NUL + picture type */
+        if (i >= br) return;
+    }
     /* skip description terminator (encoding dependent) */
     if (enc == 1 || enc == 2) {
         uint32_t d = i;
@@ -825,6 +833,15 @@ static void capture_apic(Mp3 *m, uint32_t body_off, uint32_t fsize)
     m->art_len = img_len;
 }
 
+static int id_is_frame_id(const uint8_t *p)
+{
+    int i;
+    for (i = 0; i < 4; i++)
+        if (!((p[i] >= 'A' && p[i] <= 'Z') || (p[i] >= '0' && p[i] <= '9')))
+            return 0;
+    return 1;
+}
+
 /* Parse ID3v2 (minimal) + ID3v1 into m->meta. Sets m->audio_start. */
 static void parse_id3(Mp3 *m)
 {
@@ -846,22 +863,48 @@ static void parse_id3(Mp3 *m)
         /* Parse frames from a bounded tag read (inbuf front). */
         if (f_lseek(&m->fil, 10) == FR_OK &&
             f_read(&m->fil, inbuf, to_read, &br) == FR_OK) {
-            uint32_t pos = 0;
-            while (pos + 10 <= br) {
+            /* Extended header (v2.3/v2.4 flag 0x40): frames start after
+             * it. v2.4 size is synchsafe including the size field; v2.3
+             * size excludes it — accept either when a frame id follows. */
+            uint32_t frames_start = 0;
+            if ((hdr[5] & 0x40) && ver_major >= 3 && br >= 4) {
+                if (ver_major >= 4) {
+                    uint32_t v = ((uint32_t)(inbuf[0] & 0x7F) << 21) | ((uint32_t)(inbuf[1] & 0x7F) << 14) |
+                                 ((uint32_t)(inbuf[2] & 0x7F) << 7) | (uint32_t)(inbuf[3] & 0x7F);
+                    if (v >= 10 && v <= br) frames_start = v;
+                } else {
+                    uint32_t v = ((uint32_t)inbuf[0] << 24) | ((uint32_t)inbuf[1] << 16) |
+                                 ((uint32_t)inbuf[2] << 8) | inbuf[3];
+                    uint32_t c1 = 4 + v, c2 = v;
+                    if (c1 + 4 <= br && (inbuf[c1] == 0 || id_is_frame_id(inbuf + c1)))
+                        frames_start = c1;
+                    else if (c2 + 4 <= br && (inbuf[c2] == 0 || id_is_frame_id(inbuf + c2)))
+                        frames_start = c2;
+                }
+            }
+            uint32_t hdrlen = (ver_major == 2) ? 6 : 10;
+            uint32_t pos = frames_start;
+            while (pos + hdrlen <= br) {
                 const uint8_t *fh = inbuf + pos;
                 if (fh[0] == 0) break;
                 uint32_t fsize;
-                if (ver_major >= 4)
+                if (ver_major == 2)
+                    fsize = ((uint32_t)fh[3] << 16) | ((uint32_t)fh[4] << 8) | fh[5];
+                else if (ver_major >= 4)
                     fsize = ((uint32_t)(fh[4] & 0x7F) << 21) | ((uint32_t)(fh[5] & 0x7F) << 14) |
                             ((uint32_t)(fh[6] & 0x7F) << 7) | (uint32_t)(fh[7] & 0x7F);
                 else
                     fsize = ((uint32_t)fh[4] << 24) | ((uint32_t)fh[5] << 16) |
                             ((uint32_t)fh[6] << 8) | (uint32_t)fh[7];
-                const uint8_t *body = fh + 10;
+                const uint8_t *body = fh + hdrlen;
                 uint32_t blen = fsize;
-                if (pos + 10 + blen > br) blen = (pos + 10 < br) ? (br - (pos + 10)) : 0;
-                if (!m->art_len && memcmp(fh, "APIC", 4) == 0 && fsize > 0)
-                    capture_apic(m, 10 + pos + 10, fsize);
+                if (pos + hdrlen + blen > br) blen = (pos + hdrlen < br) ? (br - (pos + hdrlen)) : 0;
+                if (!m->art_len && fsize > 0) {
+                    if (ver_major == 2 && memcmp(fh, "PIC", 3) == 0)
+                        capture_apic(m, 10 + pos + hdrlen, fsize, 1);
+                    else if (ver_major >= 3 && memcmp(fh, "APIC", 4) == 0)
+                        capture_apic(m, 10 + pos + hdrlen, fsize, 0);
+                }
                 char *dst = NULL;
                 int cap = 0;
                 if (memcmp(fh, "TIT2", 4) == 0) { dst = m->meta.title; cap = sizeof(m->meta.title); }
@@ -876,32 +919,52 @@ static void parse_id3(Mp3 *m)
                     id3_genre_name(raw, g, sizeof(g));
                     str_copy(m->meta.genre, g, sizeof(m->meta.genre));
                 }
+                if (!dst && ver_major == 2) {
+                    if (!memcmp(fh, "TT2", 3)) { dst = m->meta.title; cap = sizeof(m->meta.title); }
+                    else if (!memcmp(fh, "TP1", 3)) { dst = m->meta.artist; cap = sizeof(m->meta.artist); }
+                    else if (!memcmp(fh, "TAL", 3)) { dst = m->meta.album; cap = sizeof(m->meta.album); }
+                    else if (!memcmp(fh, "TYE", 3)) { dst = m->meta.year; cap = sizeof(m->meta.year); }
+                    else if (!memcmp(fh, "TCO", 3)) {
+                        char raw[32];
+                        char g[24];
+                        id3_text_decode(body, blen, raw, sizeof(raw));
+                        id3_genre_name(raw, g, sizeof(g));
+                        str_copy(m->meta.genre, g, sizeof(m->meta.genre));
+                    }
+                }
                 if (dst && blen > 0) id3_text_decode(body, blen, dst, cap);
                 if (fsize == 0) break;
-                pos += 10 + fsize;
+                pos += hdrlen + fsize;
             }
             /* APIC beyond the bounded window: seek-scan frame headers. */
             if (!m->art_len && tag_size > to_read) {
-                uint32_t pos2 = 0;
-                for (int iter = 0; iter < 512 && pos2 + 10 <= tag_size; iter++) {
+                uint32_t pos2 = frames_start;
+                for (int iter = 0; iter < 512 && pos2 + hdrlen <= tag_size; iter++) {
                     uint8_t fh2[10];
                     UINT br2 = 0;
                     if (f_lseek(&m->fil, 10 + pos2) != FR_OK) break;
-                    if (f_read(&m->fil, fh2, 10, &br2) != FR_OK || br2 < 10) break;
+                    if (f_read(&m->fil, fh2, hdrlen, &br2) != FR_OK || br2 < hdrlen) break;
                     if (fh2[0] == 0) break;
                     uint32_t fs2;
-                    if (ver_major >= 4)
+                    if (ver_major == 2)
+                        fs2 = ((uint32_t)fh2[3] << 16) | ((uint32_t)fh2[4] << 8) | fh2[5];
+                    else if (ver_major >= 4)
                         fs2 = ((uint32_t)(fh2[4] & 0x7F) << 21) | ((uint32_t)(fh2[5] & 0x7F) << 14) |
                               ((uint32_t)(fh2[6] & 0x7F) << 7) | (uint32_t)(fh2[7] & 0x7F);
                     else
                         fs2 = ((uint32_t)fh2[4] << 24) | ((uint32_t)fh2[5] << 16) |
                               ((uint32_t)fh2[6] << 8) | (uint32_t)fh2[7];
                     if (fs2 == 0) break;
-                    if (memcmp(fh2, "APIC", 4) == 0) {
-                        capture_apic(m, 10 + pos2 + 10, fs2);
+                    if (ver_major == 2) {
+                        if (memcmp(fh2, "PIC", 3) == 0) {
+                            capture_apic(m, 10 + pos2 + 6, fs2, 1);
+                            if (m->art_len) break;   /* BMP thumb captured */
+                        }
+                    } else if (memcmp(fh2, "APIC", 4) == 0) {
+                        capture_apic(m, 10 + pos2 + 10, fs2, 0);
                         if (m->art_len) break;   /* BMP thumb captured */
                     }
-                    pos2 += 10 + fs2;
+                    pos2 += hdrlen + fs2;
                 }
             }
         }
