@@ -22,7 +22,7 @@
  * entropy coding, no big buffers. Files without it show no art. */
 
 #ifndef GBAMP3_VERSION_STRING
-#define GBAMP3_VERSION_STRING "1.0.0"
+#define GBAMP3_VERSION_STRING "1.0.1"
 #endif
 
 #define REG_DISPCNT   (*(volatile uint16_t *)0x04000000)
