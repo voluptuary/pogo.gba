@@ -1,10 +1,14 @@
 # Current state and next actions
 
-**Updated:** 2026-12-13 · **Branch:** `main`
+**Updated:** 2026-12-14 · **Branch:** `main`
 
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+
+### Failed-experiment cleanup (2026-12-14, owner-directed)
+
+- **Documented, then removed:** consolidated index of rejected/reverted/abandoned experiments (Atari ASM interpreter + dynarec + ARM beam probe, PCEAdvance GAS conversion + dead multiboot-client sources, PocketNES WAITCNT widening/stage candidates, S8GBA Accurate mode, NGPGBA rejected speed variants, GBAmp3 JPEG/PNG album-art + keypad-IRQ latch + resampler, image GIF skip, AGV Electron/Python encoders, superseded capture scripts) in `docs/provenance/failed-experiments.md`. Removed from git (all proven unreferenced; build-neutrality verified by rebuild below): `pceadvance/src/{vdc_new.s,mbclient.c,client.h,bootclient.c,bootclientirq.s,bootclient.apj}`, `satoru/src/speedhacks_old._s`, `scripts/{card-harness-info.sh,capture-stella-reference.py,capture-fixture.sh,capture-fixture.py}`, tracked `gbavid/gbaSD/tests/__pycache__/*.pyc`; rejected ARM probe stash (`6f12418…`) dropped after recording it in the new doc. Removed from disk (ignored, regenerable): `work/ngp-gbamp3/` (~1.2G Dec 13/14 album-art/publish diagnostics), `work/diag/` (~523M keypad-IRQ variant tree incl. duplicate exe build), `work/ngp-test-new/` (~6.5M re-encoder GUI test material), `work/build-all/` logs, root `build/`, plugin `build/` dirs and loose `.elf/.gba/.map` outputs outside `candidate/`, `gbavid/converter/__pycache__/`, and the gitignored on-disk `AGV-Encoder.exe` builds (python + native; release zips carry the binaries). Deliberately kept: `work/offline/`, `work/sdt-dl/`, `harnesses/third_party/`, both canonical FFmpeg exe-build caches, unwired-but-compiling `tests/collision_table_test.c`/`tests/pogo_layout_test.c`, historical Nov provenance snapshots, and upstream trees beyond the individually proven-dead files above (rationale in the new doc). Owner originals remain in tracked `test-roms/*.zip`; `pceadvance/ADAPTATION.md` multiboot-client line updated to match.
 
 ### Repository cleanup + reproducible offline builds (2026-12-11, owner-directed)
 

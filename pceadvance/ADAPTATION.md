@@ -374,8 +374,10 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   works on SuperFW/DSSMM 8.5.0 and EZ-Flash/DSSMM 8.4.3;
   EZ-Flash/DSSMM 8.5.0 remains black (kernel-side).
 - CD-ROM games need a System Card BIOS (not available); the CD
-  path is untested. Multiboot client (`mbclient.c`, `bootclient*`)
-  is built verbatim from upstream.
+  path is untested. Multiboot client sources (`mbclient.c`, `client.h`,
+  `bootclient*`, `vdc_new.s`) were removed from the tree 2026-12-14 as
+  unreferenced leftovers (multiboot transfer removed; the symbols live in
+  `src/ui.c`); see `docs/provenance/failed-experiments.md`.
 - Sound output uses the original PSG/DirectSound mixing; audio
   quality/sync in the harness is not yet verified for this build
   (WAV capture via `POGO_CAPTURE_AUDIO` works on the GAS build).
