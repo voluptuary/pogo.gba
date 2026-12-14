@@ -33,14 +33,14 @@ fi
 declare -A EXPECTED=(
   [2600gba]=c270f09af1d439b54ce0292cf9b7ad7dc1d1e92ca36ba41bbeeeaa3460c7ea40
   [s8gba]=818f839b3a989aa631609387426d2d753f6ab07a4e47ded1169e5aecb9ae9a9d
-  [gbavid]=8a95b3bf10fab4e4c100804081783ed29a863ace415e3ee151a2c1d0b3eb3757
+  [gbavid]=4507ef0d598178f1e0229ad626d8259b8dbf288eb0b6684292be64e1fdb7c02f
   [image]=e52cfd35d1976bed3bcb8f7d35b9c3fe4a2747a496994576d61a162c0ad2a3bc
   [ngpgba]=4bbe020c85bcf06a2cce978b27f4d3caa380baa1ca2c420bd4a92ab2da1af22c
   [satoru-ezflash]=fc74c8219e50300f5310bf89ccac35a04cfaee5f87472e1ff8056a4584467546
   [satoru-supercard]=2c0e52746d85bb5b7d961ebd9d6f25e4bf78625ca35662095826e5afef06f910
   [pocketnes]=6ee9fbdf2f934ae66aa9a7803451f7515dcabb30f1b4c6291c42cca646beb502
   [pceadvance]=a4aa5f4efa69bef246537414be9799eb5f2c4f4f90f8439ea0cc17d4de179740
-  [gbamp3]=d5c46a11a6ed66fa5625299d7b795ca0f92fab7f533b2e8b281b1dbea2a10246
+  [gbamp3]=5c3296383dcf358b3e9592f54be8c9d779e7f373e48bd0363ca6171d2db66514
 )
 
 failures=0
@@ -88,10 +88,9 @@ if run s8gba s8gba.log make -C s8gba -j4; then
   check s8gba s8gba/s8gba.gba
 fi
 
-# gbavid (GBAvid): source browser header renamed GBAVID->GBAvid
-# 2026-12-11 for future builds, so this check mismatches the
-# published v1.0.3 EXPECTED hash until the next GBAvid release
-# updates EXPECTED + candidate/agv.gba (owner direction).
+# gbavid (GBAvid): v1.0.4 includes the GBAVID->GBAvid browser-header
+# rename (2026-12-11) and the DFS card scan; EXPECTED is the v1.0.4
+# release binary (see candidate/agv.gba).
 make -C gbavid/plugin clean >/dev/null 2>&1
 if run gbavid gbavid.log make -C gbavid/plugin -j4; then
   check gbavid gbavid/plugin/agv.gba
