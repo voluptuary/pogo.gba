@@ -31,7 +31,7 @@
 
 #include "agvcore.h"
 
-#define APP_TITLE_W L"AGV Encoder \u2014 EZ-FLASH .AGV Video Studio"
+#define APP_TITLE_W L"AGV Encoder \u2014 DSSMM .AGV Video Studio"
 #define IDR_FFMPEG 201
 #define IDR_STUB   202
 #define IDI_APPICON 200
@@ -543,7 +543,7 @@ static void gui_build_controls(HWND hwnd)
                              DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
                              CLEARTYPE_QUALITY, FIXED_PITCH, L"Consolas");
 
-    make_label_b(12, 6, 936, L"EZ-FLASH .AGV Video Studio");
+    make_label_b(12, 6, 936, L"DSSMM .AGV Video Studio");
     make_label(12, 30, 936, L"Add one or more videos, pick settings, then Encode.");
 
     /* settings: label-above-control columns (aligned starts/ends) */
