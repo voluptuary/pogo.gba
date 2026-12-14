@@ -642,10 +642,14 @@ static int has_suffix_w2(const wchar_t *s, const wchar_t *suf)
 
 static wchar_t *gui_make_absolute(const wchar_t *p)
 {
-    wchar_t buf[32768];
+    /* heap buffer: 32768 wchars would be a 64 KB stack frame */
+    wchar_t *buf = (wchar_t *)xmalloc(32768 * sizeof(wchar_t));
     DWORD n = GetFullPathNameW(p, 32768, buf, NULL);
-    if (!n || n >= 32768) return xstrdup(p);
-    return xstrdup(buf);
+    wchar_t *r;
+    if (!n || n >= 32768) r = xstrdup(p);
+    else r = xstrdup(buf);
+    free(buf);
+    return r;
 }
 
 static int path_is_video_ext(const wchar_t *p)
@@ -776,9 +780,12 @@ static void queue_add_paths(wchar_t **paths, int npaths)
             append_log_w(msg.buf);
             free(msg.buf);
         }
-        SendMessageW(g_lst_queue, LB_ADDSTRING, 0, 0);
-        queue_refresh_item(g_nitems);
+        /* Increment first so queue_refresh_item's bounds check passes,
+         * and pass a real (empty) string: LB_ADDSTRING with a NULL
+         * lParam faults inside user32 on Windows (Wine tolerates it). */
         g_nitems++;
+        SendMessageW(g_lst_queue, LB_ADDSTRING, 0, (LPARAM)L"");
+        queue_refresh_item(g_nitems - 1);
         added++;
     }
     for (i = 0; i < (int)nsubs; i++) { free(subs[i].stem_low); free(subs[i].path); }
@@ -802,7 +809,7 @@ static void queue_remove_selected(void)
     {
         int i;
         for (i = 0; i < g_nitems; i++) {
-            SendMessageW(g_lst_queue, LB_ADDSTRING, 0, 0);
+            SendMessageW(g_lst_queue, LB_ADDSTRING, 0, (LPARAM)L"");
             queue_refresh_item(i);
         }
     }
@@ -1081,12 +1088,14 @@ static void free_ofn_paths(wchar_t **arr, int n)
 
 static void browse_add_videos(void)
 {
-    wchar_t buf[65536];
+    /* heap buffer: 65536 wchars (128 KB) must not be a stack frame --
+     * the common dialog and shell call chain below it needs the stack */
+    wchar_t *buf = (wchar_t *)xmalloc(65536 * sizeof(wchar_t));
     OPENFILENAMEW ofn;
     wchar_t **arr;
     int n = 0;
     memset(&ofn, 0, sizeof(ofn));
-    memset(buf, 0, sizeof(buf));
+    memset(buf, 0, 65536 * sizeof(wchar_t));
     ofn.lStructSize = sizeof(ofn);
     ofn.hwndOwner = g_hwnd;
     ofn.lpstrTitle = L"Select videos (and optional subtitle files)";
@@ -1095,8 +1104,9 @@ static void browse_add_videos(void)
     ofn.lpstrFile = buf;
     ofn.nMaxFile = 65536;
     ofn.Flags = OFN_ALLOWMULTISELECT | OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST;
-    if (!GetOpenFileNameW(&ofn)) return;
+    if (!GetOpenFileNameW(&ofn)) { free(buf); return; }
     arr = parse_ofn_paths(buf, 65536, &n);
+    free(buf);
     if (arr && n) queue_add_paths(arr, n);
     free_ofn_paths(arr, n);
 }
@@ -1105,14 +1115,14 @@ static void browse_add_folder(void)
 {
     BROWSEINFOW bi;
     ITEMIDLIST *pidl;
-    wchar_t pathbuf[32768];
+    wchar_t *pathbuf = (wchar_t *)xmalloc(32768 * sizeof(wchar_t)); /* heap: no 64 KB stack frame */
     memset(&bi, 0, sizeof(bi));
     bi.hwndOwner = g_hwnd;
     bi.lpszTitle = L"Select folder containing videos";
     bi.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE;
     pidl = SHBrowseForFolderW(&bi);
-    if (!pidl) return;
-    if (!SHGetPathFromIDListW(pidl, pathbuf)) { CoTaskMemFree(pidl); return; }
+    if (!pidl) { free(pathbuf); return; }
+    if (!SHGetPathFromIDListW(pidl, pathbuf)) { CoTaskMemFree(pidl); free(pathbuf); return; }
     CoTaskMemFree(pidl);
     {
         wchar_t *inputs[1];
@@ -1127,21 +1137,23 @@ static void browse_add_folder(void)
         agv_free_paths(vids, nv);
         (void)i;
     }
+    free(pathbuf);
 }
 
 static void browse_out_dir(void)
 {
     BROWSEINFOW bi;
     ITEMIDLIST *pidl;
-    wchar_t pathbuf[32768];
+    wchar_t *pathbuf = (wchar_t *)xmalloc(32768 * sizeof(wchar_t)); /* heap: no 64 KB stack frame */
     memset(&bi, 0, sizeof(bi));
     bi.hwndOwner = g_hwnd;
     bi.lpszTitle = L"Select output folder";
     bi.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE;
     pidl = SHBrowseForFolderW(&bi);
-    if (!pidl) return;
+    if (!pidl) { free(pathbuf); return; }
     if (SHGetPathFromIDListW(pidl, pathbuf))
         SetWindowTextW(g_ed_outdir, pathbuf);
+    free(pathbuf);
     CoTaskMemFree(pidl);
 }
 
@@ -2044,6 +2056,16 @@ static int selftest_main(const wchar_t *result_path, const wchar_t *folder,
         if (nv) queue_add_paths(vids, nv);
         agv_free_paths(vids, nv);
         ST_CHECK(g_nitems >= 1, L"file-list-populated", L"count=%d", g_nitems);
+        {
+            /* list row must show the file name (blank row = refresh skipped) */
+            wchar_t row[512];
+            int has_name;
+            row[0] = 0;
+            if (g_nitems >= 1)
+                SendMessageW(g_lst_queue, LB_GETTEXT, 0, (LPARAM)row);
+            has_name = wcsstr(row, L"clip.mp4") != NULL;
+            ST_CHECK(has_name, L"queue-list-text", L"row0='%s'", row);
+        }
         (void)i;
     }
 
