@@ -6,7 +6,9 @@
  * browser-to-player flow, ID3 metadata and media controls are original
  * code for this repository. Modified in this repository; see Git history
  * for details. MP3 decoding: vendored fixed-point Helix decoder
- * (helix/, Lefucjusz wrapper over libhelix; GPL-3.0, see helix/LICENSE). */
+ * (helix/, Lefucjusz wrapper over libhelix; GPL-3.0, see helix/LICENSE).
+ * Includes DSSMM-local fixes adopted upstream 2026-12-15 (overflow-safe
+ * ID3 frame clamp, first-failure skip status, checked Xing seek restore). */
 #include <stdint.h>
 #include <stddef.h>
 #include <stdlib.h>
@@ -22,7 +24,7 @@
  * entropy coding, no big buffers. Files without it show no art. */
 
 #ifndef GBAMP3_VERSION_STRING
-#define GBAMP3_VERSION_STRING "1.0.4"
+#define GBAMP3_VERSION_STRING "1.0.5"
 #endif
 
 #define REG_DISPCNT   (*(volatile uint16_t *)0x04000000)
@@ -564,6 +566,7 @@ static FATFS g_fs __attribute__((section(".sbss")));
 static BrowserEntry entries[MAX_ENTRIES] __attribute__((section(".sbss")));
 static int entry_count;
 static char cur_dir[PATH_CAP] __attribute__((section(".sbss")));
+static char browser_status[40] __attribute__((section(".sbss")));
 
 static int ends_with_ci(const char *s, const char *ext)
 {
@@ -1148,8 +1151,11 @@ static void parse_id3(Mp3 *m)
                     fsize = ((uint32_t)fh[4] << 24) | ((uint32_t)fh[5] << 16) |
                             ((uint32_t)fh[6] << 8) | (uint32_t)fh[7];
                 const uint8_t *body = fh + hdrlen;
-                uint32_t blen = fsize;
-                if (pos + hdrlen + blen > br) blen = (pos + hdrlen < br) ? (br - (pos + hdrlen)) : 0;
+                /* Overflow-safe clamp: a crafted frame size near 0xFFFFFFFF
+                   wrapped pos+hdrlen+blen past the tag end and re-entered
+                   the loop reading before inbuf (adopted from DSSMM). */
+                uint32_t avail = br - (pos + hdrlen);
+                uint32_t blen = fsize < avail ? fsize : avail;
                 if (!m->art_len && fsize > 0) {
                     if (ver_major == 2 && memcmp(fh, "PIC", 3) == 0)
                         capture_apic(m, 10 + pos + hdrlen, fsize, 1);
@@ -1185,6 +1191,7 @@ static void parse_id3(Mp3 *m)
                 }
                 if (dst && blen > 0) id3_text_decode(body, blen, dst, cap);
                 if (fsize == 0) { pos += hdrlen; continue; } /* skip, don't end parse */
+                if (fsize > avail) break; /* would advance past the tag end (wrap-safe) */
                 pos += hdrlen + fsize;
             }
             /* Beyond the bounded window: seek-scan frame headers for a
@@ -1437,7 +1444,10 @@ static uint32_t xing_duration_sec(Mp3 *m)
             }
         }
     }
-    f_lseek(&m->fil, (FSIZE_t)saved);
+    if (f_lseek(&m->fil, (FSIZE_t)saved) != FR_OK) {
+        m->dec_eof = 1; /* position lost: decoder must not read mid-buffer */
+        return 0;
+    }
     if (dur) {
         if (!bytes && m->fsize > m->audio_start) {
             bytes = (uint32_t)(m->fsize - m->audio_start);
@@ -2096,8 +2106,6 @@ static int play_from(int start_idx)
     int dir = 1;
     int cur = start_idx;
     int tried = 0;
-    char msg[40];
-    (void)msg;
     while (tried < entry_count) {
         if (load_track(&mp3, &entries[cur]) == 0) {
             int act = player_loop();
@@ -2110,7 +2118,11 @@ static int play_from(int start_idx)
             tried = 0;
             continue;
         }
-        /* Not playable: skip in current direction. */
+        /* Not playable: skip in current direction, and tell the user
+           the file they picked was skipped (first failure only, so the
+           footer is not overwritten by later automatic skips). */
+        if (tried == 0)
+            str_copy(browser_status, "SKIPPED: NOT PLAYABLE MP3", sizeof(browser_status));
         cur += dir;
         if (cur < 0) cur = entry_count - 1;
         if (cur >= entry_count) cur = 0;
@@ -2179,7 +2191,6 @@ static void gbamp3_exit(void)
 }
 
 /* ---------------- browser ---------------- */
-static char browser_status[40] __attribute__((section(".sbss")));
 /* Last-drawn browser state for incremental redraws: only rows whose
  * content/selection actually changed are repainted (menu_line cache
  * per row). A full draw (entry, or returning from the main menu or
