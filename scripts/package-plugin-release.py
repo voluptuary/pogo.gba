@@ -11,7 +11,7 @@ drift from the master record), and this plugin's component license
 texts. No other plugins' notices are included.
 
 Usage: python3 scripts/package-plugin-release.py <key> <out.zip>
-Keys: gbamp3 gbavid image ngpgba pceadvance pocketnes s8gba satoru
+Keys: a26 gbamp3 gbavid image ngpgba pceadvance pocketnes s8gba satoru
 Binaries come from current/ (the tracked release binaries).
 """
 import re
@@ -25,6 +25,12 @@ SHARED = "ngpgba/source/Shared/LICENSE.txt"
 # key -> (binary arcname pairs from current/, license file pairs
 # (in-tree path, zip arcname), THIRD_PARTY_NOTICES section headings)
 PLUGINS = {
+    "a26": (
+        [("current/a26.gba", "a26.gba")],
+        [("2600gba/COPYING", "LICENSES/a26-COPYING-GPL-3.0.txt"),
+         ("2600gba/NOTICE.txt", "LICENSES/a26-NOTICE.txt")],
+        ["a26 / Atari 2600"],
+    ),
     "gbamp3": (
         [("current/mp3.gba", "mp3.gba")],
         [(GBASD, "LICENSES/gbaSD-LICENSE-GPL-3.0.txt"),
