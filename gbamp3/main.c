@@ -24,7 +24,7 @@
  * entropy coding, no big buffers. Files without it show no art. */
 
 #ifndef GBAMP3_VERSION_STRING
-#define GBAMP3_VERSION_STRING "1.0.5"
+#define GBAMP3_VERSION_STRING "1.0.6"
 #endif
 
 #define REG_DISPCNT   (*(volatile uint16_t *)0x04000000)
@@ -1819,35 +1819,42 @@ static void draw_player_progress(Mp3 *m)
 static int controls_framed;
 static void draw_controls_page(int page)
 {
-    static const char *const cp1[] = {
-        "WHILE PLAYING:",
-        "UP/DOWN  SELECT CONTROL",
-        "A        CONFIRM",
-        "LEFT/RIGHT SEEK 10 SEC",
-        "L        PREVIOUS TRACK",
-        "R        NEXT TRACK",
-        "START    PAUSE / RESUME",
-        "B        BACK TO BROWSER",
+    /* Two columns drawn separately: keys at x=8, actions at x=104, so
+     * the longest key (Left/Right, ends x=88) never flows into the
+     * action column. Text is mixed case like the rest of the menus. */
+    static const char *const cp1[][2] = {
+        { "While playing:", "" },
+        { "Up/Down", "Select control" },
+        { "A", "Confirm" },
+        { "Left/Right", "Seek 10 sec" },
+        { "L", "Previous track" },
+        { "R", "Next track" },
+        { "Start", "Pause / resume" },
+        { "B", "Back to browser" },
     };
-    static const char *const cp2[] = {
-        "BROWSER / MENU:",
-        "UP/DOWN  SELECT",
-        "A        PLAY / CONFIRM",
-        "L/R      PAGE (BROWSER)",
-        "L+R      MENU",
-        "B        BACK / EXIT",
+    static const char *const cp2[][2] = {
+        { "Browser / menu:", "" },
+        { "Up/Down", "Select" },
+        { "A", "Play / confirm" },
+        { "L/R", "Page (browser)" },
+        { "L+R", "Menu" },
+        { "B", "Back / exit" },
     };
-    static const char *const *const pages[2] = { cp1, cp2 };
-    static const int counts[2] = { 8, 7 };
+    static const char *const (*const pages[2])[2] = { cp1, cp2 };
+    static const int counts[2] = { 8, 6 };
     char pb[9];
     if (!controls_framed) { menu_frame("Controls"); controls_framed = 1; }
     else fill_rect(8, 36, 224, 110, MENU_BG);
-    pb[0] = 'P'; pb[1] = 'A'; pb[2] = 'G'; pb[3] = 'E'; pb[4] = ' ';
+    pb[0] = 'P'; pb[1] = 'a'; pb[2] = 'g'; pb[3] = 'e'; pb[4] = ' ';
     pb[5] = (char)('1' + page); pb[6] = '/'; pb[7] = '2'; pb[8] = 0;
     fill_rect(168, 6, 64, 8, MENU_BG);
     draw_str(172, 6, pb, TEXT_NORMAL, 1);
-    for (int i = 0; i < counts[page]; i++)
-        draw_str(8, 38 + i * 10, pages[page][i], i == 0 ? TEXT_HILITE : TEXT_NORMAL, 1);
+    for (int i = 0; i < counts[page]; i++) {
+        uint16_t col = i == 0 ? TEXT_HILITE : TEXT_NORMAL;
+        draw_str(8, 38 + i * 10, pages[page][i][0], col, 1);
+        if (pages[page][i][1][0])
+            draw_str(104, 38 + i * 10, pages[page][i][1], col, 1);
+    }
 }
 static void run_controls_menu(void)
 {
