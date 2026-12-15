@@ -11,8 +11,11 @@ source, comply with all applicable licenses.
 - **Component licenses:** see sections below and license files kept with each
   component.
 - **If outside software brought into this repository does not state a license,**
-  treat it as GPL-2.0 for repository handling until the actual license is
-  verified, and record the verification in this file.
+  record it as unstated (author/copyright notices retained) and handle it
+  under GPL-2.0 *for this repository's own handling only* until the actual
+  terms are verified — this repository policy is not a license claim on
+  upstream code, and author-stated terms always govern over it (see the
+  NGPGBA entry: only GBA_Shared is MIT, per the author).
 
 ## Satoru
 
@@ -185,10 +188,15 @@ source, comply with all applicable licenses.
   bundle in `vendor/offline/sources/`; it moved to the repository root on
   2026-12-06 (bundle removed).
 - **License:** no license file or license statement in the upstream repository
-  as of this import. Per repository policy the owner authorizes GitHub source
+  as of this import (GitHub license detection: none; verified again
+  2026-12-15). Per repository policy the owner authorizes GitHub source
   use under GPL-2.0 (the same handling previously recorded for the bundle in
-  `vendor/offline/README.md`); built PocketNES binaries are not published
-  from this project. `pocketnes/CLAUDE.md` and `pocketnes/AI_Instructions.md`
+  `vendor/offline/README.md`); our Merkin's Mix PocketNES binaries are
+  published from this project under that handling (`candidate/nes.gba`,
+  the `pocketnes-v9.99` release). This records our handling only — it is
+  not a license claim on upstream PocketNES code, whose authors are Loopy
+  (Dave Murphy, original PocketNES) and Dwedit (fork maintainer).
+  `pocketnes/CLAUDE.md` and `pocketnes/AI_Instructions.md`
   are the fork's contributor guides, carried with the port; `AGENTS.md` in
   this repository governs local work (including committing no generated
   binaries, which deviates from the fork's rebuild-and-commit rule).
@@ -233,11 +241,12 @@ source, comply with all applicable licenses.
   own project, you give me and Loopy some credit for it." The credits
   in `pceadvance/README.md` (FluBBa; thanks to Loopy for PocketNES,
   Hoe for the ROM Builder, Zeograd, Charles MacDonald and David
-  Shadoff) are retained as imported. (FluBBa's later MIT confirmation
-  for his NGPGBA components, FluBBaOfWard/NGPGBA#6, is recorded under
-  NGPGBA above; no separate license statement for PCEAdvance 7.5 was
-  found in the restored tree, so this import is handled under
-  FluBBa's SOURCE.TXT terms with credits retained.)
+  Shadoff) are retained as imported. (FluBBa later clarified on
+  FluBBaOfWard/NGPGBA#6 (2026-12-12) that only GBA_Shared among his
+  components is MIT — see the NGPGBA entry; no separate license
+  statement for PCEAdvance 7.5 was found in the restored tree, so this
+  import is handled under FluBBa's SOURCE.TXT terms with credits
+  retained, not under any MIT claim.)
 - **Local modifications:** the imported tree was pristine at import.
   It has since been adapted in place into a DSSMM PogoShell plugin:
   SDT assembly converted to GNU as (`pceadvance/tools/sdt2gas.py`),
@@ -272,9 +281,18 @@ source, comply with all applicable licenses.
   matching the ngpgba/satoru pattern in this repository; the
   submodule internal histories are not preserved (infeasible
   without pushing forked submodule commits), pins recorded here.
-- **License/credits:** MIT (see `s8gba/source/Shared/LICENSE.txt`:
-  "The MIT License (MIT) Copyright (c) 2021-2026 Fredrik
-  Ahlström"); component headers retain FluBBa/copyright notices.
+- **License/credits:** MIT for the **GBA_Shared (`Shared`) submodule
+  only** (see `s8gba/source/Shared/LICENSE.txt`: "The MIT License (MIT)
+  Copyright (c) 2021-2026 Fredrik Ahlström"). S8GBA itself and the
+  ARMZ80, SegaVDP, SN76496 and PPI8255 submodules carry no license file
+  upstream (GitHub license detection: none); their headers carry
+  "Copyright © Fredrik Ahlström. All rights reserved." They are
+  recorded as FluBBa code used in this non-commercial downstream build
+  per his FluBBaOfWard/NGPGBA#6 clarification (2026-12-12, only
+  GBA_Shared is MIT), with copyright notices retained. An earlier
+  revision of this entry recorded all of S8GBA as MIT from the Shared
+  license file; corrected 2026-12-15. Our own modifications remain
+  GPL-2.0 (repo-root `LICENSE`).
 - **Local modifications:** PogoShell/DSSMM plugin conversion and
   PocketNES-standardized menu, each marked "Modified in this
   repository" at the site; see `s8gba/ADAPTATION.md`.
@@ -316,13 +334,14 @@ source, comply with all applicable licenses.
   (SMULL/SMLAL exist on ARM7TDMI; CLZ falls back to `__builtin_clz`),
   `.iwram` section attributes on IMDCT/FDCT32/Dequantize/
   DequantChannel/DecodeHuffman/polyCoef (ROM fetch waitstates dominate
-  decode on GBA), each marked at the site. GBAmp3 additionally enables
-  a forced-mono decode policy (`forceMono` field + `MP3SetForceMono`
+  decode on GBA), each marked at the site. GBAmp3 originally carried a
+  forced-mono decode policy (`forceMono` field + `MP3SetForceMono`
   setter; channel-1 scalefactor/Huffman skip via side-info bit lengths
   in `DecodeFrame`, channel-1 dequantize/joint-stereo skip in
   `Dequantize`, single IMDCT, mono polyphase branch in `Subband`),
-  marked at each site; the wrapper enables it unconditionally in
-  `helix_mp3_init`. Hand-written ARM assembly replacements for
+  marked at each site; it was removed per owner direction (the wrapper
+  now records "MP3SetForceMono is NOT used" — stereo files decode both
+  channels). Hand-written ARM assembly replacements for
   `FDCT32` (`real/arm/asmdct32.S`), `idct9` (`real/arm/asmdct9.S`)
   and `DequantBlock` (`real/arm/asmdequant.S`), all bit-exact vs
   the C versions (Unicorn-verified), plus `GetBits`/
