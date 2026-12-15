@@ -23,6 +23,11 @@ mkdir -p "$src"
 cp -a "$root/2600gba/." "$src/"
 rm -rf "$src/experimental" "$src/prototype.elf" "$src/prototype.gba" "$src/prototype.map"
 cp "$here/mainloop.s" "$src/mainloop.s"
+for p in "$here"/*.patch; do
+  [[ -f "$p" ]] || continue
+  patch -d "$src" -p1 < "$p" >/dev/null
+  echo "applied patch: $(basename "$p")"
+done
 python3 "$here/extract_slow_op.py" "$src/cpu.c"
 sed -i 's/goomba_font.S/goomba_font.S mainloop.s/' "$src/build.sh"
 
