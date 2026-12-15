@@ -6,6 +6,10 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 
 ## 1. Current task
 
+### GBAmp3 v1.0.6 published (2026-12-15, owner-directed)
+
+- **Controls pages casing/layout fix:** the Controls submenu rows were all-caps literals with space-padding alignment, so the longest key (`LEFT/RIGHT`) flowed into the description column; page 2 also read a 7th row past its 6-entry table (`counts` was {8,7} for 6 strings). Rows are now (key, action) pairs drawn at x=8/x=104 in mixed case like the rest of the menus, counts corrected to {8,6}, page indicator reads `Page 1/2`. Harness-verified both pages (direct boot): mixed case, aligned right column with a clear gap after `Left/Right`, no garbage row on page 2. Published **GBAmp3 MP3 Player v1.0.6** (tag `gbamp3-v1.0.6` = `1b2ae90`; clean rebuild x2 from tagged sources reproduced `524fde63…`; exact artifact boot-tested to the Controls page, footer v1.0.6; regular release; zip assembled with `scripts/package-plugin-release.py` + unchanged re-encoder download-verified; v1.0.5 deleted; a26 Latest intact). `current/mp3.gba` + EXPECTED updated. Hardware retest pending (`UNVERIFIED`).
+
 ### Folder rename `candidate/` → `current/` (2026-12-15, owner-directed)
 
 - **Renamed:** `git mv candidate current` (19 tracked stage binaries, history preserved; binaries unchanged). Every live pointer updated: `.gitignore` exceptions, `scripts/build-all-plugins.sh` refresh logic, `scripts/package-plugin-release.py` binary sources, 2600gba `build.sh` copy destination, AGENTS.md workspace contract, WORKSPACE/HANDOFF/src/README/harnesses docs, THIRD_PARTY_NOTICES, plugin ADAPTATION docs, and path references in this file (dated bullets now read `current/...`; bare English "candidate" in historical prose and the Nov `105-psg-new-observer-candidate/` work-dir name are not the folder and were left). Verified by full `build-all` PASS (refresh writes to `current/`, no `candidate/` recreated) — see the commit.
