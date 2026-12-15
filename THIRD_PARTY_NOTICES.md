@@ -199,7 +199,7 @@ component):
   2026-12-15). Per repository policy the owner authorizes GitHub source
   use under GPL-2.0 (the same handling previously recorded for the bundle in
   `vendor/offline/README.md`); our Merkin's Mix PocketNES binaries are
-  published from this project under that handling (`candidate/nes.gba`,
+  published from this project under that handling (`current/nes.gba`,
   the `pocketnes-v9.99` release). This records our handling only — it is
   not a license claim on upstream PocketNES code, whose authors are Loopy
   (Dave Murphy, original PocketNES) and Dwedit (fork maintainer).

@@ -1,6 +1,6 @@
 # Atari performance evidence on the Chis mGBA model (2026-11-25/29)
 
-Method and measured results for Atari optimizations. All numbers are **mGBA software-model** observations, not physical GBA timing; physical speed/input/audio remain `UNVERIFIED`. Current candidate/state: `PROGRESS.md` §1.
+Method and measured results for Atari optimizations. All numbers are **mGBA software-model** observations, not physical GBA timing; physical speed/input/audio remain `UNVERIFIED`. Current state: `PROGRESS.md` §1.
 
 ## Method
 

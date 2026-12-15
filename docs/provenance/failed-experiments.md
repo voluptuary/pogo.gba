@@ -12,7 +12,7 @@ to the experiments below were removed from disk and from git after this record
 was written. Ignored diagnostic material under `work/` (harness SD images,
 captures, fixture generations, publish staging) was deleted wholesale,
 following the 2026-12-09/11 housekeeping sweeps; originals of owner files
-remain in tracked `test-roms/*.zip` and published binaries in `candidate/`
+remain in tracked `test-roms/*.zip` and published binaries in `current/`
 and the GitHub releases.
 
 ## Atari 2600 (`2600gba/`)
@@ -208,5 +208,5 @@ Tracked deletions were verified build-neutral by clean rebuilds
 EXPECTED release hash, except `gbavid`, which mismatches by the known
 intentional future-build header-string diff recorded in `PROGRESS.md`
 (2026-12-11). Ignored-output deletions (`build/`, plugin `build/` dirs and
-root `.o/.elf/.gba/.map` products outside `candidate/`) are regenerable by
+root `.o/.elf/.gba/.map` products outside `current/`) are regenerable by
 the normal builds and were re-swept after verification.

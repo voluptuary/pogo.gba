@@ -34,7 +34,7 @@ source locations.
 |---|---|
 | `vendor/offline/` | Pinned offline binaries/inputs; provenance documented in `docs/provenance/` and notices. |
 | `work/` | Ignored local build/test artifacts. |
-| `candidate/` | Release candidate binaries generated from source. |
+| `current/` | Current published release binaries, one per plugin stage name. |
 | `build/` | Generated build outputs. |
 
 For full licensing and attribution details, see `LICENSE` and

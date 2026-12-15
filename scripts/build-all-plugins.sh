@@ -90,7 +90,7 @@ fi
 
 # gbavid (GBAvid): v1.0.4 includes the GBAVID->GBAvid browser-header
 # rename (2026-12-11) and the DFS card scan; EXPECTED is the v1.0.4
-# release binary (see candidate/agv.gba).
+# release binary (see current/agv.gba).
 make -C gbavid/plugin clean >/dev/null 2>&1
 if run gbavid gbavid.log make -C gbavid/plugin -j4; then
   check gbavid gbavid/plugin/agv.gba
@@ -154,18 +154,18 @@ if [ "$failures" -ne 0 ]; then
   echo "build-all: $failures failure(s); see work/build-all/ logs"
   exit 1
 fi
-# Refresh the tracked published candidates (candidate/<stage-name>.gba,
-# the candidate rule applied to all plugins) from the verified builds.
-mkdir -p candidate
-cp 2600gba/prototype.gba candidate/a26.gba
-cp pocketnes/pocketnes.gba candidate/nes.gba
-cp pceadvance/pceadvance.gba candidate/pce.gba
-cp gbamp3/mp3.gba candidate/mp3.gba
-cp gbavid/plugin/agv.gba candidate/agv.gba
-for n in jpg jpeg png gif bmp; do cp image/plugin/image.gba "candidate/$n.gba"; done
-for n in ngc ngp; do cp ngpgba/ngpgba.gba "candidate/$n.gba"; done
-for n in sms gg sg sc rom; do cp s8gba/s8gba.gba "candidate/$n.gba"; done
-cp satoru/satoru_ezflash.gba candidate/satoru_ezflash.gba
-cp satoru/satoru_supercard.gba candidate/satoru_supercard.gba
+# Refresh the tracked published current binaries (current/<stage-name>.gba,
+# the current/ rule applied to all plugins) from the verified builds.
+mkdir -p current
+cp 2600gba/prototype.gba current/a26.gba
+cp pocketnes/pocketnes.gba current/nes.gba
+cp pceadvance/pceadvance.gba current/pce.gba
+cp gbamp3/mp3.gba current/mp3.gba
+cp gbavid/plugin/agv.gba current/agv.gba
+for n in jpg jpeg png gif bmp; do cp image/plugin/image.gba "current/$n.gba"; done
+for n in ngc ngp; do cp ngpgba/ngpgba.gba "current/$n.gba"; done
+for n in sms gg sg sc rom; do cp s8gba/s8gba.gba "current/$n.gba"; done
+cp satoru/satoru_ezflash.gba current/satoru_ezflash.gba
+cp satoru/satoru_supercard.gba current/satoru_supercard.gba
 
 echo "build-all: all plugins built and match their current releases byte-for-byte"

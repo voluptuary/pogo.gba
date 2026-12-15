@@ -27,7 +27,7 @@ restores the upstream build exactly: original compiler, original
 embedded upstream binary finds ROMs on the same hardware).
 
 **Hardware confirmation (owner, GB Micro + SuperChis, 2026-12-09):**
-the verbatim build 021 (`candidate/pceadvance/pce-021-sdt.gba`,
+the verbatim build 021 (`current/pceadvance/pce-021-sdt.gba`,
 sha256 `51588325…`) loads the smoke ROM (menu hotkeys and exit to
 SuperFW work) and **Bonk's Adventure loads and is playable**.
 (Smoke guest inputs were unresponsive on 021 and on the SuperFW
@@ -72,7 +72,7 @@ plus harness counters narrowed the hardware-only freeze:
 - Discriminator built: GAS tree at `7274213` rebuilt in
   `work/gas-rebuild/` with **only** the stack tops restored to
   stock (`__sp_irq=0x03007FA0`, `__sp_usr=0x03007F00`), staged as
-  `candidate/pceadvance/pce-023-gas-stackfix.gba` (sha256
+  `current/pceadvance/pce-023-gas-stackfix.gba` (sha256
   `b7cc3200…`): harness smoke loads with VRAM byte-identical to
   the SuperFW binary, irqtest reaches phase `$66`. **Owner
   hardware test: 023 also boots to black screen (2026-12-09) —
@@ -93,7 +93,7 @@ plus harness counters narrowed the hardware-only freeze:
   upstream logic, timer auto-clear removed, TIMER_W1 reload
   kept, and stock devkitARM stack tops
   (`__sp_irq=0x3007FA0`/`__sp_usr=0x3007F00`). Candidate
-  `candidate/pceadvance/pce-027-gas-revival.gba` (`b214c9bc…`)
+  `current/pceadvance/pce-027-gas-revival.gba` (`b214c9bc…`)
   is harness-identical to the SDT builds (smoke VRAM = SuperFW
   binary, corrected irqtest `$66`, fixed-smoke joypad scrolls;
   measured user-stack depth 172 B of the 256 B between PCE_RAM
@@ -114,7 +114,7 @@ plus harness counters narrowed the hardware-only freeze:
   BIOS IntrWait matches the SDT/kernel environment). Upstream
   logic otherwise verbatim (SWI helpers, scan load path, no IME
   masking, no DMA3, no optimizations). Candidate
-  `candidate/pceadvance/pce-029-gas-clean.gba` (`3c1eff0e…`):
+  `current/pceadvance/pce-029-gas-clean.gba` (`3c1eff0e…`):
   harness smoke loads (VRAM diff 393 vs SuperFW — chrshift-class
   rendering fidelity still open), corrected irqtest `$66`,
   joypad OK. **Owner results: 029 white-screen freeze; 030
@@ -129,7 +129,7 @@ plus harness counters narrowed the hardware-only freeze:
   `.type %function` on C-called asm exports breaks Thumb→ARM
   veneers (fade-loop white freeze in the manual tree, fixed);
   PCE_RAM layout fit to 0x3005E00 + PCE_PALETTE to EWRAM.
-  Candidate `candidate/pceadvance/pce-031-manual.gba`
+  Candidate `current/pceadvance/pce-031-manual.gba`
   (`961ec0db…`): harness smoke loads (VRAM diff 866 vs SuperFW —
   rendering fidelity still open), corrected irqtest `$66`,
   joypad OK. **Pending owner hardware test (smoke, then Bonk);
@@ -248,7 +248,7 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   0→1 enable edge (`timer_value = timer_load`), confirming a
   real upstream bug. Fix: `tst r0,#1` after the bic (rising-edge
   bits), marked in `src/io.s`. Build 026
-  (`candidate/pceadvance/pce-026-sdt-timerreload.gba`, sha256
+  (`current/pceadvance/pce-026-sdt-timerreload.gba`, sha256
   `bf719fc6…`) differs from hardware-proven 021 only by this
   fix (plus top-of-file comments); harness smoke VRAM
   byte-identical to the SuperFW binary, irqtest `$66`.
@@ -458,7 +458,7 @@ PLUGIN_GBA=pceadvance/pceadvance.gba PLUGIN_ROM=test-roms/pce-smoke.pce \
   item/function gone, `mbclient.o` out of build/link
   (`max_multiboot_size`/`mb_header` defined in `ui.c`).
   Hardware confirmation on EZ Omega DE + SuperChis pending
-  (candidate `candidate/pce-d02ee10d.gba` staged, not published).
+  (candidate `current/pce-d02ee10d.gba` staged, not published).
 - **Incremental redraw (040):** per-page line cache in ui.c
   (`pce_menu_begin` draws header/footer once per page;
   `pce_menu_line` repaints only lines whose text/selection
@@ -503,4 +503,4 @@ conversion effort is abandoned and its branches
 continues on this SDT tree only: `make -C pceadvance` (Wine +
 ARM SDT 2.51 from `work/sdt-dl/`, gitignored) reproduces the
 hardware-proven 026 binary byte-for-byte (`bf719fc6…`, staged as
-`candidate/pceadvance/pce-026-sdt-timerreload.gba`).
+`current/pceadvance/pce-026-sdt-timerreload.gba`).

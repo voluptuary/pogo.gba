@@ -12,7 +12,7 @@ texts. No other plugins' notices are included.
 
 Usage: python3 scripts/package-plugin-release.py <key> <out.zip>
 Keys: gbamp3 gbavid image ngpgba pceadvance pocketnes s8gba satoru
-Binaries come from candidate/ (the tracked release binaries).
+Binaries come from current/ (the tracked release binaries).
 """
 import re
 import sys
@@ -22,24 +22,24 @@ ROOT = "."
 GBASD = "gbavid/gbaSD/LICENSE"
 SHARED = "ngpgba/source/Shared/LICENSE.txt"
 
-# key -> (binary arcname pairs from candidate/, license file pairs
+# key -> (binary arcname pairs from current/, license file pairs
 # (in-tree path, zip arcname), THIRD_PARTY_NOTICES section headings)
 PLUGINS = {
     "gbamp3": (
-        [("candidate/mp3.gba", "mp3.gba")],
+        [("current/mp3.gba", "mp3.gba")],
         [(GBASD, "LICENSES/gbaSD-LICENSE-GPL-3.0.txt"),
          ("gbamp3/helix/LICENSE", "LICENSES/helix-LICENSE-GPL-3.0.txt")],
         ["Helix MP3 decoder", "gbaSD"],
     ),
     "gbavid": (
-        [("candidate/agv.gba", "agv.gba")],
+        [("current/agv.gba", "agv.gba")],
         [(GBASD, "LICENSES/gbaSD-LICENSE-GPL-3.0.txt")],
         ["gbaSD (SD card access", "argie EZ-FLASH", "AGV offline converter"],
     ),
     "image": (
-        [("candidate/jpg.gba", "jpg.gba"), ("candidate/jpeg.gba", "jpeg.gba"),
-         ("candidate/png.gba", "png.gba"), ("candidate/gif.gba", "gif.gba"),
-         ("candidate/bmp.gba", "bmp.gba")],
+        [("current/jpg.gba", "jpg.gba"), ("current/jpeg.gba", "jpeg.gba"),
+         ("current/png.gba", "png.gba"), ("current/gif.gba", "gif.gba"),
+         ("current/bmp.gba", "bmp.gba")],
         [(GBASD, "LICENSES/gbaSD-LICENSE-GPL-3.0.txt"),
          ("image/plugin/tjpgd-LICENSE.txt", "LICENSES/tjpgd-LICENSE.txt"),
          ("gen:picojpeg", "LICENSES/picojpeg-LICENSE.txt")],
@@ -47,31 +47,31 @@ PLUGINS = {
          "TJpgDec (JPEG"],
     ),
     "ngpgba": (
-        [("candidate/ngc.gba", "ngc.gba"), ("candidate/ngp.gba", "ngp.gba")],
+        [("current/ngc.gba", "ngc.gba"), ("current/ngp.gba", "ngp.gba")],
         [(SHARED, "LICENSES/GBA_Shared-LICENSE.txt"),
          ("ngpgba/source/Shared/ECL/COPYING", "LICENSES/ECL-COPYING.txt")],
         ["NGPGBA (Neo Geo Pocket"],
     ),
     "pceadvance": (
-        [("candidate/pce.gba", "pce.gba")],
+        [("current/pce.gba", "pce.gba")],
         [("pceadvance/src/SOURCE.TXT", "LICENSES/SOURCE.TXT")],
         ["PCEAdvance (PC Engine"],
     ),
     "pocketnes": (
-        [("candidate/nes.gba", "nes.gba")],
+        [("current/nes.gba", "nes.gba")],
         [],
         ["PocketNES (NES emulator"],
     ),
     "s8gba": (
-        [("candidate/sms.gba", "sms.gba"), ("candidate/gg.gba", "gg.gba"),
-         ("candidate/sg.gba", "sg.gba"), ("candidate/sc.gba", "sc.gba"),
-         ("candidate/rom.gba", "rom.gba")],
+        [("current/sms.gba", "sms.gba"), ("current/gg.gba", "gg.gba"),
+         ("current/sg.gba", "sg.gba"), ("current/sc.gba", "sc.gba"),
+         ("current/rom.gba", "rom.gba")],
         [("s8gba/source/Shared/LICENSE.txt", "LICENSES/GBA_Shared-LICENSE.txt")],
         ["S8GBA (Sega 8-bit"],
     ),
     "satoru": (
-        [("candidate/satoru_ezflash.gba", "satoru_ezflash.gba"),
-         ("candidate/satoru_supercard.gba", "satoru_supercard.gba")],
+        [("current/satoru_ezflash.gba", "satoru_ezflash.gba"),
+         ("current/satoru_supercard.gba", "satoru_supercard.gba")],
         [("2600gba/COPYING", "LICENSES/a26-COPYING-GPL-3.0.txt"),
          ("2600gba/NOTICE.txt", "LICENSES/a26-NOTICE.txt"),
          ("satoru/src/minilzo.107/COPYING", "LICENSES/minilzo-COPYING-GPL-2.0.txt"),
