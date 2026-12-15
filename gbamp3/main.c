@@ -24,7 +24,7 @@
  * entropy coding, no big buffers. Files without it show no art. */
 
 #ifndef GBAMP3_VERSION_STRING
-#define GBAMP3_VERSION_STRING "1.0.6"
+#define GBAMP3_VERSION_STRING "1.0.7"
 #endif
 
 #define REG_DISPCNT   (*(volatile uint16_t *)0x04000000)
@@ -1894,11 +1894,36 @@ static void run_other_settings(void)
         if (pressed & (KEY_A | KEY_LEFT | KEY_RIGHT)) opt_auto_next = !opt_auto_next;
     }
 }
+static void run_about_menu(void)
+{
+    int y = 44;
+    uint16_t prev;
+    menu_frame("About");
+    draw_str(8, y, "Version ", TEXT_NORMAL, 1);
+    draw_str(8 + 8 * 8, y, GBAMP3_VERSION_STRING, TEXT_HILITE, 1);
+    y += 14;
+    draw_str(8, y, "MP3 player for DSSMM kernels", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "Base: GBAvid skeleton", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "Decoder: Helix by Lefucjusz", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "SD core: gbaSD by Xinon232", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "FatFs: Chan", TEXT_NORMAL, 1); y += 10;
+    draw_str(8, y, "Plugin port: Merkin", TEXT_NORMAL, 1);
+    prev = keys_now();
+    for (;;) {
+        uint16_t keys, pressed;
+        wait_vblank();
+        keys = keys_now();
+        if (menu_lr_combo(keys, prev)) return;
+        pressed = (uint16_t)(keys & ~(uint16_t)prev);
+        prev = keys;
+        if (pressed & KEY_B) return;
+    }
+}
 /* Returns 1 if EXIT was selected, 0 to resume caller screen. */
 static int run_main_menu(void)
 {
     static const char *const items[] = {
-        "Resume", "Controls->", "Other Settings->", "Exit"
+        "Resume", "Controls->", "Other Settings->", "About->", "Exit"
     };
     int sel = 0;
     uint16_t prev = keys_now();
@@ -1906,7 +1931,7 @@ static int run_main_menu(void)
     menu_lines_invalidate();
     for (;;) {
         int chosen = 0, done = 0;
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 5; i++)
             menu_line(i, 61 + i * 10, items[i], i == sel);
         while (!done) {
             uint16_t keys, pressed;
@@ -1916,14 +1941,15 @@ static int run_main_menu(void)
             pressed = (uint16_t)(keys & ~(uint16_t)prev);
             prev = keys;
             if (pressed & KEY_B) return 0;
-            if (pressed & KEY_UP) { sel = (sel + 3) & 3; done = 1; }
-            else if (pressed & KEY_DOWN) { sel = (sel + 1) & 3; done = 1; }
+            if (pressed & KEY_UP) { sel = (sel + 4) % 5; done = 1; }
+            else if (pressed & KEY_DOWN) { sel = (sel + 1) % 5; done = 1; }
             else if (pressed & KEY_A) { chosen = 1; done = 1; }
         }
         if (!chosen) continue;
         if (sel == 0) return 0;
         if (sel == 1) { run_controls_menu(); prev = keys_now(); menu_frame(0); menu_lines_invalidate(); continue; }
         if (sel == 2) { run_other_settings(); prev = keys_now(); menu_frame(0); menu_lines_invalidate(); continue; }
+        if (sel == 3) { run_about_menu(); prev = keys_now(); menu_frame(0); menu_lines_invalidate(); continue; }
         return 1;
     }
 }
