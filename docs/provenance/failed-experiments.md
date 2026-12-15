@@ -11,8 +11,10 @@ Cleanup performed 2026-12-14 (owner-directed): unreferenced leftovers related
 to the experiments below were removed from disk and from git after this record
 was written. Ignored diagnostic material under `work/` (harness SD images,
 captures, fixture generations, publish staging) was deleted wholesale,
-following the 2026-12-09/11 housekeeping sweeps; originals of owner files
-remain in tracked `test-roms/*.zip` and published binaries in `current/`
+following the 2026-12-09/11 housekeeping sweeps; the owner test archives
+formerly tracked in `test-roms/` were removed from the tree 2026-12-15 at
+owner direction (source suitable replacements from the Internet Archive
+into ignored `work/` if needed); published binaries remain in `current/`
 and the GitHub releases.
 
 ## Atari 2600 (`2600gba/`)
@@ -118,8 +120,9 @@ and the GitHub releases.
   re-encoder-embedded ≤64×60 BMP thumbnail (instant decode, no big buffers).
   Diagnostic trees/captures removed from ignored `work/` 2026-12-14
   (`work/ngp-gbamp3/`, ~1.2G harness SD images/captures/fixture MP3s and
-  publish staging; fixtures were synthetic ffmpeg/PIL generations, owner
-  originals remain in `test-roms/song.zip`, published zips on GitHub).
+  publish staging; fixtures were synthetic ffmpeg/PIL generations, the
+  owner originals were later removed from the tree at owner direction,
+  published zips on GitHub).
 - **Keypad-IRQ latch** (2026-12-14): first input-responsiveness fix used a
   keypad interrupt handler (debug pixel + vector writes); it never delivered
   in the mGBA harness (HLE BIOS IRQ stub) and the EZ DSSMM kernel swaps the

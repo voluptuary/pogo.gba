@@ -176,11 +176,11 @@ Build and test (toolchain sourced first):
     source work/offline/devkitpro/devkitarm.sh
     make -C ngpgba -j4                                              # cartridge build -> ngpgba/ngpgba.gba
     make -C ngpgba TARGET=ngpgba_mb BUILD=build_mb -j4               # multiboot build -> ngpgba/ngpgba_mb.gba (frozen lane; see PROGRESS.md)
-    bash scripts/test-ngpgba.sh                                     # Sonic (owner ROM) via the generic harness
+    bash scripts/test-ngpgba.sh                                     # Sonic test ROM from work/ via the generic harness
     NGPGBA_PLUGIN_SUFFIX=mb bash scripts/test-ngpgba.sh             # multiboot staging variant
     NGPGBA_ROM=test-roms/ngpcdev-sample.ngc bash scripts/test-ngpgba.sh  # open-source sample ROM, no private ROM needed
 
-`scripts/test-ngpgba.sh` is a thin wrapper over the generic `scripts/test-plugin.sh` (see `harnesses/README.md` → **Bringing up another emulator plugin**). Overrides: `NGPGBA_ROM`, `NGPGBA_GBA`, `NGPGBA_FRAMES`, `NGPGBA_TAPS`, `NGPGBA_OUT`, `NGPGBA_SKIP_BUILD=1`, `NGPGBA_PLUGIN_SUFFIX=mb`, plus `PLUGIN_DUMP_ADDR/SIZE/FILE` pass-through. The Sonic test ROM is owner-provided (`test-roms/ngpc.zip`, password `pocket`); extracted copies live only under ignored `work/` and are never committed. Stage plugins as `SYSTEM\PLUG\ngc.gba`/`ngp.gba` (kernel loader prefers `.gba` over `.mb` when both are present). Desktop reference: `scripts/capture-ngpcraft-reference.sh` (see `docs/provenance/ngpcraft-reference.md`). Current state, acceptance gate, and hardware results: `PROGRESS.md` §1.
+`scripts/test-ngpgba.sh` is a thin wrapper over the generic `scripts/test-plugin.sh` (see `harnesses/README.md` → **Bringing up another emulator plugin**). Overrides: `NGPGBA_ROM`, `NGPGBA_GBA`, `NGPGBA_FRAMES`, `NGPGBA_TAPS`, `NGPGBA_OUT`, `NGPGBA_SKIP_BUILD=1`, `NGPGBA_PLUGIN_SUFFIX=mb`, plus `PLUGIN_DUMP_ADDR/SIZE/FILE` pass-through. Owner test ROMs are no longer kept in the tree: place an extracted ROM under ignored `work/` (e.g. `work/ngp-test/`) or pass `NGPGBA_ROM` — the tracked open-source `test-roms/ngpcdev-sample.ngc` works for smoke tests, and suitable ROMs can be sourced from the Internet Archive into ignored `work/` when needed. Stage plugins as `SYSTEM\PLUG\ngc.gba`/`ngp.gba` (kernel loader prefers `.gba` over `.mb` when both are present). Desktop reference: `scripts/capture-ngpcraft-reference.sh` (see `docs/provenance/ngpcraft-reference.md`). Current state, acceptance gate, and hardware results: `PROGRESS.md` §1.
 
 ## Recovery
 

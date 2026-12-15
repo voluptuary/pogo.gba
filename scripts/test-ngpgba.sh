@@ -7,7 +7,10 @@
 # Usage: bash scripts/test-ngpgba.sh
 # Env overrides:
 #   NGPGBA_ROM      path to an extracted .ngp/.ngc ROM
-#                   (default: unzip test-roms/ngpc.zip -P pocket into work/ngp-test/)
+#                   (default: an extracted ROM under work/ngp-test/; owner
+#                    test ROMs are no longer kept in the tree — source a
+#                    suitable ROM from the Internet Archive into ignored
+#                    work/ when needed)
 #   NGPGBA_GBA      built plugin .gba to stage (default: ngpgba/ngpgba.gba)
 #   NGPGBA_FRAMES   runner frames (default 4200)
 #   NGPGBA_TAPS     runner key events (default: test-plugin.sh defaults)
@@ -33,12 +36,9 @@ mkdir -p "$out" work/ngp-test
 
 rom="${NGPGBA_ROM:-}"
 if [[ -z "$rom" ]]; then
-  if [[ ! -f work/ngp-test/sonic.ngc && -f test-roms/ngpc.zip ]]; then
-    unzip -o -q -P pocket test-roms/ngpc.zip -d work/ngp-test
-  fi
   rom="$(find work/ngp-test -maxdepth 1 \( -iname '*.ngc' -o -iname '*.ngp' \) | head -1)"
 fi
-[[ -n "$rom" && -f "$rom" ]] || { echo "no test ROM: set NGPGBA_ROM or provide test-roms/ngpc.zip" >&2; exit 2; }
+[[ -n "$rom" && -f "$rom" ]] || { echo "no test ROM: set NGPGBA_ROM or place an extracted ROM in work/ngp-test/ (e.g. sourced from the Internet Archive; owner test ROMs are no longer kept in the tree)" >&2; exit 2; }
 echo "test ROM: $rom ($(basename "$rom"))"
 
 suffix="${NGPGBA_PLUGIN_SUFFIX:-gba}"
