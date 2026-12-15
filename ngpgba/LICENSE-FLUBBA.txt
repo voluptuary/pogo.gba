@@ -1,10 +1,24 @@
-FluBBa-authored components of NGPGBA (NGPGBA itself and the TLCS900H,
-ARMZ80, GBA_Shared/Shared, K2GE, NGPFlash and SN76496 submodules) are
-MIT-licensed. The upstream repositories carry no LICENSE file except
-GBA_Shared (source/Shared/LICENSE.txt, retained verbatim in-tree); the
-author confirmed the license directly on FluBBaOfWard/NGPGBA#6
-(2026-12-07): "Please don't use GPL for my work, you can't change the
-license of the Shared library from MIT." The ECL library inside
+License status of FluBBa-authored code in NGPGBA, per the author on
+FluBBaOfWard/NGPGBA#6:
+
+- GBA_Shared (source/Shared in this repository) IS MIT-licensed; its
+  license text is retained verbatim in-tree (source/Shared/LICENSE.txt,
+  reproduced below) and in release LICENSES.
+- The other FluBBa-authored components (NGPGBA itself and the TLCS900H,
+  ARMZ80, K2GE, NGPFlash and SN76496 submodules) are NOT MIT-licensed
+  and carry no LICENSE file upstream; their source headers carry
+  "Copyright (c) Fredrik Ahlstrom. All rights reserved." The author
+  stated on 2026-12-12: "You can have your own version in your repo but
+  it's not for commercial use, MIT allows that. Only the GBA_Shared
+  code is MIT". This repository is non-commercial, retains his
+  copyright notices, and does not relicense his code; downstream
+  modifications in this repository are GPL-2.0 (repo-root LICENSE).
+
+An earlier version of this file incorrectly recorded all FluBBa
+components as MIT, based on the author's 2026-12-07 remark "Please
+don't use GPL for my work, you can't change the license of the Shared
+library from MIT" being read as covering all components. Corrected
+2026-12-15 per the 2026-12-12 clarification. The ECL library inside
 GBA_Shared is by Evgeniy Evstratov under its own COPYING
 (source/Shared/ECL/COPYING, retained) and is not covered by this text.
 
