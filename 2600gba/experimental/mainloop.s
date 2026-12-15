@@ -33,6 +33,22 @@
 	.equ ST_BRK, 36
 	.equ ST_INT, 40
 
+
+/* Sync register-resident guest state to a26_cpu_state. Required before
+ * any C call that can observe CPU state (decRead/decWrite via beam/timer
+ * paths, do_screen/menu at edges, exec_slow_op, ADC/SBC helpers reading
+ * AC). Cheap paths (implied/branch/immediate handlers) skip it entirely.
+ * Scratch is r2 (dead at every call site); r0/r1 args are preserved. */
+	.macro SYNC_REGS
+	strh r5, [r4, #ST_PC]
+	strb r6, [r4, #ST_A]
+	strb r7, [r4, #ST_X]
+	mov r2, r8
+	strb r2, [r4, #ST_Y]
+	mov r2, r9
+	strb r2, [r4, #ST_SP]
+	.endm
+
 mainloop:
 	push {r4-r7, lr}
 	sub sp, #16
@@ -79,13 +95,6 @@ mainloop:
 	b .Lhead
 
 .Lhead:
-	strh r5, [r4, #ST_PC]
-	strb r6, [r4, #ST_A]
-	strb r7, [r4, #ST_X]
-	mov r0, r8
-	strb r0, [r4, #ST_Y]
-	mov r0, r9
-	strb r0, [r4, #ST_SP]
 	ldr r1, =beam_offset
 	ldr r0, [r1]
 	ldr r2, [r4, #ST_CLKC]
@@ -114,6 +123,7 @@ mainloop:
 	lsls r1, #2
 	tst r0, r1
 	beq .Ldo_screen
+	SYNC_REGS
 	bl atari_menu
 	cmp r0, #0
 	beq .Lcont
@@ -121,6 +131,7 @@ mainloop:
 .Lcont:
 .Ldo_screen:
 	ldr r0, [r4, #ST_CLKC]
+	SYNC_REGS
 	bl do_screen
 	b .Lfetch
 .Lfast:
@@ -163,6 +174,7 @@ mainloop:
 /* Slow path: sync already done at head; run one C instruction. */
 slow_stub:
 	movs r0, r3
+	SYNC_REGS
 	bl exec_slow_op
 	ldrh r5, [r4, #ST_PC]
 	ldrb r6, [r4, #ST_A]
@@ -183,6 +195,7 @@ slow_stub:
 	b .Lhead
 
 .Lexit:
+	SYNC_REGS
 	ldr r0, [sp, #12]
 	mov r11, r0
 	ldr r0, [sp, #8]
@@ -223,6 +236,7 @@ h_pull:
 	movs r2, #1
 	lsls r2, #8
 	adds r0, r2
+	SYNC_REGS
 	bl decRead
 	pop {pc}
 /* GET_SR reconstruction -> r0 */
@@ -335,6 +349,7 @@ h_jsr:	/* 20 */
 	movs r2, #1
 	lsls r2, #8
 	adds r0, r2
+	SYNC_REGS
 	bl decWrite
 	mov r0, r9
 	subs r0, #1
@@ -346,6 +361,7 @@ h_jsr:	/* 20 */
 	movs r2, #1
 	lsls r2, #8
 	adds r0, r2
+	SYNC_REGS
 	bl decWrite
 	mov r0, r9
 	subs r0, #1
@@ -394,6 +410,7 @@ h_brk:	/* 00 */
 	movs r2, #1
 	lsls r2, #8
 	adds r0, r2
+	SYNC_REGS
 	bl decWrite
 	mov r0, r9
 	subs r0, #1
@@ -405,6 +422,7 @@ h_brk:	/* 00 */
 	movs r2, #1
 	lsls r2, #8
 	adds r0, r2
+	SYNC_REGS
 	bl decWrite
 	mov r0, r9
 	subs r0, #1
@@ -415,6 +433,7 @@ h_brk:	/* 00 */
 	movs r2, #1
 	lsls r2, #8
 	adds r0, r2
+	SYNC_REGS
 	bl decWrite
 	mov r0, r9
 	subs r0, #1
@@ -444,6 +463,7 @@ h_pha:	/* 48 */
 	movs r2, #1
 	lsls r2, #8
 	adds r0, r2
+	SYNC_REGS
 	bl decWrite
 	mov r0, r9
 	subs r0, #1
@@ -464,6 +484,7 @@ h_php:	/* 08 */
 	movs r2, #1
 	lsls r2, #8
 	adds r0, r2
+	SYNC_REGS
 	bl decWrite
 	mov r0, r9
 	subs r0, #1
@@ -491,6 +512,7 @@ h_plp:	/* 28 */
 h_asl_zp:
 	movs r0, r5
 	adds r0, #1
+	SYNC_REGS
 	bl decRead
 	movs r3, r0
 	push {r3}
@@ -506,6 +528,7 @@ h_asl_zp:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #2
 	movs r0, #5
@@ -514,6 +537,7 @@ h_asl_zp:
 h_lsr_zp:
 	movs r0, r5
 	adds r0, #1
+	SYNC_REGS
 	bl decRead
 	movs r3, r0
 	push {r3}
@@ -528,6 +552,7 @@ h_lsr_zp:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #2
 	movs r0, #5
@@ -536,6 +561,7 @@ h_lsr_zp:
 h_rol_zp:
 	movs r0, r5
 	adds r0, #1
+	SYNC_REGS
 	bl decRead
 	movs r3, r0
 	push {r3}
@@ -560,6 +586,7 @@ h_rol_zp:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #2
 	movs r0, #5
@@ -568,6 +595,7 @@ h_rol_zp:
 h_ror_zp:
 	movs r0, r5
 	adds r0, #1
+	SYNC_REGS
 	bl decRead
 	movs r3, r0
 	push {r3}
@@ -589,6 +617,7 @@ h_ror_zp:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #2
 	movs r0, #5
@@ -597,6 +626,7 @@ h_ror_zp:
 h_inc_zp:
 	movs r0, r5
 	adds r0, #1
+	SYNC_REGS
 	bl decRead
 	movs r3, r0
 	push {r3}
@@ -609,6 +639,7 @@ h_inc_zp:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #2
 	movs r0, #5
@@ -617,6 +648,7 @@ h_inc_zp:
 h_dec_zp:
 	movs r0, r5
 	adds r0, #1
+	SYNC_REGS
 	bl decRead
 	movs r3, r0
 	push {r3}
@@ -629,6 +661,7 @@ h_dec_zp:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #2
 	movs r0, #5
@@ -640,6 +673,7 @@ h_asl_abs:
 	bl load_exec_operand
 	movs r3, r0
 	push {r3}
+	SYNC_REGS
 	bl decRead
 	pop {r3}
 	movs r1, r0
@@ -652,6 +686,7 @@ h_asl_abs:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #3
 	movs r0, #6
@@ -663,6 +698,7 @@ h_lsr_abs:
 	bl load_exec_operand
 	movs r3, r0
 	push {r3}
+	SYNC_REGS
 	bl decRead
 	pop {r3}
 	movs r1, r0
@@ -674,6 +710,7 @@ h_lsr_abs:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #3
 	movs r0, #6
@@ -685,6 +722,7 @@ h_rol_abs:
 	bl load_exec_operand
 	movs r3, r0
 	push {r3}
+	SYNC_REGS
 	bl decRead
 	pop {r3}
 	movs r1, r0
@@ -706,6 +744,7 @@ h_rol_abs:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #3
 	movs r0, #6
@@ -717,6 +756,7 @@ h_ror_abs:
 	bl load_exec_operand
 	movs r3, r0
 	push {r3}
+	SYNC_REGS
 	bl decRead
 	pop {r3}
 	movs r1, r0
@@ -735,6 +775,7 @@ h_ror_abs:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #3
 	movs r0, #6
@@ -746,6 +787,7 @@ h_inc_abs:
 	bl load_exec_operand
 	movs r3, r0
 	push {r3}
+	SYNC_REGS
 	bl decRead
 	pop {r3}
 	adds r0, #1
@@ -755,6 +797,7 @@ h_inc_abs:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #3
 	movs r0, #6
@@ -766,6 +809,7 @@ h_dec_abs:
 	bl load_exec_operand
 	movs r3, r0
 	push {r3}
+	SYNC_REGS
 	bl decRead
 	pop {r3}
 	movs r1, #0xFF
@@ -775,6 +819,7 @@ h_dec_abs:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #3
 	movs r0, #6
@@ -797,6 +842,7 @@ h_asl_zpx:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #2
 	movs r0, #6
@@ -818,6 +864,7 @@ h_lsr_zpx:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #2
 	movs r0, #6
@@ -849,6 +896,7 @@ h_rol_zpx:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #2
 	movs r0, #6
@@ -877,6 +925,7 @@ h_ror_zpx:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #2
 	movs r0, #6
@@ -896,6 +945,7 @@ h_inc_zpx:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #2
 	movs r0, #6
@@ -915,6 +965,7 @@ h_dec_zpx:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #2
 	movs r0, #6
@@ -929,6 +980,7 @@ h_asl_absx:
 	lsrs r0, #16
 	movs r3, r0
 	push {r3}
+	SYNC_REGS
 	bl decRead
 	pop {r3}
 	movs r1, r0
@@ -941,6 +993,7 @@ h_asl_absx:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #3
 	movs r0, #7
@@ -955,6 +1008,7 @@ h_lsr_absx:
 	lsrs r0, #16
 	movs r3, r0
 	push {r3}
+	SYNC_REGS
 	bl decRead
 	pop {r3}
 	movs r1, r0
@@ -966,6 +1020,7 @@ h_lsr_absx:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #3
 	movs r0, #7
@@ -980,6 +1035,7 @@ h_rol_absx:
 	lsrs r0, #16
 	movs r3, r0
 	push {r3}
+	SYNC_REGS
 	bl decRead
 	pop {r3}
 	movs r1, r0
@@ -1001,6 +1057,7 @@ h_rol_absx:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #3
 	movs r0, #7
@@ -1015,6 +1072,7 @@ h_ror_absx:
 	lsrs r0, #16
 	movs r3, r0
 	push {r3}
+	SYNC_REGS
 	bl decRead
 	pop {r3}
 	movs r1, r0
@@ -1033,6 +1091,7 @@ h_ror_absx:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #3
 	movs r0, #7
@@ -1047,6 +1106,7 @@ h_inc_absx:
 	lsrs r0, #16
 	movs r3, r0
 	push {r3}
+	SYNC_REGS
 	bl decRead
 	pop {r3}
 	adds r0, #1
@@ -1056,6 +1116,7 @@ h_inc_absx:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #3
 	movs r0, #7
@@ -1070,6 +1131,7 @@ h_dec_absx:
 	lsrs r0, #16
 	movs r3, r0
 	push {r3}
+	SYNC_REGS
 	bl decRead
 	pop {r3}
 	movs r1, #0xFF
@@ -1079,6 +1141,7 @@ h_dec_absx:
 	str r0, [r4, #ST_ZERO]
 	movs r1, r0
 	movs r0, r3
+	SYNC_REGS
 	bl decWrite
 	adds r5, #3
 	movs r0, #7
@@ -1092,6 +1155,7 @@ h_adc_imm:
 	bl h_fetch1
 	movs r1, #2
 	str r1, [r4, #ST_CLKC]
+	SYNC_REGS
 	bl a26_adc_op
 	movs r6, r0
 	adds r5, #2
@@ -1100,24 +1164,29 @@ h_sbc_imm:
 	bl h_fetch1
 	movs r1, #2
 	str r1, [r4, #ST_CLKC]
+	SYNC_REGS
 	bl a26_sbc_op
 	movs r6, r0
 	adds r5, #2
 	bl .Lbottom
 h_adc_zp:
 	bl h_fetch1
+	SYNC_REGS
 	bl decRead
 	movs r1, #3
 	str r1, [r4, #ST_CLKC]
+	SYNC_REGS
 	bl a26_adc_op
 	movs r6, r0
 	adds r5, #2
 	bl .Lbottom
 h_sbc_zp:
 	bl h_fetch1
+	SYNC_REGS
 	bl decRead
 	movs r1, #3
 	str r1, [r4, #ST_CLKC]
+	SYNC_REGS
 	bl a26_sbc_op
 	movs r6, r0
 	adds r5, #2
@@ -1125,9 +1194,11 @@ h_sbc_zp:
 h_adc_zpx:
 	bl h_fetch1
 	adds r0, r7
+	SYNC_REGS
 	bl decRead
 	movs r1, #4
 	str r1, [r4, #ST_CLKC]
+	SYNC_REGS
 	bl a26_adc_op
 	movs r6, r0
 	adds r5, #2
@@ -1135,9 +1206,11 @@ h_adc_zpx:
 h_sbc_zpx:
 	bl h_fetch1
 	adds r0, r7
+	SYNC_REGS
 	bl decRead
 	movs r1, #4
 	str r1, [r4, #ST_CLKC]
+	SYNC_REGS
 	bl a26_sbc_op
 	movs r6, r0
 	adds r5, #2
@@ -1146,9 +1219,11 @@ h_adc_abs:
 	movs r0, r5
 	adds r0, #1
 	bl load_exec_operand
+	SYNC_REGS
 	bl decRead
 	movs r1, #4
 	str r1, [r4, #ST_CLKC]
+	SYNC_REGS
 	bl a26_adc_op
 	movs r6, r0
 	adds r5, #3
@@ -1157,9 +1232,11 @@ h_sbc_abs:
 	movs r0, r5
 	adds r0, #1
 	bl load_exec_operand
+	SYNC_REGS
 	bl decRead
 	movs r1, #4
 	str r1, [r4, #ST_CLKC]
+	SYNC_REGS
 	bl a26_sbc_op
 	movs r6, r0
 	adds r5, #3
@@ -1183,9 +1260,11 @@ h_adc_absx:
 2:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	str r2, [r4, #ST_CLKC]
+	SYNC_REGS
 	bl a26_adc_op
 	movs r6, r0
 	adds r5, #3
@@ -1209,9 +1288,11 @@ h_sbc_absx:
 2:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	str r2, [r4, #ST_CLKC]
+	SYNC_REGS
 	bl a26_sbc_op
 	movs r6, r0
 	adds r5, #3
@@ -1235,9 +1316,11 @@ h_adc_absy:
 2:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	str r2, [r4, #ST_CLKC]
+	SYNC_REGS
 	bl a26_adc_op
 	movs r6, r0
 	adds r5, #3
@@ -1261,9 +1344,11 @@ h_sbc_absy:
 2:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	str r2, [r4, #ST_CLKC]
+	SYNC_REGS
 	bl a26_sbc_op
 	movs r6, r0
 	adds r5, #3
@@ -1274,9 +1359,11 @@ h_adc_izx:
 	movs r1, #0xFF
 	ands r0, r1
 	bl h_ptr_zp
+	SYNC_REGS
 	bl decRead
 	movs r1, #6
 	str r1, [r4, #ST_CLKC]
+	SYNC_REGS
 	bl a26_adc_op
 	movs r6, r0
 	adds r5, #2
@@ -1287,9 +1374,11 @@ h_sbc_izx:
 	movs r1, #0xFF
 	ands r0, r1
 	bl h_ptr_zp
+	SYNC_REGS
 	bl decRead
 	movs r1, #6
 	str r1, [r4, #ST_CLKC]
+	SYNC_REGS
 	bl a26_sbc_op
 	movs r6, r0
 	adds r5, #2
@@ -1312,9 +1401,11 @@ h_adc_izy:
 2:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	str r2, [r4, #ST_CLKC]
+	SYNC_REGS
 	bl a26_adc_op
 	movs r6, r0
 	adds r5, #2
@@ -1337,9 +1428,11 @@ h_sbc_izy:
 2:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	str r2, [r4, #ST_CLKC]
+	SYNC_REGS
 	bl a26_sbc_op
 	movs r6, r0
 	adds r5, #2
@@ -1736,16 +1829,19 @@ h_cmp4_tail:
 	bl .Lbottom
 h_lda_zp:
 	bl h_fetch1
+	SYNC_REGS
 	bl decRead
 	movs r6, r0
 	b h_nz3_tail
 h_ldx_zp:
 	bl h_fetch1
+	SYNC_REGS
 	bl decRead
 	movs r7, r0
 	b h_nz3_tail
 h_ldy_zp:
 	bl h_fetch1
+	SYNC_REGS
 	bl decRead
 	mov r8, r0
 	b h_nz3_tail
@@ -1753,6 +1849,7 @@ h_lda_abs:
 	movs r0, r5
 	adds r0, #1
 	bl load_exec_operand
+	SYNC_REGS
 	bl decRead
 	movs r6, r0
 	b h_nz4_tail
@@ -1760,6 +1857,7 @@ h_ldx_abs:
 	movs r0, r5
 	adds r0, #1
 	bl load_exec_operand
+	SYNC_REGS
 	bl decRead
 	movs r7, r0
 	b h_nz4_tail
@@ -1767,23 +1865,27 @@ h_ldy_abs:
 	movs r0, r5
 	adds r0, #1
 	bl load_exec_operand
+	SYNC_REGS
 	bl decRead
 	mov r8, r0
 	b h_nz4_tail
 h_ora_zp:
 	bl h_fetch1
+	SYNC_REGS
 	bl decRead
 	orrs r6, r0
 	movs r0, r6
 	b h_nz3_tail
 h_and_zp:
 	bl h_fetch1
+	SYNC_REGS
 	bl decRead
 	ands r6, r0
 	movs r0, r6
 	b h_nz3_tail
 h_eor_zp:
 	bl h_fetch1
+	SYNC_REGS
 	bl decRead
 	eors r6, r0
 	movs r0, r6
@@ -1792,6 +1894,7 @@ h_ora_abs:
 	movs r0, r5
 	adds r0, #1
 	bl load_exec_operand
+	SYNC_REGS
 	bl decRead
 	orrs r6, r0
 	movs r0, r6
@@ -1800,6 +1903,7 @@ h_and_abs:
 	movs r0, r5
 	adds r0, #1
 	bl load_exec_operand
+	SYNC_REGS
 	bl decRead
 	ands r6, r0
 	movs r0, r6
@@ -1808,12 +1912,14 @@ h_eor_abs:
 	movs r0, r5
 	adds r0, #1
 	bl load_exec_operand
+	SYNC_REGS
 	bl decRead
 	eors r6, r0
 	movs r0, r6
 	b h_nz4_tail
 h_cmp_zp:
 	bl h_fetch1
+	SYNC_REGS
 	bl decRead
 	cmp r6, r0
 	bhs 1f
@@ -1828,6 +1934,7 @@ h_cmp_zp:
 	b h_cmp3_tail
 h_cpx_zp:
 	bl h_fetch1
+	SYNC_REGS
 	bl decRead
 	cmp r7, r0
 	bhs 1f
@@ -1842,6 +1949,7 @@ h_cpx_zp:
 	b h_cmp3_tail
 h_cpy_zp:
 	bl h_fetch1
+	SYNC_REGS
 	bl decRead
 	mov r1, r8
 	cmp r1, r0
@@ -1860,6 +1968,7 @@ h_cmp_abs:
 	movs r0, r5
 	adds r0, #1
 	bl load_exec_operand
+	SYNC_REGS
 	bl decRead
 	cmp r6, r0
 	bhs 1f
@@ -1876,6 +1985,7 @@ h_cpx_abs:
 	movs r0, r5
 	adds r0, #1
 	bl load_exec_operand
+	SYNC_REGS
 	bl decRead
 	cmp r7, r0
 	bhs 1f
@@ -1892,6 +2002,7 @@ h_cpy_abs:
 	movs r0, r5
 	adds r0, #1
 	bl load_exec_operand
+	SYNC_REGS
 	bl decRead
 	mov r1, r8
 	cmp r1, r0
@@ -1908,6 +2019,7 @@ h_cpy_abs:
 	b h_cmp4_tail
 h_bit_zp:
 	bl h_fetch1
+	SYNC_REGS
 	bl decRead
 	movs r2, r0
 	str r0, [r4, #ST_SIGN]
@@ -1924,6 +2036,7 @@ h_bit_abs:
 	movs r0, r5
 	adds r0, #1
 	bl load_exec_operand
+	SYNC_REGS
 	bl decRead
 	movs r2, r0
 	str r0, [r4, #ST_SIGN]
@@ -1955,6 +2068,7 @@ h_sta_zp:
 	ldr r2, =beamadj
 	movs r3, #5
 	str r3, [r2]
+	SYNC_REGS
 	bl decWrite
 	ldr r2, =beamadj
 	movs r3, #0
@@ -1981,6 +2095,7 @@ h_stx_zp:
 	ldr r2, =beamadj
 	movs r3, #5
 	str r3, [r2]
+	SYNC_REGS
 	bl decWrite
 	ldr r2, =beamadj
 	movs r3, #0
@@ -2007,6 +2122,7 @@ h_sty_zp:
 	ldr r2, =beamadj
 	movs r3, #5
 	str r3, [r2]
+	SYNC_REGS
 	bl decWrite
 	ldr r2, =beamadj
 	movs r3, #0
@@ -2023,6 +2139,7 @@ h_sta_abs:
 	ldr r2, =beamadj
 	movs r3, #9
 	str r3, [r2]
+	SYNC_REGS
 	bl decWrite
 	ldr r2, =beamadj
 	movs r3, #0
@@ -2039,6 +2156,7 @@ h_stx_abs:
 	ldr r2, =beamadj
 	movs r3, #9
 	str r3, [r2]
+	SYNC_REGS
 	bl decWrite
 	ldr r2, =beamadj
 	movs r3, #0
@@ -2055,6 +2173,7 @@ h_sty_abs:
 	ldr r2, =beamadj
 	movs r3, #9
 	str r3, [r2]
+	SYNC_REGS
 	bl decWrite
 	ldr r2, =beamadj
 	movs r3, #0
@@ -2094,6 +2213,7 @@ h_load_sum:
 	movs r2, #0x80
 	cmp r1, r2
 	beq 1f
+	SYNC_REGS
 	bl decRead
 	pop {pc}
 1:	mov r2, r11
@@ -2153,6 +2273,7 @@ h_lda_absx:
 2:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	movs r3, r0
@@ -2181,6 +2302,7 @@ h_lda_absy:
 2:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	movs r3, r0
@@ -2209,6 +2331,7 @@ h_ldx_absy:
 2:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	movs r3, r0
@@ -2237,6 +2360,7 @@ h_ldy_absx:
 2:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	movs r3, r0
@@ -2252,6 +2376,7 @@ h_lda_izx:
 	movs r1, #0xFF
 	ands r0, r1
 	bl h_ptr_zp
+	SYNC_REGS
 	bl decRead
 		movs r6, r0
 	b h_nz6_tail
@@ -2273,6 +2398,7 @@ h_lda_izy:
 2:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	movs r3, r0
@@ -2322,6 +2448,7 @@ h_ora_absx:
 2:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	orrs r6, r0
@@ -2350,6 +2477,7 @@ h_ora_absy:
 2:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	orrs r6, r0
@@ -2378,6 +2506,7 @@ h_and_absx:
 2:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	ands r6, r0
@@ -2406,6 +2535,7 @@ h_and_absy:
 2:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	ands r6, r0
@@ -2434,6 +2564,7 @@ h_eor_absx:
 2:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	eors r6, r0
@@ -2462,6 +2593,7 @@ h_eor_absy:
 2:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	eors r6, r0
@@ -2477,6 +2609,7 @@ h_ora_izx:
 	movs r1, #0xFF
 	ands r0, r1
 	bl h_ptr_zp
+	SYNC_REGS
 	bl decRead
 	orrs r6, r0
 	movs r0, r6
@@ -2487,6 +2620,7 @@ h_and_izx:
 	movs r1, #0xFF
 	ands r0, r1
 	bl h_ptr_zp
+	SYNC_REGS
 	bl decRead
 	ands r6, r0
 	movs r0, r6
@@ -2497,6 +2631,7 @@ h_eor_izx:
 	movs r1, #0xFF
 	ands r0, r1
 	bl h_ptr_zp
+	SYNC_REGS
 	bl decRead
 	eors r6, r0
 	movs r0, r6
@@ -2519,6 +2654,7 @@ h_ora_izy:
 2:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	orrs r6, r0
@@ -2546,6 +2682,7 @@ h_and_izy:
 2:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	ands r6, r0
@@ -2573,6 +2710,7 @@ h_eor_izy:
 2:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	eors r6, r0
@@ -2621,6 +2759,7 @@ h_cmp_absx:
 4:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	movs r3, r0
@@ -2658,6 +2797,7 @@ h_cmp_absy:
 4:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	movs r3, r0
@@ -2682,6 +2822,7 @@ h_cmp_izx:
 	movs r1, #0xFF
 	ands r0, r1
 	bl h_ptr_zp
+	SYNC_REGS
 	bl decRead
 	cmp r6, r0
 	bhs 1f
@@ -2717,6 +2858,7 @@ h_cmp_izy:
 4:	push {r2}
 	lsls r0, #16
 	lsrs r0, #16
+	SYNC_REGS
 	bl decRead
 	pop {r2}
 	movs r3, r0
@@ -2743,6 +2885,7 @@ h_sta_zpx:
 	ldr r2, =beamadj
 	movs r3, #9
 	str r3, [r2]
+	SYNC_REGS
 	bl decWrite
 	ldr r2, =beamadj
 	movs r3, #0
@@ -2755,6 +2898,7 @@ h_sty_zpx:
 	bl h_fetch1
 	adds r0, r7
 		mov r1, r8
+	SYNC_REGS
 	bl decWrite
 	adds r5, #2
 	movs r0, #4
@@ -2765,6 +2909,7 @@ h_stx_zpy:
 	mov r1, r8
 	adds r0, r1
 		movs r1, r7
+	SYNC_REGS
 	bl decWrite
 	adds r5, #2
 	movs r0, #4
@@ -2779,6 +2924,7 @@ h_sta_absx:
 	lsls r0, #16
 	lsrs r0, #16
 		movs r1, r6
+	SYNC_REGS
 	bl decWrite
 	adds r5, #3
 	movs r0, #5
@@ -2793,6 +2939,7 @@ h_sta_absy:
 	lsls r0, #16
 	lsrs r0, #16
 		movs r1, r6
+	SYNC_REGS
 	bl decWrite
 	adds r5, #3
 	movs r0, #5
@@ -2807,6 +2954,7 @@ h_stx_absy:
 	lsls r0, #16
 	lsrs r0, #16
 		movs r1, r7
+	SYNC_REGS
 	bl decWrite
 	adds r5, #3
 	movs r0, #5
@@ -2819,6 +2967,7 @@ h_sta_izx:
 	ands r0, r1
 	bl h_ptr_zp
 	movs r1, r6
+	SYNC_REGS
 	bl decWrite
 	adds r5, #2
 	movs r0, #6
@@ -2832,6 +2981,7 @@ h_sta_izy:
 	lsls r0, #16
 	lsrs r0, #16
 	movs r1, r6
+	SYNC_REGS
 	bl decWrite
 	adds r5, #2
 	movs r0, #6
