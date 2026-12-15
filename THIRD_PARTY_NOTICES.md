@@ -6,16 +6,22 @@ source, comply with all applicable licenses.
 
 ## Repository licensing summary
 
+Common rules for all entries below (stated once here, not repeated per
+component):
+
 - **Default repository license:** GNU General Public License, version 2
-  (`LICENSE`), unless a file or directory states otherwise.
-- **Component licenses:** see sections below and license files kept with each
-  component.
-- **If outside software brought into this repository does not state a license,**
-  record it as unstated (author/copyright notices retained) and handle it
-  under GPL-2.0 *for this repository's own handling only* until the actual
-  terms are verified — this repository policy is not a license claim on
-  upstream code, and author-stated terms always govern over it (see the
-  NGPGBA entry: only GBA_Shared is MIT, per the author).
+  (`LICENSE`) for repository-authored code and this repository's
+  modifications only, unless a file or directory states otherwise.
+  Upstream code remains under its own terms, recorded per component
+  below and in the license files kept with each component; upstream
+  copyright notices are retained in-tree, and modified third-party
+  files carry a top-of-file "Modified in this repository" notice (Git
+  history has the details).
+- **Unstated licenses:** recorded as unstated and handled under GPL-2.0
+  *for this repository's own handling only* until terms are verified —
+  not a license claim on upstream code; author-stated terms always
+  govern. (Example: FluBBa components — only GBA_Shared is MIT; full
+  statement in the NGPGBA entry, cross-referenced from S8GBA/PCEAdvance.)
 
 ## Satoru
 
@@ -109,19 +115,15 @@ source, comply with all applicable licenses.
   FluBBa-authored components (NGPGBA itself and the TLCS900H, ARMZ80,
   K2GE, NGPFlash and SN76496 submodules) carry no LICENSE file upstream;
   their source headers carry "Copyright © Fredrik Ahlström. All rights
-  reserved." The author clarified on FluBBaOfWard/NGPGBA#6 (2026-12-12)
-  that only GBA_Shared is MIT and the other components are his code for
-  non-commercial use ("You can have your own version in your repo but
-  it's not for commercial use"); this repository is non-commercial and
-  retains his copyright notices. See `ngpgba/LICENSE-FLUBBA.txt`. (An
-  earlier revision of this entry first treated the unstated components
-  as GPL-2.0 per repository policy, then over-corrected all of them to
-  MIT based on the author's 2026-12-07 remark about the Shared library;
-  both superseded by the 2026-12-12 clarification.) The ECL library
-  inside GBA_Shared is by Evgeniy Evstratov under its own `COPYING`
-  (retained). All upstream copyright notices are retained in-tree. This
-  repository's own code and modifications remain GPL-2.0 (repo-root
-  `LICENSE`); upstream FluBBa code is not relicensed by it.
+  reserved." The author stated on FluBBaOfWard/NGPGBA#6: 2026-12-07
+  "Please don't use GPL for my work, you can't change the license of
+  the Shared library from MIT."; 2026-12-12 "You can have your own
+  version in your repo but it's not for commercial use, MIT allows
+  that. Only the GBA_Shared code is MIT". (Earlier revisions first
+  treated the unstated components as GPL-2.0 per repository policy,
+  then over-corrected all of them to MIT; both superseded by the
+  2026-12-12 clarification.) The ECL library inside GBA_Shared is by
+  Evgeniy Evstratov under its own `COPYING` (retained).
 - **Credits:** Fredrik Ahlström (FluBBa) — author of NGPGBA and of the
   TLCS900H, ARMZ80, GBA_Shared, K2GE, NGPFlash and SN76496 submodules.
   Evgeniy Evstratov — ECL compression/hash library (`ngpgba/source/Shared/ECL/`).
@@ -241,12 +243,10 @@ source, comply with all applicable licenses.
   own project, you give me and Loopy some credit for it." The credits
   in `pceadvance/README.md` (FluBBa; thanks to Loopy for PocketNES,
   Hoe for the ROM Builder, Zeograd, Charles MacDonald and David
-  Shadoff) are retained as imported. (FluBBa later clarified on
-  FluBBaOfWard/NGPGBA#6 (2026-12-12) that only GBA_Shared among his
-  components is MIT — see the NGPGBA entry; no separate license
-  statement for PCEAdvance 7.5 was found in the restored tree, so this
-  import is handled under FluBBa's SOURCE.TXT terms with credits
-  retained, not under any MIT claim.)
+  Shadoff) are retained as imported. (No separate license statement
+  for PCEAdvance 7.5 exists in the restored tree; handled under the
+  SOURCE.TXT terms above — for FluBBa's other components see the
+  NGPGBA entry.)
 - **Local modifications:** the imported tree was pristine at import.
   It has since been adapted in place into a DSSMM PogoShell plugin:
   SDT assembly converted to GNU as (`pceadvance/tools/sdt2gas.py`),
@@ -282,17 +282,11 @@ source, comply with all applicable licenses.
   submodule internal histories are not preserved (infeasible
   without pushing forked submodule commits), pins recorded here.
 - **License/credits:** MIT for the **GBA_Shared (`Shared`) submodule
-  only** (see `s8gba/source/Shared/LICENSE.txt`: "The MIT License (MIT)
-  Copyright (c) 2021-2026 Fredrik Ahlström"). S8GBA itself and the
-  ARMZ80, SegaVDP, SN76496 and PPI8255 submodules carry no license file
-  upstream (GitHub license detection: none); their headers carry
-  "Copyright © Fredrik Ahlström. All rights reserved." They are
-  recorded as FluBBa code used in this non-commercial downstream build
-  per his FluBBaOfWard/NGPGBA#6 clarification (2026-12-12, only
-  GBA_Shared is MIT), with copyright notices retained. An earlier
-  revision of this entry recorded all of S8GBA as MIT from the Shared
-  license file; corrected 2026-12-15. Our own modifications remain
-  GPL-2.0 (repo-root `LICENSE`).
+  only** (`s8gba/source/Shared/LICENSE.txt`); S8GBA itself and its
+  ARMZ80/SegaVDP/SN76496/PPI8255 submodules are FluBBa code with no
+  upstream license file — full terms in the NGPGBA entry. (An earlier
+  revision recorded all of S8GBA as MIT from the Shared license file;
+  corrected 2026-12-15.)
 - **Local modifications:** PogoShell/DSSMM plugin conversion and
   PocketNES-standardized menu, each marked "Modified in this
   repository" at the site; see `s8gba/ADAPTATION.md`.
