@@ -38,6 +38,7 @@ grep -E "^(\.iwram|\.bss|\.data) " "$src/prototype.map" || true
 sha256sum "$src/prototype.gba"
 
 if [[ -f "$baseline" ]]; then
+  rm -rf "$base"
   A26_MATRIX_AUDIO_MODES=OFF ONLY=normal-off-scaling-on \
   BASE_DIR="$base" PLUGIN_SOURCE_DIR="$src" \
     bash scripts/run-atari-performance-matrix.sh 2>&1 | grep -E "normal-off" | head -n 3
