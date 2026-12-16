@@ -39,7 +39,7 @@ $(BUILD):
 $(BUILD)/startup.o: startup.S | $(BUILD)
 	$(CC) $(ASFLAGS) -c $< -o $@
 
-$(BUILD)/main.o: main.c font8x8n.h ffconf.h $(wildcard $(GBASD)/include/*.h) $(wildcard $(GBASD)/fatfs/*.h) | $(BUILD)
+$(BUILD)/main.o: main.c font_dssmm.h ffconf.h $(wildcard $(GBASD)/include/*.h) $(wildcard $(GBASD)/fatfs/*.h) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/sc_disk.o: sc_disk.c ffconf.h $(wildcard $(GBASD)/include/*.h) $(wildcard $(GBASD)/fatfs/*.h) | $(BUILD)

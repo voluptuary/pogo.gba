@@ -13,9 +13,9 @@ file. Target: small binary, fast load, instant key response.
 |---|---|---|
 | D-pad | Move cursor (visual rows; soft-wrapped) | Select entry |
 | A + Up/Down (hold A) | Cycle character (space → a–z → A–Z → 0–9 → punctuation → newline) | — |
-| A (tap) | Insert space at cursor | Open / confirm |
-| B | Delete character at cursor (at end of line: join next line) | Back / exit menu |
-| L / R | Page up / page down | Page up/down |
+| B (tap) | Insert space at cursor (fires on quick solo release) | Back / exit menu |
+| B (hold) | Delete character at cursor, repeating (at end of line: join next line) | — |
+| L / R (tap) | Page up / page down | Page up/down |
 | SELECT | Undo last edit | — |
 | START | Save menu (Save / Save and exit / Resume) | — |
 | L+R | Main menu (Resume / Save / Controls / About / Exit) | Main menu |
@@ -31,7 +31,7 @@ Menus follow the repository's PocketNES style shared with GBAvid/GBAmp3
   4 columns. Saving writes the normalized text.
 - Non-ASCII bytes are preserved on save but displayed as `?`
   (the character cycle set is printable ASCII plus newline).
-- Display soft-wraps lines at 30 columns (break at last space, else hard).
+- Display soft-wraps lines at 40 columns (break at last space, else hard).
 - Undo is a 128-operation stack (insert/delete/replace/join/split).
 - Save overwrites the opened file in place; there is no Save-As in v1.
 
@@ -49,11 +49,15 @@ association). SD/FatFs layer is the shared gbaSD tree from
 runtime-port `disk_write`. The EverDrive driver is stubbed out
 (`edgba_stub.c`): DSSMM kernels are EZ-Flash/SuperCard only.
 
-## Font note
+## Font
 
-The DSSMM kernels embed their own UI font (SuperFW `font_ascii_embedded`,
-DE `asc126_new.h`: 12-row glyphs, 6 px advance) at build-specific ROM
-addresses with no plugin-facing ABI, so GBAtxt keeps the embedded
-PocketNES 8×8 font shared with GBAvid/GBAmp3 (~2.7 KB) for a stable
-30×20 text grid on every kernel. Revisit only if DSSMM exposes a stable
-plugin font pointer.
+The DSSMM kernel ASCII font glyphs are baked in (`font_dssmm.h`: 95
+printable glyphs, 12 rows, 6 px advance, tilde 7 px), taken from the
+DSSMM DE bitmap (`asc126_new.h`, Apache-2.0; see
+`LICENSE-dssmm-font-apache-2.0.txt`). Menus keep the PocketNES style
+with this font's metrics (40 columns, 12 px lines).
+
+Input parsing follows Satoru's solo-tap/chord method: a key pressed
+alone commits on release only if nothing overlapped its hold, while
+combos (L+R menu, A+Up/Down cycle) fire immediately. The editor
+repaints only changed rows (incremental redraw).

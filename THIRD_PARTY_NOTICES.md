@@ -326,11 +326,12 @@ component):
   gbaSD asm writer); `ffconf.h` enables writes (`FF_FS_READONLY 0`,
   `FF_FS_MINIMIZE 1`); `edgba_stub.c` stubs the EverDrive driver out
   (DSSMM kernels are EZ-Flash/SuperCard only).
-- **Font:** `font8x8n.h` copied from `gbavid/plugin/main.c` in this
-  repository (PocketNES 8x8 glyph set, see the PocketNES section above).
-  The DSSMM kernels embed their own UI font at build-specific addresses
-  with no plugin-facing ABI, so no kernel font is used (see
-  `gbatxt/README.md`).
+- **Font:** DSSMM kernel ASCII glyphs baked in as `gbatxt/font_dssmm.h`
+  (95 printable glyphs, 12 rows, 6 px advance / tilde 7 px), from the
+  DSSMM DE bitmap `asc126_new.h` via the shared tree's
+  `superfw/assets/fonts/dssmm-ascii-rows.bin`; Apache-2.0, credited in
+  the header and shipped as `gbatxt/LICENSE-dssmm-font-apache-2.0.txt`
+  (see the DSSMM font credit in `docs/FONT-PORT.md` of the shared tree).
 
 ## Helix MP3 decoder (GBAmp3)
 
