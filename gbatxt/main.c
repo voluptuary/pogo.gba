@@ -12,6 +12,7 @@
 #include "diskio.h"
 #include "cart_io.h"
 #include "font_dssmm.h"
+#include "font8x8n.h"  /* PocketNES font: menus only (editor text uses DSSMM) */
 
 #ifndef GBATXT_VERSION_STRING
 #define GBATXT_VERSION_STRING "1.0.1"
@@ -162,16 +163,61 @@ static int str_width_px(const char *s)
     return w;
 }
 
+/* PocketNES 8x8 font (menus/browser/messages, as in GBAvid/GBAmp3):
+ * 4bpp nibble glyphs with shade15 ramp, fixed 8 px advance. */
+static uint16_t shade15(uint16_t c, unsigned n)
+{
+    static const uint8_t ramp[16] = {
+        0, 0, 15, 18, 22, 25, 28, 30, 31, 31, 31, 31, 31, 31, 31, 31
+    };
+    unsigned k = ramp[n & 15];
+    return RGB15(((c & 31) * k) / 31, (((c >> 5) & 31) * k) / 31,
+                 (((c >> 10) & 31) * k) / 31);
+}
+static int font_tile_of(unsigned char c)
+{
+    if (c < 32) return 0;
+    if (c < 43) {
+        static const char map[] = {'*','|',';','@','\\','~','^','`','{','}','\x7f'};
+        c = (unsigned char)map[c - 32];
+    }
+    {
+        int t = (int)c - 42;
+        if (t > 85 || t < 0) t = 0;
+        return t;
+    }
+}
+static void draw_char_pn(int x, int y, char c, uint16_t fg)
+{
+    const uint8_t *glyph = font8x8n[font_tile_of((unsigned char)c)];
+    for (int row = 0; row < 8; row++) {
+        for (int col = 0; col < 8; col++) {
+            unsigned nib = (glyph[row * 4 + (col >> 1)] >> (4 * (col & 1))) & 0xFu;
+            if (nib)
+                fill_rect(x + col, y + row, 1, 1, shade15(fg, nib));
+        }
+    }
+}
+static void draw_str_pn(int x, int y, const char *s, uint16_t fg)
+{
+    while (*s) {
+        if (x < 240) draw_char_pn(x, y, *s, fg);
+        s++;
+        x += 8;
+    }
+}
+static int str_width_pn(const char *s) { return (int)strlen(s) * 8; }
+
 /* ---------------- PocketNES-style menu helpers ---------------- */
 static void menu_bottom(void)
 {
     const char *s = "GBAtxt v" GBATXT_VERSION_STRING;
-    draw_str((240 - str_width_px(s)) / 2, 148, s, TEXT_NORMAL);
+    draw_str_pn((240 - str_width_pn(s)) / 2, 152, s, TEXT_NORMAL);
 }
 static void menu_frame(const char *title)
 {
     fill_rect(0, 0, 240, 160, MENU_BG);
-    if (title) draw_str(8, 6, title, TEXT_NORMAL);
+    if (title) draw_str_pn(8, 6, title, TEXT_NORMAL);
     menu_bottom();
 }
 #define MENU_CACHE_LINES 16
@@ -188,9 +234,9 @@ static void menu_line(int idx, int y, const char *s, int sel)
     if (menu_linecache_ok[idx] && menu_linecache_sel[idx] == (uint8_t)sel &&
         strcmp_n(menu_linecache[idx], s) == 0)
         return;
-    fill_rect(0, y - 1, 240, 14, MENU_BG);
-    if (sel) draw_str(0, y, "*", TEXT_HILITE);
-    draw_str(8, y, s, sel ? TEXT_HILITE : TEXT_NORMAL);
+    fill_rect(0, y - 2, 240, 11, MENU_BG);
+    if (sel) draw_str_pn(0, y, "*", TEXT_HILITE);
+    draw_str_pn(8, y, s, sel ? TEXT_HILITE : TEXT_NORMAL);
     str_copy(menu_linecache[idx], s, 40);
     menu_linecache_sel[idx] = (uint8_t)sel;
     menu_linecache_ok[idx] = 1;
@@ -208,7 +254,7 @@ static int run_list_menu(const char *title, const char *const *items, int count,
     menu_lines_invalidate();
     for (;;) {
         for (int i = 0; i < count; i++)
-            menu_line(i, 36 + i * 14, items[i], i == sel);
+            menu_line(i, 40 + i * 10, items[i], i == sel);
         wait_vblank();
         uint16_t keys = keys_now();
         if (menu_lr_combo(keys, prev)) return -1;
@@ -275,7 +321,7 @@ static void gbatxt_exit(void)
         (cart_kind == CART_UNKNOWN && cart_detect() == CART_SUPERCARD))
         sc_return_via_firmware_map();
     fill_rect(0, 0, 240, 160, RGB15(0, 0, 0));
-    draw_str((240 - str_width_px("POWER OFF TO RETURN")) / 2, 76, "POWER OFF TO RETURN", TEXT_NORMAL);
+    draw_str_pn((240 - str_width_pn("POWER OFF TO RETURN")) / 2, 76, "POWER OFF TO RETURN", TEXT_NORMAL);
     for (;;) wait_vblank();
 }
 
@@ -787,16 +833,16 @@ static void draw_controls_page(int page)
     static const int counts[2] = { 9, 5 };
     char pb[9];
     if (!controls_framed) { menu_frame("Controls"); controls_framed = 1; }
-    else fill_rect(8, 22, 224, 124, MENU_BG);
+    else fill_rect(8, 36, 224, 110, MENU_BG);
     pb[0] = 'P'; pb[1] = 'a'; pb[2] = 'g'; pb[3] = 'e'; pb[4] = ' ';
     pb[5] = (char)('1' + page); pb[6] = '/'; pb[7] = '2'; pb[8] = 0;
-    fill_rect(168, 4, 72, 14, MENU_BG);
-    draw_str(172, 6, pb, TEXT_NORMAL);
+    fill_rect(168, 6, 64, 8, MENU_BG);
+    draw_str_pn(172, 6, pb, TEXT_NORMAL);
     for (int i = 0; i < counts[page]; i++) {
         uint16_t col = i == 0 ? TEXT_HILITE : TEXT_NORMAL;
-        draw_str(8, 24 + i * 12, pages[page][i][0], col);
+        draw_str_pn(8, 38 + i * 10, pages[page][i][0], col);
         if (pages[page][i][1][0])
-            draw_str(104, 24 + i * 12, pages[page][i][1], col);
+            draw_str_pn(104, 38 + i * 10, pages[page][i][1], col);
     }
 }
 static void run_controls_menu(void)
@@ -819,16 +865,16 @@ static void run_controls_menu(void)
 }
 static void run_about_menu(void)
 {
-    int y = 36;
+    int y = 44;
     uint16_t prev;
     menu_frame("About");
-    draw_str(8, y, "Version ", TEXT_NORMAL);
-    draw_str(8 + str_width_px("Version "), y, GBATXT_VERSION_STRING, TEXT_HILITE);
-    y += 16;
-    draw_str(8, y, "Text editor for DSSMM kernels", TEXT_NORMAL); y += 14;
-    draw_str(8, y, "SD core: gbaSD by Xinon232", TEXT_NORMAL); y += 14;
-    draw_str(8, y, "FatFs: Chan", TEXT_NORMAL); y += 14;
-    draw_str(8, y, "Plugin port: Merkin", TEXT_NORMAL);
+    draw_str_pn(8, y, "Version ", TEXT_NORMAL);
+    draw_str_pn(8 + 8 * 8, y, GBATXT_VERSION_STRING, TEXT_HILITE);
+    y += 14;
+    draw_str_pn(8, y, "Text editor for DSSMM kernels", TEXT_NORMAL); y += 10;
+    draw_str_pn(8, y, "SD core: gbaSD by Xinon232", TEXT_NORMAL); y += 10;
+    draw_str_pn(8, y, "FatFs: Chan", TEXT_NORMAL); y += 10;
+    draw_str_pn(8, y, "Plugin port: Merkin", TEXT_NORMAL);
     prev = keys_now();
     for (;;) {
         uint16_t keys, pressed;
@@ -866,7 +912,7 @@ static int run_main_menu(int in_editor)
     for (;;) {
         int chosen = 0, done = 0;
         for (int i = 0; i < count; i++)
-            menu_line(i, 47 + i * 14, items[i], i == sel);
+            menu_line(i, 51 + i * 10, items[i], i == sel);
         while (!done) {
             uint16_t keys, pressed;
             wait_vblank();
@@ -1114,7 +1160,7 @@ static int scan_dir(const char *dir)
     str_copy(cur_dir, dir, sizeof(cur_dir));
     return entry_count;
 }
-#define BR_VISIBLE 10
+#define BR_VISIBLE 11
 static char br_line_cache[BR_VISIBLE][52] __attribute__((section(".sbss")));
 static uint8_t br_line_sel[BR_VISIBLE] __attribute__((section(".sbss")));
 static uint8_t br_visible_ok[BR_VISIBLE] __attribute__((section(".sbss")));
@@ -1130,12 +1176,12 @@ static void draw_browser(int sel, int top)
                strcmp_n(cur_dir, br_title_cache) != 0;
     if (full) {
         fill_rect(0, 0, 240, 160, MENU_BG);
-        draw_str(8, 6, cur_dir, TEXT_NORMAL);
+        draw_str_pn(8, 6, cur_dir, TEXT_NORMAL);
         menu_bottom();
         str_copy(br_title_cache, cur_dir, sizeof(br_title_cache));
         for (int i = 0; i < BR_VISIBLE; i++) br_visible_ok[i] = 0;
         if (entry_count == 0)
-            draw_str(8, 24, "No .txt or .md files", TEXT_NORMAL);
+            draw_str_pn(8, 40, "No .txt or .md files", TEXT_NORMAL);
     }
     for (int i = 0; i < BR_VISIBLE && top + i < entry_count; i++) {
         char line[52];
@@ -1148,9 +1194,9 @@ static void draw_browser(int sel, int top)
         line[o] = 0;
         if (!br_visible_ok[i] || br_line_sel[i] != (uint8_t)issel ||
             strcmp_n(line, br_line_cache[i]) != 0) {
-            int y = 24 + i * 12;
-            fill_rect(0, y - 1, 240, 14, MENU_BG);
-            draw_str(0, y, line, issel ? TEXT_HILITE : TEXT_NORMAL);
+            int y = 40 + i * 10;
+            fill_rect(0, y - 2, 240, 11, MENU_BG);
+            draw_str_pn(0, y, line, issel ? TEXT_HILITE : TEXT_NORMAL);
             str_copy(br_line_cache[i], line, sizeof(br_line_cache[i]));
             br_line_sel[i] = (uint8_t)issel;
             br_visible_ok[i] = 1;
@@ -1261,8 +1307,8 @@ static void run_browser(const char *start_dir, const char *preselect)
         }
         if (load_file(cur_path) != 0) {
             fill_rect(0, 0, 240, 160, MENU_BG);
-            draw_str((240 - str_width_px("LOAD FAILED")) / 2, 70, "LOAD FAILED", TEXT_NORMAL);
-            draw_str((240 - str_width_px("Press A to continue")) / 2, 88, "Press A to continue", TEXT_NORMAL);
+            draw_str_pn((240 - str_width_pn("LOAD FAILED")) / 2, 70, "LOAD FAILED", TEXT_NORMAL);
+            draw_str_pn(52, 84, "Press A to continue", TEXT_NORMAL);
             uint16_t p2 = keys_now();
             for (;;) {
                 wait_vblank();
@@ -1286,8 +1332,8 @@ static void run_browser(const char *start_dir, const char *preselect)
 static void msg_screen_exit(const char *line1)
 {
     fill_rect(0, 0, 240, 160, MENU_BG);
-    draw_str((240 - str_width_px(line1)) / 2, 70, line1, TEXT_NORMAL);
-    draw_str((240 - str_width_px("Press B to return")) / 2, 88, "Press B to return", TEXT_NORMAL);
+    draw_str_pn((240 - str_width_pn(line1)) / 2, 70, line1, TEXT_NORMAL);
+    draw_str_pn((240 - str_width_pn("Press B to return")) / 2, 88, "Press B to return", TEXT_NORMAL);
     uint16_t prev = keys_now();
     for (;;) {
         wait_vblank();

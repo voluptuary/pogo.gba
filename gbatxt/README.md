@@ -51,11 +51,12 @@ runtime-port `disk_write`. The EverDrive driver is stubbed out
 
 ## Font
 
-The DSSMM kernel ASCII font glyphs are baked in (`font_dssmm.h`: 95
-printable glyphs, 12 rows, 6 px advance, tilde 7 px), taken from the
-DSSMM DE bitmap (`asc126_new.h`, Apache-2.0; see
-`LICENSE-dssmm-font-apache-2.0.txt`). Menus keep the PocketNES style
-with this font's metrics (40 columns, 12 px lines).
+The editor text uses the DSSMM kernel ASCII font glyphs baked in
+(`font_dssmm.h`: 95 printable glyphs, 12 rows, 6 px advance, tilde
+7 px), taken from the DSSMM DE bitmap (`asc126_new.h`, Apache-2.0; see
+`LICENSE-dssmm-font-apache-2.0.txt`) — 40 columns, 12 px lines. Menus,
+the file browser, and message screens keep the PocketNES 8x8 font
+(`font8x8n.h`) and layout shared with GBAvid/GBAmp3.
 
 Input parsing follows Satoru's solo-tap/chord method: a key pressed
 alone commits on release only if nothing overlapped its hold, while
