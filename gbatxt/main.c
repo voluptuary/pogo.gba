@@ -807,7 +807,7 @@ static void draw_editor(void)
     if (full) fill_rect(0, 0, 240, 160, MENU_BG);
     if (full || strcmp_n(hdr, ed_hdr_cache) != 0) {
         if (!full) fill_rect(0, 0, 240, HDR_H, MENU_BG);
-        draw_str(8, 2, nm, TEXT_NORMAL);
+        draw_str(0, 2, nm, TEXT_NORMAL);
         draw_str(240 - str_width_px(pos) - 8, 2, pos, TEXT_NORMAL);
         str_copy(ed_hdr_cache, hdr, sizeof(ed_hdr_cache));
     }
