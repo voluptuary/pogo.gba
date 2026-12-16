@@ -6,6 +6,10 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 
 ## 1. Current task
 
+### 2600 GBA v0.3.18 published (2026-12-15, owner-directed)
+
+- **Value-gated `a26_mask_dirty` adopted into the shipped tree** (from the experimental patch below): `decWrite` bumps the counter only when a mask-relevant stored value actually changes (per-case gating incl. RESMP1/HMOVE/HMCLR, which the old range check missed). Exact-gate measurement vs v0.3.17: all 8 Off-audio cells improve (Normal scaling-on 70.41→64.14 cyc/guest-clk, Turbo/Plaid down ~31–35%), capture/video/RAM/RIOT/bscreen parity everywhere; IWRAM stack headroom 548 B (budget checker PASS); baseline/fixture/EZ-exit spot checks pass on the exact artifact. Published **2600 GBA v0.3.18** (tag `0.3.18` = `a6e0974`; clean rebuild ×2 reproduced `3e96b6de…`; regular release and GitHub Latest; zip download-verified; 0.3.17 retained). `current/a26.gba` + EXPECTED updated. Hardware retest pending (`UNVERIFIED`); model-cycle gains only.
+
 ### ASM core side project + value-gated mask-dirty (2026-12-15, owner-directed; experimental only)
 
 - **Value-gated `a26_mask_dirty` (banked in `2600gba/experimental/vgate-maskdirty.patch`, shipped tree untouched):** `decWrite` now bumps the mask-dirty counter only when a mask-relevant stored value actually changes (per-case gating for NUSIZ/REFP/RESP/RESM/RESBL/ENAM/ENABL/HMP/HMM/HMBL/VDEL/RESMP/HMOVE/HMCLR, including RESMP1/HMOVE/HMCLR which the old range check missed entirely — a latent compose-skip correctness hole in frame-skip modes). Measured on exact gates vs the shipped build: **all 8 Off-audio cells improve** (Normal −8.9% to 64.14 cyc/guest-clk, Fast −17/−20%, Turbo −30/−31%, Plaid −34/−35%), capture/video/RAM/RIOT/bscreen parity everywhere. Two effects: more compose-skip hits in frame-skip modes, and no per-write range checks for color/GRP/PF writes in `decWrite`.
