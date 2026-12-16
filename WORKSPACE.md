@@ -24,6 +24,7 @@ Single-plugin builds (after setup; `source work/offline/devkitpro/devkitarm.sh` 
 | S8GBA | `make -C s8gba -j4` | `s8gba/s8gba.gba` |
 | GBAvid | `make -C gbavid/plugin -j4` | `gbavid/plugin/agv.gba` |
 | GBAmp3 | `make -C gbamp3 -j4` | `gbamp3/mp3.gba` |
+| GBAtxt | `make -C gbatxt -j4` | `gbatxt/txt.gba` |
 | Image Viewer | `make -C image/plugin -j4` | `image/plugin/image.gba` |
 | NGPGBA | `make -C ngpgba -j4` | `ngpgba/ngpgba.gba` |
 | Satoru (EZ-Flash) | `make -C satoru VARIANT=ezflash -j4` | `satoru/satoru_ezflash.gba` |

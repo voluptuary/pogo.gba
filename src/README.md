@@ -9,6 +9,7 @@ source locations.
 | Path | Description |
 |---|---|
 | `2600gba/` | Atari 2600 GBA plugin source, build files, and notices. |
+| `gbatxt/` | GBAtxt lightweight text/.md viewer+editor plugin source and build files. |
 | `scripts/` | Build, test, harness, image, and release scripts. |
 | `tests/` | Test fixtures and test sources. |
 | `harnesses/` | Harness code, card profiles, and local harness tooling. |
