@@ -104,15 +104,21 @@ def notices_excerpt(key, headings):
     text = open("THIRD_PARTY_NOTICES.md", encoding="utf-8").read()
     parts = re.split(r"(?m)^(## .*)$", text)
     want = {}
+    counts = {}
     for i in range(1, len(parts), 2):
         head = parts[i][3:]
         body = parts[i] + (parts[i + 1] if i + 1 < len(parts) else "")
         for h in headings:
-            if h in head:
+            # Prefix match, not substring: a heading such as
+            # "miniLZO (bundled in Satoru)" must not shadow the
+            # section it merely mentions ("Satoru").
+            if head.startswith(h):
+                counts[h] = counts.get(h, 0) + 1
                 want[h] = body
-    missing = [h for h in headings if h not in want]
+    missing = [h for h in headings if counts.get(h, 0) != 1]
     if missing:
-        raise SystemExit(f"{key}: notices sections not found: {missing}")
+        raise SystemExit(
+            f"{key}: notices sections must match exactly one heading each: {missing}")
     header = (
         f"# Third-party notices — {key}\n\n"
         "Excerpted from THIRD_PARTY_NOTICES.md in "
@@ -139,8 +145,11 @@ def main():
                 z.writestr(arc, picojpeg_license())
             else:
                 z.write(src, arc)
-    z = zipfile.ZipFile(out)
-    print(out, z.namelist())
+    with zipfile.ZipFile(out) as z:
+        bad = z.testzip()
+        if bad is not None:
+            raise SystemExit(f"{out}: corrupt zip member: {bad}")
+        print(out, z.namelist())
 
 
 if __name__ == "__main__":
