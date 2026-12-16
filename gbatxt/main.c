@@ -727,6 +727,9 @@ static void draw_text_row(int y, const char *text, int cursor_vc)
         unsigned char cc = ' ';
         int cw = 6;
         if (text[cursor_vc]) { cc = (unsigned char)text[cursor_vc]; cw = glyph_w(cc); }
+        /* Cursor past the last char of a full-width segment lands at
+         * x=240 (off-screen): clamp the block to the right edge. */
+        if (cursor_x > 240 - cw) cursor_x = 240 - cw;
         fill_rect(cursor_x, y, cw, 12, TEXT_HILITE);
         if (text[cursor_vc]) draw_char(cursor_x, y, (char)cc, MENU_BG);
     }
