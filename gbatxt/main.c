@@ -866,7 +866,7 @@ static int run_main_menu(int in_editor)
     for (;;) {
         int chosen = 0, done = 0;
         for (int i = 0; i < count; i++)
-            menu_line(i, 61 + i * 14, items[i], i == sel);
+            menu_line(i, 47 + i * 14, items[i], i == sel);
         while (!done) {
             uint16_t keys, pressed;
             wait_vblank();
