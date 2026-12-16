@@ -41,7 +41,7 @@ declare -A EXPECTED=(
   [pocketnes]=6ee9fbdf2f934ae66aa9a7803451f7515dcabb30f1b4c6291c42cca646beb502
   [pceadvance]=a4aa5f4efa69bef246537414be9799eb5f2c4f4f90f8439ea0cc17d4de179740
   [gbamp3]=926034fdf8aa8c2b0145efe55ea17710cdd84b4c6f17021cc4736035a8504b13
-  [gbatxt]=f8bfa571877a9ce2fa327a14757639f79769aa549cdea0e9f75f6c7af33171c1
+  [gbatxt]=a15fcedb973a4aca0c9633784a5ae460b4b8aaa4895ad0be369737fd0f8987ff
 )
 
 failures=0
