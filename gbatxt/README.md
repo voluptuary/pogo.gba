@@ -23,7 +23,11 @@ file. Target: small binary, fast load, instant key response.
 
 Menus follow the repository's PocketNES style shared with GBAvid/GBAmp3
 (`*` marker, gray/light-blue text, `Controls`/`About` submenus, centered
-`GBAtxt v<version>` footer, mixed-case two-column Controls pages).
+`GBAtxt v<version>` footer, mixed-case two-column Controls pages). The
+main menu also has an `Options` submenu: font color (Default, Green,
+Blue, Purple, Red, Yellow) and black/white background — text always
+contrasts with the background unless a font color is chosen. Settings
+apply immediately and last for the session.
 
 ## Behavior & limitations
 
