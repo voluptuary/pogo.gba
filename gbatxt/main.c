@@ -873,7 +873,7 @@ static void run_about_menu(void)
     draw_str_pn(8, y, "Text editor for DSSMM kernels", TEXT_NORMAL); y += 10;
     draw_str_pn(8, y, "SD core: gbaSD by Xinon232", TEXT_NORMAL); y += 10;
     draw_str_pn(8, y, "FatFs: Chan", TEXT_NORMAL); y += 10;
-    draw_str_pn(8, y, "Plugin port: Merkin", TEXT_NORMAL);
+    draw_str_pn(8, y, "Plugin: Merkin", TEXT_NORMAL);
     prev = keys_now();
     for (;;) {
         uint16_t keys, pressed;
