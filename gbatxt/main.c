@@ -827,10 +827,11 @@ static void draw_editor(void)
     ed_cache_valid = 1;
 }
 /* ---------------- menus (PocketNES style, mirrored from GBAvid/GBAmp3) ---------------- */
-static int controls_framed;
-static void draw_controls_page(int page)
+/* Single Controls page (editing keys only; owner-directed: no separate
+ * browser/menu page). B or L+R returns. */
+static void run_controls_menu(void)
 {
-    static const char *const cp1[][2] = {
+    static const char *const rows[][2] = {
         { "While editing:", "" },
         { "Up/Down", "Move cursor" },
         { "Left/Right", "Move cursor" },
@@ -842,35 +843,15 @@ static void draw_controls_page(int page)
         { "SELECT", "Undo" },
         { "START", "Save menu" },
     };
-    static const char *const cp2[][2] = {
-        { "Browser / menu:", "" },
-        { "Up/Down", "Select" },
-        { "A", "Open / confirm" },
-        { "B", "Back / exit" },
-        { "L/R", "Page (browser)" },
-    };
-    static const char *const (*const pages[2])[2] = { cp1, cp2 };
-    static const int counts[2] = { 10, 5 };
-    char pb[9];
-    if (!controls_framed) { menu_frame("Controls"); controls_framed = 1; }
-    else fill_rect(8, 36, 224, 110, MENU_BG);
-    pb[0] = 'P'; pb[1] = 'a'; pb[2] = 'g'; pb[3] = 'e'; pb[4] = ' ';
-    pb[5] = (char)('1' + page); pb[6] = '/'; pb[7] = '2'; pb[8] = 0;
-    fill_rect(168, 6, 64, 8, MENU_BG);
-    draw_str_pn(172, 6, pb, TEXT_NORMAL);
-    for (int i = 0; i < counts[page]; i++) {
+    uint16_t prev;
+    menu_frame("Controls");
+    for (int i = 0; i < 10; i++) {
         uint16_t col = i == 0 ? TEXT_HILITE : TEXT_NORMAL;
-        draw_str_pn(8, 38 + i * 10, pages[page][i][0], col);
-        if (pages[page][i][1][0])
-            draw_str_pn(104, 38 + i * 10, pages[page][i][1], col);
+        draw_str_pn(8, 38 + i * 10, rows[i][0], col);
+        if (rows[i][1][0])
+            draw_str_pn(104, 38 + i * 10, rows[i][1], col);
     }
-}
-static void run_controls_menu(void)
-{
-    int page = 0;
-    uint16_t prev = keys_now();
-    controls_framed = 0;
-    draw_controls_page(page);
+    prev = keys_now();
     for (;;) {
         uint16_t keys, pressed;
         wait_vblank();
@@ -879,8 +860,6 @@ static void run_controls_menu(void)
         pressed = (uint16_t)(keys & ~(uint16_t)prev);
         prev = keys;
         if (pressed & KEY_B) return;
-        if (pressed & (KEY_RIGHT | KEY_DOWN | KEY_A)) { page = (page + 1) & 1; draw_controls_page(page); }
-        else if (pressed & (KEY_LEFT | KEY_UP)) { page = (page + 1) & 1; draw_controls_page(page); }
     }
 }
 static void run_about_menu(void)
