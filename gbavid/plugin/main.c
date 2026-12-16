@@ -600,19 +600,6 @@ static int menu_lr_combo(uint16_t keys, uint16_t prev)
            ((prev & (KEY_L | KEY_R)) != (KEY_L | KEY_R));
 }
 
-static int menu_draw_u32(int x, int y, uint32_t v, uint16_t fg)
-{
-    char tmp[11];
-    char rev[11];
-    int n = 0, i;
-    if (v == 0) rev[n++] = '0';
-    while (v) { rev[n++] = (char)('0' + v % 10); v /= 10; }
-    for (i = 0; i < n; i++) tmp[i] = rev[n - 1 - i];
-    tmp[n] = 0;
-    draw_str(x, y, tmp, fg, 1);
-    return x + n * 8;
-}
-
 /* PocketNES-style bottom line: plugin name, version and build
  * (standardized across this repository's plugins). */
 static void menu_bottom(void)

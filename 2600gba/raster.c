@@ -81,16 +81,6 @@ void dodebug() {
 		app_data.debug=1; 
 }
 
-/* Place a playfield pixel */
-static void tv_pfpixel1(void)
-{
-/*	*(pf_pos++)|=PF_MASK;
-	*(pf_pos++)|=PF_MASK;
-	*(pf_pos++)|=PF_MASK;
-	*(pf_pos++)|=PF_MASK; */
-
-}
-
 /* Draw playfield register PF0 */
 void draw_pf0(struct PlayField *pf, int dir) {
 	int pfm; /* playfield mask */
