@@ -775,7 +775,6 @@ static void draw_controls_page(int page)
         { "L/R", "Page up/down" },
         { "SELECT", "Undo" },
         { "START", "Save menu" },
-        { "L+R", "Menu" },
     };
     static const char *const cp2[][2] = {
         { "Browser / menu:", "" },
@@ -783,10 +782,9 @@ static void draw_controls_page(int page)
         { "A", "Open / confirm" },
         { "B", "Back / exit" },
         { "L/R", "Page (browser)" },
-        { "L+R", "Menu" },
     };
     static const char *const (*const pages[2])[2] = { cp1, cp2 };
-    static const int counts[2] = { 10, 6 };
+    static const int counts[2] = { 9, 5 };
     char pb[9];
     if (!controls_framed) { menu_frame("Controls"); controls_framed = 1; }
     else fill_rect(8, 22, 224, 124, MENU_BG);
