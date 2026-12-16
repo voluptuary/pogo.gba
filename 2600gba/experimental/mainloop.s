@@ -14,7 +14,7 @@
 	.global mainloop
 	.thumb_func
 	.extern init_hardware, tv_on, do_screen, atari_menu
-	.extern exec_slow_op, load_exec_operand, decRead, decWrite, hotspot_fetch
+	.extern exec_slow_op, load_exec_operand, decRead, decWrite, hotspot_fetch, a26_spin_add
 	.extern a26_cpu_state, theRom, theRam, beam_offset, beam_origin
 
 /* a26_cpu_state offsets */
@@ -133,6 +133,9 @@ mainloop:
 	ldr r0, [r4, #ST_CLKC]
 	SYNC_REGS
 	bl do_screen
+	ldr r1, =spin_state
+	movs r2, #0
+	str r2, [r1, #8]
 	b .Lfetch
 .Lfast:
 	ldr r1, =beam_offset
@@ -1557,6 +1560,42 @@ h_fetch1:
 	bx lr
 /* Taken path shared tail: r2 = sign-extended operand, r5 = PC (pre-add) */
 h_branch_taken:
+	movs r3, #0
+	/* Spin detection: taken backward branch repeating a validated
+	 * read-only poll loop fast-forwards clkcount to the beam edge. */
+	movs r0, r5
+	adds r0, #2
+	movs r1, r2
+	lsls r1, #24
+	asrs r1, #24
+	adds r0, r1
+	lsls r0, #16
+	lsrs r0, #16
+	cmp r0, r5
+	bhs h_spin_done
+	ldr r1, =spin_state
+	ldr r2, [r1, #0]
+	cmp r2, r0
+	bne h_spin_reset
+	ldr r2, [r1, #4]
+	cmp r2, r5
+	bne h_spin_reset
+	ldr r2, [r1, #8]
+	adds r2, #1
+	str r2, [r1, #8]
+	cmp r2, #4
+	blo h_spin_done
+	movs r1, r5
+	bl a26_spin_add
+	movs r3, r0
+	b h_spin_done
+h_spin_reset:
+	ldr r1, =spin_state
+	str r0, [r1, #0]
+	str r5, [r1, #4]
+	movs r2, #0
+	str r2, [r1, #8]
+h_spin_done:
 	adds r5, #2
 	lsls r5, #16
 	lsrs r5, #16
@@ -1574,7 +1613,8 @@ h_branch_taken:
 	movs r0, #4
 	b 2f
 1:	movs r0, #3
-2:	str r0, [r4, #ST_CLKC]
+2:	adds r0, r3
+	str r0, [r4, #ST_CLKC]
 	bl .Lbottom
 h_branch_nt:
 	adds r5, #2
@@ -3027,4 +3067,8 @@ asm_dispatch:
 	.word h_beq,h_sbc_izy,slow_stub,slow_stub,slow_stub,h_sbc_zpx,h_inc_zpx,slow_stub
 	.word h_sed,h_sbc_absy,slow_stub,slow_stub,slow_stub,h_sbc_absx,h_inc_absx,slow_stub
 asm_menu_poll:
+	.word 0
+spin_state:
+	.word 0xFFFF
+	.word 0xFFFF
 	.word 0
