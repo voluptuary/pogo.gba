@@ -41,6 +41,7 @@ declare -A EXPECTED=(
   [pocketnes]=6ee9fbdf2f934ae66aa9a7803451f7515dcabb30f1b4c6291c42cca646beb502
   [pceadvance]=a4aa5f4efa69bef246537414be9799eb5f2c4f4f90f8439ea0cc17d4de179740
   [gbamp3]=926034fdf8aa8c2b0145efe55ea17710cdd84b4c6f17021cc4736035a8504b13
+  [gbatxt]=b33c45916bcf6d69b430ff3bd2f572dc37056b459cc657f7aba784f7611c45ce
 )
 
 failures=0
@@ -100,6 +101,12 @@ fi
 make -C gbamp3 clean >/dev/null 2>&1
 if run gbamp3 gbamp3.log make -C gbamp3 -j4; then
   check gbamp3 gbamp3/mp3.gba
+fi
+
+# gbatxt (GBAtxt text/.md viewer+editor)
+make -C gbatxt clean >/dev/null 2>&1
+if run gbatxt gbatxt.log make -C gbatxt -j4; then
+  check gbatxt gbatxt/txt.gba
 fi
 
 # image (GBA Image Viewer; release ships copies of this one binary)
@@ -162,6 +169,7 @@ cp pocketnes/pocketnes.gba current/nes.gba
 cp pceadvance/pceadvance.gba current/pce.gba
 cp gbamp3/mp3.gba current/mp3.gba
 cp gbavid/plugin/agv.gba current/agv.gba
+cp gbatxt/txt.gba current/txt.gba
 for n in jpg jpeg png gif bmp; do cp image/plugin/image.gba "current/$n.gba"; done
 for n in ngc ngp; do cp ngpgba/ngpgba.gba "current/$n.gba"; done
 for n in sms gg sg sc rom; do cp s8gba/s8gba.gba "current/$n.gba"; done

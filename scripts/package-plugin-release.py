@@ -34,7 +34,7 @@ PLUGINS = {
     "gbatxt": (
         [("current/txt.gba", "txt.gba")],
         [(GBASD, "LICENSES/gbaSD-LICENSE-GPL-3.0.txt")],
-        ["gbaSD (SD card access"],
+        ["gbaSD (SD card access", "GBAtxt (text/.md"],
     ),
     "gbamp3": (
         [("current/mp3.gba", "mp3.gba")],

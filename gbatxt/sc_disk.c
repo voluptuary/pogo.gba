@@ -1,5 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* gbavid: FatFs disk glue with a runtime-selected SuperCard data path.
+/* gbatxt: FatFs disk glue with a runtime-selected SuperCard data path.
+ * Copied from gbavid/plugin/sc_disk.c in this repository and modified
+ * here: a writable disk_write() (CMD25 + the gbaSD asm sector writer
+ * through the runtime-selected port) was added so FatFs can save edited
+ * text; gbavid's version is read-only.
  * Adapted in this repository from the GPL-3.0-or-later gbaSD sources in
  * ../gbaSD (fatfs/diskio.c, src/supercard_driver.c command protocol and
  * src/supercard_io.s sector readers; see ../gbaSD/LICENSE).

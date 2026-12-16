@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* gbavid plugin startup (adapted from 2600gba/startup.S in this repository):
+/* gbatxt plugin startup (copied from gbamp3/startup.S, itself adapted
+ * from 2600gba/startup.S in this repository):
  * ROM-only startup preserving the fixed DSSMM/PogoShell argument block
  * at 0x0203FBF8 (only .bss/.sbss are cleared, never all of EWRAM). */
 .syntax unified

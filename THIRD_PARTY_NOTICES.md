@@ -314,6 +314,24 @@ component):
   headers kept in the file): one binary runtime-probes the standard vs
   Lite/Chis SuperCard data port instead of a compile-time board define.
 
+## GBAtxt (text/.md viewer+editor plugin)
+
+- **Path:** `gbatxt/` (repository-authored, GPL-2.0-or-later per the root
+  `LICENSE`). Stage name `txt.gba`; kernel association also via an
+  `md.gba` copy for `.md` files.
+- **SD/FatFs layer:** the shared `gbavid/gbaSD/` tree (GPL-3.0-or-later,
+  components above), referenced in place; local adaptations in `gbatxt/`:
+  `sc_disk.c` is copied from `gbavid/plugin/sc_disk.c` (runtime-selected
+  SuperCard data port) with a writable `disk_write()` added (CMD25 +
+  gbaSD asm writer); `ffconf.h` enables writes (`FF_FS_READONLY 0`,
+  `FF_FS_MINIMIZE 1`); `edgba_stub.c` stubs the EverDrive driver out
+  (DSSMM kernels are EZ-Flash/SuperCard only).
+- **Font:** `font8x8n.h` copied from `gbavid/plugin/main.c` in this
+  repository (PocketNES 8x8 glyph set, see the PocketNES section above).
+  The DSSMM kernels embed their own UI font at build-specific addresses
+  with no plugin-facing ABI, so no kernel font is used (see
+  `gbatxt/README.md`).
+
 ## Helix MP3 decoder (GBAmp3)
 
 - **Path:** `gbamp3/helix/` (vendored snapshot; no upstream history import)
