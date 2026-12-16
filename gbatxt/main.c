@@ -893,17 +893,18 @@ static int do_save(void)
     }
     return 0;
 }
-/* Main menu. Returns 1 to exit plugin, 0 to resume caller screen. */
+/* Main menu. Returns 1 to exit plugin, 0 to resume caller screen.
+ * No Resume item (owner-directed): B backs out. */
 static int run_main_menu(int in_editor)
 {
     static const char *const items_ed[] = {
-        "Resume", "Save", "Controls->", "About->", "Exit"
+        "Save", "Controls->", "About->", "Exit"
     };
     static const char *const items_br[] = {
-        "Resume", "Controls->", "About->", "Exit"
+        "Controls->", "About->", "Exit"
     };
     const char *const *items = in_editor ? items_ed : items_br;
-    int count = in_editor ? 5 : 4;
+    int count = in_editor ? 4 : 3;
     int sel = 0;
     uint16_t prev = keys_now();
     menu_frame(0);
@@ -925,35 +926,32 @@ static int run_main_menu(int in_editor)
             else if (pressed & KEY_A) { chosen = 1; done = 1; }
         }
         if (!chosen) continue;
-        int is_exit = in_editor ? (sel == 4) : (sel == 3);
-        int is_save = in_editor && sel == 1;
-        if (sel == 0) return 0;
-        if (is_save) { do_save(); return 0; }
-        if (in_editor && sel == 2) { run_controls_menu(); prev = keys_now(); menu_frame(0); menu_lines_invalidate(); continue; }
-        if (!in_editor && sel == 1) { run_controls_menu(); prev = keys_now(); menu_frame(0); menu_lines_invalidate(); continue; }
-        if ((in_editor && sel == 3) || (!in_editor && sel == 2)) {
+        if (in_editor && sel == 0) { do_save(); return 0; }
+        if (sel == (in_editor ? 1 : 0)) {
+            run_controls_menu(); prev = keys_now(); menu_frame(0); menu_lines_invalidate(); continue;
+        }
+        if (sel == (in_editor ? 2 : 1)) {
             run_about_menu(); prev = keys_now(); menu_frame(0); menu_lines_invalidate(); continue;
         }
-        if (is_exit) {
-            if (in_editor && txt_dirty) {
-                static const char *const confirm_items[] = {
-                    "Save and exit", "Exit without saving", "Resume"
-                };
-                int c = run_list_menu("Unsaved changes", confirm_items, 3, 0);
-                if (c == 0) { do_save(); return 1; }
-                if (c == 1) return 1;
-                prev = keys_now(); menu_frame(0); menu_lines_invalidate(); continue;
-            }
-            return 1;
+        /* Exit */
+        if (in_editor && txt_dirty) {
+            static const char *const confirm_items[] = {
+                "Save and exit", "Exit without saving"
+            };
+            int c = run_list_menu("Unsaved changes", confirm_items, 2, 0);
+            if (c == 0) { do_save(); return 1; }
+            if (c == 1) return 1;
+            prev = keys_now(); menu_frame(0); menu_lines_invalidate(); continue;
         }
-        return 0;
+        return 1;
     }
 }
-/* START save menu. Returns 1 to exit plugin (saved), 0 to resume editor. */
+/* START save menu. Returns 1 to exit plugin (saved), 0 to resume editor.
+ * No Resume item: B backs out. */
 static int run_save_menu(void)
 {
-    static const char *const items[] = { "Save", "Save and exit", "Resume" };
-    int c = run_list_menu("Save", items, 3, 0);
+    static const char *const items[] = { "Save", "Save and exit" };
+    int c = run_list_menu("Save", items, 2, 0);
     if (c == 0) { do_save(); return 0; }
     if (c == 1) { return do_save() == 0 ? 1 : 0; }
     return 0;
