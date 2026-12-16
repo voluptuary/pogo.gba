@@ -221,14 +221,20 @@ static int str_width_px(const char *s)
 
 /* PocketNES 8x8 font (menus/browser/messages, as in GBAvid/GBAmp3):
  * 4bpp nibble glyphs with shade15 ramp, fixed 8 px advance. */
-static uint16_t shade15(uint16_t c, unsigned n)
+/* Blend fg toward bg by glyph nibble (ramp). Scaling fg toward black
+ * (the old shade15) made black-on-white text look bloated: every
+ * anti-alias edge pixel went solid black. Blending to bg gives proper
+ * gray edges on any background; identical on the near-black default. */
+static uint16_t shade_px(uint16_t fg, uint16_t bg, unsigned n)
 {
     static const uint8_t ramp[16] = {
         0, 0, 15, 18, 22, 25, 28, 30, 31, 31, 31, 31, 31, 31, 31, 31
     };
-    unsigned k = ramp[n & 15];
-    return RGB15(((c & 31) * k) / 31, (((c >> 5) & 31) * k) / 31,
-                 (((c >> 10) & 31) * k) / 31);
+    int k = ramp[n & 15];
+    int r = (((bg & 31) * (31 - k)) + ((fg & 31) * k)) / 31;
+    int g = ((((bg >> 5) & 31) * (31 - k)) + (((fg >> 5) & 31) * k)) / 31;
+    int b = ((((bg >> 10) & 31) * (31 - k)) + (((fg >> 10) & 31) * k)) / 31;
+    return RGB15(r, g, b);
 }
 static int font_tile_of(unsigned char c)
 {
@@ -250,7 +256,7 @@ static void draw_char_pn(int x, int y, char c, uint16_t fg)
         for (int col = 0; col < 8; col++) {
             unsigned nib = (glyph[row * 4 + (col >> 1)] >> (4 * (col & 1))) & 0xFu;
             if (nib)
-                fill_rect(x + col, y + row, 1, 1, shade15(fg, nib));
+                fill_rect(x + col, y + row, 1, 1, shade_px(fg, col_bg, nib));
         }
     }
 }
