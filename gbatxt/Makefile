@@ -15,6 +15,7 @@ OUT	:= txt
 GBASD	:= ../gbavid/gbaSD
 CFLAGS	:= -mcpu=arm7tdmi -mthumb -mthumb-interwork -Os -std=gnu99 -Wall -fno-builtin -fno-strict-aliasing \
 			-Wno-unused-parameter -ffunction-sections -fdata-sections \
+			-fno-unwind-tables -fno-asynchronous-unwind-tables -fomit-frame-pointer \
 			-I. -I$(GBASD)/include -I$(GBASD)/fatfs
 ASFLAGS	:= -mcpu=arm7tdmi -mthumb -mthumb-interwork -I. -I$(GBASD)/include -I$(GBASD)/fatfs
 # GBATXT_VERSION_STRING defaults to "1.0.0" in main.c (keep in sync with release tag).
