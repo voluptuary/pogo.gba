@@ -394,12 +394,12 @@ static void gbatxt_exit(void)
 #define ROW_PITCH 12
 #define HDR_H 16
 #define STATUS_Y 148
-#define TXT_MAX_BYTES 65535u
-#define TXT_MAX_LINES 4096u
+#define TXT_MAX_BYTES 131072u  /* 128 KiB; EWRAM .sbss budget-checked */
+#define TXT_MAX_LINES 8192u
 static char txt_buf[TXT_MAX_BYTES + 1] __attribute__((section(".sbss")));
 static unsigned txt_len;
-static uint16_t line_off[TXT_MAX_LINES] __attribute__((section(".sbss")));
-static uint16_t line_len[TXT_MAX_LINES] __attribute__((section(".sbss")));
+static uint32_t line_off[TXT_MAX_LINES] __attribute__((section(".sbss")));
+static uint32_t line_len[TXT_MAX_LINES] __attribute__((section(".sbss")));
 static unsigned nlines;
 static unsigned cur_line, cur_col;
 static unsigned scroll_vr;
@@ -415,8 +415,8 @@ static void rebuild_lines(void)
     for (unsigned i = 0; i <= txt_len; i++) {
         if (i == txt_len || txt_buf[i] == '\n') {
             if (n < TXT_MAX_LINES) {
-                line_off[n] = (uint16_t)start;
-                line_len[n] = (uint16_t)(i - start);
+                line_off[n] = start;
+                line_len[n] = i - start;
                 n++;
             }
             start = i + 1;
@@ -608,7 +608,7 @@ static void cycle_char(int dir)
         rebuild_lines();
     } else {
         if (txt_len >= TXT_MAX_BYTES) {
-            str_copy(status_msg, "File full (64K)", sizeof(status_msg));
+            str_copy(status_msg, "File full (128K)", sizeof(status_msg));
             return;
         }
         undo_push(1, cur_line, cur_col, 0);
@@ -621,7 +621,7 @@ static void cycle_char(int dir)
 static void insert_space(void)
 {
     if (txt_len >= TXT_MAX_BYTES) {
-        str_copy(status_msg, "File full (64K)", sizeof(status_msg));
+        str_copy(status_msg, "File full (128K)", sizeof(status_msg));
         return;
     }
     undo_push(1, cur_line, cur_col, 0);
@@ -635,7 +635,7 @@ static void insert_space(void)
 static void insert_newline(void)
 {
     if (txt_len >= TXT_MAX_BYTES) {
-        str_copy(status_msg, "File full (64K)", sizeof(status_msg));
+        str_copy(status_msg, "File full (128K)", sizeof(status_msg));
         return;
     }
     undo_push(1, cur_line, cur_col, 0);
@@ -1434,7 +1434,7 @@ static void run_browser(const char *start_dir, const char *preselect)
             continue;
         }
         if (txt_truncated)
-            str_copy(status_msg, "File truncated at 64K", sizeof(status_msg));
+            str_copy(status_msg, "File truncated at 128K", sizeof(status_msg));
         run_editor();
         /* Editor returns here only after Save-and-exit: back to browser. */
         scan_dir(dir);
@@ -1555,7 +1555,7 @@ int main(void)
                 if (!found) str_copy(cur_path, cand_a, sizeof(cur_path));
             }
             if (txt_truncated)
-                str_copy(status_msg, "File truncated at 64K", sizeof(status_msg));
+                str_copy(status_msg, "File truncated at 128K", sizeof(status_msg));
             run_editor();
         }
     }

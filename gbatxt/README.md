@@ -31,7 +31,7 @@ apply immediately and are saved in the SRAM save file.
 
 ## Behavior & limitations
 
-- Files up to 64 KiB; larger files load truncated (status shown).
+- Files up to 128 KiB; larger files load truncated (status shown).
 - CRLF/CR normalize to LF on load; tabs expand to the next multiple of
   4 columns. Saving writes the normalized text.
 - Non-ASCII bytes are preserved on save but displayed as `?`
