@@ -27,7 +27,7 @@ Menus follow the repository's PocketNES style shared with GBAvid/GBAmp3
 main menu also has an `Options` submenu: font color (Default, Green,
 Blue, Purple, Red, Yellow) and black/white background — text always
 contrasts with the background unless a font color is chosen. Settings
-apply immediately and last for the session.
+apply immediately and are saved in the SRAM save file.
 
 ## Behavior & limitations
 

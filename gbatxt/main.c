@@ -54,6 +54,38 @@ static uint16_t fontcolor_rgb(int i)
     };
     return i ? c[i] : col_fg;
 }
+/* Settings persistence in cart SRAM: the DSSMM kernel flushes the
+ * 64K SRAM window to this plugin's .sav file on return (the same
+ * mechanism PocketNES game/config saves rely on). Byte-wise access
+ * only (GBA SRAM bus is 8-bit). Layout at 0x0E000000:
+ * [0..3] "GBTX" [4] version=1 [5] fontcolor [6] whitebg [7] checksum
+ * (sum of bytes 0..6, mod 256). Invalid content -> defaults. */
+#define SRAM_SETTINGS ((volatile uint8_t *)0x0E000000u)
+static void settings_load(void)
+{
+    volatile uint8_t *s = SRAM_SETTINGS;
+    uint8_t b[8];
+    for (int i = 0; i < 8; i++) b[i] = s[i];
+    if (b[0] != 'G' || b[1] != 'B' || b[2] != 'T' || b[3] != 'X') return;
+    if (b[4] != 1) return;
+    uint8_t sum = 0;
+    for (int i = 0; i < 7; i++) sum += b[i];
+    if (sum != b[7] || b[5] > 5 || b[6] > 1) return;
+    opt_fontcolor = b[5];
+    opt_white_bg = b[6];
+}
+static void settings_save(void)
+{
+    volatile uint8_t *s = SRAM_SETTINGS;
+    uint8_t b[8];
+    b[0] = 'G'; b[1] = 'B'; b[2] = 'T'; b[3] = 'X'; b[4] = 1;
+    b[5] = (uint8_t)opt_fontcolor;
+    b[6] = (uint8_t)opt_white_bg;
+    uint8_t sum = 0;
+    for (int i = 0; i < 7; i++) sum += b[i];
+    b[7] = sum;
+    for (int i = 0; i < 8; i++) s[i] = b[i];
+}
 static void opt_apply(void)
 {
     col_bg = opt_white_bg ? RGB15(31, 31, 31) : RGB15(1, 2, 6);
@@ -891,7 +923,7 @@ static void run_controls_menu(void)
 }
 /* Options submenu: font color + black/white background, applied live.
  * Text auto-contrasts with the background unless a non-Default font
- * color is selected (see opt_apply). Session-only (not persisted). */
+ * color is selected (see opt_apply). Persisted to SRAM (settings_save). */
 static void draw_options(int sel)
 {
     menu_frame("Options");
@@ -931,6 +963,7 @@ static void run_options_menu(void)
                 opt_white_bg ^= 1;
             }
             opt_apply();
+            settings_save();
             draw_options(sel);
         }
     }
@@ -1418,6 +1451,7 @@ static void msg_screen_exit(const char *line1)
 }
 int main(void)
 {
+    settings_load();
     opt_apply();
     REG_DISPCNT = 0x0403;
     memset((void *)VRAM_FB, 0, 240 * 160 * 2);
