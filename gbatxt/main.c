@@ -532,8 +532,15 @@ static void cycle_char(int dir)
     }
     int nidx;
     if (idx < 0) nidx = (dir > 0) ? 1 : 0;
-    else nidx = (idx + dir + (int)CYCLE_LEN) % (int)CYCLE_LEN;
+    else {
+        /* Clamp at the ends instead of wrapping: Down from space used
+         * to wrap to the last entry (newline) and split the line. */
+        nidx = idx + dir;
+        if (nidx < 0) nidx = 0;
+        if (nidx >= (int)CYCLE_LEN) nidx = (int)CYCLE_LEN - 1;
+    }
     unsigned char nc = (unsigned char)cycle_set[nidx];
+    if (cur_col < len && nc == cur) { status_msg[0] = 0; return; } /* at end: no-op */
     if (cur_col < len) {
         undo_push(3, cur_line, cur_col, cur);
         txt_buf[off] = (char)nc;
