@@ -990,8 +990,8 @@ static void move_cursor_v(int dvr)
  * immediately. B is the tap/hold special case: a quick solo release
  * inserts a space; holding B past B_HOLD_FRAMES switches to
  * hold-to-delete (repeat) instead -- checked before inserting. */
-#define B_HOLD_FRAMES 14u
-#define B_HOLD_REPEAT 4u
+#define B_HOLD_FRAMES 30u
+#define B_HOLD_REPEAT 10u
 static int run_editor(void)
 {
     uint16_t prev = keys_now();
