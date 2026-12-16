@@ -511,13 +511,13 @@ static void do_undo(void)
     str_copy(status_msg, "Undid change", sizeof(status_msg));
 }
 /* Character cycle set (typing order): space, lower, upper, digits,
- * punctuation, newline (line split) last. */
+ * punctuation. No newline entry: cycling must never split a line
+ * (owner hardware reports, both directions). */
 static const char cycle_set[] =
     " abcdefghijklmnopqrstuvwxyz"
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     "0123456789"
-    ".,;:!?'-\"()[]{}@#$%^&*+=/\\|<>~`_"
-    "\n";
+    ".,;:!?'-\"()[]{}@#$%^&*+=/\\|<>~`_";
 #define CYCLE_LEN ((unsigned)(sizeof(cycle_set) - 1))
 static void cycle_char(int dir)
 {
@@ -533,8 +533,7 @@ static void cycle_char(int dir)
     int nidx;
     if (idx < 0) nidx = (dir > 0) ? 1 : 0;
     else {
-        /* Clamp at the ends instead of wrapping: Down from space used
-         * to wrap to the last entry (newline) and split the line. */
+        /* Clamp at the ends instead of wrapping (space <-> last char). */
         nidx = idx + dir;
         if (nidx < 0) nidx = 0;
         if (nidx >= (int)CYCLE_LEN) nidx = (int)CYCLE_LEN - 1;
@@ -545,7 +544,6 @@ static void cycle_char(int dir)
         undo_push(3, cur_line, cur_col, cur);
         txt_buf[off] = (char)nc;
         rebuild_lines();
-        if (nc == '\n') { cur_line++; cur_col = 0; }
     } else {
         if (txt_len >= TXT_MAX_BYTES) {
             str_copy(status_msg, "File full (64K)", sizeof(status_msg));
@@ -553,8 +551,7 @@ static void cycle_char(int dir)
         }
         undo_push(1, cur_line, cur_col, 0);
         apply_insert(cur_line, cur_col, nc);
-        if (nc == '\n') { cur_line++; cur_col = 0; }
-        else cur_col++;
+        cur_col++;
     }
     txt_dirty = 1;
     status_msg[0] = 0;

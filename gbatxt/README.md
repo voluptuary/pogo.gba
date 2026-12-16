@@ -12,7 +12,7 @@ file. Target: small binary, fast load, instant key response.
 | Input | Editor | Browser / menus |
 |---|---|---|
 | D-pad | Move cursor (visual rows; soft-wrapped) | Select entry |
-| A + Up/Down (hold A) | Cycle character (space → a–z → A–Z → 0–9 → punctuation → newline) | — |
+| A + Up/Down (hold A) | Cycle character (space → a–z → A–Z → 0–9 → punctuation; never splits a line) | — |
 | B (tap) | Insert space at cursor (fires on quick solo release) | Back / exit menu |
 | B (hold) | Delete character at cursor, repeating (at end of line: join next line) | — |
 | L / R (tap) | Page up / page down | Page up/down |
@@ -30,7 +30,7 @@ Menus follow the repository's PocketNES style shared with GBAvid/GBAmp3
 - CRLF/CR normalize to LF on load; tabs expand to the next multiple of
   4 columns. Saving writes the normalized text.
 - Non-ASCII bytes are preserved on save but displayed as `?`
-  (the character cycle set is printable ASCII plus newline).
+  (the character cycle set is printable ASCII; cycling never splits a line).
 - Display soft-wraps lines at 40 columns (break at last space, else hard).
 - Undo is a 128-operation stack (insert/delete/replace/join/split).
 - Save overwrites the opened file in place; there is no Save-As in v1.
