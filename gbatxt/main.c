@@ -568,6 +568,21 @@ static void insert_space(void)
     txt_dirty = 1;
     status_msg[0] = 0;
 }
+/* A+Right: insert a line break at the cursor (the explicit split
+ * gesture; cycling never splits). Undoable as a plain insert. */
+static void insert_newline(void)
+{
+    if (txt_len >= TXT_MAX_BYTES) {
+        str_copy(status_msg, "File full (64K)", sizeof(status_msg));
+        return;
+    }
+    undo_push(1, cur_line, cur_col, 0);
+    apply_insert(cur_line, cur_col, '\n');
+    cur_line++;
+    cur_col = 0;
+    txt_dirty = 1;
+    status_msg[0] = 0;
+}
 static void delete_char(void)
 {
     unsigned len = line_len[cur_line];
@@ -820,6 +835,7 @@ static void draw_controls_page(int page)
         { "Up/Down", "Move cursor" },
         { "Left/Right", "Move cursor" },
         { "A+Up/Down", "Cycle character" },
+        { "A+Right", "Insert line break" },
         { "B (tap)", "Insert space" },
         { "B (hold)", "Delete character" },
         { "L/R", "Page up/down" },
@@ -834,7 +850,7 @@ static void draw_controls_page(int page)
         { "L/R", "Page (browser)" },
     };
     static const char *const (*const pages[2])[2] = { cp1, cp2 };
-    static const int counts[2] = { 9, 5 };
+    static const int counts[2] = { 10, 5 };
     char pb[9];
     if (!controls_framed) { menu_frame("Controls"); controls_framed = 1; }
     else fill_rect(8, 36, 224, 110, MENU_BG);
@@ -1079,6 +1095,7 @@ static int run_editor(void)
         if (keys & KEY_A) {
             if (eff & KEY_UP) { cycle_char(+1); acted = 1; }
             else if (eff & KEY_DOWN) { cycle_char(-1); acted = 1; }
+            else if (eff & KEY_RIGHT) { insert_newline(); acted = 1; }
         }
         if (!acted) {
             if (eff & KEY_LEFT) { move_cursor_h(-1); acted = 1; }

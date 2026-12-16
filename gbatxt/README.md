@@ -13,6 +13,7 @@ file. Target: small binary, fast load, instant key response.
 |---|---|---|
 | D-pad | Move cursor (visual rows; soft-wrapped) | Select entry |
 | A + Up/Down (hold A) | Cycle character (space → a–z → A–Z → 0–9 → punctuation; never splits a line) | — |
+| A + Right (hold A) | Insert line break at cursor | — |
 | B (tap) | Insert space at cursor (fires on quick solo release) | Back / exit menu |
 | B (hold) | Delete character at cursor, repeating (at end of line: join next line) | — |
 | L / R (tap) | Page up / page down | Page up/down |
