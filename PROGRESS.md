@@ -6,10 +6,12 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 
 ## 1. Current task
 
-### GBAmp3 initial-load indicator (2026-12-17)
+### GBAmp3 initial-load indicator + bounded staging (2026-12-17)
 
-- The startup directory search could run for a long time with a black screen (the plugin cleared VRAM and drew nothing until the browser was staged). `gbamp3/main.c` now draws a loading screen right after display init (`GBAmp3`, `LOADING`, `SCANNING CARD`, animated spinner and the directory currently being scanned) and calls `loading_anim()` from the `scan_dir`/`dir_has_mp3` readdir loops and each `find_music_dir` directory; redraws are throttled to one spinner step per 24 progress calls so scan cost stays negligible.
-- Verified: clean build; the existing MP3 harness flow (browser → player with `test.mp3`) still PASSes; a diagnostic hold-frame build (temporary worktree, removed afterwards) captured the screen and confirmed the spinner/path rendering; `check-hardware-budgets.py` PASS (gbamp3 IWRAM headroom 3432 B).
+- The startup directory search could run for a long time with a black screen (the plugin cleared VRAM and drew nothing until the browser was staged). `gbamp3/main.c` now draws a loading screen right after display init (`GBAmp3`, `LOADING`, a spinner centered between `LOADING` and the bottom directory line, and the directory currently being scanned); `loading_anim()` ticks from the `scan_dir`/`dir_has_mp3` readdir loops, throttled to one spinner step per 24 progress calls. The spinner is the three safe strokes `|` `/` `-`: the reduced font has no backslash glyph (tile 50 renders `$`).
+- No card-wide search: when the kernel passes a path, only the selected file's directory is scanned. When it does not (appended launches), only `/` plus the standard music roots (`/MUSIC`, `/MP3`, `/MEDIA`, `/AUDIO`, `/ROMS`) are checked one level deep instead of the previous recursive whole-tree walk.
+- The browser's control/status line above the version footer is now centered (was left-justified at x=8).
+- Verified: clean build; harness flow PASS (browser stages `/ROMS`, plays `test.mp3`); captures confirm the centered status line (`x=24..215`, center 120) and the loading layout (title y44-59, `LOADING` y84-91, spinner cell y107-122 centered in the 92-137 gap, path y138-145, no `SCANNING CARD`); `check-hardware-budgets.py` PASS (gbamp3 IWRAM headroom 3432 B).
 - Not released: `current/mp3.gba` and the build-all EXPECTED entry stay at v1.0.7 (`957d451b…`) until a GBAmp3 release is directed; build-all reports gbamp3 mismatched by design meanwhile.
 
 ### NGPGBA upstream patch refresh (2026-12-17)

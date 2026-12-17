@@ -585,17 +585,18 @@ static void loading_screen(void)
     fill_rect(0, 0, 240, 160, MENU_BG);
     draw_str(72, 44, "GBAmp3", TEXT_NORMAL, 2);
     draw_str(92, 84, "LOADING", TEXT_NORMAL, 1);
-    draw_str(68, 104, "SCANNING CARD", TEXT_NORMAL, 1);
 }
 
 static void loading_anim(const char *dir)
 {
     if (++load_anim_count < LOAD_ANIM_STEPS) return;
     load_anim_count = 0;
-    static const char spin_chars[4] = {'|', '/', '-', '\\'};
-    load_spin = (uint8_t)((load_spin + 1) & 3);
-    fill_rect(112, 120, 16, 16, MENU_BG);
-    draw_char(112, 120, spin_chars[load_spin], TEXT_HILITE, 2);
+    /* No backslash glyph in the reduced font (it renders as '$'), so
+     * the spinner is the three safe strokes. */
+    static const char spin_chars[3] = {'|', '/', '-'};
+    if (++load_spin >= 3) load_spin = 0;
+    fill_rect(112, 107, 16, 16, MENU_BG);
+    draw_char(112, 107, spin_chars[load_spin], TEXT_HILITE, 2);
     if (dir && (!load_dir_valid || strcmp_n(dir, load_dir_shown) != 0)) {
         char tmp[30];
         sanitize_to_ascii(tmp, sizeof(tmp), dir);
@@ -693,11 +694,9 @@ static int scan_dir(const char *dir)
     return entry_count;
 }
 
-/* Directory search for browser staging. The kernel leaves the ABI
- * path string empty for appended launches, so the selected file's
- * directory often must be found by searching: check candidate dirs
- * (root + common folders, then subdirectories to depth 2) for the
- * ABI filename, else the first directory containing any .mp3. */
+/* Check one directory for the wanted file (or any .mp3 when want is
+ * empty) without staging it. Used only when the kernel passed no path,
+ * so the selected file's directory is unknown. */
 static int dir_has_mp3(const char *dir, const char *want)
 {
     DIR d;
@@ -713,89 +712,6 @@ static int dir_has_mp3(const char *dir, const char *want)
     }
     f_closedir(&d);
     return 0;
-}
-
-static int slash_count(const char *s)
-{
-    int n = 0;
-    while (*s) { if (*s++ == '/') n++; }
-    return n;
-}
-
-/* Stage the browser in the directory containing `want` (or the first
- * directory with any .mp3 when want is empty). Returns scan count.
- * When want is non-empty and no directory matches it, the fallback
- * (first .mp3 directory) is only staged when allow_fallback is set:
- * the caller passes 0 when it already staged a valid directory from
- * the ABI path, so a failed search (e.g. the kernel truncated the
- * wanted filename, issue #2) never overwrites the correct listing
- * with an unrelated fallback directory.
- *
- * Depth-first search (depth limited by slash_count <= 3, as before):
- * the named music roots' subtrees are searched first, then the rest of
- * the tree from "/". The previous 24-entry breadth-first queue filled
- * with root-level folders on real cards before /MUSIC's children were
- * enqueued, so mp3s in subfolders (e.g. /Music/Tool/<album>) were
- * never reached and the browser came up empty. Children are collected
- * into the stack and the directory closed before descending --
- * FatFs DIRs share the FS sector window, so nested iteration would
- * corrupt the parent listing. */
-static int find_music_dir(const char *want, int allow_fallback)
-{
-    static char stack[128][PATH_CAP] __attribute__((section(".sbss")));
-    static char fallback[PATH_CAP] __attribute__((section(".sbss")));
-    static const char *const roots[] = { "/MUSIC", "/MP3", "/MEDIA", "/AUDIO", "/ROMS" };
-    int have_fallback = 0, visited = 0;
-    for (int phase = 0; phase <= 1; phase++) {
-        int sp = 0;
-        if (phase == 0) {
-            /* reverse order: LIFO stack pops /MUSIC first */
-            for (int i = (int)(sizeof(roots) / sizeof(roots[0])) - 1; i >= 0; i--)
-                str_copy(stack[sp++], roots[i], PATH_CAP);
-        } else {
-            str_copy(stack[sp++], "/", PATH_CAP);
-        }
-        while (sp > 0 && visited < 4096) {
-            char cur[PATH_CAP];
-            str_copy(cur, stack[--sp], PATH_CAP);
-            visited++;
-            loading_anim(cur);
-            if (dir_has_mp3(cur, want)) return scan_dir(cur);
-            if (!have_fallback && dir_has_mp3(cur, "")) {
-                str_copy(fallback, cur, PATH_CAP);
-                have_fallback = 1;
-            }
-            if (slash_count(cur) >= 3) continue;
-            DIR d;
-            FILINFO fno;
-            if (f_opendir(&d, cur) != FR_OK) continue;
-            for (;;) {
-                FRESULT fr = f_readdir(&d, &fno);
-                if (fr != FR_OK || fno.fname[0] == 0) break;
-                if (!(fno.fattrib & AM_DIR)) continue;
-                if (fno.fname[0] == '.') continue;
-                if (sp >= 128) break; /* stack full: drop remaining siblings */
-                char *dst = stack[sp];
-                int o = 0;
-                for (const char *s = cur; *s && o < PATH_CAP - 2; s++) dst[o++] = *s;
-                if (o && dst[o - 1] != '/') dst[o++] = '/';
-                for (const char *s = fno.fname; *s && o < PATH_CAP - 1; s++) dst[o++] = *s;
-                dst[o] = 0;
-                if ((int)strlen(dst) >= PATH_CAP) continue; /* does not fit: skip */
-                if (phase == 1) {
-                    /* skip named roots already searched in phase 0 */
-                    unsigned i;
-                    int dup = 0;
-                    for (i = 0; i < sizeof(roots) / sizeof(roots[0]); i++)
-                        if (name_equal_ci(dst, roots[i])) { dup = 1; break; }
-                    if (dup) continue;
-                }
-                sp++;
-            }
-            f_closedir(&d);
-        }
-    }
-    return allow_fallback && have_fallback ? scan_dir(fallback) : 0;
 }
 
 /* ---------------- MP3 player ---------------- */
@@ -2322,8 +2238,10 @@ static void draw_browser(int sel, int top, int full)
         draw_str(8, 52, "PUT .MP3 FILES ON THE CARD", TEXT_NORMAL, 1);
     }
     if (full || strcmp_n(br_last_status, status) != 0) {
+        int sx = (240 - str_width_px(status)) / 2;
+        if (sx < 0) sx = 0;
         fill_rect(0, 138, 240, 11, MENU_BG);
-        draw_str(8, 140, status,
+        draw_str(sx, 140, status,
                  browser_status[0] ? TEXT_HILITE : TEXT_NORMAL, 1);
     }
     br_last_sel = sel;
@@ -2426,7 +2344,8 @@ int main(void)
 
     if (cart_sd_init() == 0 && f_mount(&g_fs, "", 0) == FR_OK) {
         /* Browser staged in the selected file's directory when the
-         * kernel passed a path; otherwise root, then common folders. */
+         * kernel passed a path; otherwise root. No card-wide search:
+         * the initial load only ever walks this one directory. */
         char start_dir[PATH_CAP];
         str_copy(start_dir, "/", sizeof(start_dir));
         if (abi_path[0]) {
@@ -2447,16 +2366,7 @@ int main(void)
                 str_copy(start_dir, tmp, sizeof(start_dir));
             }
         }
-        int found = scan_dir(start_dir);
-        /* The ABI path string is empty for appended launches and
-         * the derived dir may simply not contain the file (album
-         * subfolders): if the selected file is not in the staged
-         * listing, search the tree for its directory. The wanted
-         * name may arrive truncated by the kernel (31-byte slot,
-         * issue #2): match truncated prefixes too, and never let a
-         * fallback search replace a listing staged from the ABI
-         * path unless the search actually matched the wanted file
-         * (allow_fallback = !found). */
+        scan_dir(start_dir);
         const char *path_base = "";
         if (abi_path[0]) {
             path_base = abi_path;
@@ -2464,15 +2374,20 @@ int main(void)
                 if (*s == '/') path_base = s + 1;
         }
         const char *want = abi_file[0] ? abi_file : path_base;
-        const char *cands[2] = { abi_file, path_base };
         int have_sel = 0;
         for (int i = 0; i < entry_count && !have_sel; i++)
             if (name_matches_want(entries[i].name, abi_file) ||
                 name_matches_want(entries[i].name, path_base)) have_sel = 1;
-        if (!found || (want[0] && !have_sel)) {
-            int r = find_music_dir(want, !found);
-            if (r > 0) found = r;
+        /* No card-wide walk: with a kernel path we only ever scan that
+         * directory above. When the path is missing (appended launches)
+         * the file could be anywhere, so try just the standard music
+         * roots, not the whole tree. */
+        if (!have_sel && !abi_path[0]) {
+            static const char *const roots[] = { "/MUSIC", "/MP3", "/MEDIA", "/AUDIO", "/ROMS" };
+            for (unsigned r = 0; r < sizeof(roots) / sizeof(roots[0]); r++)
+                if (dir_has_mp3(roots[r], want)) { scan_dir(roots[r]); break; }
         }
+        const char *cands[2] = { abi_file, path_base };
         int sel = -1;
         for (int t = 0; t < 2 && sel < 0; t++)
             if (cands[t][0])
