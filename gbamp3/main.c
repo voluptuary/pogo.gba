@@ -805,6 +805,7 @@ typedef struct {
     uint16_t prev_tm1;
     uint64_t base_sample;      /* display elapsed offset (seek target) */
     uint64_t decoded_total;    /* all samples decoded since load (seek ratio) */
+    uint64_t meter_session_samples; /* decoded_total at meter start (load/seek baseline) */
     int playing;
     int ended;
     uint16_t tm0_reload;
@@ -825,13 +826,19 @@ static void load_meter_start(void)
     REG_TM3CNT_L = 0;
     REG_TM3CNT_H = 0x0083; /* enable, prescaler 1024 */
     mp3.decode_cycles = 0;
+    mp3.meter_session_samples = mp3.decoded_total; /* meter baseline (load) */
     mp3.meter_prev = meter_now();
     mp3.load_permille = 0;
 }
 static void load_meter_update(uint64_t decoded_samples)
 {
-    if (decoded_samples > 0 && mp3.rate > 0) {
-        uint64_t audio_cycles = decoded_samples * 16777216ull / mp3.rate;
+    /* Measure load on samples/cycles decoded since meter start (load or
+     * seek), not on the absolute decoded_total which would include
+     * pre-seek samples and read roughly half-true right after a seek. */
+    uint64_t session_samples = decoded_samples > mp3.meter_session_samples
+        ? decoded_samples - mp3.meter_session_samples : 0;
+    if (session_samples > 0 && mp3.rate > 0) {
+        uint64_t audio_cycles = session_samples * 16777216ull / mp3.rate;
         if (audio_cycles > 0) {
             uint64_t v = mp3.decode_cycles * 1000ull / audio_cycles;
             mp3.load_permille = v > 9999ull ? 9999u : (uint32_t)v;
@@ -920,11 +927,13 @@ static int mp3_decode_one(Mp3 *m)
         MP3FrameInfo fi;
         MP3GetLastFrameInfo(m->hx.dec, &fi);
         if (fi.bitrate > 0) { m->br_sum += (uint32_t)fi.bitrate; m->br_count++; }
+        if (m->rate == 0) {
+            m->channels = fi.nChans; /* Helix reports 1 (mono) or 2 (stereo); sanity-checked below */
+        }
     }
     if (m->rate == 0) {
         m->rate = helix_mp3_get_sample_rate(&m->hx);
         m->kbps = (int)(helix_mp3_get_bitrate(&m->hx) / 1000u);
-        m->channels = 1; /* mono-decode policy: decoder forces mono */
     }
     write_ring(m, pcm_frame, (int)n);
     if (m->playing) {
@@ -1421,7 +1430,7 @@ static uint32_t xing_duration_sec(Mp3 *m)
     uint32_t spf = (m->rate == 22050 || m->rate == 24000 || m->rate == 16000 ||
                     m->rate == 11025 || m->rate == 12000 || m->rate == 8000)
                        ? 576u : 1152u;
-    uint32_t saved = (uint32_t)f_tell(&m->fil);
+    FSIZE_t saved = f_tell(&m->fil);
     UINT br = 0;
     uint32_t dur = 0, bytes = 0;
     if (f_lseek(&m->fil, m->audio_start) != FR_OK) return 0;
@@ -1444,7 +1453,7 @@ static uint32_t xing_duration_sec(Mp3 *m)
             }
         }
     }
-    if (f_lseek(&m->fil, (FSIZE_t)saved) != FR_OK) {
+    if (f_lseek(&m->fil, saved) != FR_OK) {
         m->dec_eof = 1; /* position lost: decoder must not read mid-buffer */
         return 0;
     }
@@ -1545,6 +1554,13 @@ static void seek_to_sample(Mp3 *m, uint64_t target)
     if (bytepos < m->audio_start) bytepos = m->audio_start;
     if (bytepos > m->fsize) bytepos = m->fsize;
     if (m->hx_open) { helix_mp3_deinit(&m->hx); m->hx_open = 0; }
+    /* Reset ring/DMA counters before the seek/init attempt so a failed
+     * seek leaves no stale ring data that audio_hardware_start would
+     * replay on the next play/resume. */
+    m->write_head = 0;
+    m->samples_played = 0;
+    m->dma_base = 0;
+    m->ended = 0;
     if (f_lseek(&m->fil, (FSIZE_t)bytepos) != FR_OK) { m->dec_eof = 1; return; }
     hx_setup_io(m);
     if (helix_mp3_init(&m->hx, &hx_io_inst) != 0) { m->dec_eof = 1; return; }
@@ -1552,11 +1568,8 @@ static void seek_to_sample(Mp3 *m, uint64_t target)
     m->dec_eof = 0;
     m->base_sample = target;
     m->decoded_total = target;
+    m->meter_session_samples = target; /* meter baseline (seek) */
     m->decode_cycles = 0; /* load meter baseline reset (see load_track) */
-    m->write_head = 0;
-    m->samples_played = 0;
-    m->dma_base = 0;
-    m->ended = 0;
     while (m->write_head < 4096u) /* prime: small prefill = fast load/seek response; fill_ring tops up during playback */ {
         if (mp3_decode_one(m) == 0) break;
     }

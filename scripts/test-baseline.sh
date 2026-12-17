@@ -18,6 +18,9 @@ build/harness/supercard-model-test
 cc -std=c11 -Wall -Wextra -Werror -no-pie -I2600gba \
   tests/tia_audio_test.c -o build/harness/tia-audio-test
 build/harness/tia-audio-test
+cc -std=c11 -Wall -Wextra -Werror -no-pie -I2600gba \
+  tests/pogo_layout_test.c 2600gba/pogo_harness_layout.c -o build/harness/pogo-layout-test
+build/harness/pogo-layout-test
 cmake -S harnesses -B build/harness-cmake -G Ninja >/dev/null
 cmake --build build/harness-cmake --target \
   ezflash-sd-model-test ezflash-psram-model-test ezflash-nor-model-test \

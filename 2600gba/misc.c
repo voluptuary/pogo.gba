@@ -102,7 +102,7 @@ int sconv(char *s, int level, int mode)
 
 	case '0':	/* 0x 0b 0d */
 	if (!*++p) return ((mode & MODE_QUERY) ? 1 : 0);
-	if (!isdigit(*p))
+	if (!isdigit((unsigned char)*p))
 		return (sconv(p, level+1, mode));
 
     case '1':
@@ -159,7 +159,7 @@ int sconv(char *s, int level, int mode)
 	sign = -1;
 	p++;
 	}
-    while (tolower(*p)) {
+    while (tolower((unsigned char)*p)) {
 	for (i = 0; i < base; i++)
 		if (*p == hexas[i]) {
 		result = result * base + i;
@@ -167,7 +167,7 @@ int sconv(char *s, int level, int mode)
 		}
 	if (i >= base) {
 	    /* unknown char has occurred, return value or error */
-	    if (strchr(",-+()", *p) || isspace(*p))
+	    if (strchr(",-+()", *p) || isspace((unsigned char)*p))
 		i = 0;
 	    else if (!level && !(mode & MODE_QUERY))
 		printf ("Bad character near '%s'\n", p);

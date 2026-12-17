@@ -63,13 +63,23 @@ taps="${TEST_TAPS:-900-940:0x1,1500-1540:0x1,2100-2140:0x80,2500-2540:0x1}"
 runner=build/harness-cmake/supercard-mgba-runner
 [[ -x "$runner" ]] || cmake -S harnesses -B build/harness-cmake -G Ninja >/dev/null
 cmake --build build/harness-cmake --target supercard-mgba-runner -j2 >/dev/null
+rm -f "$out/run.ppm"
 POGO_SUPERCARD_BOARD="${POGO_SUPERCARD_BOARD:-chis}" "$runner" \
   vendor/offline/kernels/superfw-chis-v8.4.3-superfw.fw \
-  "$frames" "$img" "$out/run.ppm" "$taps" >"$out/run.log" 2>&1 || true
+  "$frames" "$img" "$out/run.ppm" "$taps" >"$out/run.log" 2>&1
+rc=$?
+if [[ $rc -ne 0 && $rc -ne 124 ]]; then
+  echo "FAIL: runner exited $rc (see $out/run.log)"; exit 1
+fi
+[[ -s "$out/run.ppm" ]] || { echo "FAIL: no capture produced (see $out/run.log)"; exit 1; }
 
 if ! grep -q 'load_failures=0' "$out/run.log" || ! grep -q 'write_failures=0' "$out/run.log"; then
   echo "FAIL: SD load/write failures (see $out/run.log)"; exit 1
 fi
+# Require actual SD activity: a plugin that never touched the card did not load its ROM.
+grep -qE 'block_loads=[1-9][0-9]*' "$out/run.log" || { echo "FAIL: no SD block loads (ROM not loaded)"; exit 1; }
+grep -qE 'decoded_commands=[1-9][0-9]*' "$out/run.log" || { echo "FAIL: no SD commands decoded"; exit 1; }
+grep -qE 'frame_counter_delta=[1-9][0-9]*' "$out/run.log" || { echo "FAIL: no frames advanced"; exit 1; }
 
 python3 - "$out/run.ppm" "${TEST_MENU_TOP:-231,231,231}" "${TEST_MENU_NEXT:-}" <<'PY'
 import sys
@@ -83,7 +93,10 @@ top_color, top_count = cols.most_common(1)[0]
 print(f"capture: unique={len(cols)} top={top_color} ({100*top_count/n:.1f}%)")
 
 def parse(triple):
-    return tuple(int(v) for v in triple.split(","))
+    vals = [int(v) for v in triple.split(",")]
+    if len(vals) != 3:
+        raise SystemExit(f"FAIL: malformed color triple '{triple}' (need R,G,B)")
+    return tuple(vals)
 
 menu_top = parse(sys.argv[2])
 if top_color == menu_top and top_count / n > 0.35:
@@ -96,6 +109,9 @@ if sys.argv[3]:
         sys.exit(1)
 if top_count / n > 0.95:
     print("FAIL: near-solid frame (white/black hang)")
+    sys.exit(1)
+if len(cols) < 4:
+    print(f"FAIL: only {len(cols)} unique colours (solid/near-solid screen)")
     sys.exit(1)
 print("PASS: game screen reached")
 PY

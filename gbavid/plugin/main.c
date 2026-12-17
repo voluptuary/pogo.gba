@@ -1398,7 +1398,8 @@ int main(void)
             const volatile char *s = (const volatile char *)(abi + 4);
             char buf[160];
             int i;
-            for (i = 0; i < 80; i++) buf[i] = s[i];
+            for (i = 0; i < 160; i++) buf[i] = s[i];
+            buf[159] = 0; /* sentinel: no scan/copy may cross the 160-byte window */
             const char *p = buf;
             while (p < buf + 159 && *p) p++;
             if (p < buf + 159) p++; /* past the NUL: file string starts here */

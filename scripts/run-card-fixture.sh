@@ -12,7 +12,11 @@ log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
 timeout "${seconds}s" xvfb-run -a /usr/games/mgba "work/card-fixture/${PLUGIN_NAME}-card-fixture.gba" >"$log" 2>&1 || rc=$?
 rc="${rc:-0}"
-if [[ "$rc" -ne 0 && "$rc" -ne 124 ]]; then
+if [[ "$rc" -eq 0 ]]; then
+  cat "$log" >&2
+  echo "FAIL: mGBA exited early (rc=0) before ${seconds}s — card-fixture did not survive boot" >&2
+  exit 1
+elif [[ "$rc" -ne 124 ]]; then
   cat "$log" >&2
   exit "$rc"
 fi

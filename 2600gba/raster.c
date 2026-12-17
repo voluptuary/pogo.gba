@@ -755,7 +755,11 @@ void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2
 	int split80=0;
 	unsigned int mask4,pad4,rep4,c32,bg_word,bg_pair;
 	unsigned int coll_lo=0,coll_hi=0;
-	u16 c16,bg16,pl0c16,pl1c16,pf0c16;
+	/* c16 is always set before use: the first pixel always has mask !=
+	 * last_mask (0xFF vs colvect masks <= 0x3F), and on later pixels an
+	 * unchanged mask keeps the previously resolved value. The initializer
+	 * silences a compiler false-positive that cannot see this invariant. */
+	u16 c16 = 0, bg16, pl0c16, pl1c16, pf0c16;
 	int k,whole;
 	BYTE ctrlpf;
 	BYTE pl0col,pl1col,pf0col,colubk;

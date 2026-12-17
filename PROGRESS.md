@@ -10,7 +10,24 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 
 - `scripts/package-plugin-release.py` matched notices headings by substring, so `## miniLZO (bundled in Satoru)` shadowed `## Satoru`: every Satoru zip duplicated miniLZO and omitted the Satoru section. Now prefix-matched with an exactly-one-heading guard (all 10 keys regenerated and checked), reopened zip closed and `testzip`-verified. The `v1.12` release asset was replaced in place (`satoru-v1.12.zip`; binaries byte-identical to `current/`, only `LICENSES/NOTICES.md` changed; download-verified).
 
-### Owner hardware retest — recent releases (2026-12-16)
+### Adversarial code audit fixes (2026-12-16)
+
+- **GBAvid F5 — ABI parser:** `gbavid/plugin/main.c` copied only 80 of 160 ABI argument bytes into a 160-byte buffer, then scanned the full 159-byte window — long kernel paths read uninitialized stack tails and produced garbage `abi_file`/`abi_path`. Now copies all 160 bytes with a `buf[159] = 0` sentinel; every scan/copy is bounded by the window.
+- **GBAmp3 F14 — `xing_duration_sec`:** `saved` was truncated to `uint32_t` (breaks >4 GiB volumes); now `FSIZE_t`. Early-return on `f_lseek` failure preserves position (position unchanged on failed seek).
+- **GBAmp3 F15 — `seek_to_sample`:** ring/DMA counters (`write_head`, `samples_played`, `dma_base`, `ended`) were reset *after* the seek/init attempts, so a failed seek left stale ring data that `audio_hardware_start` would replay. Counters are now reset before the seek attempt.
+- **GBAmp3 F16 — Helix ID3v2 footer:** `helix_mp3_skip_id3v2_tag` ignored the footer flag (`frame_buffer[5] & 0x10`), landing 10 bytes into the footer on footer-tagged files. Now adds 10 bytes to the skip when the flag is set, matching `parse_id3`'s `audio_start`.
+- **GBAmp3 F17 — "Mono" hardcoded:** `m->channels = 1` replaced with `fi.nChans` from `MP3GetLastFrameInfo` (validated by the existing 1/2 sanity check).
+- **GBAmp3 F18 — post-seek load meter:** `load_meter_update(mp3.decoded_total)` used the absolute decoded total, which includes pre-seek samples and read roughly half-true after a seek. Added `meter_session_samples` baseline (set at load and seek); meter now measures samples/cycles since the session start.
+- **2600gba — `misc.c` char signedness:** `isdigit`/`isspace`/`tolower` called on plain `char` (UB for negative values on signed-char hosts). Cast to `unsigned char`.
+- **2600gba — `raster.c` c16:** `c16` may-be-uninitialized warning was a false positive (first pixel always has `mask != last_mask`, later pixels keep the resolved value). Initialized `c16 = 0` with a comment documenting the invariant. Binary-neutral.
+- **Harness H3 — `test-plugin.sh`:** removed `|| true` so runner crashes fail the test; added capture existence check (`-s`); added `block_loads>=1`, `decoded_commands>=1`, `frame_counter_delta>0` log checks; color triple parser now validates exactly 3 components (malformed triple no longer silently disables the menu check); added unique-colours minimum (<4 = fail). Gbatxt's dark-blue editor background false-fails the 95% solid-frame threshold — per-plugin tuning needed (documented).
+- **Harness H4 — `check-hardware-budgets.py`:** IWRAM/EWRAM overflow checks now run over the unfiltered symbol range (the old filter made `max() >= END` unreachable); EWRAM overflow now fails; script fails when zero ELFs are found; added `gbamp3`, `gbatxt`, `satoru-ezflash`, `satoru-supercard` targets (10 plugins checked). PASS on the current tree.
+- **Harness H5 — `test-pogo-abi.py`/`test-baseline.sh`:** the real C layout/ABI test (`tests/pogo_layout_test.c` + `2600gba/pogo_harness_layout.c`) is now compiled and run in `test-baseline.sh`, instead of the Python file testing a copy of itself.
+- **Harness H6 — `run-mgba.sh`/`run-card-fixture.sh`:** `rc == 0` (mGBA exited before the timeout) is now a failure for boot fixtures — only `rc == 124` (survived full duration) passes.
+- **Dead code removed:** `2600gba/raster.c` `tv_pfpixel1` (empty stub), `gbavid/plugin/main.c` `menu_draw_u32` (unreferenced). Both already gc-sections-dropped; rebuilt binaries byte-identical to current releases.
+- **Release packaging H1:** already fixed earlier (prefix-match headings, Satoru v1.12 asset replaced in place).
+
+Owner hardware retest — recent releases (2026-12-16)
 
 - **Surface-level hardware confirmation:** owner reports the recent builds awaiting hardware retest — **GBAtxt v1.0.1** (latest shipped bytes `b54e2979…`), **2600 GBA v0.3.18** (`3e96b6de…`), and the **GBAmp3 v1.0.7 size-trim build** (`5429b6e8…`) — work on real hardware after surface-level testing. Recorded as surface-level only: the card/kernel combinations used and deeper behaviours (e.g. GBAtxt SRAM settings surviving a power cycle/kernel flush, 2600 GBA physical timing/audio) remain `UNVERIFIED` at this depth.
 

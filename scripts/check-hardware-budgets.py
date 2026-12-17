@@ -28,6 +28,8 @@ APERTURE = 0xE00000
 STACK_FLOOR = 256  # bytes between highest IWRAM data and __sp_usr
 
 # (elf path, gba path) per plugin; nonexistent entries are skipped.
+# pceadvance uses the ARM SDT toolchain (armcc/armlink), not ELF, so it is
+# not checkable with arm-none-eabi-nm here.
 TARGETS = [
     ("pocketnes", "pocketnes/pocketnes.elf", "pocketnes/pocketnes.gba"),
     ("2600gba", "2600gba/prototype.elf", "2600gba/prototype.gba"),
@@ -35,6 +37,10 @@ TARGETS = [
     ("ngpgba", "ngpgba/ngpgba.elf", "ngpgba/ngpgba.gba"),
     ("gbavid", "gbavid/plugin/agv.elf", "gbavid/plugin/agv.gba"),
     ("image", "image/plugin/image.elf", "image/plugin/image.gba"),
+    ("gbamp3", "gbamp3/mp3.elf", "gbamp3/mp3.gba"),
+    ("gbatxt", "gbatxt/txt.elf", "gbatxt/txt.gba"),
+    ("satoru-ezflash", "satoru/satoru_ezflash.elf", "satoru/satoru_ezflash.gba"),
+    ("satoru-supercard", "satoru/satoru_supercard.elf", "satoru/satoru_supercard.gba"),
 ]
 
 def symbols(elf):
@@ -53,6 +59,7 @@ def symbols(elf):
 
 def main():
     failures = []
+    checked = 0
     if not shutil.which("arm-none-eabi-nm"):
         print("SKIP: arm-none-eabi-nm not found (source devkitarm.sh first)")
         return 2
@@ -62,11 +69,18 @@ def main():
         if not elf.exists():
             print(f"skip {name}: no ELF at {elf_rel} (not built)")
             continue
+        checked += 1
         syms = symbols(elf)
-        iwram = [v for v in syms.values() if 0x03000000 <= v < IWRAM_END]
-        ewram = [v for v in syms.values() if 0x02000000 <= v < EWRAM_END]
-        if iwram and max(iwram) >= IWRAM_END:
-            failures.append(f"{name}: IWRAM symbol at/above {IWRAM_END:#x}")
+        # Overflow checks run over the unfiltered address range; the range
+        # filters below are only for reporting the top symbol.
+        iwram_all = [v for v in syms.values() if 0x03000000 <= v < IWRAM_END]
+        ewram_all = [v for v in syms.values() if 0x02000000 <= v < EWRAM_END]
+        iwram = iwram_all
+        ewram = ewram_all
+        if iwram_all and max(iwram_all) > IWRAM_END:
+            failures.append(f"{name}: IWRAM symbol above {IWRAM_END:#x}")
+        if ewram_all and max(ewram_all) > EWRAM_END:
+            failures.append(f"{name}: EWRAM symbol above {EWRAM_END:#x}")
         if "__sp_usr" in syms and "__data_end__" in syms:
             headroom = syms["__sp_usr"] - syms["__data_end__"]
             status = "OK" if headroom >= STACK_FLOOR else "FAIL"
@@ -87,12 +101,15 @@ def main():
         for lineno, line in enumerate(src.read_text(errors="ignore").splitlines(), 1):
             if pat.search(line) and "no-speedup" not in line:
                 failures.append(f"{src.relative_to(ROOT)}:{lineno}: speedup config: {line.strip()}")
+    if checked == 0:
+        print("\nFAIL: no plugin ELFs were found to check (build plugins first)")
+        return 1
     if failures:
         print("\nFAIL:")
         for f in failures:
             print(f"  {f}")
         return 1
-    print("\nPASS: hardware budgets within floor")
+    print(f"\nPASS: hardware budgets within floor ({checked} plugins checked)")
     return 0
 
 if __name__ == "__main__":
