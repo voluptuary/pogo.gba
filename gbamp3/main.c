@@ -568,6 +568,44 @@ static int entry_count;
 static char cur_dir[PATH_CAP] __attribute__((section(".sbss")));
 static char browser_status[40] __attribute__((section(".sbss")));
 
+/* ---------------- loading indicator ---------------- */
+/* Shown from the first SD access until the browser is ready. Directory
+ * searches on big cards can run for a long time with nothing on screen
+ * (the initial black frame looked like a hang). loading_anim() is called
+ * from the scan loops and redraws only every LOAD_ANIM_STEPS calls, so
+ * the indicator never dominates the scan cost. */
+#define LOAD_ANIM_STEPS 24
+static uint8_t load_anim_count;
+static uint8_t load_spin;
+static char load_dir_shown[PATH_CAP] __attribute__((section(".sbss")));
+static int load_dir_valid;
+
+static void loading_screen(void)
+{
+    fill_rect(0, 0, 240, 160, MENU_BG);
+    draw_str(72, 44, "GBAmp3", TEXT_NORMAL, 2);
+    draw_str(92, 84, "LOADING", TEXT_NORMAL, 1);
+    draw_str(68, 104, "SCANNING CARD", TEXT_NORMAL, 1);
+}
+
+static void loading_anim(const char *dir)
+{
+    if (++load_anim_count < LOAD_ANIM_STEPS) return;
+    load_anim_count = 0;
+    static const char spin_chars[4] = {'|', '/', '-', '\\'};
+    load_spin = (uint8_t)((load_spin + 1) & 3);
+    fill_rect(112, 120, 16, 16, MENU_BG);
+    draw_char(112, 120, spin_chars[load_spin], TEXT_HILITE, 2);
+    if (dir && (!load_dir_valid || strcmp_n(dir, load_dir_shown) != 0)) {
+        char tmp[30];
+        sanitize_to_ascii(tmp, sizeof(tmp), dir);
+        fill_rect(0, 136, 240, 11, MENU_BG);
+        draw_str(8, 138, tmp, TEXT_NORMAL, 1);
+        str_copy(load_dir_shown, dir, sizeof(load_dir_shown));
+        load_dir_valid = 1;
+    }
+}
+
 static int ends_with_ci(const char *s, const char *ext)
 {
     int sl = (int)strlen(s), el = (int)strlen(ext);
@@ -621,6 +659,7 @@ static int scan_dir(const char *dir)
     if (f_opendir(&d, dir) != FR_OK) return 0;
     FILINFO fno;
     for (;;) {
+        loading_anim(dir);
         FRESULT fr = f_readdir(&d, &fno);
         if (fr != FR_OK || fno.fname[0] == 0) break;
         if (fno.fattrib & AM_DIR) continue;
@@ -665,6 +704,7 @@ static int dir_has_mp3(const char *dir, const char *want)
     FILINFO fno;
     if (f_opendir(&d, dir) != FR_OK) return 0;
     for (;;) {
+        loading_anim(dir);
         FRESULT fr = f_readdir(&d, &fno);
         if (fr != FR_OK || fno.fname[0] == 0) break;
         if (fno.fattrib & AM_DIR) continue;
@@ -719,6 +759,7 @@ static int find_music_dir(const char *want, int allow_fallback)
             char cur[PATH_CAP];
             str_copy(cur, stack[--sp], PATH_CAP);
             visited++;
+            loading_anim(cur);
             if (dir_has_mp3(cur, want)) return scan_dir(cur);
             if (!have_fallback && dir_has_mp3(cur, "")) {
                 str_copy(fallback, cur, PATH_CAP);
@@ -2343,6 +2384,7 @@ int main(void)
     REG_SOUNDCNT_H = 0;
     memset((void *)VRAM_FB, 0, 240 * 160 * 2);
     key_poll_reset();
+    loading_screen();
 
     /* Selected-file strings from the kernel ABI ("plugin\0file\0path\0"
      * after the magic at 0x0203FBF8+8), same pattern as gbavid. */

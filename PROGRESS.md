@@ -6,6 +6,12 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 
 ## 1. Current task
 
+### GBAmp3 initial-load indicator (2026-12-17)
+
+- The startup directory search could run for a long time with a black screen (the plugin cleared VRAM and drew nothing until the browser was staged). `gbamp3/main.c` now draws a loading screen right after display init (`GBAmp3`, `LOADING`, `SCANNING CARD`, animated spinner and the directory currently being scanned) and calls `loading_anim()` from the `scan_dir`/`dir_has_mp3` readdir loops and each `find_music_dir` directory; redraws are throttled to one spinner step per 24 progress calls so scan cost stays negligible.
+- Verified: clean build; the existing MP3 harness flow (browser → player with `test.mp3`) still PASSes; a diagnostic hold-frame build (temporary worktree, removed afterwards) captured the screen and confirmed the spinner/path rendering; `check-hardware-budgets.py` PASS (gbamp3 IWRAM headroom 3432 B).
+- Not released: `current/mp3.gba` and the build-all EXPECTED entry stay at v1.0.7 (`957d451b…`) until a GBAmp3 release is directed; build-all reports gbamp3 mismatched by design meanwhile.
+
 ### NGPGBA upstream patch refresh (2026-12-17)
 
 - Rebased the patch set submitted upstream (FluBBaOfWard/NGPGBA#6) onto the latest trees: `main.patch` → NGPGBA `32ca6f1`, `TLCS900H.patch` → TLCS900H `1247a66`; `ARMZ80.patch` (`920a177`), `GBA_Shared.patch` (`1778b1b`) and `NGPFlash.patch` (`be56050`) bases unchanged. Our RTC hunk and the overlapping HLE BIOS hunks were dropped in favour of upstream's fixes (`io.s` RTC/leap logic, `resetHleBios` init, unconditional `installBIOS`, `VECT_FLASHWRITE` source pointer + sector-erase `0x30`, TLCS timer optimization); the downstream tree adopted the upstream code.
