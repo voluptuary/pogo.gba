@@ -35,7 +35,7 @@ declare -A EXPECTED=(
   [s8gba]=818f839b3a989aa631609387426d2d753f6ab07a4e47ded1169e5aecb9ae9a9d
   [gbavid]=6f924e3ce464b8fab66f84bac5c319da4d4b0f265a2762b69e5096e3e1914d45
   [image]=e52cfd35d1976bed3bcb8f7d35b9c3fe4a2747a496994576d61a162c0ad2a3bc
-  [ngpgba]=4bbe020c85bcf06a2cce978b27f4d3caa380baa1ca2c420bd4a92ab2da1af22c
+  [ngpgba]=0162f0e1417b3a522328e1806f99aae48d680be8259962ff1d8d3d1eb1af932e
   [satoru-ezflash]=f98310191dde3ad7f3be18931969d911be627b807f9476dc5988e53dd1020fcf
   [satoru-supercard]=9ccfeaa5d1a35d9e4482e52a9ed35c081025ec7391a36faf9ae2f8dd53ed9b60
   [pocketnes]=6ee9fbdf2f934ae66aa9a7803451f7515dcabb30f1b4c6291c42cca646beb502
@@ -115,10 +115,8 @@ if run image image.log make -C image/plugin -j4; then
   check image image/plugin/image.gba
 fi
 
-# ngpgba (NGP GBA): EXPECTED is the published v0.6.4 binary (see
-# current/ngc.gba). The development tree is ahead of it after the
-# 2026-12-17 upstream patch refresh, so this check mismatches by design
-# until the next NGPGBA release updates current/ and EXPECTED.
+# ngpgba (NGP GBA): v0.6.4 asset replaced in place (2026-12-17 upstream
+# patch refresh); EXPECTED is that binary (see current/ngc.gba).
 make -C ngpgba clean >/dev/null 2>&1
 find ngpgba -name '*.o' -delete
 if run ngpgba ngpgba.log make -C ngpgba -j4; then
