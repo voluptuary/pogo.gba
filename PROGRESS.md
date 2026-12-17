@@ -1,10 +1,17 @@
 # Current state and next actions
 
-**Updated:** 2026-12-16 · **Branch:** `main`
+**Updated:** 2026-12-17 · **Branch:** `main`
 
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+
+### Same-tag release replacement: audit-fixed 2600 GBA v0.3.18, GBAvid v1.0.5, GBAmp3 v1.0.7 (2026-12-17)
+
+- The 2026-12-16 audit commit `b3a1c08` had updated `current/` and `scripts/build-all-plugins.sh` for `a26.gba`, `agv.gba`, and `mp3.gba`, but their tags/releases still carried pre-audit assets. Moved tags `0.3.18`, `gbavid-v1.0.5`, and `gbamp3-v1.0.7` to `b3a1c08`; clean-rebuilt each plugin twice with all objects deleted from the exact tagged sources — all six builds matched `current/` byte-for-byte (`a26.gba` `80d51fcb…`, `agv.gba` `6f924e3c…`, `mp3.gba` `957d451b…`).
+- Verified from the exact release artefacts (extracted zips): a26 Flappy, gbavid sample `.agv`, and gbamp3 generated `.mp3` all boot in the SuperCard Chis harness to non-menu/non-solid captures with `load_failures=0`, `write_failures=0`, SD block loads, and frame deltas 4200/3200/3200; full `build-all-plugins.sh` PASS, `test-baseline.sh` PASS, `verify-harness.sh` PASS, `check-hardware-budgets.py` PASS (10 plugins), and the bundled-kernel EZ-Flash gate PASS for the a26 artifact across ezfomegade/ezfomega/ezfblue (`plugin_sha256=80d51fcb…`, `load_failures=0`).
+- Replaced assets in place under the same tags/titles: `a26-0.3.18.zip` (53,773 B), `gbavid-v1.0.5.zip` (46,371 B), `gbamp3-v1.0.7.zip` (119,903 B); `AGV-Encoder.zip` and `GBAmp3-Reencoder.zip` unchanged. Updated cumulative Fixes notes for GBAvid (long kernel launch paths >80 chars) and GBAmp3 (ID3v2 footer tags, failed-seek stale ring replay, stereo display from frame header, post-seek load/analyzer meter, >4 GiB exFAT position). 2600 GBA notes unchanged. Re-downloaded every replaced asset and confirmed its zip binary SHA-256 equals `current/`; zip contents are plugin binary + `LICENSES/LICENSE` + generated `LICENSES/NOTICES.md` + only plugin-relevant component licenses.
+- Hardware retest of these new audit-fixed bytes is `UNVERIFIED`; the owner's 2026-12-16 surface-level result was for earlier binaries (`3e96b6de…`, `b54e2979…`, `5429b6e8…`).
 
 ### Release-packaging fix: Satoru notices excerpt (2026-12-16, audit)
 
