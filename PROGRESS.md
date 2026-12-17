@@ -6,6 +6,13 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 
 ## 1. Current task
 
+### NGPGBA upstream patch refresh (2026-12-17)
+
+- Rebased the patch set submitted upstream (FluBBaOfWard/NGPGBA#6) onto the latest trees: `main.patch` → NGPGBA `32ca6f1`, `TLCS900H.patch` → TLCS900H `1247a66`; `ARMZ80.patch` (`920a177`), `GBA_Shared.patch` (`1778b1b`) and `NGPFlash.patch` (`be56050`) bases unchanged. Our RTC hunk and the overlapping HLE BIOS hunks were dropped in favour of upstream's fixes (`io.s` RTC/leap logic, `resetHleBios` init, unconditional `installBIOS`, `VECT_FLASHWRITE` source pointer + sector-erase `0x30`, TLCS timer optimization); the downstream tree adopted the upstream code.
+- The untested flash word-program path (`FlashWriteWordLO/HI` + the `Memory.s` hook) and the HI-chip completion were removed from the tree and from `NGPFlash.patch` (no game or test ROM exercises them). The HI-chip EWRAM flash overlay, NVRAM persistence and DSSMM wiring stay downstream-only; `ReadFlashInfo` autoselect byte 2 remains downstream-only.
+- Verification: all five patches apply cleanly to fresh base checkouts and an assembled upstream NGPGBA with all five applied (+ K2GE/SN76496) builds; the downstream plugin clean-builds ×2 byte-identically (`0162f0e1…`) and `ngpcdev-sample.ngc` reaches the game screen in the SuperCard/Chis harness (`load_failures=0`, `write_failures=0`). Only harness evidence exists: hardware RTC, HI-chip (>2 MB) flash, word programming and most bounds/clamps remain `UNVERIFIED` (Sonic ROM not in the tree).
+- `current/ngc.gba`/`ngp.gba` and the `build-all-plugins.sh` EXPECTED entry stay at the published v0.6.4 binary (`4bbe020c…`); the development build (`0162f0e1…`) mismatches by design until the next NGPGBA release refreshes them (documented beside the EXPECTED table). The three refreshed patch files were re-uploaded to the `ngpgba-v0.6.4` release assets (zip unchanged).
+
 ### Same-tag release replacement: audit-fixed 2600 GBA v0.3.18, GBAvid v1.0.5, GBAmp3 v1.0.7 (2026-12-17)
 
 - The 2026-12-16 audit commit `b3a1c08` had updated `current/` and `scripts/build-all-plugins.sh` for `a26.gba`, `agv.gba`, and `mp3.gba`, but their tags/releases still carried pre-audit assets. Moved tags `0.3.18`, `gbavid-v1.0.5`, and `gbamp3-v1.0.7` to `b3a1c08`; clean-rebuilt each plugin twice with all objects deleted from the exact tagged sources — all six builds matched `current/` byte-for-byte (`a26.gba` `80d51fcb…`, `agv.gba` `6f924e3c…`, `mp3.gba` `957d451b…`).

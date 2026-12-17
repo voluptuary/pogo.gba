@@ -1,4 +1,17 @@
+diff --git a/TLCS900H.i b/TLCS900H.i
+index 933f48d..c68d97f 100644
+--- a/TLCS900H.i
++++ b/TLCS900H.i
+@@ -4,6 +4,7 @@
+ //
+ //  Created by Fredrik Ahlström on 2008-04-02.
+ //  Copyright © 2008-2026 Fredrik Ahlström. All rights reserved.
++//  Modified in this repository; see Git history for details.
+ //
+ #if !__ASSEMBLER__
+ 	#error This header file is only for use in assembly files!
 diff --git a/TLCS900H.s b/TLCS900H.s
+index 9d45f70..26a6875 100644
 --- a/TLCS900H.s
 +++ b/TLCS900H.s
 @@ -4,6 +4,7 @@
@@ -9,7 +22,7 @@ diff --git a/TLCS900H.s b/TLCS900H.s
  //
  #ifdef __arm__
  
-@@ -902,7 +903,46 @@
+@@ -902,7 +903,46 @@ setSR:
  ;@----------------------------------------------------------------------------
  encode_r0_pc:
  ;@----------------------------------------------------------------------------
@@ -57,12 +70,12 @@ diff --git a/TLCS900H.s b/TLCS900H.s
  ;@----------------------------------------------------------------------------
  reencode_pc:
  ;@----------------------------------------------------------------------------
-@@ -1069,9 +1109,9 @@
+@@ -1069,9 +1109,9 @@ tlcs900HRedirectOpcode:		;@ In r0=opcode, r1=address.
  	bx lr
  ;@----------------------------------------------------------------------------
  #ifdef NDS
--	.section .dtcm, "a", %progbits				;@ For the NDS
-+	.section .dtcm, "ax", %progbits				;@ For the NDS
+-	.section .dtcm, "a", %progbits			;@ For the NDS
++	.section .dtcm, "ax", %progbits			;@ For the NDS
  #elif GBA
 -	.section .iwram, "a", %progbits			;@ For the GBA
 +	.section .iwram, "ax", %progbits			;@ For the GBA
@@ -70,14 +83,18 @@ diff --git a/TLCS900H.s b/TLCS900H.s
  	.section .text
  #endif
 diff --git a/TLCS900H_int.s b/TLCS900H_int.s
+index bec71d5..9548090 100644
 --- a/TLCS900H_int.s
 +++ b/TLCS900H_int.s
-@@ -1,3 +1,4 @@
-+// Modified in this repository; see Git history for details.
+@@ -4,6 +4,7 @@
  //
- //  TLCS900H_int.s
- //  TLCS900H
-@@ -1027,10 +1028,9 @@
+ //  Created by Fredrik Ahlström on 2008-04-02.
+ //  Copyright © 2008-2026 Fredrik Ahlström. All rights reserved.
++//  Modified in this repository; see Git history for details.
+ //
+ #ifdef __arm__
+ 
+@@ -1027,10 +1028,9 @@ clockTimer0:
  ;@----------------------------------------------------------------------------
  updateTimers:				;@ r0 = cputicks (515)
  ;@----------------------------------------------------------------------------
@@ -91,91 +108,39 @@ diff --git a/TLCS900H_int.s b/TLCS900H_int.s
  
  	mov r6,r0
  	mov r5,#0					;@ r5 = h_int / timer0 / timer1
-@@ -1051,14 +1051,15 @@
- 	movmi r0,#TIMER_T1_RATE		;@ TIMER0 case 1
- 	moveq r0,#TIMER_T4_RATE		;@ TIMER0 case 2
- 	movhi r0,#TIMER_T16_RATE	;@ TIMER0 case 3
-+	movmi r3,#7					;@ Modified in this repository: rates are
-+	moveq r3,#9					;@ powers of two, so divide by shifting
-+	movhi r3,#11					;@ instead of a subtract loop (below).
- 	ldr r12,[t9ptr,#tlcsTimerClock]
- 	add r12,r12,r6				;@ r6 = cputicks
--t0c2Loop:
--		cmp r12,r0
--		addpl r2,r2,#1
--		subspl r12,r12,r0
--		bpl t0c2Loop
--		str r12,[t9ptr,#tlcsTimerClock]
-+	add r2,r2,r12,lsr r3
-+	sub r0,r0,#1
-+	and r12,r12,r0
-+	str r12,[t9ptr,#tlcsTimerClock]
+diff --git a/TLCS900H_reg.s b/TLCS900H_reg.s
+index 90a95e4..61bb97e 100644
+--- a/TLCS900H_reg.s
++++ b/TLCS900H_reg.s
+@@ -4,6 +4,7 @@
+ //
+ //  Created by Fredrik Ahlström on 2008-04-02.
+ //  Copyright © 2008-2026 Fredrik Ahlström. All rights reserved.
++//  Modified in this repository; see Git history for details.
+ //
+ #ifdef __arm__
  
- timer0End:
- 	ldrb r0,[t9ptr,#tlcsTimerCmp0]
-@@ -1089,14 +1090,15 @@
- 	movmi r0,#TIMER_T1_RATE		;@ TIMER1 case 1
- 	moveq r0,#TIMER_T16_RATE	;@ TIMER1 case 2
- 	movhi r0,#TIMER_T256_RATE	;@ TIMER1 case 3
-+	movmi r3,#7					;@ Modified in this repository: see TIMER0.
-+	moveq r3,#11
-+	movhi r3,#15
- 	ldr r12,[t9ptr,#tlcsTimerClock+4]
- 	add r12,r12,r6				;@ r6 = cputicks
--t1c2Loop:
--		cmp r12,r0
--		addpl r2,r2,#1
--		subspl r12,r12,r0
--		bpl t1c2Loop
--		str r12,[t9ptr,#tlcsTimerClock+4]
-+	add r2,r2,r12,lsr r3
-+	sub r0,r0,#1
-+	and r12,r12,r0
-+	str r12,[t9ptr,#tlcsTimerClock+4]
+diff --git a/TLCS900H_single.s b/TLCS900H_single.s
+index 8daa57f..cb20e0a 100644
+--- a/TLCS900H_single.s
++++ b/TLCS900H_single.s
+@@ -4,6 +4,7 @@
+ //
+ //  Created by Fredrik Ahlström on 2008-04-02.
+ //  Copyright © 2008-2026 Fredrik Ahlström. All rights reserved.
++//  Modified in this repository; see Git history for details.
+ //
+ #ifdef __arm__
  
- timer1End:
- 	ldrb r0,[t9ptr,#tlcsTimerCmp1]
-@@ -1124,14 +1126,15 @@
- 	movmi r0,#TIMER_T1_RATE		;@ TIMER2 case 1
- 	moveq r0,#TIMER_T4_RATE		;@ TIMER2 case 2
- 	movhi r0,#TIMER_T16_RATE	;@ TIMER2 case 3
-+	movmi r3,#7					;@ Modified in this repository: see TIMER0.
-+	moveq r3,#9
-+	movhi r3,#11
- 	ldr r12,[t9ptr,#tlcsTimerClock+8]
- 	add r12,r12,r6				;@ r6 = cputicks
--t2c2Loop:
--		cmp r12,r0
--		addpl r2,r2,#1
--		subspl r12,r12,r0
--		bpl t2c2Loop
--		str r12,[t9ptr,#tlcsTimerClock+8]
-+	add r2,r2,r12,lsr r3
-+	sub r0,r0,#1
-+	and r12,r12,r0
-+	str r12,[t9ptr,#tlcsTimerClock+8]
+diff --git a/TLCS900H_src.s b/TLCS900H_src.s
+index dce6a5e..ed75bd5 100644
+--- a/TLCS900H_src.s
++++ b/TLCS900H_src.s
+@@ -4,6 +4,7 @@
+ //
+ //  Created by Fredrik Ahlström on 2008-04-02.
+ //  Copyright © 2008-2026 Fredrik Ahlström. All rights reserved.
++//  Modified in this repository; see Git history for details.
+ //
+ #ifdef __arm__
  
- timer2End:
- 	ldrb r0,[t9ptr,#tlcsTimerCmp2]
-@@ -1170,14 +1173,15 @@
- 	movmi r0,#TIMER_T1_RATE		;@ TIMER3 case 1
- 	moveq r0,#TIMER_T16_RATE	;@ TIMER3 case 2
- 	movhi r0,#TIMER_T256_RATE	;@ TIMER3 case 3
-+	movmi r3,#7					;@ Modified in this repository: see TIMER0.
-+	moveq r3,#11
-+	movhi r3,#15
- 	ldr r12,[t9ptr,#tlcsTimerClock+12]
- 	add r12,r12,r6				;@ r6 = cputicks
--t3c2Loop:
--		cmp r12,r0
--		addpl r2,r2,#1
--		subspl r12,r12,r0
--		bpl t3c2Loop
--		str r12,[t9ptr,#tlcsTimerClock+12]
-+	add r2,r2,r12,lsr r3
-+	sub r0,r0,#1
-+	and r12,r12,r0
-+	str r12,[t9ptr,#tlcsTimerClock+12]
- 
- timer3End:
- 	ldrb r0,[t9ptr,#tlcsTimerCmp3]

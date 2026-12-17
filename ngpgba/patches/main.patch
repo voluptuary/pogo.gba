@@ -1,5 +1,5 @@
 diff --git a/source/FileHandling.c b/source/FileHandling.c
-index a456c99..df5aa78 100644
+index af125aa..d6a67b2 100644
 --- a/source/FileHandling.c
 +++ b/source/FileHandling.c
 @@ -1,3 +1,4 @@
@@ -30,10 +30,18 @@ index a456c99..df5aa78 100644
  		}
  	}
 diff --git a/source/Gfx.s b/source/Gfx.s
-index f08e2f8..8b783a9 100644
+index f08e2f8..57c28b3 100644
 --- a/source/Gfx.s
 +++ b/source/Gfx.s
-@@ -368,15 +368,11 @@ vblIrqHandler:
+@@ -1,3 +1,7 @@
++;@ Modified in this repository: double OAM shadow buffer restored to the
++;@ upstream layout below (see .sbss layout). The single-buffer alias used
++;@ for the MB fit let VBlank OAM DMA read the buffer being written when
++;@ emulation slipped past VBlank on hardware, tearing sprites.
+ #ifdef __arm__
+ 
+ #include "Shared/gba_asm.h"
+@@ -368,15 +372,11 @@ vblIrqHandler:
  	mov r0,r0,lsr#16
  	strh r0,[r5,#REG_WIN0V]
  
@@ -54,7 +62,7 @@ index f08e2f8..8b783a9 100644
  
  	bl scanKeys
  	bl soundRender
-@@ -420,8 +416,13 @@ endFrameGfx:				;@ Called just before screen end (~line 152)	(r0-r3 safe to use)
+@@ -420,8 +420,13 @@ endFrameGfx:				;@ Called just before screen end (~line 152)	(r0-r3 safe to use)
  	str r0,tmpScroll
  	str r1,dmaScroll
  
@@ -88,47 +96,8 @@ index 7130f69..9bc0802 100644
  }
  
  void updateGameInfo() {
-diff --git a/source/Main.c b/source/Main.c
-index df7afc5..abe48e2 100644
---- a/source/Main.c
-+++ b/source/Main.c
-@@ -1,3 +1,5 @@
-+// Modified in this repository: unconditional HLE BIOS install fallback
-+// when initFileHelper finds no appended ROMs (see main()).
- #include <gba.h>
- #include <string.h>
- 
-@@ -64,6 +66,11 @@ int main(int argc, char **argv) {
- 	if (initFileHelper(NGPID)) {
- 		loadBioses();
- 	}
-+	else {
-+		// No appended ROM headers (e.g. plugin launch): still install
-+		// the HLE BIOS, otherwise biosSpace stays zero (empty BIOS bank).
-+		installBIOS(biosSpace);
-+	}
- 	checkMachine();
- 	machineInit();
- 	if (romsAvailable > 0) {
-diff --git a/source/Memory.s b/source/Memory.s
-index 4dce4f5..39b247b 100644
---- a/source/Memory.s
-+++ b/source/Memory.s
-@@ -180,6 +180,12 @@ t9StoreW_even:
- 	cmp r2,#2
- 	beq t9StoreW_vram
- 
-+	mov r2,t9Mem,lsr#21		;@ Modified in this repository: word stores
-+	cmp r2,#1				;@ to the flash windows program the chip
-+	beq FlashWriteWordLO	;@ (was falling through to the VRAM path).
-+	cmp r2,#4
-+	beq FlashWriteWordHI
-+
- 	tst t9Mem,#0xFF000000
- 	bicne t9Mem,t9Mem,#0xFF000000
- 	bne t9StoreW_even
 diff --git a/source/bios.c b/source/bios.c
-index 4f44e44..a28a587 100644
+index 3c539ee..30cf914 100644
 --- a/source/bios.c
 +++ b/source/bios.c
 @@ -1,3 +1,4 @@
@@ -144,154 +113,11 @@ index 4f44e44..a28a587 100644
  	ngpBios[0x1032] = 0x0E;		// RET
  	ngpBios[0x1033] = 0x0E;		// RET
  	ngpBios[0x27A4] = 0x68;		// - JR 0xFE (Infinite loop!) VECT_SHUTDOWN
-@@ -338,6 +340,10 @@ void resetHleBios(NgpHeader *cartHeader) {
- 	t9StoreBX(0x01, 0x6C55);		// 0x01 = Commercial game
+@@ -344,6 +346,7 @@ void resetHleBios(NgpHeader *cartHeader) {
+ 	i = (4<<i)+2;					// 0x0A, 0x12 & 0x22
+ 	t9StoreBX(i, 0x6E86);			// Last Flash Block index
+ 	t9StoreBX(1, 0x6E87);			// Flash Manufacturer
++	t9StoreBX(1, 0x6E88);			// 0x01 Written at reset (per Docs/ngpctech.txt)
  
  	t9StoreWX(0x03FF, 0x6F80);		// Lots of battery power!
-+	// Flash cart detection results (real BIOS writes these; some games check them before saving)
-+	t9StoreBX(gRomSize > 0x100000 ? 0x22 : gRomSize > 0x80000 ? 0x12 : 0x0A, 0x6E86);
-+	t9StoreBX(0x01, 0x6E87);
-+	t9StoreBX(0x01, 0x6E88);
  
- 	t9StoreBX(0x40, 0x6F84);		// "Power On" startup
- 	t9StoreBX(0x00, 0x6F85);		// No shutdown request
-diff --git a/source/biosHLE.c b/source/biosHLE.c
-index 6e3d244..d377ed6 100644
---- a/source/biosHLE.c
-+++ b/source/biosHLE.c
-@@ -1,3 +1,4 @@
-+// Modified in this repository; see Git history for details.
- 
- #include <gba.h>
- 
-@@ -137,9 +138,22 @@ void iBIOSHLE(int vector) {
- 			bank = 0x800000;
- 		}
- 		int destination = rCodeL(0x38) + bank;
--		int source = rCodeL(0x3C) + bank;
--
-+		int source = rCodeL(0x3C);	// Absolute guest address (SDK XHL3); adding bank read ROM, not WRAM.
- 		int count = rCodeW(0x34) * 256;
-+
-+		{
-+			// Bound to the selected chip's size (LO/HI are 2MB each on
-+			// 4MB carts).
-+			unsigned int off = (unsigned int)(destination - bank);
-+			unsigned int limit = (bank == 0x800000)
-+				? (flashSize > 0x200000 ? flashSize - 0x200000 : 0)
-+				: (flashSize > 0x200000 ? 0x200000 : flashSize);
-+			if (off >= limit) {
-+				rCodeB(0x30) = 1;
-+				break;
-+			}
-+			if (count > (int)(limit - off)) count = (int)(limit - off);
-+		}
- 		for (i = 0; i < count; i++) {
- 			t9StoreBX(0xAA, bank + 0x5555);
- 			t9StoreBX(0x55, bank + 0x2AAA);
-@@ -155,17 +169,21 @@ void iBIOSHLE(int vector) {
- 
- 	// VECT_FLASHALLERS (0xFF7042)
- 	case 0x07:
--		// TODO
-+	{
-+		u32 sel = (rCodeB(0x30) == 1) ? 0x800000 : 0x200000;
-+		t9StoreBX(0xAA, sel + 0x5555);
-+		t9StoreBX(0x55, sel + 0x2AAA);
-+		t9StoreBX(0x80, sel + 0x5555);
-+		t9StoreBX(0xAA, sel + 0x5555);
-+		t9StoreBX(0x55, sel + 0x2AAA);
-+		t9StoreBX(0x10, sel + 0x5555);	// chip erase (FlashEraseChip)
- 		rCodeB(0x30) = 0;	// RA3 = SYS_SUCCESS
-+	}
- 		break;
- 	// VECT_FLASHERS (0xFF7082)
- 	case 0x08:
- 	{
--		u32 address = 0x200000;
--		// Select HI rom?
--		if (rCodeB(0x30) == 1) {
--			address = 0x800000;
--		}
-+		u32 address = (rCodeB(0x30) == 1) ? 0x800000 : 0x200000;
- 		address += getBlockOffset(rCodeB(0x34));
- 
- 		t9StoreBX(0xAA, address + 0x5555);
-@@ -173,6 +191,7 @@ void iBIOSHLE(int vector) {
- 		t9StoreBX(0x80, address + 0x5555);
- 		t9StoreBX(0xAA, address + 0x5555);
- 		t9StoreBX(0x55, address + 0x2AAA);
-+		t9StoreBX(0x30, address);	// Sector erase command (was missing: erase never happened)
- 		rCodeB(0x30) = 0;	// RA3 = SYS_SUCCESS
- 	}
- 		break;
-diff --git a/source/io.s b/source/io.s
-index 9aead53..33d2631 100644
---- a/source/io.s
-+++ b/source/io.s
-@@ -305,10 +305,47 @@ updateSlowIO:				;@ Call once every frame, updates rtc and battery levels.
- 	and r1,r0,#0x0F
- 	cmp r1,#0x0A
- 	addpl r0,r0,#0x06
-+	stmfd sp!,{r4}
- 	cmp r0,#0x32
--	movpl r0,#0
-+	bhi dayOverflow
-+	ldrb r3,[r2,#0x92]			;@ Month (BCD): days in r1
-+	mov r1,#31
-+	cmp r3,#0x02
-+	beq febDays
-+	;@ 30-day months (BCD 04/06/09/12): separate compares - a cmpeq chain
-+	;@ skips every test after the first unequal one (LOW-10 audit fix).
-+	cmp r3,#0x04
-+	moveq r1,#30
-+	cmp r3,#0x06
-+	moveq r1,#30
-+	cmp r3,#0x09
-+	moveq r1,#30
-+	cmp r3,#0x12
-+	moveq r1,#30
-+	b monthDaysDone
-+febDays:
-+	mov r1,#28
-+	ldrb r3,[r2,#0x91]			;@ Year (BCD): leap iff year % 4 == 0
-+	mov r4,r3,lsr#4
-+	add r4,r4,r4
-+	and r3,r3,#0x0F
-+	add r3,r3,r4
-+	tst r3,#3
-+	addeq r1,r1,#1
-+monthDaysDone:
-+	mov r4,r0,lsr#4
-+	add r4,r4,r4,lsl#2
-+	add r4,r4,r4,lsl#1
-+	and r3,r0,#0x0F
-+	add r4,r4,r3
-+	cmp r4,r1
-+	bls daysOk
-+dayOverflow:
-+	mov r0,#1
-+daysOk:
-+	ldmfd sp!,{r4}
- 	strb r0,[r2,#0x93]			;@ Days
--	bmi checkForAlarm
-+	bls checkForAlarm
- 
- 	ldrb r0,[r2,#0x92]			;@ Months
- 	add r0,r0,#0x01
-@@ -318,6 +355,15 @@ updateSlowIO:				;@ Call once every frame, updates rtc and battery levels.
- 	cmp r0,#0x13
- 	movpl r0,#1
- 	strb r0,[r2,#0x92]			;@ Months
-+	bmi checkForAlarm
-+	ldrb r0,[r2,#0x91]			;@ Year rolls over at 99 -> 00
-+	add r0,r0,#0x01
-+	and r1,r0,#0x0F
-+	cmp r1,#0x0A
-+	addpl r0,r0,#0x06
-+	cmp r0,#0xA0
-+	movhs r0,#0
-+	strb r0,[r2,#0x91]			;@ Year
- 
- checkForAlarm:
- 	ldrb r0,[r2,#0x96]			;@ Seconds

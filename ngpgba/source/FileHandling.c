@@ -250,7 +250,6 @@ bool loadGame(const RomHeader *rh) {
 //---------------------------------------------------------------------------------
 bool loadROM(const u8 *rom, int size) {
 	selectedGame = selected;
-	cls(0);
 	if (isConsoleRunning()) {
 		drawText("     Please wait, power off.", 9);
 		turnPowerOff();
@@ -339,7 +338,6 @@ void loadBioses(void) {
 			}
 		}
 	}
-	installBIOS(biosSpace);
 }
 
 //---------------------------------------------------------------------------------

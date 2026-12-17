@@ -115,7 +115,10 @@ if run image image.log make -C image/plugin -j4; then
   check image image/plugin/image.gba
 fi
 
-# ngpgba
+# ngpgba (NGP GBA): EXPECTED is the published v0.6.4 binary (see
+# current/ngc.gba). The development tree is ahead of it after the
+# 2026-12-17 upstream patch refresh, so this check mismatches by design
+# until the next NGPGBA release updates current/ and EXPECTED.
 make -C ngpgba clean >/dev/null 2>&1
 find ngpgba -name '*.o' -delete
 if run ngpgba ngpgba.log make -C ngpgba -j4; then

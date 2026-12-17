@@ -147,15 +147,13 @@ component):
   `getPogoFile()` (filesize/addr/magic/argc block at `0x0203FBF8`, legacy
   filesystem scan kept as fallback); `Makefile` + `patch-crt0.py` skip
   devkitARM crt0's whole-EWRAM clear so the kernel ABI block survives
-  startup; `biosHLE.c` `VECT_FLASHERS` now issues the sector-erase
-  command `0x30` (was never sent); `bios.c` writes the flash
+  startup; `biosHLE.c` `VECT_FLASHERS` issues the sector-erase
+  command `0x30` (was never sent; upstream now fixes this too);
+  `bios.c` writes the flash
   device/manufacturer IDs at `0x6E86`–`0x6E88` like the real BIOS and
-  the `0x3015` flash-check patch inside `installHleBios`; `Main.c`
-  installs the HLE BIOS even when `initFileHelper()` finds no appended
-  ROMs (DSSMM plugin launches), restoring the pre-d16a9f2 fallback;
+  the `0x3015` flash-check patch inside `installHleBios`;
   `ngpgba/source/NGPFlash/NGPFlash.s` word loads honor flash ID-read
-  mode, autoselect byte 2 returns `0x00`, word stores to flash program
-  both bytes (`FlashWriteWordLO`, routed from `Memory.s`), and the
+  mode, autoselect byte 2 returns `0x00`, and the
   save region is redirected to an EWRAM overlay (`flashOverlay`
   in `Cart.s`; MB builds alias it onto `SCRATCH_BUFF` under
   `FLASH_OVERLAY_SCRATCH` with the SRAM save-state paths hard-disabled).
@@ -168,8 +166,7 @@ component):
   poison the overlay);
   `biosHLE.c` `VECT_FLASHWRITE` source pointer is absolute (no bank
   add, per SDK); `ngpgba/source/TLCS900H/TLCS900H_int.s` timers keep
-  running while the CPU is halted and divide by power-of-two rates via
-  shifts; `TLCS900H.s` `encode_r0_pc` fast-path bank decode;
+  running while the CPU is halted; `TLCS900H.s` `encode_r0_pc` fast-path bank decode;
   `FileHandling.c` Autosave Settings and Swap A-B default On; `Gui.c`
   `resetConsole()` closes the menu after `loadCart()` (matching
   `loadROM()`), instead of staying paused in the menu over reset
