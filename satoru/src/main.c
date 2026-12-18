@@ -371,8 +371,9 @@ void C_entry()
 	{
 		char *d=(char*)0x203fc08;
 		char *dend=(char*)0x02040000;	//end of the ABI string area in EWRAM
-		while(d<dend && *d) d++;
-		while(d<dend && *d) d++;
+		while(d<dend && *d) d++;		//end of the plugin name
+		if(d<dend) d++;			//past its NUL
+		while(d<dend && *d) d++;		//end of the rom path
 		while(d>(char*)0x203fc08 && *d!='/') d--;
 		if(*d=='/') d++;			//d=GB rom name
 
