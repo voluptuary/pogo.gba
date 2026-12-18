@@ -117,6 +117,7 @@ run_gate() {
   local log="$1" capture="$2" wav="${3:-}"
   local require_active="${4:-0}" require_nonsilent="${5:-0}"
   local syms pc clk clkcount tv ebeamy hbeam vbeam riot_read riot_write
+  local ram tia_read_off tia_write_off a_off x_off y_off sp_off sr_off
   syms="$(arm-none-eabi-nm "$plugin_source/prototype.elf")" || return 1
   address() {
     local addr
@@ -136,13 +137,24 @@ run_gate() {
   ebeamy="$(offset ebeamy)" || true
   hbeam="$(offset hbeam_state)" || true
   vbeam="$(offset vbeam_state)" || true
-  riot_read="$(address riotRead)"
-  riot_write="$(address riotWrite)"
+  ram="$(offset theRam)" || true
+  tia_read_off="$(offset tiaRead)" || true
+  tia_write_off="$(offset tiaWrite)" || true
+  a_off="$(offset accumulator)" || true
+  x_off="$(offset x_register)" || true
+  y_off="$(offset y_register)" || true
+  sp_off="$(offset stack_pointer)" || true
+  sr_off="$(offset status_register)" || true
+  riot_read="$(address riotRead)" || true
+  riot_write="$(address riotWrite)" || true
   # run_gate is also called under `if !` (audio preflight), which disables
   # set -e inside this function; validate every resolved offset explicitly
   # so a missing symbol cannot silently fall back to runner defaults.
   local _symval
-  for _symval in "$pc" "$clk" "$clkcount" "$tv" "$ebeamy" "$hbeam" "$vbeam" "$riot_read" "$riot_write"; do
+  for _symval in "$pc" "$clk" "$clkcount" "$tv" "$ebeamy" "$hbeam" "$vbeam" \
+                "$ram" "$tia_read_off" "$tia_write_off" \
+                "$a_off" "$x_off" "$y_off" "$sp_off" "$sr_off" \
+                "$riot_read" "$riot_write"; do
     [[ -n "$_symval" ]] || { echo "run_gate: unresolved observer symbol offset" >&2; return 1; }
   done
   if ! (( riot_read >= 0x02000000 && riot_read <= 0x02040000 - 0x298 &&
@@ -167,16 +179,16 @@ run_gate() {
     POGO_ATARI_EBEAMY_OFFSET="$ebeamy"
     POGO_ATARI_HBEAM_OFFSET="$hbeam"
     POGO_ATARI_VBEAM_OFFSET="$vbeam"
-    POGO_ATARI_RAM_OFFSET="$(offset theRam)" || true
-    POGO_ATARI_TIA_READ_OFFSET="$(offset tiaRead)" || true
-    POGO_ATARI_TIA_WRITE_OFFSET="$(offset tiaWrite)" || true
+    POGO_ATARI_RAM_OFFSET="$ram"
+    POGO_ATARI_TIA_READ_OFFSET="$tia_read_off"
+    POGO_ATARI_TIA_WRITE_OFFSET="$tia_write_off"
     POGO_ATARI_RIOT_READ_ADDR="$riot_read"
     POGO_ATARI_RIOT_WRITE_ADDR="$riot_write"
-    POGO_ATARI_A_OFFSET="$(offset accumulator)" || true
-    POGO_ATARI_X_OFFSET="$(offset x_register)" || true
-    POGO_ATARI_Y_OFFSET="$(offset y_register)" || true
-    POGO_ATARI_SP_OFFSET="$(offset stack_pointer)" || true
-    POGO_ATARI_SR_OFFSET="$(offset status_register)" || true
+    POGO_ATARI_A_OFFSET="$a_off"
+    POGO_ATARI_X_OFFSET="$x_off"
+    POGO_ATARI_Y_OFFSET="$y_off"
+    POGO_ATARI_SP_OFFSET="$sp_off"
+    POGO_ATARI_SR_OFFSET="$sr_off"
   )
   if [[ "${A26_MATRIX_BSCREEN_SYMBOL:-0}" == 1 ]]; then
     local bscreen
