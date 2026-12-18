@@ -1,6 +1,6 @@
 # Upstream patches for FluBBa's NGPGBA components
 
-Current as of NGPGBA v0.6.8 downstream (2026-12-18). Linked from
+Current as of NGPGBA v0.6.9 downstream (2026-12-18); TLCS900H is held at the hardware-verified 2026-08-12 core pending the sound-regression resolution, so `TLCS900H.patch` does not describe the current tree. Linked from
 FluBBaOfWard/NGPGBA#6. Each patch applies to its component's pristine
 base below (verified by applying all five to fresh checkouts and
 building upstream NGPGBA standalone):
