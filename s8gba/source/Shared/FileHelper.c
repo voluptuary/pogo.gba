@@ -127,13 +127,21 @@ const PogoFile *getPogoFile() {
 		if (abi[2] == 0xFAB0BABE && abi[3] == 2 && abi[0] != 0 &&
 		    (abi[1] & 3) == 0 && abi[1] >= 0x08000000 && abi[0] <= 0x08E00000 && abi[1] <= 0x08E00000 - abi[0]) {
 			const char *s = (const char *)0x0203FC08;
+			const char *send = (const char *)0x02040000;	// end of the ABI string area in EWRAM
 			pogoFile.romPtr = (u8 *)abi[1];
 			pogoFile.size = abi[0];
 			memset(pogoFile.name, 0, sizeof(pogoFile.name));
-			while (*s) s++;				// Skip plugin name
-			s++;					// Skip '\0' and '/' separator is part of next string
-			if (*s == '/') s++;
-			strncpy(pogoFile.name, s, sizeof(pogoFile.name) - 1);
+			while (s < send && *s) s++;		// Skip plugin name
+			if (s < send) s++;			// Skip '\0' and '/' separator is part of next string
+			if (s < send && *s == '/') s++;
+			/* Keep the basename: name is 32 bytes and its extension
+			 * selects GG/SG/SC/Coleco mode (a truncated full path lost it). */
+			{
+				const char *base = s, *q;
+				for (q = s; q < send && *q; q++)
+					if (*q == '/' || *q == '\\') base = q + 1;
+				strncpy(pogoFile.name, base, sizeof(pogoFile.name) - 1);
+			}
 			return &pogoFile;
 		}
 	}

@@ -76,18 +76,27 @@ int updateStates(int index, int erase, int type) {
 	int total = totalStateSize;
 	u8 *src = BUFFER1+4; // Skip STATEID
 	u8 *dst = BUFFER1+4;
+	const u8 *limit = BUFFER1 + BUFFER1_SIZE;
+	const u8 *srcLimit = BUFFER1 + BUFFER1_SIZE;	// erase: trailing stays in BUFFER1
 	StateHeader *newData = (StateHeader *)BUFFER2;
 
 	// Skip ahead to where we want to write
 
 	int srcSize = ((StateHeader *)dst)->size;
 	int i = (type == ((StateHeader *)dst)->type)?0:-1;
-	while (i < index && srcSize) {	// While (looking for state) && (not out of data)
+	while (i < index && srcSize >= (int)sizeof(StateHeader) && dst + srcSize <= limit) {	// While (looking for state) && (not out of data)
 		dst += srcSize;
+		if (dst + sizeof(StateHeader) > limit) break;	// never dereference past the copy
 		srcSize = ((StateHeader *)dst)->size;
-		if (((StateHeader *)dst)->type == type)
+		if (srcSize >= (int)sizeof(StateHeader) && ((StateHeader *)dst)->type == type)
 			i++;
 	}
+	// Modified in this repository: a corrupt chain must not turn into
+	// negative sizes below (huge memcpy) or reads past the buffer.
+	if (srcSize && srcSize < (int)sizeof(StateHeader))
+		return 0;
+	if (dst + sizeof(StateHeader) > limit || dst + srcSize > limit)
+		return 0;
 	src = dst+srcSize;
 
 	// Write new data
@@ -99,6 +108,7 @@ int updateStates(int index, int erase, int type) {
 		if (total > GBA_SRAM_SIZE) // **OUT OF MEMORY**
 			return 0;
 		src = (u8 *)newData + newData->size;
+		srcLimit = BUFFER2 + BUFFER2_SIZE;	// trailing data is staged in BUFFER2
 		// Copy trailing data to 2nd buffer
 		memcpy(src, dst+((StateHeader *)dst)->size, total-i);
 		// Overwrite
@@ -106,15 +116,15 @@ int updateStates(int index, int erase, int type) {
 		dst += i;
 	}
 
-	srcSize = ((StateHeader *)src)->size;
+	srcSize = (src + sizeof(StateHeader) <= srcLimit) ? ((StateHeader *)src)->size : 0;
 
 	// Get trailing data
 
-	while (srcSize) {
+	while (srcSize >= (int)sizeof(StateHeader) && src + srcSize <= srcLimit) {
 		memcpy(dst, src, srcSize);
 		src += srcSize;
 		dst += srcSize;
-		srcSize = ((StateHeader *)src)->size;
+		srcSize = (src + sizeof(StateHeader) <= srcLimit) ? ((StateHeader *)src)->size : 0;
 	}
 	*(u32 *)dst = 0; // Terminate
 	*(u32 *)(dst+4) = 0xffffffff; // Terminate
