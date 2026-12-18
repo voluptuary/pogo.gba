@@ -755,6 +755,12 @@ static int save_file(void)
 {
     FIL fil;
     UINT nw = 0;
+    /* A load stopped at the 128K cap has no copy of the file's tail:
+     * saving over the original would destroy it silently. */
+    if (txt_truncated) {
+        str_copy(status_msg, "SAVE BLOCKED: FILE TRUNCATED", sizeof(status_msg));
+        return -1;
+    }
     if (f_open(&fil, cur_path, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK) return -1;
     FRESULT ok = f_write(&fil, txt_buf, txt_len, &nw);
     FRESULT cok = f_close(&fil);
@@ -1062,7 +1068,12 @@ static int run_main_menu(int in_editor)
                 "Save and exit", "Exit without saving"
             };
             int c = run_list_menu("Unsaved changes", confirm_items, 2, 0);
-            if (c == 0) { do_save(); return 1; }
+            if (c == 0) {
+                if (do_save() == 0) return 1;
+                /* Save failed: stay in the menu with the error visible
+                 * instead of exiting and losing the edits. */
+                prev = keys_now(); menu_frame(0); menu_lines_invalidate(); continue;
+            }
             if (c == 1) return 1;
             prev = keys_now(); menu_frame(0); menu_lines_invalidate(); continue;
         }
