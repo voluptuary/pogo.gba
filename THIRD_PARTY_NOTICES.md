@@ -71,7 +71,11 @@ component):
   `fontpal.bin designs.bin` (menu-icon/logo3D bins not embedded, icon-tile
   menu not carried over); upstream Rocket Games/Wisdom Tree mapper support
   kept from upstream. The upstream RTC clock menu is included as a text
-  menu entry (hidden when the game has no MBC3/HuC-3/TAMA5 clock).
+  menu entry (hidden when the game has no MBC3/HuC-3/TAMA5 clock). The
+  PogoShell ABI ROM-name walk is bounded and advances past the plugin
+  name's NUL before backtracking to the ROM basename, with a terminated
+  31-char copy; the re-appliable patch and rationale are in
+  `satoru/patches/README.md`.
 - **License:** GPL-2.0-or-later (see `satoru/LICENSE`)
 - **Original copyright notice retained (from upstream Satoru README, as
   imported into this repository):**
