@@ -6,6 +6,13 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 
 ## 1. Current task
 
+### Satoru v1.13 Merkin's Mix published (2026-12-17)
+
+- Upstream v1.12 → v1.13 subtree-merged (`2cc6fe0`, parents = previous HEAD + upstream tip `93e7a67`, history preserved): 4 upstream commits (Lucky Luke / Smurfs' Nightmare / Bugs Bunny sprite-DMA tile holds in `gamespecific.s` + VBlank OAM handling in `lcd.s`, GBC LCD colour documentation, VERSION v1.13). Merkin delta preserved: `config.h` resolved to our LF copy with VERSION v1.13 (only difference from upstream); README translations + RELEASE_NOTES remain excluded deletion-side; variant guardrail PASS against the upstream v1.13 Makefile; `Makefile` unchanged upstream in range (no new defines), PocketNES text menu untouched (no `ui.c` change in range).
+- Verified with the exact shipped bytes (clean rebuild ×2 both variants: EZ `d49776f6…`, SC `c6562951…`): dmg-acid2 pixel-identical to the published v1.12 binary on every lane (SC chis/sd/lite, EZ DE/Omega/Blue; identical 40.0/33.9/16.8/8.9% distribution, `load_failures=0`), cgb-acid2 identical on SC chis, in-game L+R menu capture differs from v1.12 only in the footer's version glyph (30 px in one 8×8 cell), and the exact release zip artifact boots to acid2.
+- Published **Satoru v1.13 Merkin's Mix** (regular release, tag `v1.13` = `2cc6fe0`; zip with both variants + LICENSES `036c900e…` download-verified; v1.12 release+tag deleted per the non-Atari sweep rule; 2600 GBA remains Latest). `current/satoru_ezflash.gba`/`satoru_supercard.gba` + build-all EXPECTED updated.
+- Hardware-only paths (WAITCNT/GPIO/RTC/rumble) remain `UNVERIFIED`: the upstream v1.13 sprite-DMA fixes were hardware-confirmed upstream, but our exact bytes are harness-tested only.
+
 ### GBAmp3 initial-load indicator + bounded staging (2026-12-17)
 
 - The startup directory search could run for a long time with a black screen (the plugin cleared VRAM and drew nothing until the browser was staged). `gbamp3/main.c` now draws a loading screen right after display init (`GBAmp3`, `LOADING`, a spinner centered between `LOADING` and the bottom directory line, and the directory currently being scanned); `loading_anim()` ticks from the `scan_dir`/`dir_has_mp3` readdir loops, throttled to one spinner step per 24 progress calls. The spinner is drawn as explicit 16x16 strokes (`-`, `\`, `|`, `/`) because the reduced font has no backslash glyph (tile 50 renders `$`; the Image plugin draws its spinner the same way).
