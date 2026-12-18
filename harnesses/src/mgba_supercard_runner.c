@@ -319,9 +319,14 @@ static int stage_kernel_in_sdram(const char *path, SuperCardModel *model) {
 }
 
 static PogoHWFaults *cleanup_hw_faults;
+static AudioWavCapture *cleanup_audio_capture;
 
 static void cleanup(struct mCore *core, SuperCardMGBABus *bus,
                     SuperCardModel *model, int config_initialized) {
+    /* Error paths after capture_begin leave the WAV open otherwise
+     * (the EZ runner aborts it in its cleanup too). */
+    if (cleanup_audio_capture && cleanup_audio_capture->file)
+        audio_capture_abort(cleanup_audio_capture);
     if (cleanup_hw_faults) {
         pogo_hw_faults_sram_stop(cleanup_hw_faults);
         cleanup_hw_faults = NULL;
@@ -504,6 +509,7 @@ int main(int argc, char **argv) {
         cleanup(core, &bus, &model, config_initialized);
         return 1;
     }
+    cleanup_audio_capture = &audio_capture;
     uint32_t start_frame = core->frameCounter(core);
     /* Optional GBA SRAM seed image (POGO_SRAM_SEED): copied into the
        emulated SRAM backing store before the run so plugin save-load

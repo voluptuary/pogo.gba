@@ -148,12 +148,13 @@ static uint32_t load_multiple(struct ARMCore *cpu, uint32_t address, int mask,
     if (active_adapter) {
         ++active_adapter->multi_loads;
         address = multi_address(address, mask, direction);
-        int step = (direction & LSM_D) ? -4 : 4;
+        /* mGBA computes the lowest address above and then walks ASCENDING
+         * (lowest register at the lowest address) for every LSM direction. */
         for (unsigned reg = 0; reg < 16; ++reg) if (mask & (1 << reg)) {
             uint32_t value;
             if (synthetic_read(address, 32, &value)) cpu->gprs[reg] = value;
             else if (active_adapter) ++active_adapter->delegated_reads;
-            address += (uint32_t)step;
+            address += WORD_SIZE_ARM;
         }
     }
     return next;
@@ -166,13 +167,13 @@ static uint32_t store_multiple(struct ARMCore *cpu, uint32_t address, int mask,
     if (active_adapter) {
         ++active_adapter->multi_stores;
         address = multi_address(address, mask, direction);
-        int step = (direction & LSM_D) ? -4 : 4;
+        /* Ascending for every LSM direction; see load_multiple above. */
         for (unsigned reg = 0; reg < 16; ++reg) if (mask & (1 << reg)) {
             uint32_t value = cpu->gprs[reg];
             if (reg == ARM_PC) value += WORD_SIZE_ARM;
             if (!synthetic_write(address, 32, value) && active_adapter)
                 ++active_adapter->delegated_writes;
-            address += (uint32_t)step;
+            address += WORD_SIZE_ARM;
         }
     }
     return next;

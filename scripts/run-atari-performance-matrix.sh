@@ -129,13 +129,13 @@ run_gate() {
     addr="$(address "$1")" || return
     printf '0x%X' $(( addr & 0x7FFF ))
   }
-  pc="$(offset program_counter)"
-  clk="$(offset clk)"
-  clkcount="$(offset clkcount)"
-  tv="$(offset tv_counter)"
-  ebeamy="$(offset ebeamy)"
-  hbeam="$(offset hbeam_state)"
-  vbeam="$(offset vbeam_state)"
+  pc="$(offset program_counter)" || true
+  clk="$(offset clk)" || true
+  clkcount="$(offset clkcount)" || true
+  tv="$(offset tv_counter)" || true
+  ebeamy="$(offset ebeamy)" || true
+  hbeam="$(offset hbeam_state)" || true
+  vbeam="$(offset vbeam_state)" || true
   riot_read="$(address riotRead)"
   riot_write="$(address riotWrite)"
   # run_gate is also called under `if !` (audio preflight), which disables
@@ -167,16 +167,16 @@ run_gate() {
     POGO_ATARI_EBEAMY_OFFSET="$ebeamy"
     POGO_ATARI_HBEAM_OFFSET="$hbeam"
     POGO_ATARI_VBEAM_OFFSET="$vbeam"
-    POGO_ATARI_RAM_OFFSET="$(offset theRam)"
-    POGO_ATARI_TIA_READ_OFFSET="$(offset tiaRead)"
-    POGO_ATARI_TIA_WRITE_OFFSET="$(offset tiaWrite)"
+    POGO_ATARI_RAM_OFFSET="$(offset theRam)" || true
+    POGO_ATARI_TIA_READ_OFFSET="$(offset tiaRead)" || true
+    POGO_ATARI_TIA_WRITE_OFFSET="$(offset tiaWrite)" || true
     POGO_ATARI_RIOT_READ_ADDR="$riot_read"
     POGO_ATARI_RIOT_WRITE_ADDR="$riot_write"
-    POGO_ATARI_A_OFFSET="$(offset accumulator)"
-    POGO_ATARI_X_OFFSET="$(offset x_register)"
-    POGO_ATARI_Y_OFFSET="$(offset y_register)"
-    POGO_ATARI_SP_OFFSET="$(offset stack_pointer)"
-    POGO_ATARI_SR_OFFSET="$(offset status_register)"
+    POGO_ATARI_A_OFFSET="$(offset accumulator)" || true
+    POGO_ATARI_X_OFFSET="$(offset x_register)" || true
+    POGO_ATARI_Y_OFFSET="$(offset y_register)" || true
+    POGO_ATARI_SP_OFFSET="$(offset stack_pointer)" || true
+    POGO_ATARI_SR_OFFSET="$(offset status_register)" || true
   )
   if [[ "${A26_MATRIX_BSCREEN_SYMBOL:-0}" == 1 ]]; then
     local bscreen
@@ -232,9 +232,9 @@ run_case() {
     local cap="$base/captures/${label}-r${replay}.ppm"
     run_gate "$log" "$cap"
 
-    start="$(grep 'atari_start precise=1' "$log" | tail -1)"
-    stop="$(grep 'atari_stop precise=1' "$log" | tail -1)"
-    probe="$(grep 'atari_probe_total ' "$log" | tail -1)"
+    start="$(grep 'atari_start precise=1' "$log" | tail -1)" || true
+    stop="$(grep 'atari_stop precise=1' "$log" | tail -1)" || true
+    probe="$(grep 'atari_probe_total ' "$log" | tail -1)" || true
     test -n "$start" -a -n "$stop" -a -n "$probe" || {
       echo "$label r$replay: missing precise gate or probe" >&2
       return 1
@@ -249,14 +249,14 @@ run_case() {
     start_tv="$(field tv_counter "$start")"
     stop_tv="$(field tv_counter "$stop")"
     total_cycles="$(field gba_cycles "$stop")"
-    fnv="$(grep -o 'fnv64=[0-9A-F]*' "$log" | tail -1 | cut -d= -f2)"
-    load="$(grep -o 'load_failures=[0-9]*' "$log" | tail -1 | cut -d= -f2)"
+    fnv="$(grep -o 'fnv64=[0-9A-F]*' "$log" | tail -1 | cut -d= -f2)" || true
+    load="$(grep -o 'load_failures=[0-9]*' "$log" | tail -1 | cut -d= -f2)" || true
     display="$(field display_calls "$probe")"
     local state_start state_stop video_start video_stop snapshot
-    state_start="$(grep 'atari_state edge=start' "$log" | tail -1 | cut -d' ' -f2-)"
-    state_stop="$(grep 'atari_state edge=stop' "$log" | tail -1 | cut -d' ' -f2-)"
-    video_start="$(grep 'atari_video_state edge=start' "$log" | tail -1 | cut -d' ' -f2-)"
-    video_stop="$(grep 'atari_video_state edge=stop' "$log" | tail -1 | cut -d' ' -f2-)"
+    state_start="$(grep 'atari_state edge=start' "$log" | tail -1 | cut -d' ' -f2-)" || true
+    state_stop="$(grep 'atari_state edge=stop' "$log" | tail -1 | cut -d' ' -f2-)" || true
+    video_start="$(grep 'atari_video_state edge=start' "$log" | tail -1 | cut -d' ' -f2-)" || true
+    video_stop="$(grep 'atari_video_state edge=stop' "$log" | tail -1 | cut -d' ' -f2-)" || true
     for snapshot in "$state_start" "$state_stop"; do
       if [[ "$snapshot" != *"riot_read_ewram="* ||
             "$snapshot" != *"riot_write_ewram="* ||

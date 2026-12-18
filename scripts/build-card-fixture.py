@@ -18,7 +18,7 @@ out.mkdir(parents=True, exist_ok=True)
 
 plugin_path = Path(os.environ.get("PLUGIN_GBA", ROOT / os.environ.get("PLUGIN_SOURCE_DIR", "2600gba") / "prototype.gba"))
 plugin = bytearray(plugin_path.read_bytes())
-rom = (ROOT / "test-roms/flappy.a26").read_bytes()
+rom = (ROOT / os.environ.get("PLUGIN_ROM", "test-roms/flappy.a26")).read_bytes()
 if len(rom) not in (2048, 4096, 8192, 16384):
     raise SystemExit("unsupported Atari ROM size")
 

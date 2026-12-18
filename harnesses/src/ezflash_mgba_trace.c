@@ -112,13 +112,14 @@ static uint32_t trace_load_multiple(struct ARMCore *cpu, uint32_t address,
         cpu, address, mask, direction, cycle_counter);
     int count = 0;
     for (unsigned reg = 0; reg < 16; ++reg) count += (mask >> reg) & 1;
-    int offset = (direction & LSM_D) ? -4 : 4;
     if (direction & LSM_D) address -= ((uint32_t)count << 2) - 4u;
-    if (direction & LSM_B) address += (uint32_t)offset;
+    if (direction & LSM_B) address += (direction & LSM_D) ? (uint32_t)-4 : 4u;
+    /* The address above is the lowest one: mGBA walks ascending for
+     * every LSM direction (lowest register at the lowest address). */
     for (unsigned reg = 0; reg < 16; ++reg) {
         if (!(mask & (1 << reg))) continue;
         record_callback_access(cpu, address, cpu->gprs[reg], 32, 0);
-        address += (uint32_t)offset;
+        address += 4u;
     }
     return next;
 }
@@ -147,15 +148,15 @@ static uint32_t trace_store_multiple(struct ARMCore *cpu, uint32_t address,
     uint32_t base_address = address;
     int count = 0;
     for (unsigned reg = 0; reg < 16; ++reg) count += (mask >> reg) & 1;
-    int offset = (direction & LSM_D) ? -4 : 4;
     if (direction & LSM_D) address -= ((uint32_t)count << 2) - 4u;
-    if (direction & LSM_B) address += (uint32_t)offset;
+    if (direction & LSM_B) address += (direction & LSM_D) ? (uint32_t)-4 : 4u;
+    /* Ascending for every LSM direction; see trace_load_multiple. */
     for (unsigned reg = 0; reg < 16; ++reg) {
         if (!(mask & (1 << reg))) continue;
         uint32_t value = cpu->gprs[reg];
         if (reg == ARM_PC) value += WORD_SIZE_ARM;
         record_callback_access(cpu, address, value, 32, 1);
-        address += (uint32_t)offset;
+        address += 4u;
     }
     uint32_t next = active_trace->original_store_multiple(
         cpu, base_address, mask, direction, cycle_counter);

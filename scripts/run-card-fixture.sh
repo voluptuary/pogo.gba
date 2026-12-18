@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 export PLUGIN_NAME="${PLUGIN_NAME:-a26}"
 export PLUGIN_SOURCE_DIR="${PLUGIN_SOURCE_DIR:-2600gba}"
 
-PLUGIN_GBA="${PLUGIN_SOURCE_DIR}/prototype.gba" python3 scripts/build-card-fixture.py
+PLUGIN_GBA="${PLUGIN_GBA:-${PLUGIN_SOURCE_DIR}/prototype.gba}" python3 scripts/build-card-fixture.py
 seconds="${1:-5}"
 export SDL_AUDIODRIVER="${SDL_AUDIODRIVER:-dummy}"
 log="$(mktemp)"

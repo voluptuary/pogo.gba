@@ -36,7 +36,7 @@ mkdir -p "$out" work/ngp-test
 
 rom="${NGPGBA_ROM:-}"
 if [[ -z "$rom" ]]; then
-  rom="$(find work/ngp-test -maxdepth 1 \( -iname '*.ngc' -o -iname '*.ngp' \) | head -1)"
+  rom="$(find work/ngp-test -maxdepth 1 \( -iname '*.ngc' -o -iname '*.ngp' \) -print -quit)"
 fi
 [[ -n "$rom" && -f "$rom" ]] || { echo "no test ROM: set NGPGBA_ROM or place an extracted ROM in work/ngp-test/ (e.g. sourced from the Internet Archive; owner test ROMs are no longer kept in the tree)" >&2; exit 2; }
 echo "test ROM: $rom ($(basename "$rom"))"

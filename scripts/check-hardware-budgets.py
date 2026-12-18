@@ -71,16 +71,17 @@ def main():
             continue
         checked += 1
         syms = symbols(elf)
-        # Overflow checks run over the unfiltered address range; the range
-        # filters below are only for reporting the top symbol.
-        iwram_all = [v for v in syms.values() if 0x03000000 <= v < IWRAM_END]
-        ewram_all = [v for v in syms.values() if 0x02000000 <= v < EWRAM_END]
-        iwram = iwram_all
-        ewram = ewram_all
-        if iwram_all and max(iwram_all) > IWRAM_END:
-            failures.append(f"{name}: IWRAM symbol above {IWRAM_END:#x}")
-        if ewram_all and max(ewram_all) > EWRAM_END:
-            failures.append(f"{name}: EWRAM symbol above {EWRAM_END:#x}")
+        # In-range symbols for the top-symbol report. Overflow is any symbol
+        # inside the region's address space past its end (the end marker
+        # itself, e.g. __iwram_end, may equal the limit).
+        iwram = [v for v in syms.values() if 0x03000000 <= v < IWRAM_END]
+        ewram = [v for v in syms.values() if 0x02000000 <= v < EWRAM_END]
+        iwram_over = [v for v in syms.values() if IWRAM_END < v < 0x04000000]
+        ewram_over = [v for v in syms.values() if EWRAM_END < v < 0x03000000]
+        if iwram_over:
+            failures.append(f"{name}: IWRAM symbol above {IWRAM_END:#x}: {max(iwram_over):#010x}")
+        if ewram_over:
+            failures.append(f"{name}: EWRAM symbol above {EWRAM_END:#x}: {max(ewram_over):#010x}")
         if "__sp_usr" in syms and "__data_end__" in syms:
             headroom = syms["__sp_usr"] - syms["__data_end__"]
             status = "OK" if headroom >= STACK_FLOOR else "FAIL"

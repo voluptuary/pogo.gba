@@ -80,6 +80,11 @@ int main(int argc, char **argv) {
 	fseek(f, 0, SEEK_END);
 	long size = ftell(f);
 	fseek(f, 0, SEEK_SET);
+	if (size < 0) {
+		fprintf(stderr, "cannot size ROM: %s\n", rom_path);
+		fclose(f);
+		return 2;
+	}
 	std::vector<u8> rom((size_t)size);
 	if (size > 0 && fread(rom.data(), 1, (size_t)size, f) != (size_t)size) {
 		fprintf(stderr, "short read on ROM: %s\n", rom_path);
@@ -150,6 +155,10 @@ int main(int argc, char **argv) {
 	if (getenv("GEARSYSTEM_DUMP_VRAM") != nullptr) {
 		u8 *vram = core.GetVideo()->GetVRAM();
 		FILE *vf = fopen(getenv("GEARSYSTEM_DUMP_VRAM"), "wb");
+		if (vf == nullptr) {
+			fprintf(stderr, "cannot write VRAM dump: %s\n", getenv("GEARSYSTEM_DUMP_VRAM"));
+			return 2;
+		}
 		fwrite(vram, 1, 0x4000, vf);
 		fclose(vf);
 		u8 *cram = core.GetVideo()->GetCRAM();
@@ -177,6 +186,10 @@ int main(int argc, char **argv) {
 	if (wav_samples != nullptr) {
 		// Gearsystem output sample rate: 44100 Hz stereo s16 (core default).
 		FILE *wf = fopen(getenv("GEARSYSTEM_DUMP_WAV"), "wb");
+		if (wf == nullptr) {
+			fprintf(stderr, "cannot write WAV dump: %s\n", getenv("GEARSYSTEM_DUMP_WAV"));
+			return 2;
+		}
 		uint32_t data_bytes = (uint32_t)(wav_samples->size() * 2);
 		fwrite("RIFF", 1, 4, wf);
 		uint32_t riff_size = 36 + data_bytes;

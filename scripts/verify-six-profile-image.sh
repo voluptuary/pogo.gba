@@ -65,13 +65,15 @@ run_profile() {
   before="$(sha256sum "$run_image" | awk '{print $1}')"
   test "$before" = "$base_hash"
   fsck.exfat -n "$run_image" >/dev/null
+  local -a run_args=("$kernel" "$frames" "$run_image" "$capture")
+  [[ -z "$events" ]] || run_args+=("$events")
   if [[ "$kind" == ez ]]; then
     POGO_EZ_TRACE_PC=1 build/harness-cmake/ezflash-mgba-runner \
-      "$kernel" "$frames" "$run_image" "$capture" "$events" >"$log" || true
+      "${run_args[@]}" >"$log" || true
     awk '/^profile_kernel=/ && /[[:space:]]failures=0([[:space:]]|$)/ && /[[:space:]]commands=[1-9]/ && /[[:space:]]blocks_read=[1-9]/ && /[[:space:]]psram_reads=[1-9]/ {ok=1} END {exit !ok}' "$log"
   else
     POGO_SUPERCARD_BOARD="$board" build/harness-cmake/supercard-mgba-runner \
-      "$kernel" "$frames" "$run_image" "$capture" "$events" >"$log" || true
+      "${run_args[@]}" >"$log" || true
     grep -qE 'region=cartridge' "$log"
     awk '/^sd_protocol / && /decoded_commands=[1-9]/ && /block_loads=[1-9]/ && /load_failures=0([[:space:]]|$)/ {ok=1} END {exit !ok}' "$log"
     grep -qE 'write_failures=0' "$log"

@@ -64,10 +64,10 @@ runner=build/harness-cmake/supercard-mgba-runner
 [[ -x "$runner" ]] || cmake -S harnesses -B build/harness-cmake -G Ninja >/dev/null
 cmake --build build/harness-cmake --target supercard-mgba-runner -j2 >/dev/null
 rm -f "$out/run.ppm"
+rc=0
 POGO_SUPERCARD_BOARD="${POGO_SUPERCARD_BOARD:-chis}" "$runner" \
   vendor/offline/kernels/superfw-chis-v8.4.3-superfw.fw \
-  "$frames" "$img" "$out/run.ppm" "$taps" >"$out/run.log" 2>&1
-rc=$?
+  "$frames" "$img" "$out/run.ppm" "$taps" >"$out/run.log" 2>&1 || rc=$?
 if [[ $rc -ne 0 && $rc -ne 124 ]]; then
   echo "FAIL: runner exited $rc (see $out/run.log)"; exit 1
 fi
