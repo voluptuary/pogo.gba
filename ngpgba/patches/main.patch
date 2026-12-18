@@ -1,5 +1,4 @@
 diff --git a/source/FileHandling.c b/source/FileHandling.c
-index af125aa..d6a67b2 100644
 --- a/source/FileHandling.c
 +++ b/source/FileHandling.c
 @@ -1,3 +1,4 @@
@@ -7,7 +6,7 @@ index af125aa..d6a67b2 100644
  #include <gba.h>
  #include <string.h>
  
-@@ -27,9 +28,9 @@ EWRAM_BSS ConfigData cfg;
+@@ -27,9 +28,9 @@
  //---------------------------------------------------------------------------------
  void applyConfigData(void) {
  	emuSettings  = cfg.emuSettings & ~EMUSPEED_MASK; // Clear speed setting.
@@ -20,7 +19,7 @@ index af125aa..d6a67b2 100644
  	gConfig      = cfg.config;
  	int mach     = gConfig & 3;
  	if (mach == 3) mach = 0;
-@@ -100,7 +101,7 @@ bool updateSettingsFromNGP() {
+@@ -100,7 +101,7 @@
  		val = t9LoadBX(0x6F94) & 7;
  		if (cfg.palette != val) {
  			cfg.palette = val;
@@ -30,7 +29,6 @@ index af125aa..d6a67b2 100644
  		}
  	}
 diff --git a/source/Gfx.s b/source/Gfx.s
-index f08e2f8..57c28b3 100644
 --- a/source/Gfx.s
 +++ b/source/Gfx.s
 @@ -1,3 +1,7 @@
@@ -41,7 +39,7 @@ index f08e2f8..57c28b3 100644
  #ifdef __arm__
  
  #include "Shared/gba_asm.h"
-@@ -368,15 +372,11 @@ vblIrqHandler:
+@@ -368,15 +372,11 @@
  	mov r0,r0,lsr#16
  	strh r0,[r5,#REG_WIN0V]
  
@@ -62,7 +60,7 @@ index f08e2f8..57c28b3 100644
  
  	bl scanKeys
  	bl soundRender
-@@ -420,8 +420,13 @@ endFrameGfx:				;@ Called just before screen end (~line 152)	(r0-r3 safe to use)
+@@ -420,8 +420,13 @@
  	str r0,tmpScroll
  	str r1,dmaScroll
  
@@ -79,7 +77,6 @@ index f08e2f8..57c28b3 100644
  	ldmfd sp!,{lr}
  	bx lr
 diff --git a/source/Gui.c b/source/Gui.c
-index 7130f69..9bc0802 100644
 --- a/source/Gui.c
 +++ b/source/Gui.c
 @@ -1,3 +1,5 @@
@@ -88,7 +85,7 @@ index 7130f69..9bc0802 100644
  #include <gba.h>
  #include <string.h>
  
-@@ -203,6 +205,7 @@ void nullUIDebug(int key) {
+@@ -203,6 +205,7 @@
  void resetConsole() {
  	checkMachine();
  	loadCart();
@@ -97,7 +94,6 @@ index 7130f69..9bc0802 100644
  
  void updateGameInfo() {
 diff --git a/source/bios.c b/source/bios.c
-index 3c539ee..30cf914 100644
 --- a/source/bios.c
 +++ b/source/bios.c
 @@ -1,3 +1,4 @@
@@ -105,7 +101,7 @@ index 3c539ee..30cf914 100644
  //
  //  bios.c
  //  NGPGBA
-@@ -272,6 +273,7 @@ bool installHleBios(u8 *ngpBios) {
+@@ -272,6 +273,7 @@
  	// Default Interrupt handler
  	ngpBios[0x23DF] = 0x07;		// RETI
  	// System calls patch
@@ -113,11 +109,11 @@ index 3c539ee..30cf914 100644
  	ngpBios[0x1032] = 0x0E;		// RET
  	ngpBios[0x1033] = 0x0E;		// RET
  	ngpBios[0x27A4] = 0x68;		// - JR 0xFE (Infinite loop!) VECT_SHUTDOWN
-@@ -344,6 +346,7 @@ void resetHleBios(NgpHeader *cartHeader) {
+@@ -344,6 +346,7 @@
  	i = (4<<i)+2;					// 0x0A, 0x12 & 0x22
  	t9StoreBX(i, 0x6E86);			// Last Flash Block index
  	t9StoreBX(1, 0x6E87);			// Flash Manufacturer
-+	t9StoreBX(1, 0x6E88);			// 0x01 Written at reset (per Docs/ngpctech.txt)
++	t9StoreBX(0x01, 0x6E88);			// 0x01 Written at reset (per Docs/ngpctech.txt)
  
  	t9StoreWX(0x03FF, 0x6F80);		// Lots of battery power!
  

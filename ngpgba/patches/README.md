@@ -1,6 +1,6 @@
 # Upstream patches for FluBBa's NGPGBA components
 
-Current as of NGPGBA v0.6.9 downstream (2026-12-18); TLCS900H is held at the hardware-verified 2026-08-12 core pending the sound-regression resolution, so `TLCS900H.patch` does not describe the current tree. Linked from
+Current as of NGPGBA v0.6.4 downstream (2026-12-18). Linked from
 FluBBaOfWard/NGPGBA#6. Each patch applies to its component's pristine
 base below (verified by applying all five to fresh checkouts and
 building upstream NGPGBA standalone):
@@ -13,8 +13,8 @@ building upstream NGPGBA standalone):
 
 Contents are fixes to upstream code only (flash/BIOS/SRAM handling,
 `encode_r0_pc` fast path, GAS section attributes, timers while halted,
-bounds checks). Downstream-only work is excluded (PocketNES menu
-standardization, personal defaults, Z80 poll-slice skip, flash
+TLCS900H MUL/DIV operand order, bounds checks). Downstream-only work is
+excluded (PocketNES menu standardization, personal defaults, flash
 overlay/MB layout, DSSMM plugin wiring, crt0 hook, version strings) and
 remains in this repository. The flash word-program path and the
 HI-chip completion were removed from the patch set (untested: no game
@@ -22,8 +22,3 @@ or test ROM exercises them). For licenses see
 `THIRD_PARTY_NOTICES.md` in the repository root (NGPGBA entry); the
 patch files themselves carry per-file "Modified in this repository"
 notices matching the downstream tree.
-
-> Note (2026-12-18): the plugin tree was rebuilt from the hardware-verified v0.6.3 base
-> with FluBBa's upstream 32ca6f1 / TLCS900H 1247a66 changes and this repository's
-> verified fixes. These patch files describe the last upstream-facing set and are
-> pending regeneration against the rebuilt tree.
