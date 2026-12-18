@@ -2374,15 +2374,22 @@ int main(void)
         char start_dir[PATH_CAP];
         str_copy(start_dir, "/", sizeof(start_dir));
         if (abi_path[0]) {
-            const char *slash = NULL;
-            for (const char *s = abi_path; *s; s++) if (*s == '/') slash = s;
-            if (slash && slash != abi_path) {
-                int n = (int)(slash - abi_path);
-                if (n >= (int)sizeof(start_dir)) n = (int)sizeof(start_dir) - 1;
-                for (int i = 0; i < n; i++) start_dir[i] = abi_path[i];
-                start_dir[n] = 0;
-            } else if (slash == abi_path) {
-                str_copy(start_dir, "/", sizeof(start_dir));
+            FILINFO fi;
+            if (f_stat(abi_path, &fi) == FR_OK && (fi.fattrib & AM_DIR)) {
+                /* Some kernels pass the file's directory, not the
+                 * full file path: use it as-is. */
+                str_copy(start_dir, abi_path, sizeof(start_dir));
+            } else {
+                const char *slash = NULL;
+                for (const char *s = abi_path; *s; s++) if (*s == '/') slash = s;
+                if (slash && slash != abi_path) {
+                    int n = (int)(slash - abi_path);
+                    if (n >= (int)sizeof(start_dir)) n = (int)sizeof(start_dir) - 1;
+                    for (int i = 0; i < n; i++) start_dir[i] = abi_path[i];
+                    start_dir[n] = 0;
+                } else if (slash == abi_path) {
+                    str_copy(start_dir, "/", sizeof(start_dir));
+                }
             }
             if (start_dir[0] != '/') {
                 char tmp[PATH_CAP];
@@ -2403,11 +2410,30 @@ int main(void)
         for (int i = 0; i < entry_count && !have_sel; i++)
             if (name_matches_want(entries[i].name, abi_file) ||
                 name_matches_want(entries[i].name, path_base)) have_sel = 1;
-        /* No card-wide walk: with a kernel path we only ever scan that
-         * directory above. When the path is missing (appended launches)
-         * the file could be anywhere, so try just the standard music
-         * roots, not the whole tree. */
-        if (!have_sel && !abi_path[0]) {
+        /* No card-wide walk. With a kernel path, probe only the immediate
+         * subdirectories of the staged directory (the path can point one
+         * level above the file, or be truncated); without one, try the
+         * standard music roots. Both are bounded. */
+        if (!have_sel && abi_path[0]) {
+            DIR d;
+            FILINFO fno;
+            if (f_opendir(&d, start_dir) == FR_OK) {
+                int checked = 0;
+                while (checked < 64) {
+                    loading_anim(start_dir);
+                    if (f_readdir(&d, &fno) != FR_OK || fno.fname[0] == 0) break;
+                    if (!(fno.fattrib & AM_DIR) || fno.fname[0] == '.') continue;
+                    char sub[PATH_CAP];
+                    str_copy(sub, start_dir, sizeof(sub));
+                    if (sub[0] == 0 || sub[strlen(sub) - 1] != '/')
+                        str_append(sub, sizeof(sub), "/");
+                    str_append(sub, sizeof(sub), fno.fname);
+                    checked++;
+                    if (dir_has_mp3(sub, want)) { scan_dir(sub); break; }
+                }
+                f_closedir(&d);
+            }
+        } else if (!have_sel) {
             static const char *const roots[] = { "/MUSIC", "/MP3", "/MEDIA", "/AUDIO", "/ROMS" };
             for (unsigned r = 0; r < sizeof(roots) / sizeof(roots[0]); r++)
                 if (dir_has_mp3(roots[r], want)) { scan_dir(roots[r]); break; }
