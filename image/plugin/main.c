@@ -23,7 +23,7 @@
 
 #ifndef IMAGE_VERSION_STRING
 /* Keep in sync with the image-v<version> release tag. */
-#define IMAGE_VERSION_STRING "1.0.3"
+#define IMAGE_VERSION_STRING "1.0.4"
 #endif
 #ifndef IMAGE_BUILD_NUMBER
 #define IMAGE_BUILD_NUMBER 0
