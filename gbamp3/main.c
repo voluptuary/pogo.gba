@@ -587,16 +587,41 @@ static void loading_screen(void)
     draw_str(92, 84, "LOADING", TEXT_NORMAL, 1);
 }
 
+/* Spinner drawn as explicit strokes: the reduced font has no
+ * backslash glyph (its tile renders '$'), so the fourth frame is
+ * drawn directly. 16x16 cell, 2px strokes; frames '-', '\', '|', '/'. */
+static void draw_spinner(int x, int y, int frame, uint16_t fg)
+{
+    int i;
+    switch (frame & 3) {
+    case 0: /* '-' */
+        fill_rect(x, y + 6, 16, 4, fg);
+        break;
+    case 1: /* '\' */
+        for (i = 0; i < 8; i++) {
+            fill_rect(x + i * 2, y + i * 2, 2, 2, fg);
+            if (i < 7) fill_rect(x + i * 2, y + i * 2 + 2, 2, 2, fg);
+        }
+        break;
+    case 2: /* '|' */
+        fill_rect(x + 6, y, 4, 16, fg);
+        break;
+    default: /* '/' */
+        for (i = 0; i < 8; i++) {
+            fill_rect(x + i * 2, y + 14 - i * 2, 2, 2, fg);
+            if (i < 7) fill_rect(x + i * 2, y + 12 - i * 2, 2, 2, fg);
+        }
+        break;
+    }
+}
+
 static void loading_anim(const char *dir)
 {
     if (++load_anim_count < LOAD_ANIM_STEPS) return;
     load_anim_count = 0;
-    /* No backslash glyph in the reduced font (it renders as '$'), so
-     * the spinner is the three safe strokes. */
-    static const char spin_chars[3] = {'|', '/', '-'};
-    if (++load_spin >= 3) load_spin = 0;
+    load_spin = (uint8_t)((load_spin + 1) & 3);
     fill_rect(112, 107, 16, 16, MENU_BG);
-    draw_char(112, 107, spin_chars[load_spin], TEXT_HILITE, 2);
+    draw_spinner(112, 107, load_spin, TEXT_HILITE);
     if (dir && (!load_dir_valid || strcmp_n(dir, load_dir_shown) != 0)) {
         char tmp[30];
         sanitize_to_ascii(tmp, sizeof(tmp), dir);
