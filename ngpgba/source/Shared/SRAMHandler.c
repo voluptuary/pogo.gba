@@ -105,6 +105,13 @@ int updateStates(int index, int erase, int type) {
 		if (srcSize >= (int)sizeof(StateHeader) && ((StateHeader *)dst)->type == type)
 			i++;
 	}
+	// Modified in this repository: the walk can stop on a corrupt entry
+	// (too small, or past the copy). Using that size below made `total`
+	// negative and turned the trailing memcpy into a huge copy.
+	if (srcSize && srcSize < (int)sizeof(StateHeader))
+		return 0;
+	if (dst + sizeof(StateHeader) > limit || dst + srcSize > limit)
+		return 0;
 	src = dst+srcSize;
 
 	// Write new data
@@ -124,7 +131,7 @@ int updateStates(int index, int erase, int type) {
 		dst += i;
 	}
 
-	srcSize = ((StateHeader *)src)->size;
+	srcSize = (src + sizeof(StateHeader) <= srcLimit) ? ((StateHeader *)src)->size : 0;
 
 	// Get trailing data
 
