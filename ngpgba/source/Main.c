@@ -1,3 +1,5 @@
+// Modified in this repository: unconditional HLE BIOS install fallback
+// when initFileHelper finds no appended ROMs (see main()).
 #include <gba.h>
 #include <string.h>
 

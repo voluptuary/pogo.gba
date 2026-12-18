@@ -22,3 +22,8 @@ or test ROM exercises them). For licenses see
 `THIRD_PARTY_NOTICES.md` in the repository root (NGPGBA entry); the
 patch files themselves carry per-file "Modified in this repository"
 notices matching the downstream tree.
+
+> Note (2026-12-18): the plugin tree was rebuilt from the hardware-verified v0.6.3 base
+> with FluBBa's upstream 32ca6f1 / TLCS900H 1247a66 changes and this repository's
+> verified fixes. These patch files describe the last upstream-facing set and are
+> pending regeneration against the rebuilt tree.
