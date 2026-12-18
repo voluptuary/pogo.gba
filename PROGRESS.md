@@ -13,7 +13,7 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 - Path fix from the owner report (file at `\Music\A Perfect Circle\aMOTION\...mp3` staged `\Music\A Perfect Circle` with "no files found"): the ABI path can name the file's directory or a level above it, so the old blind dirname could land one level too high. Diagnostic run with the ABI path one level above the file now stages `aMOTION` and lists the file.
 - The browser's control/status line above the version footer is now centered (was left-justified at x=8).
 - Verified: clean build; harness flow PASS (browser stages `/ROMS`, plays `test.mp3`); captures confirm the centered status line (`x=24..215`, center 120) and the loading layout (title y44-59, `LOADING` y84-91, spinner cell y107-122 centered in the 92-137 gap, path y138-145, no `SCANNING CARD`); `check-hardware-budgets.py` PASS (gbamp3 IWRAM headroom 3432 B).
-- Not released: `current/mp3.gba` and the build-all EXPECTED entry stay at v1.0.7 (`957d451b…`) until a GBAmp3 release is directed; build-all reports gbamp3 mismatched by design meanwhile.
+- Published **GBAmp3 MP3 Player v1.0.8** (tag `gbamp3-v1.0.8` = `c80b290`; clean rebuild ×2 reproduced `5a8c4290…`; exact zip artifact boot-tested on the SuperCard/Chis harness; regular release, `--latest=false` so 2600 GBA remains Latest; zip via packager; re-encoder asset carried over unchanged (`b56efe01…`); v1.0.7 release+tag deleted per the non-Atari sweep rule). `current/mp3.gba` + EXPECTED updated; the downloaded v1.0.8 zip binary re-hashes to `5a8c4290…`.
 
 ### NGPGBA upstream patch refresh (2026-12-17)
 
