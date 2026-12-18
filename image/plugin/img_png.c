@@ -33,10 +33,13 @@ typedef struct {
 } PngDec;
 
 /* Big buffers live in the shared decoder scratch arena (see
- * img_reader.h): window 32K | cur 32K+1 | prev 32K | rowpx 8K. */
+ * img_reader.h): window 32K | cur 32K+1 | prev 32K | rowpx 8K.
+ * cur is offset by 3 so raw (cur+1) and prev are both 4-byte aligned:
+ * memcpy(prev, raw, rowbytes) then uses the word path instead of the
+ * byte loop (cur 32771..65539, prev 65540..98307, rowpx at 98308). */
 #define png_window (img_scratch + 0)
-#define png_cur (img_scratch + 32768)
-#define png_prev (img_scratch + 65537)
+#define png_cur (img_scratch + 32771)
+#define png_prev (img_scratch + 65540)
 #define png_rowpx ((uint16_t *)(img_scratch + 98308))
 /* Sample-plan xs sit right after rowpx (8K). */
 #define png_xs ((int *)(img_scratch + 106500))

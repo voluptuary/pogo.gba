@@ -265,6 +265,7 @@ int img_gif_decode(ImgReader *r, ImgSink sink, void *ctx, ImgInfo *out)
         if (marker == 0x2C) { /* image descriptor */
             uint8_t desc[9];
             uint16_t pal_local[256];
+            memset(pal_local, 0, sizeof(pal_local)); /* codes may exceed a small local table */
             const uint16_t *pal;
             int packed, has_lct, interlace, min_code;
             if (img_read_exact(r, desc, 9) != 0) return IMG_ERR_FORMAT;

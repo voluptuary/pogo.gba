@@ -879,7 +879,7 @@ static int name_match_kernel(const char *entry, const char *abi)
 
 static BrowserEntry found_entry __attribute__((section(".sbss"), aligned(4)));
 static int scan_budget;
-static char scan_queue[24][128] __attribute__((section(".sbss"), aligned(4)));
+static char scan_stack[128][128] __attribute__((section(".sbss"), aligned(4)));
 
 static int try_direct_paths(const char *name)
 {
@@ -908,65 +908,76 @@ static int try_direct_paths(const char *name)
     return 0;
 }
 
-static int scan_bfs(const char *want)
+/* Depth-first card scan. The previous breadth-first version kept a
+ * 24-entry queue that was never reused, so on a card with more than
+ * ~23 folders every later folder (and its images) was silently never
+ * scanned. A DFS stack reuses its slots; children are collected and
+ * the directory closed before descending (FatFs DIRs share the sector
+ * window). Depth and the visited budget stay as before. */
+static int scan_dfs(const char *want)
 {
-    int qh = 0, qt = 0;
-    scan_queue[qt][0] = '/';
-    scan_queue[qt][1] = 0;
-    qt++;
-    for (int depth = 0; depth <= 3; depth++) {
-        int level_end = qt;
-        while (qh < level_end) {
-            const char *dir = scan_queue[qh++];
-            fill_rect(8, 84, 224, 10, MENU_BG);
-            draw_str(8, 84, dir, TEXT_NORMAL, 1);
-            DIR d;
-            if (f_opendir(&d, dir) != FR_OK) continue;
-            FILINFO fno;
-            for (;;) {
-                FRESULT fr;
-                if (scan_budget-- <= 0) break;
-                fr = f_readdir(&d, &fno);
-                if (fr != FR_OK || fno.fname[0] == 0) break;
-                if (fno.fattrib & AM_DIR) {
-                    int is_dot = fno.fname[0] == '.' &&
-                                 (fno.fname[1] == 0 || (fno.fname[1] == '.' && fno.fname[2] == 0));
-                    int is_system = (depth == 0 && name_equal_ci(fno.fname, "SYSTEM"));
-                    if (!is_dot && !is_system && depth < 3 && qt < 24) {
-                        char *sub = scan_queue[qt];
-                        int o = 0;
-                        for (const char *s = dir; *s && o < 120; s++) sub[o++] = *s;
-                        if (o && sub[o - 1] != '/') sub[o++] = '/';
-                        for (const char *s = fno.fname; *s && o < 126; s++) sub[o++] = *s;
-                        sub[o] = 0;
-                        if (strlen(sub) < 126) qt++;
-                    }
-                    continue;
+    int sp = 0, visited = 0;
+    scan_stack[sp][0] = '/';
+    scan_stack[sp][1] = 0;
+    sp++;
+    while (sp > 0 && visited < 4096) {
+        char dir[128];
+        const char *s0 = scan_stack[--sp];
+        int o0 = 0;
+        while (s0[o0] && o0 < 127) { dir[o0] = s0[o0]; o0++; }
+        dir[o0] = 0;
+        visited++;
+        fill_rect(8, 84, 224, 10, MENU_BG);
+        draw_str(8, 84, dir, TEXT_NORMAL, 1);
+        int slashes = 0;
+        for (const char *s = dir; *s; s++) if (*s == '/') slashes++;
+        int is_root = (dir[0] == '/' && dir[1] == 0);
+        DIR d;
+        if (f_opendir(&d, dir) != FR_OK) continue;
+        FILINFO fno;
+        for (;;) {
+            FRESULT fr;
+            if (scan_budget-- <= 0) { f_closedir(&d); return 0; }
+            fr = f_readdir(&d, &fno);
+            if (fr != FR_OK || fno.fname[0] == 0) break;
+            if (fno.fattrib & AM_DIR) {
+                int is_dot = fno.fname[0] == '.' &&
+                             (fno.fname[1] == 0 || (fno.fname[1] == '.' && fno.fname[2] == 0));
+                int is_system = (is_root && name_equal_ci(fno.fname, "SYSTEM"));
+                if (!is_dot && !is_system && slashes <= 3 && sp < 128) {
+                    char *sub = scan_stack[sp];
+                    int o = 0;
+                    for (const char *s = dir; *s && o < 120; s++) sub[o++] = *s;
+                    if (o && sub[o - 1] != '/') sub[o++] = '/';
+                    for (const char *s = fno.fname; *s && o < 126; s++) sub[o++] = *s;
+                    sub[o] = 0;
+                    if (strlen(sub) < 126) sp++;
                 }
-                const char *name = fno.fname;
-                if (!is_image_name(name)) continue;
-                {
-                    size_t dirlen = strlen(dir);
-                    size_t need = dirlen + ((dirlen && dir[dirlen - 1] != '/') ? 1u : 0u) + strlen(name);
-                    if (need >= 126) continue;
-                }
-                int is_match = (want && name_match_kernel(name, want));
-                if (!is_match && entry_count >= MAX_ENTRIES) continue;
-                BrowserEntry *e = is_match ? &found_entry : &entries[entry_count];
-                int o = 0;
-                for (const char *s = dir; *s && o < 120; s++) e->path[o++] = *s;
-                if (o && e->path[o - 1] != '/') e->path[o++] = '/';
-                for (const char *s = name; *s && o < 126; s++) e->path[o++] = *s;
-                e->path[o] = 0;
-                o = 0;
-                for (const char *s = name; *s && o < 46; s++) e->name[o++] = *s;
-                e->name[o] = 0;
-                e->size = fno.fsize;
-                if (!is_match) entry_count++;
-                else { f_closedir(&d); return 1; }
+                continue;
             }
-            f_closedir(&d);
+            const char *name = fno.fname;
+            if (!is_image_name(name)) continue;
+            {
+                size_t dirlen = strlen(dir);
+                size_t need = dirlen + ((dirlen && dir[dirlen - 1] != '/') ? 1u : 0u) + strlen(name);
+                if (need >= 126) continue;
+            }
+            int is_match = (want && name_match_kernel(name, want));
+            if (!is_match && entry_count >= MAX_ENTRIES) continue;
+            BrowserEntry *e = is_match ? &found_entry : &entries[entry_count];
+            int o = 0;
+            for (const char *s = dir; *s && o < 120; s++) e->path[o++] = *s;
+            if (o && e->path[o - 1] != '/') e->path[o++] = '/';
+            for (const char *s = name; *s && o < 126; s++) e->path[o++] = *s;
+            e->path[o] = 0;
+            o = 0;
+            for (const char *s = name; *s && o < 46; s++) e->name[o++] = *s;
+            e->name[o] = 0;
+            e->size = fno.fsize;
+            if (!is_match) entry_count++;
+            else { f_closedir(&d); return 1; }
         }
+        f_closedir(&d);
     }
     return 0;
 }
@@ -975,7 +986,7 @@ static int scan_card(const char *want)
 {
     entry_count = 0;
     scan_budget = 200000;
-    return scan_bfs(want);
+    return scan_dfs(want);
 }
 
 static void draw_scanning(void)
@@ -1096,6 +1107,7 @@ int main(void)
             char buf[80];
             int i;
             for (i = 0; i < 80; i++) buf[i] = s[i];
+            buf[79] = 0; /* force termination: the ABI strings may fill the window */
             const char *p = buf;
             while (p < buf + 79 && *p) p++;
             if (p < buf + 79) p++;

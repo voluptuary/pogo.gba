@@ -42,7 +42,10 @@ static int bmp_read_head(ImgReader *r, BmpHead *bh)
     } else {
         return IMG_ERR_FORMAT;
     }
-    if (bh->width == 0 || bh->height == 0) return IMG_ERR_FORMAT;
+    /* width is unsigned in practice; height may be negative (top-down)
+     * but INT32_MIN would overflow the negation in the callers. */
+    if (bh->width <= 0 || bh->height == 0 ||
+        bh->height == (int32_t)0x80000000u) return IMG_ERR_FORMAT;
     if (bh->bpp != 1 && bh->bpp != 4 && bh->bpp != 8 && bh->bpp != 16 &&
         bh->bpp != 24 && bh->bpp != 32)
         return IMG_ERR_UNSUPPORTED;
