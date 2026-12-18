@@ -26,6 +26,8 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 - Published **Satoru v1.13 Merkin's Mix** (regular release, tag `v1.13` = `2cc6fe0`; zip with both variants + LICENSES `036c900e…` download-verified; v1.12 release+tag deleted per the non-Atari sweep rule; 2600 GBA remains Latest). `current/satoru_ezflash.gba`/`satoru_supercard.gba` + build-all EXPECTED updated.
 - Hardware-only paths (WAITCNT/GPIO/RTC/rumble) remain `UNVERIFIED`: the upstream v1.13 sprite-DMA fixes were hardware-confirmed upstream, but our exact bytes are harness-tested only.
 
+- Same-tag refresh after the audit: the PogoShell rom-name pointer walk was fixed (it read the plugin name); zip replaced with EZ `d0c3fe4f…` / SC `f8634291…` (clean rebuild ×2, SC acid2 lane pixel-identical).
+
 ### GBAmp3 initial-load indicator + bounded staging (2026-12-17)
 
 - The startup directory search could run for a long time with a black screen (the plugin cleared VRAM and drew nothing until the browser was staged). `gbamp3/main.c` now draws a loading screen right after display init (`GBAmp3`, `LOADING`, a spinner centered between `LOADING` and the bottom directory line, and the directory currently being scanned); `loading_anim()` ticks from the `scan_dir`/`dir_has_mp3` readdir loops, throttled to one spinner step per 24 progress calls. The spinner is drawn as explicit 16x16 strokes (`-`, `\`, `|`, `/`) because the reduced font has no backslash glyph (tile 50 renders `$`; the Image plugin draws its spinner the same way).
