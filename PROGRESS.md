@@ -6,6 +6,19 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 
 ## 1. Current task
 
+### GBAmp3 source audit + v1.0.8 asset refresh (2026-12-17)
+
+- Full read-through of `gbamp3/main.c` (all 2475 lines), findings verified before fixing:
+  - **Stack over-read (ABI parse):** the 160-byte kernel string window was not force-terminated, so a string filling it could make the filename/path scans read past `buf`. Now `buf[159] = 0`.
+  - **OOB read (ID3v2.3 extended header):** a crafted 32-bit size near `0xFFFFFFFF` wrapped `c2 + 4` and indexed `inbuf[c2]` far out of bounds. The size is now range-checked (`v <= br`) first.
+  - **Silent path truncation (`scan_dir`):** directory+filename longer than `PATH_CAP` was stored truncated (the old `strlen(path) >= PATH_CAP` check could never fire); such entries are now skipped.
+  - **>4 GiB truncation (`xing_duration_sec`):** the Xing/VBRI byte count was 32-bit; now 64-bit, matching the file size.
+  - **Sample-rate display:** truncated instead of rounded (22.05 kHz showed `22.0`); now `22.1`.
+- Performance (output-identical): `shade15` replaces three software divides per pixel with an exact multiply-shift `(v*k*2115)>>16` (exhaustively equal for all 1024 v,k pairs) and `draw_char` builds the 16-level palette once per glyph instead of per pixel; `fill_rect` writes alignment-aware 32-bit pairs and `memset` uses word stores when aligned (both host-verified equal to the naive versions on 40 000 random cases); the per-frame album-art VRAM copy in the player loop is gone (art is static and `draw_player_meta()` repaints it after menus).
+- Verified: build clean except the pre-existing `art_file_read` memcpy false-positive warning; harness flow PASS; player capture vs the v1.0.8 release binary differs only in the corrected rate digit and the EQ-bar phase (timing), with browser/menu/info/footer pixels identical.
+- Satoru merge audit: `gamespecific.s` is exactly upstream v1.13, `config.h` equals upstream modulo line endings, and the `lcd.s` delta is comment-only (the v1.13 code is fully present); variant guardrail PASS against the upstream Makefile.
+- Same-tag v1.0.8 refresh: `current/mp3.gba` + EXPECTED = `62079ca1…` (clean rebuild), tag moved, release zip replaced in place.
+
 ### Satoru v1.13 Merkin's Mix published (2026-12-17)
 
 - Upstream v1.12 → v1.13 subtree-merged (`2cc6fe0`, parents = previous HEAD + upstream tip `93e7a67`, history preserved): 4 upstream commits (Lucky Luke / Smurfs' Nightmare / Bugs Bunny sprite-DMA tile holds in `gamespecific.s` + VBlank OAM handling in `lcd.s`, GBC LCD colour documentation, VERSION v1.13). Merkin delta preserved: `config.h` resolved to our LF copy with VERSION v1.13 (only difference from upstream); README translations + RELEASE_NOTES remain excluded deletion-side; variant guardrail PASS against the upstream v1.13 Makefile; `Makefile` unchanged upstream in range (no new defines), PocketNES text menu untouched (no `ui.c` change in range).
