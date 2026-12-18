@@ -113,11 +113,15 @@ void readconfig() {
 	if(cfg->type!=CONFIGSAVE || cfg->size!=sizeof(configdata)){
 		memcpy(BUFFER1,&configtemplate,sizeof(configdata));
 	}
-	g_scaling=cfg->displaytype;
-	gammavalue=cfg->gammavalue;
-	soundmode=(u32)cfg->soundmode;
+	/* Modified in this repository: clamp the loaded fields to their
+	 * table ranges. A corrupt config block (type/size still valid)
+	 * otherwise indexes past soundtxt[], brightxt[] and sleeptxt[]. */
+	g_scaling = cfg->displaytype & 3;
+	gammavalue = ((u8)cfg->gammavalue < 5) ? cfg->gammavalue : 0;
+	soundmode = ((u8)cfg->soundmode < 3) ? (u32)cfg->soundmode : 0;
 	j = cfg->sleepflick;
 	stime = (j & 0xF);				//restore current autosleep time
+	if (stime > 3) stime = 0;
 	flicker = ((j & 0x10)^0x10)>>4;			//restore current flicker setting
 
 }
