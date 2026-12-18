@@ -579,3 +579,9 @@ Six DSSMM profiles/qualification state: `harnesses/cards.json`; protocol evidenc
 4. Compare menu conventions with PocketNES/Goomba; extend bankswitching, PAL/NTSC, controls, settings, saves after the harness paths stabilize.
 
 Offline setup and full command set: `WORKSPACE.md`. Generated binaries/ROMs/firmware/SD images/build outputs stay ignored/local (`AGENTS.md`).
+
+## Audit-fix release sweep (2026-12-17)
+
+- New releases from the audit fixes: **NGPGBA v0.6.5**, **GBAmp3 MP3 Player v1.0.9**, **S8GBA v1.1.12**, **PCEAdvance v7.7.4**, **GBA Image Viewer v1.0.4**, **GBAtxt v1.0.2**; each zip was packaged, its extracted binary harness-run, and the previous release+tag deleted per the non-Atari sweep rule. `current/` + build-all EXPECTED updated for all.
+- **Satoru** keeps upstream numbering: the rom-name fix shipped as a same-tag `v1.13` asset refresh (`v1.13` = `677c1d4`).
+- **2600 GBA** is not published: fixes are committed (`f45d079`) but the exact PC/clock gate was not re-run. Hardware remains `UNVERIFIED` for every plugin.

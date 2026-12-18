@@ -27,3 +27,5 @@ When the owner says "Read AGENTS.md," treat it as the kickoff: read `AGENTS.md`,
 - **Shared context:** six DSSMM profiles in `harnesses/cards.json` / `harnesses/README.md`; setup in `WORKSPACE.md`; measurement/provenance history in `docs/provenance/`; generic plugin test path is `scripts/test-plugin.sh` (+ `scripts/test-ngpgba.sh` wrapper for NGPGBA).
 
 This file is only the recovery index; rules → `AGENTS.md`, status → `PROGRESS.md`, setup → `WORKSPACE.md`.
+
+- **Audit-fix releases (2026-12-17):** NGPGBA v0.6.5, GBAmp3 v1.0.9, S8GBA v1.1.12, PCEAdvance v7.7.4, Image v1.0.4, GBAtxt v1.0.2 (Satoru: same-tag v1.13 asset). 2600 GBA fixes committed, unpublished pending the exact gate.
