@@ -285,9 +285,14 @@ void compressState(StateHeader *sh, const u8 *src, u32 size) {
 	if (compressedSize == 0 || compressedSize > BUFFER2_SIZE-sizeof(StateHeader)) {
 		compressedSize = 0;	// ECL failure: store an empty block, not a bogus size
 	}
-	// Setup header:
-	sh->size = (compressedSize+sizeof(StateHeader)+3)&~3; // Size of compressed state+header, word aligned
-	if (sh->size > BUFFER2_SIZE) sh->size = BUFFER2_SIZE;
+	// Setup header: size is u16, so an exactly full 64 KiB block must
+	// not wrap to 0 (terminator); store an empty block on overflow.
+	u32 total = (compressedSize + sizeof(StateHeader) + 3u) & ~3u;
+	if (total > 0xFFFFu) {
+		compressedSize = 0;
+		total = sizeof(StateHeader);
+	}
+	sh->size = (u16)total;
 	sh->dataSize = compressedSize; // Size of compressed state
 }
 
@@ -303,12 +308,31 @@ void compressFileState(StateHeader *sh, const u8 *src, u32 size, u16 type, u32 c
 
 // Compress src into StateHeader (BUFFER2), adding header data.
 void compressGameState(StateHeader *sh, const u8 *src, u32 size, u16 type) {
-	const char *name;
+	const char *name = NULL;
 //	if (isPogoShell) {
 //		name = pogoshell_romname;
 //	}
 //	else {
-		name = findRom(romNum) ? findRom(romNum)->name : "NGP"; // NULL in plugin mode (LOW-12)
+	// Modified in this repository: findRom is NULL in plugin mode; use
+	// the launched ROM basename for the state title.
+	const RomHeader *rom = (romsAvailable > 0) ? findRom(romNum) : NULL;
+	if (rom)
+		name = rom->name;
+	else {
+		if (currentFilename[0])
+			name = currentFilename;
+		else {
+			const PogoFile *pf = getPogoFile();
+			if (pf && pf->name[0]) {
+				const char *base = pf->name;
+				for (const char *q = pf->name; *q; q++)
+					if (*q == '/' || *q == '\\') base = q + 1;
+				name = base;
+			}
+		}
+		if (!name || !name[0])
+			name = "ROM";
+	}
 //	}
 	compressFileState(sh, src, size, type, checksum(romSpacePtr), name);
 
@@ -409,17 +433,27 @@ void loadStateMenu() {
 	int i;
 	do {
 		key = getMenuInput(menuItems);
-		if (key & KEY_A) {
+		if (sh && (key & KEY_A)) {
 			u32 sum = sh->checksum;
 			i = 0;
-			do {
-				if (sum == checksum(findRom(i)->romData)) { // Find rom with matching checksum
-					if (uncompressState(sh, BUFFER2)) {
-						i = 8192;
-					}
+			if (romsAvailable == 0) {
+				// Modified in this repository: plugin launches have no
+				// embedded ROM catalog; the running ROM is the only candidate.
+				if (sum == checksum(romSpacePtr) && uncompressState(sh, BUFFER2)) {
+					i = 8192;
 				}
-				i++;
-			} while (i < romsAvailable);
+			}
+			else {
+				do {
+					const RomHeader *rom = findRom(i);
+					if (rom && sum == checksum(rom->romData)) { // Find rom with matching checksum
+						if (uncompressState(sh, BUFFER2)) {
+							i = 8192;
+						}
+					}
+					i++;
+				} while (i < romsAvailable);
+			}
 			if (i < 8192) {
 				infoOutput("ROM not found!");
 			}
