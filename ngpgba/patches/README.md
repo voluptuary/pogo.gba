@@ -1,6 +1,6 @@
 # Upstream patches for FluBBa's NGPGBA components
 
-Current as of NGPGBA v0.6.4 downstream (2026-12-17). Linked from
+Current as of NGPGBA v0.6.5 downstream (2026-12-17). Linked from
 FluBBaOfWard/NGPGBA#6. Each patch applies to its component's pristine
 base below (verified by applying all five to fresh checkouts and
 building upstream NGPGBA standalone):
