@@ -1246,9 +1246,9 @@ regMULSW:					;@ Multiply Signed
 regDIVB:					;@ Division
 ;@----------------------------------------------------------------------------
 	and t9Reg2,r0,#0x06			;@ From Second
+	mov t9Reg2,t9Reg2,lsl#1
 	ldrb r1,[t9gprBank,t9Reg,ror#30]
 	ldrh r0,[t9gprBank,t9Reg2]	;@ reg R
-	mov t9Reg2,t9Reg2,lsl#1
 	bl generic_DIV_B
 	strh r0,[t9gprBank,t9Reg2]	;@ reg R
 	t9fetch 18
@@ -1266,10 +1266,10 @@ regDIVW:					;@ Division
 regDIVSB:					;@ Division Signed
 ;@----------------------------------------------------------------------------
 	and t9Reg2,r0,#0x06			;@ From Second
-	ldrsb r1,[t9gprBank,t9Reg]
-	ldrsh r0,[t9gprBank,t9Reg2]	;@ reg R
 	mov t9Reg,t9Reg,ror#30
 	mov t9Reg2,t9Reg2,lsl#1
+	ldrsb r1,[t9gprBank,t9Reg]
+	ldrsh r0,[t9gprBank,t9Reg2]	;@ reg R
 	bl generic_DIV_B
 	strh r0,[t9gprBank,t9Reg2]	;@ reg R
 	t9fetch 18
