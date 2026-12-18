@@ -37,8 +37,8 @@ BYTE cartram[256] __attribute__((section(".sbss")));
 BYTE cart[32768] __attribute__((section(".sbss")));
 BYTE theRom[4096];
 BYTE theRam[128];
-BYTE tiaRead[0x0e];
-BYTE tiaWrite[0x2d];
+BYTE tiaRead[0x0e] __attribute__((aligned(4)));
+BYTE tiaWrite[0x2d] __attribute__((aligned(4)));
 BYTE tiaAudioLast[6];
 BYTE tiaRasterLast[12];
 

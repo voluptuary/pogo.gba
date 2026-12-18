@@ -37,7 +37,7 @@
 #define BL_MASK 0x10
 #define PF_MASK 0x20
 
-BYTE colvect[256];
+BYTE colvect[256] __attribute__((aligned(4)));
 
 
 /* Resets the collision registers of the tia */

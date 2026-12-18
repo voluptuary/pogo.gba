@@ -205,7 +205,7 @@ break;
 
 case 8:
 {
-    register unsigned src=GET_SR() & ~S_BREAK;	/* PHP always pushes B=0 */
+    register unsigned src=GET_SR() | S_BREAK;	/* NMOS 6502: PHP pushes B=1 (IRQ/NMI push it 0) */
 	PC++;
 
 	PUSH(src);

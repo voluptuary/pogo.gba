@@ -63,7 +63,7 @@ static const u16 a26_line_ptr_pal[212] = {
 };
 
 
-BYTE bscreen[62000] __attribute__((section(".sbss")));
+BYTE bscreen[62000] __attribute__((section(".sbss"), aligned(4)));
 /* The raster reads four entries at line start and after every color change. */
 static u16 out_color[256];
 extern uint16_t color[256];
@@ -933,15 +933,19 @@ void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2
 }
 
 /* Used for when running in frame skipping mode */
+extern unsigned int a26_mask_dirty; /* defined below (compose-skip stamp) */
+
 static void __attribute__((always_inline)) update_registers(void)
 {
 	int i,num;
+	int changed=0;
 
 	/* Playfield */
 		if(pf_change_count[0]) {
 			for(i=0 ; i < pf_change_count[0]; i++)
 			use_pfraster_change( &pf[0], &pf_change[0][i]);
 			pf_change_count[0]=0;
+			changed=1;
 		}
 
 	/* Player graphics */
@@ -950,6 +954,7 @@ static void __attribute__((always_inline)) update_registers(void)
 			for(i=0 ; i < pl_change_count[num]; i++)
 			use_plraster_change( &pl[num], &pl_change[num][i]);
 			pl_change_count[num]=0;
+			changed=1;
 		}
 	}
 
@@ -958,7 +963,11 @@ static void __attribute__((always_inline)) update_registers(void)
 		for(i=0; i< unified_count; i++)
 		use_unified_change(&unified[i]);
 		unified_count=0;
+		changed=1;
 	}
+	/* Modified in this repository: drained changes alter the masks, so
+	 * the next compose must not be skipped as "nothing changed". */
+	if(changed) a26_mask_dirty++;
 }
 
 
