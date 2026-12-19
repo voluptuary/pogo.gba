@@ -24,6 +24,8 @@ def build():
     rom[0x100:0x104] = bytes.fromhex('c3500100')  # nop; jp $0150
     rom[0x104:0x134] = GB_LOGO
     rom[0x134:0x143] = b'STATE TEST'.ljust(15, b' ')
+    rom[0x147] = 0x03  # MBC1+RAM+BATTERY: real games have cart RAM, and
+    rom[0x149] = 0x03  # Satoru's loader only accepts states with an SRAM part.
     code = bytearray()
     code += bytes([0xF3])                    # di
     code += bytes([0x31, 0xFE, 0xFF])        # ld sp,$FFFE
@@ -35,11 +37,23 @@ def build():
     at = len(code)
     code += bytes([0x20, 0x00])              # jr nz, vbl
     code[at + 1] = (vbl - (at + 2)) & 0xFF
+    # Rolling checksum in HRAM $FF81/$FF82 so the screen depends on the whole
+    # frame history (a plain counter would repeat every 256 frames):
+    #   counter++, lo += counter, hi = (hi + carry) ^ counter
     code += bytes([0x21, 0x80, 0xFF])        # ld hl,$FF80
     code += bytes([0x34])                    # inc (hl)
-    code += bytes([0x7E])                    # ld a,(hl)
+    code += bytes([0x46])                    # ld b,(hl)      ; counter
+    code += bytes([0x21, 0x81, 0xFF])        # ld hl,$FF81
+    code += bytes([0x7E])                    # ld a,(hl)      ; lo
+    code += bytes([0x80])                    # add a,b
+    code += bytes([0x22])                    # ld (hl+),a     ; lo, hl -> hi
+    code += bytes([0x7E])                    # ld a,(hl)      ; hi
+    code += bytes([0xCE, 0x00])              # adc a,0
+    code += bytes([0xA8])                    # xor b
+    code += bytes([0x77])                    # ld (hl),a
+    code += bytes([0xF0, 0x81])              # ldh a,($81)
     code += bytes([0xEA, 0x00, 0x80])        # ld ($8000),a (tile 0 row 0)
-    code += bytes([0x2F])                    # cpl
+    code += bytes([0xF0, 0x82])              # ldh a,($82)
     code += bytes([0xEA, 0x01, 0x80])        # ld ($8001),a (tile 0 row 1)
     line0 = len(code)
     code += bytes([0xF0, 0x44, 0xA7])        # ldh a,($44); and a
