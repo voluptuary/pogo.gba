@@ -547,6 +547,40 @@ int main(int argc, char **argv) {
                gba->memory.wram[offset + 1u]);
     }
     result = model.failures ? 1 : 0;
+    /* WAITCNT assertion and model-sensitivity probe. mGBA's wait states are a
+     * software timing model, not physical ARM7 timing. */
+    const char *expect_waitcnt = getenv("POGO_EXPECT_WAITCNT");
+    if (expect_waitcnt && *expect_waitcnt) {
+        char *end = NULL;
+        unsigned long expected = strtoul(expect_waitcnt, &end, 0);
+        uint32_t actual = gba->memory.io[GBA_REG_WAITCNT >> 1] & 0x7FFFu;
+        int ok = end && !*end && expected <= 0x7FFFu && actual == expected;
+        printf("waitcnt_check actual=0x%04" PRIX32 " expected=%s %s\n",
+               actual, expect_waitcnt, ok ? "OK" : "FAIL");
+        if (!ok) result = 2;
+    }
+    const char *waitcnt_probe = getenv("POGO_WAITCNT_PROBE");
+    if (waitcnt_probe && *waitcnt_probe) {
+        char *copy = strdup(waitcnt_probe);
+        for (char *token = copy ? strtok(copy, ",") : NULL; token;
+             token = strtok(NULL, ",")) {
+            char *end = NULL;
+            unsigned long value = strtoul(token, &end, 0);
+            if (!end || *end || value > 0x7FFFu) {
+                fprintf(stderr, "warning: ignoring malformed POGO_WAITCNT_PROBE=%s\n",
+                        token);
+                continue;
+            }
+            GBAAdjustWaitstates(gba, (uint16_t)value);
+            printf("waitcnt_probe value=0x%04lX rom0_nonseq16=%d rom0_seq16=%d"
+                   " active_nonseq16=%d active_seq16=%d\n",
+                   value, gba->memory.waitstatesNonseq16[0x08],
+                   gba->memory.waitstatesSeq16[0x08],
+                   gba->cpu->memory.activeNonseqCycles16,
+                   gba->cpu->memory.activeSeqCycles16);
+        }
+        free(copy);
+    }
     const char *save_out = getenv("POGO_SAVE_OUT");
     if (save_out && *save_out &&
         !pogo_hw_faults_sram_dump(&hw_faults, gba, save_out)) {
