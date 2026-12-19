@@ -20,7 +20,8 @@ for test in \
     test-pogo-boot-arm.py \
     test-pogo-return-arm.py \
     test-pogo-reset-arm.py \
-    test-plugin-waitcnt-arm.py; do
+    test-plugin-waitcnt-arm.py \
+    test-superfw-save-bank-switch.py; do
     echo "=== $test"
     if python3 "harnesses/dssmm/$test"; then
         echo "PASS $test"
@@ -29,4 +30,11 @@ for test in \
         status=1
     fi
 done
+echo "=== test-superfw-directsave-cache.sh"
+if bash harnesses/dssmm/test-superfw-directsave-cache.sh; then
+    echo "PASS test-superfw-directsave-cache.sh"
+else
+    echo "FAIL test-superfw-directsave-cache.sh"
+    status=1
+fi
 exit "$status"
