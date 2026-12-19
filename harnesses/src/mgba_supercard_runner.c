@@ -33,8 +33,70 @@ static int same_file_path(const char *a, const char *b) {
 typedef struct SuperCardKeyEvent {
     unsigned long first_frame;
     unsigned long last_frame;
+    unsigned first_line;   /* line-scoped events: first VCOUNT, 0..227 */
+    int line_scoped;
     uint32_t mask;
 } SuperCardKeyEvent;
+
+/* mGBA increments its frame counter at the start of VBlank (VCOUNT 160), so a
+ * frame iteration runs 160..227 then 0..159. Map VCOUNT to a monotonic
+ * 0..227 position so line-scoped key events apply in occurrence order. */
+static unsigned sc_frame_position(int vcount) {
+    return (unsigned)((vcount + 228 - 160) % 228);
+}
+
+static int sc_event_in_frame(const SuperCardKeyEvent *event, unsigned long frame) {
+    return event->first_frame <= frame && frame <= event->last_frame;
+}
+
+static int sc_line_keys_active(const SuperCardKeyEvent *events, size_t count,
+                               unsigned long frame) {
+    for (size_t i = 0; i < count; ++i)
+        if (events[i].line_scoped && sc_event_in_frame(&events[i], frame))
+            return 1;
+    return 0;
+}
+
+/* The last line-scoped event at or before the current beam position wins, so
+ * a later event can release keys pressed by an earlier one (mask 0). */
+static uint32_t sc_line_keys_mask(const SuperCardKeyEvent *events, size_t count,
+                                  unsigned long frame, int vcount) {
+    unsigned position = sc_frame_position(vcount);
+    unsigned best = 0;
+    int have = 0;
+    uint32_t mask = 0;
+    for (size_t i = 0; i < count; ++i) {
+        const SuperCardKeyEvent *event = &events[i];
+        if (!event->line_scoped || !sc_event_in_frame(event, frame))
+            continue;
+        unsigned event_position = sc_frame_position((int)event->first_line);
+        if (event_position <= position && (!have || event_position >= best)) {
+            best = event_position;
+            have = 1;
+            mask = event->mask;
+        }
+    }
+    return mask;
+}
+
+/* Apply a line-scoped key change after stepping the core. Only updates the
+ * key state when the effective mask changes. */
+static void sc_line_keys_apply(const SuperCardKeyEvent *events, size_t count,
+                               unsigned long frame, uint32_t frame_keys,
+                               const PogoHWFaults *faults, struct mCore *core,
+                               int *vcount, uint32_t *mask, int trace) {
+    int current = ((struct GBA *)core->board)->video.vcount;
+    if (current == *vcount) return;
+    *vcount = current;
+    uint32_t next = sc_line_keys_mask(events, count, frame, current);
+    if (next == *mask) return;
+    *mask = next;
+    uint32_t keys = pogo_hw_faults_keys(faults, frame_keys | next, frame);
+    core->setKeys(core, keys);
+    if (trace)
+        printf("key_change frame=%lu vcount=%d keys=0x%03" PRIX32 "\n",
+               frame, current, keys);
+}
 
 #define GUEST_PC_PROFILE_SLOTS 4096u
 typedef struct GuestPcSample {
@@ -368,6 +430,8 @@ int main(int argc, char **argv) {
         fprintf(stderr, "usage: %s <gba-image> [frames [sd-image [capture.ppm [key-events]]]]\n"
                         "  key-events: comma-separated frame:mask taps or first-last:mask holds\n"
                         "    e.g. 1800:0x1 or 1800-1810:0x1\n"
+                        "    frame.line:mask changes keys at a VCOUNT within the frame\n"
+                        "    e.g. 1800.120:0x1,1800.140:0x0 (press at line 120, release at 140)\n"
                         "  POGO_SUPERCARD_BOARD: lite (default), sd, or chis\n"
                         "  Plugin checkpoints: PLUGIN_GATE_ADDR, PLUGIN_GATE_START, PLUGIN_GATE_STOP,\n"
                         "    PLUGIN_STATE_ADDR, PLUGIN_STATE_SIZE (see harnesses/README.md)\n", argv[0]);
@@ -570,28 +634,39 @@ int main(int argc, char **argv) {
              event = strtok_r(NULL, ",", &save)) {
             char *colon = strchr(event, ':');
             char *range = strchr(event, '-');
+            char *line_mark = strchr(event, '.');
             char *first_end = NULL, *last_end = NULL, *mask_end = NULL;
-            if (!colon || event_count == 64 || (range && range > colon)) {
+            char *line_end = NULL;
+            if (!colon || event_count == 64 || (range && range > colon) ||
+                (line_mark && (line_mark > colon || range))) {
                 free(event_list);
-                fputs("invalid key-event list (maximum 64 frame or range entries)\n", stderr);
+                fputs("invalid key-event list (maximum 64 frame, range or line entries)\n", stderr);
                 free(video_buffer);
                 cleanup(core, &bus, &model, config_initialized);
                 return 2;
             }
             *colon++ = '\0';
-            unsigned long first_frame, last_frame;
+            unsigned long first_frame, last_frame, first_line = 0;
+            int line_scoped = 0;
             errno = 0;
             if (range) {
                 *range++ = '\0';
                 first_frame = strtoul(event, &first_end, 10);
                 last_frame = strtoul(range, &last_end, 10);
             } else {
+                if (line_mark) {
+                    *line_mark++ = '\0';
+                    first_line = strtoul(line_mark, &line_end, 10);
+                    line_scoped = 1;
+                }
                 first_frame = strtoul(event, &first_end, 10);
                 last_frame = first_frame;
                 last_end = first_end;
             }
             unsigned long mask = strtoul(colon, &mask_end, 0);
             if (errno || !first_end || *first_end || !last_end || *last_end ||
+                (line_scoped && (!line_end || *line_end || line_end == line_mark ||
+                                 first_line > 227)) ||
                 !mask_end || *mask_end || first_end == event ||
                 last_end == range || mask_end == colon || first_frame > last_frame ||
                 last_frame >= frames || mask > 0x3FFu) {
@@ -604,6 +679,8 @@ int main(int argc, char **argv) {
             events[event_count++] = (SuperCardKeyEvent) {
                 .first_frame = first_frame,
                 .last_frame = last_frame,
+                .first_line = (unsigned)first_line,
+                .line_scoped = line_scoped,
                 .mask = (uint32_t)mask,
             };
         }
@@ -706,21 +783,35 @@ int main(int argc, char **argv) {
         cleanup(core, &bus, &model, config_initialized);
         return 2;
     }
+    int trace_keys = getenv("POGO_TRACE_KEYS") != NULL;
     for (unsigned long i = 0; i < frames; ++i) {
         pogo_hw_faults_sram_frame(&hw_faults, gba);
         bus.frame_index = (uint32_t)i;
-        uint32_t keys = 0;
+        uint32_t frame_keys = 0;
         for (size_t event = 0; event < event_count; ++event) {
-            if (events[event].first_frame <= i && i <= events[event].last_frame) {
-                keys |= events[event].mask;
+            if (!events[event].line_scoped &&
+                events[event].first_frame <= i && i <= events[event].last_frame) {
+                frame_keys |= events[event].mask;
             }
         }
-        keys = pogo_hw_faults_keys(&hw_faults, keys, i);
+        int line_keys_active = sc_line_keys_active(events, event_count, i);
+        int line_keys_vcount = line_keys_active ? gba->video.vcount : -1;
+        uint32_t line_keys_mask = line_keys_active ?
+            sc_line_keys_mask(events, event_count, i, line_keys_vcount) : 0;
+        uint32_t keys = pogo_hw_faults_keys(
+            &hw_faults, frame_keys | line_keys_mask, i);
         core->setKeys(core, keys);
+        if (trace_keys && line_keys_active)
+            printf("key_change frame=%lu vcount=%d keys=0x%03" PRIX32 "\n",
+                   i, line_keys_vcount, keys);
         if (plugin_gate) {
             uint32_t frame_before = core->frameCounter(core);
             while (!plugin_stopped && core->frameCounter(core) == frame_before) {
                 core->step(core);
+                if (line_keys_active)
+                    sc_line_keys_apply(events, event_count, i, frame_keys,
+                                       &hw_faults, core, &line_keys_vcount,
+                                       &line_keys_mask, trace_keys);
                 uint32_t checkpoint = read_le32(plugin_gate_word, 0);
                 if (checkpoint != (plugin_started ? plugin_gate_stop : plugin_gate_start))
                     continue;
@@ -758,11 +849,15 @@ int main(int argc, char **argv) {
                         guest_pc_sample(profile_guest_pages ?
                             ((uint32_t)sampled_pc & ~0xFFu) : (uint32_t)sampled_pc);
                 }
-                if (step_atari_gate) {
+                if (step_atari_gate || line_keys_active) {
                     core->step(core);
                 } else {
                     core->runLoop(core);
                 }
+                if (line_keys_active)
+                    sc_line_keys_apply(events, event_count, i, frame_keys,
+                                       &hw_faults, core, &line_keys_vcount,
+                                       &line_keys_mask, trace_keys);
                 int32_t atari_pc = (int32_t)(read_le32(
                     iwram, atari_pc_offset) & 0xFFFFu);
                 { static uint32_t trace_guest_n;
@@ -896,6 +991,14 @@ int main(int argc, char **argv) {
                     }
                     if(trace_atari_state) printf("atari_state edge=stop ram=%016" PRIX64 " tia_read=%016" PRIX64 " tia_write=%016" PRIX64 " tia_video_write=%016" PRIX64 " tia_audio_write=%016" PRIX64 " riot_read_ewram=%016" PRIX64 " riot_write_ewram=%016" PRIX64 " A=%02" PRIX32 " X=%02" PRIX32 " Y=%02" PRIX32 " SP=%02" PRIX32 " SR=%02" PRIX32 "\n", hash_bytes(iwram,atari_ram_offset,128,0x8000u), hash_bytes(iwram,atari_tia_read_offset,14,0x8000u), hash_bytes(iwram,atari_tia_write_offset,45,0x8000u), hash_tia_non_audio_writes(iwram,atari_tia_write_offset,0x8000u), hash_bytes(iwram,atari_tia_write_offset+0x15u,6u,0x8000u), hash_atari_riot(gba,atari_riot_read_addr), hash_atari_riot(gba,atari_riot_write_addr), read_le32(iwram,atari_a_offset)&0xFFu, read_le32(iwram,atari_x_offset)&0xFFu, read_le32(iwram,atari_y_offset)&0xFFu, read_le32(iwram,atari_sp_offset)&0xFFu, read_le32(iwram,atari_sr_offset)&0xFFu);
                 }
+            }
+        } else if (line_keys_active) {
+            uint32_t frame_before = core->frameCounter(core);
+            while (core->frameCounter(core) == frame_before) {
+                core->step(core);
+                sc_line_keys_apply(events, event_count, i, frame_keys,
+                                   &hw_faults, core, &line_keys_vcount,
+                                   &line_keys_mask, trace_keys);
             }
         } else {
             core->runFrame(core);

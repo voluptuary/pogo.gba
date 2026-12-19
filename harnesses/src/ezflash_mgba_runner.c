@@ -48,8 +48,68 @@ static void quiet_log(struct mLogger *logger, int category,
 typedef struct {
     unsigned long first_frame;
     unsigned long last_frame;
+    unsigned first_line;   /* line-scoped events: first VCOUNT, 0..227 */
+    int line_scoped;
     uint32_t mask;
 } KeyEvent;
+
+/* mGBA increments its frame counter at the start of VBlank (VCOUNT 160), so a
+ * frame iteration runs 160..227 then 0..159. Map VCOUNT to a monotonic
+ * 0..227 position so line-scoped key events apply in occurrence order. */
+static unsigned ez_frame_position(int vcount) {
+    return (unsigned)((vcount + 228 - 160) % 228);
+}
+
+static int ez_event_in_frame(const KeyEvent *event, unsigned long frame) {
+    return event->first_frame <= frame && frame <= event->last_frame;
+}
+
+static int ez_line_keys_active(const KeyEvent *events, size_t count,
+                               unsigned long frame) {
+    for (size_t i = 0; i < count; ++i)
+        if (events[i].line_scoped && ez_event_in_frame(&events[i], frame))
+            return 1;
+    return 0;
+}
+
+/* The last line-scoped event at or before the current beam position wins, so
+ * a later event can release keys pressed by an earlier one (mask 0). */
+static uint32_t ez_line_keys_mask(const KeyEvent *events, size_t count,
+                                  unsigned long frame, int vcount) {
+    unsigned position = ez_frame_position(vcount);
+    unsigned best = 0;
+    int have = 0;
+    uint32_t mask = 0;
+    for (size_t i = 0; i < count; ++i) {
+        const KeyEvent *event = &events[i];
+        if (!event->line_scoped || !ez_event_in_frame(event, frame))
+            continue;
+        unsigned event_position = ez_frame_position((int)event->first_line);
+        if (event_position <= position && (!have || event_position >= best)) {
+            best = event_position;
+            have = 1;
+            mask = event->mask;
+        }
+    }
+    return mask;
+}
+
+static void ez_line_keys_apply(const KeyEvent *events, size_t count,
+                               unsigned long frame, uint32_t frame_keys,
+                               const PogoHWFaults *faults, struct mCore *core,
+                               int *vcount, uint32_t *mask, int trace) {
+    int current = ((struct GBA *)core->board)->video.vcount;
+    if (current == *vcount) return;
+    *vcount = current;
+    uint32_t next = ez_line_keys_mask(events, count, frame, current);
+    if (next == *mask) return;
+    *mask = next;
+    uint32_t keys = pogo_hw_faults_keys(faults, frame_keys | next, frame);
+    core->setKeys(core, keys);
+    if (trace)
+        printf("key_change frame=%lu vcount=%d keys=0x%03" PRIX32 "\n",
+               frame, current, keys);
+}
 
 static void apply_sd_fault_env(unsigned *mode, unsigned *param)
 {
@@ -126,7 +186,8 @@ static void apply_ez_status_fault_env(unsigned *mode, unsigned *param)
 int main(int argc, char **argv) {
     if (argc < 4 || argc > 6) {
         fprintf(stderr, "usage: %s <matching-ez-kernel.gba> <frames> <raw-sd-image> [capture.ppm [frame:mask,...]]\n", argv[0]);
-        fprintf(stderr, "  key events accept taps (300:0x80) or held ranges (300-310:0x80)\n");
+        fprintf(stderr, "  key events accept taps (300:0x80), held ranges (300-310:0x80)\n");
+        fprintf(stderr, "  or beam-edge changes (300.120:0x80,300.140:0x0)\n");
         return 2;
     }
     char *end = NULL;
@@ -252,18 +313,29 @@ int main(int argc, char **argv) {
         for (char *event = strtok_r(events, ",", &save); event;
              event = strtok_r(NULL, ",", &save)) {
             char *colon = strchr(event, ':');
+            char *dot = strchr(event, '.');
             char *frame_end = NULL, *last_end = NULL, *mask_end = NULL;
-            if (!colon || key_count == 64) { free(events); goto cleanup; }
+            char *line_end = NULL;
+            if (!colon || key_count == 64 || (dot && dot > colon)) {
+                free(events);
+                goto cleanup;
+            }
             *colon = '\0';
             char *mask_text = colon + 1;
             char *dash = strchr(event, '-');
-            unsigned long first, last;
+            unsigned long first, last, line = 0;
+            int line_scoped = 0;
             if (dash) {
                 *dash = '\0';
-                if (!event[0] || !dash[1]) { free(events); goto cleanup; }
+                if (dot || !event[0] || !dash[1]) { free(events); goto cleanup; }
                 first = strtoul(event, &frame_end, 10);
                 last = strtoul(dash + 1, &last_end, 10);
             } else {
+                if (dot) {
+                    *dot++ = '\0';
+                    line = strtoul(dot, &line_end, 10);
+                    line_scoped = 1;
+                }
                 first = strtoul(event, &frame_end, 10);
                 last = first;
             }
@@ -271,25 +343,54 @@ int main(int argc, char **argv) {
             if (!frame_end || frame_end == event || *frame_end ||
                 !mask_end || mask_end == mask_text || *mask_end ||
                 (dash && (!last_end || last_end == dash + 1 || *last_end)) ||
+                (line_scoped && (!line_end || line_end == dot || *line_end ||
+                                 line > 227)) ||
                 first > last || last >= frames || mask > 0x3FFu) {
                 free(events);
                 goto cleanup;
             }
-            key_events[key_count++] = (KeyEvent){first, last, (uint32_t)mask};
+            key_events[key_count++] = (KeyEvent) {
+                .first_frame = first,
+                .last_frame = last,
+                .first_line = (unsigned)line,
+                .line_scoped = line_scoped,
+                .mask = (uint32_t)mask,
+            };
         }
         free(events);
     }
     uint32_t frame_start = core->frameCounter(core);
     int trace_pc = getenv("POGO_EZ_TRACE_PC") != NULL;
+    int trace_keys = getenv("POGO_TRACE_KEYS") != NULL;
     for (unsigned long frame = 0; frame < frames; ++frame) {
-        uint32_t keys = 0;
+        uint32_t frame_keys = 0;
         for (size_t i = 0; i < key_count; ++i)
-            if (frame >= key_events[i].first_frame &&
+            if (!key_events[i].line_scoped &&
+                frame >= key_events[i].first_frame &&
                 frame <= key_events[i].last_frame)
-                keys |= key_events[i].mask;
-        keys = pogo_hw_faults_keys(&hw_faults, keys, frame);
+                frame_keys |= key_events[i].mask;
+        int line_keys_active = ez_line_keys_active(key_events, key_count, frame);
+        int line_keys_vcount = line_keys_active ?
+            ((struct GBA *)core->board)->video.vcount : -1;
+        uint32_t line_keys_mask = line_keys_active ?
+            ez_line_keys_mask(key_events, key_count, frame, line_keys_vcount) : 0;
+        uint32_t keys = pogo_hw_faults_keys(
+            &hw_faults, frame_keys | line_keys_mask, frame);
         core->setKeys(core, keys);
-        core->runFrame(core);
+        if (trace_keys && line_keys_active)
+            printf("key_change frame=%lu vcount=%d keys=0x%03" PRIX32 "\n",
+                   frame, line_keys_vcount, keys);
+        if (line_keys_active) {
+            uint32_t frame_before = core->frameCounter(core);
+            while (core->frameCounter(core) == frame_before) {
+                core->step(core);
+                ez_line_keys_apply(key_events, key_count, frame, frame_keys,
+                                   &hw_faults, core, &line_keys_vcount,
+                                   &line_keys_mask, trace_keys);
+            }
+        } else {
+            core->runFrame(core);
+        }
         pogo_hw_faults_sram_frame(&hw_faults, fault_gba);
         if (audio_capture.recording && !audio_capture_drain(core, &audio_capture)) {
             audio_capture_abort(&audio_capture);
