@@ -42,6 +42,7 @@ enum {
     POGO_SRAM_FAULT_ZERO = 2,      /* all save bytes zero */
     POGO_SRAM_FAULT_GARBAGE = 3,   /* pseudo-random save bytes */
     POGO_SRAM_FAULT_READONLY = 4,  /* writes reappear as the boot contents */
+    POGO_SRAM_FAULT_POWERLOSS = 5, /* freeze the save at frame sram_param */
 };
 
 typedef struct PogoHWFaults {
@@ -54,6 +55,8 @@ typedef struct PogoHWFaults {
     unsigned sram_param;
     uint8_t *sram_snapshot;
     size_t sram_snapshot_size;
+    unsigned long sram_frames; /* frame boundary counter for powerloss */
+    int sram_frozen;           /* powerloss snapshot taken */
     /* RTC fault-machine state (see pogo_hw_faults_rtc_*). */
     uint32_t rtc_seconds;
     unsigned rtc_commands;
@@ -70,6 +73,10 @@ uint32_t pogo_hw_faults_keys(const PogoHWFaults *faults, uint32_t keys,
 
 /* Plain-buffer helper exposed for the host test. */
 void pogo_hw_faults_sram_fill(unsigned mode, uint8_t *data, size_t size);
+
+/* One frame-boundary step of the snapshot-backed SRAM faults (readonly,
+ * powerloss). Returns 1 when the buffer was restored/frozen. */
+int pogo_hw_faults_sram_step(PogoHWFaults *faults, uint8_t *data, size_t size);
 
 /* RTC fault machine (pure; wrapped by the mGBA hooks). */
 void pogo_hw_faults_rtc_reset(PogoHWFaults *faults);
@@ -90,6 +97,11 @@ int pogo_hw_faults_rtc_install(PogoHWFaults *faults, struct mCore *core);
 int pogo_hw_faults_sram_start(PogoHWFaults *faults, struct GBA *gba);
 void pogo_hw_faults_sram_frame(PogoHWFaults *faults, struct GBA *gba);
 void pogo_hw_faults_sram_stop(PogoHWFaults *faults);
+
+/* Write the final save image (POGO_SAVE_OUT) for post-run inspection,
+ * e.g. after a powerloss fault. Returns 1 on success. */
+int pogo_hw_faults_sram_dump(PogoHWFaults *faults, struct GBA *gba,
+                             const char *path);
 
 /* Strong implementations of the weak hooks in mgba's gpio.c. */
 int pogoRtcFaultCommand(void);

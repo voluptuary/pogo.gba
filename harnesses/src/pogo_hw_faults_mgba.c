@@ -8,6 +8,7 @@
 #include <mgba/internal/gba/memory.h>
 #include <mgba/internal/gba/savedata.h>
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -33,11 +34,14 @@ int pogo_hw_faults_sram_start(PogoHWFaults *faults, struct GBA *gba) {
     if (!savedata->data) return 0;
     size_t size = GBASavedataSize(savedata);
     if (!size) return 0;
-    if (faults->sram_mode == POGO_SRAM_FAULT_READONLY) {
+    if (faults->sram_mode == POGO_SRAM_FAULT_READONLY ||
+        faults->sram_mode == POGO_SRAM_FAULT_POWERLOSS) {
         faults->sram_snapshot = malloc(size);
         if (!faults->sram_snapshot) return 0;
         memcpy(faults->sram_snapshot, savedata->data, size);
         faults->sram_snapshot_size = size;
+        faults->sram_frames = 0;
+        faults->sram_frozen = 0;
     } else {
         pogo_hw_faults_sram_fill(faults->sram_mode, savedata->data, size);
     }
@@ -45,14 +49,28 @@ int pogo_hw_faults_sram_start(PogoHWFaults *faults, struct GBA *gba) {
 }
 
 void pogo_hw_faults_sram_frame(PogoHWFaults *faults, struct GBA *gba) {
-    if (!faults || !gba || faults->sram_mode != POGO_SRAM_FAULT_READONLY ||
-        !faults->sram_snapshot || !faults->sram_snapshot_size) return;
+    if (!faults || !gba || !gba->memory.savedata.data) return;
+    size_t size = GBASavedataSize(&gba->memory.savedata);
+    pogo_hw_faults_sram_step(faults, gba->memory.savedata.data, size);
+}
+
+int pogo_hw_faults_sram_dump(PogoHWFaults *faults, struct GBA *gba,
+                             const char *path) {
+    if (!gba || !path || !*path) return 0;
     struct GBASavedata *savedata = &gba->memory.savedata;
-    if (!savedata->data) return;
     size_t size = GBASavedataSize(savedata);
-    if (size == faults->sram_snapshot_size) {
+    if (!savedata->data || !size) return 0;
+    /* After a simulated power loss only the frozen image persisted. */
+    if (faults && faults->sram_mode == POGO_SRAM_FAULT_POWERLOSS &&
+        faults->sram_frozen && faults->sram_snapshot &&
+        faults->sram_snapshot_size == size) {
         memcpy(savedata->data, faults->sram_snapshot, size);
     }
+    FILE *file = fopen(path, "wb");
+    if (!file) return 0;
+    size_t written = fwrite(savedata->data, 1, size, file);
+    int close_failed = fclose(file) != 0;
+    return written == size && !close_failed;
 }
 
 void pogo_hw_faults_sram_stop(PogoHWFaults *faults) {

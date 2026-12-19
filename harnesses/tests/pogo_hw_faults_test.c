@@ -118,10 +118,51 @@ int main(void) {
     setenv("POGO_SRAM_FAULT", "nonsense", 1);
     assert(pogo_hw_faults_from_env(&faults));
     assert(faults.sram_mode == POGO_SRAM_FAULT_OFF);
+    setenv("POGO_SRAM_FAULT", "powerloss", 1);
+    assert(pogo_hw_faults_from_env(&faults));
+    assert(faults.sram_mode == POGO_SRAM_FAULT_POWERLOSS && faults.sram_param == 0);
+    setenv("POGO_SRAM_FAULT", "powerloss:7", 1);
+    assert(pogo_hw_faults_from_env(&faults));
+    assert(faults.sram_mode == POGO_SRAM_FAULT_POWERLOSS && faults.sram_param == 7);
+    setenv("POGO_SRAM_FAULT", "powerloss:x", 1);
+    assert(pogo_hw_faults_from_env(&faults));
+    assert(faults.sram_mode == POGO_SRAM_FAULT_OFF);
+
+    /* Power-loss model: writes before the cut persist, later writes are lost. */
+    uint8_t memory[64] = {0};
+    uint8_t snapshot[64] = {0};
+    PogoHWFaults power = {
+        .sram_mode = POGO_SRAM_FAULT_POWERLOSS,
+        .sram_param = 2,
+        .sram_snapshot = snapshot,
+        .sram_snapshot_size = sizeof(snapshot),
+    };
+    memory[0] = 0x11; /* persisted before the loss */
+    pogo_hw_faults_sram_step(&power, memory, sizeof(memory)); /* frame 0 */
+    pogo_hw_faults_sram_step(&power, memory, sizeof(memory)); /* frame 1 */
+    assert(!power.sram_frozen);
+    pogo_hw_faults_sram_step(&power, memory, sizeof(memory)); /* frame 2: cut */
+    assert(power.sram_frozen);
+    memory[1] = 0x22; /* written after power was lost */
+    pogo_hw_faults_sram_step(&power, memory, sizeof(memory)); /* frame 3 */
+    assert(memory[0] == 0x11 && memory[1] == 0x00);
+
+    /* Read-only: every frame restores the boot contents. */
+    uint8_t ro_snapshot[64] = {0};
+    ro_snapshot[0] = 0x33;
+    PogoHWFaults readonly = {
+        .sram_mode = POGO_SRAM_FAULT_READONLY,
+        .sram_snapshot = ro_snapshot,
+        .sram_snapshot_size = sizeof(ro_snapshot),
+    };
+    memory[0] = 0x99;
+    assert(pogo_hw_faults_sram_step(&readonly, memory, sizeof(memory)));
+    assert(memory[0] == 0x33);
 
     assert(!strcmp(pogo_hw_faults_rtc_name(POGO_RTC_FAULT_DRIFT), "drift"));
     assert(!strcmp(pogo_hw_faults_key_name(POGO_KEY_FAULT_BOUNCE), "bounce"));
     assert(!strcmp(pogo_hw_faults_sram_name(POGO_SRAM_FAULT_READONLY), "readonly"));
+    assert(!strcmp(pogo_hw_faults_sram_name(POGO_SRAM_FAULT_POWERLOSS), "powerloss"));
 
     clear_fault_env();
     puts("hardware fault options: parse, RTC, key, SRAM helpers passed");

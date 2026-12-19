@@ -136,7 +136,22 @@ static void parse_sram_fault(PogoHWFaults *faults, const char *value) {
     else if (!strcmp(value, "zero")) faults->sram_mode = POGO_SRAM_FAULT_ZERO;
     else if (!strcmp(value, "garbage")) faults->sram_mode = POGO_SRAM_FAULT_GARBAGE;
     else if (!strcmp(value, "readonly")) faults->sram_mode = POGO_SRAM_FAULT_READONLY;
-    else fprintf(stderr, "warning: ignoring malformed POGO_SRAM_FAULT=%s\n", value);
+    else if (!strncmp(value, "powerloss", 9)) {
+        unsigned long frame = 0;
+        if (value[9] == ':') {
+            char *end = NULL;
+            frame = strtoul(value + 10, &end, 0);
+            if (!end || *end) {
+                fprintf(stderr, "warning: ignoring malformed POGO_SRAM_FAULT=%s\n", value);
+                return;
+            }
+        } else if (value[9]) {
+            fprintf(stderr, "warning: ignoring malformed POGO_SRAM_FAULT=%s\n", value);
+            return;
+        }
+        faults->sram_mode = POGO_SRAM_FAULT_POWERLOSS;
+        faults->sram_param = (unsigned)frame;
+    } else fprintf(stderr, "warning: ignoring malformed POGO_SRAM_FAULT=%s\n", value);
 }
 
 int pogo_hw_faults_from_env(PogoHWFaults *faults) {
@@ -178,6 +193,27 @@ void pogo_hw_faults_sram_fill(unsigned mode, uint8_t *data, size_t size) {
     default:
         break;
     }
+}
+
+int pogo_hw_faults_sram_step(PogoHWFaults *faults, uint8_t *data, size_t size) {
+    if (!faults || !data || !size || !faults->sram_snapshot ||
+        faults->sram_snapshot_size != size) return 0;
+    if (faults->sram_mode == POGO_SRAM_FAULT_READONLY) {
+        memcpy(data, faults->sram_snapshot, size);
+        return 1;
+    }
+    if (faults->sram_mode != POGO_SRAM_FAULT_POWERLOSS) return 0;
+    /* Power is lost at the first boundary at or after sram_param: writes
+     * up to that point persist, later writes are lost. */
+    if (!faults->sram_frozen && faults->sram_frames >= faults->sram_param) {
+        memcpy(faults->sram_snapshot, data, size);
+        faults->sram_frozen = 1;
+    }
+    if (faults->sram_frozen) {
+        memcpy(data, faults->sram_snapshot, size);
+    }
+    ++faults->sram_frames;
+    return faults->sram_frozen;
 }
 
 void pogo_hw_faults_rtc_reset(PogoHWFaults *faults) {
@@ -285,6 +321,7 @@ const char *pogo_hw_faults_sram_name(unsigned mode) {
     case POGO_SRAM_FAULT_ZERO: return "zero";
     case POGO_SRAM_FAULT_GARBAGE: return "garbage";
     case POGO_SRAM_FAULT_READONLY: return "readonly";
+    case POGO_SRAM_FAULT_POWERLOSS: return "powerloss";
     default: return "off";
     }
 }

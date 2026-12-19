@@ -547,6 +547,12 @@ int main(int argc, char **argv) {
                gba->memory.wram[offset + 1u]);
     }
     result = model.failures ? 1 : 0;
+    const char *save_out = getenv("POGO_SAVE_OUT");
+    if (save_out && *save_out &&
+        !pogo_hw_faults_sram_dump(&hw_faults, gba, save_out)) {
+        fprintf(stderr, "could not write final save image to %s\n", save_out);
+        result = 2;
+    }
 cleanup:
     pogo_hw_faults_sram_stop(&hw_faults);
     if (audio_capture.file) audio_capture_abort(&audio_capture);

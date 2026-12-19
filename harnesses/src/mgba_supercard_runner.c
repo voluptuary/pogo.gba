@@ -1472,6 +1472,12 @@ int main(int argc, char **argv) {
                                         model.sd_write_failures);
     int strict_failed = getenv("POGO_STRICT_HARDWARE") &&
                         bus.rom_window_dropped_writes_in_window > 0;
+    const char *save_out = getenv("POGO_SAVE_OUT");
+    if (save_out && *save_out &&
+        !pogo_hw_faults_sram_dump(&hw_faults, gba, save_out)) {
+        fprintf(stderr, "could not write final save image to %s\n", save_out);
+        strict_failed = 1;
+    }
     cleanup(core, &bus, &model, config_initialized);
     if (plugin_failed) {
         fputs("plugin replay did not reach both checkpoints with zero SD load failures\n", stderr);
