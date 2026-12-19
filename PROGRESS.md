@@ -6,6 +6,13 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 
 ## 1. Current task
 
+### NGPGBA v0.6.4 same-tag release refresh (2026-12-19, owner hardware-confirmed)
+
+- **Owner hardware result:** the exact `003f97e6…` build works on hardware. Card/ROM details were not supplied; recorded as an owner hardware pass for those bytes only.
+- **Change included** (`1302b7b`, post-v0.6.4): bounded PogoShell ABI command-line walk in `getPogoFile()` (0x02040000 limit, missing-NUL rejection, bounded ROM basename copy) plus LF normalization of `ngpgba/source`.
+- **Pre-publish verification:** two clean rebuilds from the sources at `1302b7b` each reproduced `003f97e6…`; the exact artifact reached the game screen in the Chis harness with `test-roms/ngpcdev-sample.ngc` (`fnv64=CD318945FAE71D63`, 95 unique colours, `load_failures=0`).
+- **Published in place:** `current/ngc.gba`/`ngp.gba` and the `build-all-plugins.sh` EXPECTED entry updated; tag `ngpgba-v0.6.4` moved to this commit; the `ngpgba-v0.6.4.zip` asset replaced (same title/version, cumulative notes gained the bounded-walk fix). Hardware RTC/HI-chip/Sonic-save details beyond the owner's pass remain `UNVERIFIED`.
+
 ### Harness fidelity pass (2026-12-19)
 
 - Analyzed upstream voluptuary/dssmm at `cec602c` (read-only clone under ignored `work/`) against this repo's harness layers. The pinned source bundle here is still `37c9e069` (DSSMM/SuperFW Build769 era), so newer kernel-source replays self-skip by default; `DSSMM_SUPERFW_ROOT` selects an exact-source checkout (8.5.0 kernel source `b675fb7`, recorded in `harnesses/cards.json`).
