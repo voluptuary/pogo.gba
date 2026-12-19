@@ -27,7 +27,7 @@ PLUGIN_GATE_START=0x4E455301 PLUGIN_GATE_STOP=0x4E455302 \
 PLUGIN_STATE_ADDR="$snapshot_address" PLUGIN_STATE_SIZE="$snapshot_bytes" \
 POGO_SUPERCARD_BOARD=chis \
   build/harness-cmake/supercard-mgba-runner \
-  vendor/offline/kernels/superfw-chis-v8.4.3-superfw.fw \
+  vendor/offline/kernels/superfw-chis-v8.5.0-superfw.fw \
   3200 work/nes-replay.img work/nes-replay.ppm "$key_events"
 ```
 
@@ -59,7 +59,7 @@ Use this before calling a new plugin build good or measuring a change. Setup det
    cmake -S harnesses -B build/harness-cmake -G Ninja
    cmake --build build/harness-cmake --target supercard-mgba-runner ezflash-mgba-runner -j2
    ```
-5. **Make a fresh SD image from the exact plugin under test.** Kernels are runner inputs, never SD contents. Use the bundled DSSMM 8.4.3 assets (SuperFW Build 1096); `scripts/verify-ezflash-mgba.sh` selects the three EZ kernels by default. Optionally copy `vendor/offline/kernels/dssmm-folder-art-v8.4.3.zip` to `work/folder-art.zip` (or set `FOLDER_ART_ZIP`) to stage `SYSTEM/IMGS*`/`NAME.TXT`.
+5. **Make a fresh SD image from the exact plugin under test.** Kernels are runner inputs, never SD contents. Use the bundled DSSMM 8.5.0 assets (SuperFW Build 2269); `scripts/verify-ezflash-mgba.sh` selects the three EZ kernels by default. Optionally copy `vendor/offline/kernels/dssmm-folder-art-v8.5.0.zip` to `work/folder-art.zip` (or set `FOLDER_ART_ZIP`) to stage `SYSTEM/IMGS*`/`NAME.TXT`.
    ```sh
    PLUGIN_GBA=2600gba/prototype.gba bash scripts/make-sd-image.sh work/plugin-sd.img 64
    fsck.fat -n work/plugin-sd.img >/dev/null
@@ -74,7 +74,7 @@ Use this before calling a new plugin build good or measuring a change. Setup det
    POGO_ATARI_TV_COUNTER_OFFSET=... POGO_ATARI_EBEAMY_OFFSET=... \
    POGO_ATARI_HBEAM_OFFSET=... POGO_ATARI_VBEAM_OFFSET=... \
    build/harness-cmake/supercard-mgba-runner \
-     vendor/offline/kernels/superfw-chis-v8.4.3-superfw.fw \
+     vendor/offline/kernels/superfw-chis-v8.5.0-superfw.fw \
      3200 work/plugin-sd.img work/run.ppm \
      '600:0x1,1200:0x1,1800:0x80,1900:0x1'
    ```
@@ -108,10 +108,10 @@ Use this before calling a new plugin build good or measuring a change. Setup det
    ONLY=normal-off-scaling-on \
      bash scripts/run-atari-performance-matrix.sh
    ```
-   Build a baseline from the reference source with these same settings (use `PLUGIN_SOURCE_DIR` to select it), then pass its `results.csv` via `BASELINE_CSV` on the candidate run. The clock constraints are lower bounds; the CSV comparison still requires the *observed* clocks to match. These PC/clock values are specific to this ROM and replay. The matrix defaults to Chis Build 1096; a different kernel requires a fresh A/B baseline. For a historical run, set `A26_MATRIX_KERNEL=vendor/offline/kernels/superfw-chis-v8.4.2-superfw.fw` on both sides.
+   Build a baseline from the reference source with these same settings (use `PLUGIN_SOURCE_DIR` to select it), then pass its `results.csv` via `BASELINE_CSV` on the candidate run. The clock constraints are lower bounds; the CSV comparison still requires the *observed* clocks to match. These PC/clock values are specific to this ROM and replay. The matrix defaults to Chis SuperFW Build 2269 (DSSMM 8.5.0); a different kernel requires a fresh A/B baseline. For historical runs, set `A26_MATRIX_KERNEL=vendor/offline/kernels/superfw-chis-v8.4.3-superfw.fw` (or the 8.4.2 firmware) on both sides.
 
    For another local Atari workload, stage it with `PLUGIN_ROM` (and `PLUGIN_ROM_NAME=flappy.a26` to preserve the menu replay), and derive its own start/stop PC and clock thresholds. The runner and matrix accept cartridge PCs in `0xF000`–`0xFFFF`. Use the same ROM and observer settings for both builds.
-9. **Six-profile qualification is a separate gate.** The default 4 GiB exFAT run uses the PocketNES control and Snail Maze alongside Atari; `SIX_PROFILE_IMAGE_MIB=64` is debug only. Both runners must be built. The default kernels are the bundled 8.4.3/Build 1096 assets; overrides are `EZ_DE_KERNEL_GBA`/`EZ_OMEGA_KERNEL_GBA`/`EZ_BLUE_KERNEL_GBA` and `SUPERFW_SD_FW`/`SUPERFW_LITE_FW`/`SUPERFW_CHIS_FW`. The script prints the actual `kernel_sha256`, restores one pristine image before each run, and checks `fsck.exfat -n` pre/post. Keep GBA, card/kernel, and SD-image evidence separate. `make clean` before switching SuperFW `BOARD` for source builds.
+9. **Six-profile qualification is a separate gate.** The default 4 GiB exFAT run uses the PocketNES control and Snail Maze alongside Atari; `SIX_PROFILE_IMAGE_MIB=64` is debug only. Both runners must be built. The default kernels are the bundled 8.5.0/Build 2269 assets; overrides are `EZ_DE_KERNEL_GBA`/`EZ_OMEGA_KERNEL_GBA`/`EZ_BLUE_KERNEL_GBA` and `SUPERFW_SD_FW`/`SUPERFW_LITE_FW`/`SUPERFW_CHIS_FW`. The script prints the actual `kernel_sha256`, restores one pristine image before each run, and checks `fsck.exfat -n` pre/post. Keep GBA, card/kernel, and SD-image evidence separate. `make clean` before switching SuperFW `BOARD` for source builds.
 10. **UI/audio/visual checks use their own diagnostics.** `scripts/capture-menu.sh` for menu text, `POGO_CAPTURE_AUDIO=work/audio.wav` with either mGBA runner for WAV output plus GBA Sound 1/2 register diagnostics (including PSG/Direct Sound), and `scripts/capture-stella-reference.sh` for scaled visual comparison (`scripts/capture-ngpcraft-reference.sh` is the equivalent headless NGPC reference; see `../docs/provenance/ngpcraft-reference.md`). These are mGBA-model evidence, not physical audio/timing proof; `../docs/provenance/tia-audio.md` and `../docs/provenance/display-scaling.md` own the caveats.
 11. **Publishing.** After the gates and measurements pass, upload the built asset and re-download it to compare SHA-256 against `current/a26.gba`. Release notes contain only user-visible features, fixes, and performance gains (a measured speedup is a feature): no hashes, asset/tag/source bookkeeping, harness/card/kernel/SD details, test status, or diagnostic logs. Keep measurement and gate evidence in `PROGRESS.md` and the provenance docs.
 
@@ -128,7 +128,7 @@ Use this before calling a new plugin build good or measuring a change. Setup det
 
 ## Shared six-profile exFAT result
 
-The 2026-12-03 run of `scripts/verify-six-profile-image.sh` used the default 8.4.3 kernels (SuperFW Build 1096) and restored one 4 GiB exFAT image for each of six 3,200-frame checks. All six passed the storage/model gate with zero SD failures and clean filesystem checks. The image included Atari/Flappy and PocketNES/Snail Maze. The three EZ captures matched one another; this run alone does not establish per-title handoff. See `harnesses/cards.json` for hashes and the historical 8.4.2 results. Physical cards/handoff `UNVERIFIED`.
+The 2026-12-18 run of `scripts/verify-six-profile-image.sh` used the default 8.5.0 kernels (SuperFW Build 2269) and restored one 4 GiB exFAT image (`1410f36c…`) before each of six 3,200-frame checks: all six passed with zero SD failures and clean filesystem checks (EZ lanes DE/OMEGA/BLUE and SuperCard SD/Lite/Chis; details in `harnesses/cards.json`). The 2026-12-03 run used the previous 8.4.3 kernels (SuperFW Build 1096) and restored one 4 GiB exFAT image for each of six 3,200-frame checks. All six passed the storage/model gate with zero SD failures and clean filesystem checks. The image included Atari/Flappy and PocketNES/Snail Maze. The three EZ captures matched one another; this run alone does not establish per-title handoff. See `harnesses/cards.json` for hashes and the historical 8.4.2 results. Physical cards/handoff `UNVERIFIED`.
 
 ## EZ-FLASH source boundary
 
@@ -163,7 +163,7 @@ bash scripts/verify-ezflash-mgba.sh
 
 Use `EZFLASH_SOURCE_BUILD=1` for the pinned source-build lane and native launch fixtures. Those fixtures exercise launch UI/path/metadata code with mocked save/FAT/patch/card boot. SuperFW native menu/renderer tests in `harnesses/third_party/dssmm/` also skip physical SD/NOR/SDRAM init. DSSMM fixtures need devkitARM (see `WORKSPACE.md`). Keep generated binaries and images ignored.
 
-`supercard-mgba-runner <kernel.fw|kernel.gba> [frames [sd-image [capture.ppm [key-events]]]]` — key events `frame:mask` taps or `first-last:mask` holds (A `0x1`, B `0x2`, Up `0x40`, Down `0x80`); board via `POGO_SUPERCARD_BOARD=lite|sd|chis` (default `lite`). Use a fresh image per profile (`scripts/make-sd-image.sh work/2600gba-sd-<board>.img 64`), and pass the matching SuperFW firmware as the first argument (e.g. `vendor/offline/kernels/superfw-chis-v8.4.3-superfw.fw`). ARM block transfers go through `loadMultiple`/`storeMultiple` — hooks must preserve upstream behavior; `struct mCore` needs inherited `$<TARGET_PROPERTY:mgba,COMPILE_DEFINITIONS>`.
+`supercard-mgba-runner <kernel.fw|kernel.gba> [frames [sd-image [capture.ppm [key-events]]]]` — key events `frame:mask` taps or `first-last:mask` holds (A `0x1`, B `0x2`, Up `0x40`, Down `0x80`); board via `POGO_SUPERCARD_BOARD=lite|sd|chis` (default `lite`). Use a fresh image per profile (`scripts/make-sd-image.sh work/2600gba-sd-<board>.img 64`), and pass the matching SuperFW firmware as the first argument (e.g. `vendor/offline/kernels/superfw-chis-v8.5.0-superfw.fw`). ARM block transfers go through `loadMultiple`/`storeMultiple` — hooks must preserve upstream behavior; `struct mCore` needs inherited `$<TARGET_PROPERTY:mgba,COMPILE_DEFINITIONS>`.
 
 **SD fault injection (both runners, adapted from the DSSMM boot-harness fault vocabulary):** `POGO_SD_FAULT=nocard|timeout|corrupt|periodic:N` injects card faults into the model — `nocard` (card never ready), `timeout` (ready but data tokens never arrive), `corrupt` (bytes flipped in every data block), `periodic:N` (every Nth data transfer fails). Default unset = no faults, bit-identical behavior. The active mode/param is appended to the runner summary line as `sd_fault=<mode>/<param>` (mode numbering in `harnesses/include/supercard_model.h`). Kernel-mediated launches usually fail at the kernel level under `nocard`/`corrupt` (the kernel itself needs SD), so these modes are most useful for plugin resilience (e.g. gbavid streaming degradation under `periodic:`) and for proving gates catch dead cards; fault runs are diagnostics, not qualification evidence.
 

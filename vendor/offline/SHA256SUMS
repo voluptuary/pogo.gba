@@ -1,5 +1,5 @@
-5e991e13905d30e7c7f1abbf640cc9b42ea209c031161e04ed71f9ce2ddf780d  ./README.md
-ae61649f6ab8fab7776f60395a79c64aac174e7a762d9d7b140b695c7fc04d9f  ./kernels/README.md
+4e8085bae199bcc9296ba8c0e7fe5b92fb48715ec3137cdfbf5060039f359995  ./README.md
+108e08aab0bdb92a9c6a4424094855f0613829244f8440c3bf221540b1f9efa3  ./kernels/README.md
 8c6dffce82da8e4915f37a0d0b71d53cb88844ab23ab584d36b4f348a172079b  ./kernels/dssmm-folder-art-v8.4.2.zip
 5cbe549c5ccfd9f09fc231cebed82d45d23a5048c6d075901552f8b0f7271597  ./kernels/ezbluekernel-v8.4.2-blue.bin
 0eeec52bd000bc638aad9197371f4fb7c8a5653a6a3559e7a00c8dde5b6b1d35  ./kernels/ezkernel-v8.4.2-omega.bin
@@ -738,3 +738,11 @@ e1fde746dfc7e66f0606c2d4e2c55c8f1f430f37ac3a634680ba77e73c114bdb  ./packages/lib
 7f4f912b21917f28c281c99e3244ee801be2e20f0a23cd9f6d37acc97f5041ff  ./packages/wine64_9.0~repack-4build3_amd64.deb
 5606f0f5677ac0fb882e3fdc8ce03a60232cdf2930e912ed3e42db2b9e0d5f7f  ./packages/wine_9.0~repack-4build3_all.deb
 0675f5b5e450f05d6b76fe56012e6159acf13ecd5ae467b140b374386f34e1f6  ./packages/zlib1g_1%3a1.3.dfsg-3.1ubuntu2.3_i386.deb
+1e15c8eb8dd79d1439637e1cc339ab691306aa11097dfd7da44358dd008110e9  ./kernels/dssmm-folder-art-v8.5.0.zip
+132f50a3681c08c13fda6be5de35d349da0e1a97ba7e511999de7f070fbe03ac  ./kernels/dssmm-license-update-v8.5.0.zip
+d799bc9222d4798c758ef0fb4c4bf256d4c0d646b3197408d2d9a3db8195d06e  ./kernels/ezbluekernel-v8.5.0-blue.bin
+ccafdc302f4d30d2749c1a067659fdb9a2bb51aa21860d67d8b94f5c28ba4a80  ./kernels/ezkernel-v8.5.0-omega.bin
+831abc6cbe58fec40fd85a84305a5eddd28d57d83647de2dc1cd641b87758f2d  ./kernels/ezkernelnew-v8.5.0.bin
+c59fe79880a44c5b0a76141d70e6674fe0a56f6d8add17b844b4ebde7191e038  ./kernels/superfw-chis-v8.5.0-superfw.fw
+1ceebd59a930d3874a5e50f829c89fe0d4356f9063ed89d43f9f4a600b9dc6b4  ./kernels/superfw-lite-v8.5.0-superfw.fw
+4e34c6c8799f296106f9420340b9f11148bfc7138d9691267a13f34cfc2ed0ab  ./kernels/superfw-sd-v8.5.0-superfw.fw

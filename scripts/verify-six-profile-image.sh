@@ -15,12 +15,12 @@ include_control="${SIX_PROFILE_INCLUDE_CONTROL:-1}"
 # Kernels/firmware are runner inputs, never SD contents. Defaults are the
 # bundled release assets; overrides can select historical or source builds.
 kernels=vendor/offline/kernels
-ez_de_kernel="${EZ_DE_KERNEL_GBA:-$kernels/ezkernelnew-v8.4.3.bin}"
-ez_omega_kernel="${EZ_OMEGA_KERNEL_GBA:-$kernels/ezkernel-v8.4.3-omega.bin}"
-ez_blue_kernel="${EZ_BLUE_KERNEL_GBA:-$kernels/ezbluekernel-v8.4.3-blue.bin}"
-superfw_sd="${SUPERFW_SD_FW:-$kernels/superfw-sd-v8.4.3-superfw.fw}"
-superfw_lite="${SUPERFW_LITE_FW:-$kernels/superfw-lite-v8.4.3-superfw.fw}"
-superfw_chis="${SUPERFW_CHIS_FW:-$kernels/superfw-chis-v8.4.3-superfw.fw}"
+ez_de_kernel="${EZ_DE_KERNEL_GBA:-$kernels/ezkernelnew-v8.5.0.bin}"
+ez_omega_kernel="${EZ_OMEGA_KERNEL_GBA:-$kernels/ezkernel-v8.5.0-omega.bin}"
+ez_blue_kernel="${EZ_BLUE_KERNEL_GBA:-$kernels/ezbluekernel-v8.5.0-blue.bin}"
+superfw_sd="${SUPERFW_SD_FW:-$kernels/superfw-sd-v8.5.0-superfw.fw}"
+superfw_lite="${SUPERFW_LITE_FW:-$kernels/superfw-lite-v8.5.0-superfw.fw}"
+superfw_chis="${SUPERFW_CHIS_FW:-$kernels/superfw-chis-v8.5.0-superfw.fw}"
 
 case "$include_control" in
   1)

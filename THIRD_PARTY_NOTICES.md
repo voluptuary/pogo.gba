@@ -474,8 +474,9 @@ component):
 - **SuperFW (bundled under DSSMM):** GPL-3.0
   (`harnesses/third_party/dssmm/superfw/COPYING`), with additional license
   files under `harnesses/third_party/dssmm/superfw/docs/licenses/`.
-- **Prebuilt 8.4.3 test kernels:** unmodified upstream release assets from
-  `dcc53bc25fdbff3501ef78b7f6daf35c93f43f3f`; see
+- **Prebuilt 8.5.0 test kernels:** unmodified upstream release assets from
+  `b675fb73d4391bfcd4a760653419f88be969eca7` (the 8.4.3 and 8.4.2 sets are
+  retained for historical replays); see
   `vendor/offline/kernels/README.md` for corresponding source, per-board tags,
   and the release license archive.
 - **Local modifications:** no repository-local modifications to tracked DSSMM

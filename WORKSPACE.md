@@ -41,7 +41,7 @@ Expected release SHA-256 values are embedded in `scripts/build-all-plugins.sh`. 
     source work/offline/devkitpro/devkitarm.sh
     bash scripts/offline-baseline.sh
 
-`offline-baseline.sh` restores pinned sources, builds plugin/fixtures/libs, checks PogoShell ABI + FAT image, runs mGBA/model/bus tests, and verifies SuperFW + three EZ source-kernel lanes. Prebuilt-kernel qualification uses the bundled 8.4.3 defaults in **EZ release lanes** and **Six-profile shared exFAT image** below. `OFFLINE_SKIP_EXTENDED=1` only for the `strace` core baseline (LeakSanitizer cannot run under ptrace).
+`offline-baseline.sh` restores pinned sources, builds plugin/fixtures/libs, checks PogoShell ABI + FAT image, runs mGBA/model/bus tests, and verifies SuperFW + three EZ source-kernel lanes. Prebuilt-kernel qualification uses the bundled 8.5.0 defaults in **EZ release lanes** and **Six-profile shared exFAT image** below. `OFFLINE_SKIP_EXTENDED=1` only for the `strace` core baseline (LeakSanitizer cannot run under ptrace).
 
 ## Quick build/check commands
 
@@ -72,16 +72,16 @@ Check the release ELF with `arm-none-eabi-readelf -A` and `arm-none-eabi-nm`: co
 
 ## EZ release lanes (full suites / individual steps)
 
-    scripts/verify-ezflash-mgba.sh    # 300-frame model runs with bundled DSSMM 8.4.3
+    scripts/verify-ezflash-mgba.sh    # 300-frame model runs with bundled DSSMM 8.5.0
 
 The default EZ artifacts and SuperFW Build 1096 firmware are under `vendor/offline/kernels/` (see `vendor/offline/kernels/README.md`). Select a different EZ binary with the corresponding `EZ_DE_KERNEL_GBA`, `EZ_OMEGA_KERNEL_GBA`, or `EZ_BLUE_KERNEL_GBA` override. `EZFLASH_SOURCE_BUILD=1` retains the pinned source-build and native-fixture checks.
 
-    cp vendor/offline/kernels/dssmm-folder-art-v8.4.3.zip work/folder-art.zip   # optional artwork
+    cp vendor/offline/kernels/dssmm-folder-art-v8.5.0.zip work/folder-art.zip   # optional artwork
 
 Direct EZ runner examples (kernel is the runner cartridge input, not on the SD image):
 
     bash scripts/make-sd-image.sh work/ez-de-sd.img 64
-    build/harness-cmake/ezflash-mgba-runner vendor/offline/kernels/ezkernelnew-v8.4.3.bin 300 work/ez-de-sd.img work/ez-de.ppm
+    build/harness-cmake/ezflash-mgba-runner vendor/offline/kernels/ezkernelnew-v8.5.0.bin 300 work/ez-de-sd.img work/ez-de.ppm
     fsck.fat -n work/ez-de-sd.img
 
 `make-sd-image.sh` creates `SYSTEM/PLUG`, `SYSTEM/SAVER`, `ROMS` + plugin/test ROM and may stage `SYSTEM/IMGS*`/`NAME.TXT` from `work/folder-art.zip` (or `FOLDER_ART_ZIP`). `SYSTEM/KERNELS` is for optional theme-style `.bin` (`EZ_THEME_STYLE_BIN`), not the active kernel. Control plugin/ROM: `CONTROL_PLUGIN_GBA`, `CONTROL_PLUGIN_EXT`, `CONTROL_ROM`, `CONTROL_ROM_NAME`. Runner events: comma-separated `frame:mask` tap or `first-last:mask` hold (GBA button bits); `POGO_EZ_TRACE_PC=1`, `POGO_EZ_TRACE_EWRAM=<aligned>`. Model uses synthetic ready status/no card latency but upstream mGBA callbacks retain GBA-side costs. SuperCard: pass a prebuilt `work/kernels/superfw-*.fw` (or `vendor/offline/kernels/*`) directly to `supercard-mgba-runner` with `POGO_SUPERCARD_BOARD=lite|sd|chis`; firmware is not on the SD image. Record provenance/hash/result in `harnesses/cards.json` for any re-qualification.
@@ -93,7 +93,7 @@ Direct EZ runner examples (kernel is the runner cartridge input, not on the SD i
     scripts/verify-six-profile-image.sh
     SIX_PROFILE_IMAGE_MIB=64 scripts/verify-six-profile-image.sh   # fast debug only; default 4096 for qualification
 
-The gate defaults to the bundled 8.4.3 binaries and prints each `kernel_sha256`. To select another complete set, pass all six overrides; for example, to reproduce the earlier 8.4.2 setup:
+The gate defaults to the bundled 8.5.0 binaries and prints each `kernel_sha256`. To select another complete set, pass all six overrides; for example, to reproduce the earlier 8.4.2 setup:
 
     EZ_DE_KERNEL_GBA=vendor/offline/kernels/ezkernelnew-v8.4.2.bin \
     EZ_OMEGA_KERNEL_GBA=vendor/offline/kernels/ezkernel-v8.4.2-omega.bin \

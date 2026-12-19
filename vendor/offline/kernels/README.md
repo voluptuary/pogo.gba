@@ -2,20 +2,30 @@
 
 These binaries are copied from `voluptuary/dssmm` GitHub releases for reproducible setup (no download required during restore).
 
-## Current: DSSMM 8.4.3
+## Current: DSSMM 8.5.0
 
-All four release tags resolve to source commit [`dcc53bc25fdbff3501ef78b7f6daf35c93f43f3f`](https://github.com/voluptuary/dssmm/tree/dcc53bc25fdbff3501ef78b7f6daf35c93f43f3f). SuperFW is Build 1096.
+All four release tags resolve to source commit [`b675fb73d4391bfcd4a760653419f88be969eca7`](https://github.com/voluptuary/dssmm/tree/b675fb73d4391bfcd4a760653419f88be969eca7). SuperFW is Build 2269 (release title).
 
-| Board | Release tag | Upstream asset | Local file |
-|---|---|---|---|
-| EZ OMEGA DE Rev. A/B | `v8.4.3` | `ezkernelnew.bin` | `ezkernelnew-v8.4.3.bin` |
-| EZ OMEGA | `v8.4.3-omega` | `ezkernel.bin` | `ezkernel-v8.4.3-omega.bin` |
-| EZ BLUE | `v8.4.3-blue` | `ezbluekernel.bin` | `ezbluekernel-v8.4.3-blue.bin` |
-| SuperChis | `v8.4.3-superfw` | `superfw-chis.fw` | `superfw-chis-v8.4.3-superfw.fw` |
-| SuperCard SD | `v8.4.3-superfw` | `superfw-sd.fw` | `superfw-sd-v8.4.3-superfw.fw` |
-| SuperCard Lite | `v8.4.3-superfw` | `superfw-lite.fw` | `superfw-lite-v8.4.3-superfw.fw` |
+| Board | Release tag | Upstream asset | Local file | SHA-256 |
+|---|---|---|---|---|
+| EZ OMEGA DE Rev. A/B | `v8.5.0` | `ezkernelnew.bin` | `ezkernelnew-v8.5.0.bin` | `831abc6cbe58fec40fd85a84305a5eddd28d57d83647de2dc1cd641b87758f2d` |
+| EZ OMEGA | `v8.5.0-omega` | `ezkernel.bin` | `ezkernel-v8.5.0-omega.bin` | `ccafdc302f4d30d2749c1a067659fdb9a2bb51aa21860d67d8b94f5c28ba4a80` |
+| EZ BLUE | `v8.5.0-blue` | `ezbluekernel.bin` | `ezbluekernel-v8.5.0-blue.bin` | `d799bc9222d4798c758ef0fb4c4bf256d4c0d646b3197408d2d9a3db8195d06e` |
+| SuperChis | `v8.5.0-superfw` | `superfw-chis.fw` | `superfw-chis-v8.5.0-superfw.fw` | `c59fe79880a44c5b0a76141d70e6674fe0a56f6d8add17b844b4ebde7191e038` |
+| SuperCard SD | `v8.5.0-superfw` | `superfw-sd.fw` | `superfw-sd-v8.5.0-superfw.fw` | `4e34c6c8799f296106f9420340b9f11148bfc7138d9691267a13f34cfc2ed0ab` |
+| SuperCard Lite | `v8.5.0-superfw` | `superfw-lite.fw` | `superfw-lite-v8.5.0-superfw.fw` | `1ceebd59a930d3874a5e50f829c89fe0d4356f9063ed89d43f9f4a600b9dc6b4` |
 
-The release `license-update.zip` is retained as `dssmm-license-update-v8.4.3.zip`. Optional artwork is `dssmm-folder-art-v8.4.3.zip`, byte-identical to `8.4.2`. Full hashes are recorded in `../SHA256SUMS` and `../../../harnesses/cards.json`.
+The release `license-update.zip` is retained as `dssmm-license-update-v8.5.0.zip`. Optional artwork is `dssmm-folder-art-v8.5.0.zip`. Full hashes are recorded in `../SHA256SUMS` and `../../../harnesses/cards.json`.
+
+## Historical: DSSMM 8.4.3
+
+All four 8.4.3 release tags resolve to source commit `dcc53bc25fdbff3501ef78b7f6daf35c93f43f3f`. SuperFW is Build 1259 (the kernels README previously recorded 1096; the release binaries were updated in place, see DSSMM `docs/current-builds.md`). Retained for replaying earlier results.
+
+- `ezkernelnew-v8.4.3.bin` — EZ-FLASH OMEGA Definitive Edition Rev. A/B
+- `ezkernel-v8.4.3-omega.bin` — EZ-FLASH OMEGA
+- `ezbluekernel-v8.4.3-blue.bin` — EZ-FLASH BLUE
+- `superfw-chis-v8.4.3-superfw.fw`, `superfw-sd-v8.4.3-superfw.fw`, `superfw-lite-v8.4.3-superfw.fw` — SuperFW
+- `dssmm-license-update-v8.4.3.zip`, `dssmm-folder-art-v8.4.3.zip`
 
 ## Historical: DSSMM 8.4.2
 

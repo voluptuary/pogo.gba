@@ -1,27 +1,27 @@
 {
   "kernel_repository": "https://github.com/voluptuary/dssmm",
-  "kernel_repository_commit": "dcc53bc25fdbff3501ef78b7f6daf35c93f43f3f",
+  "kernel_repository_commit": "b675fb73d4391bfcd4a760653419f88be969eca7",
   "default_kernel_set": {
-    "version": "8.4.3",
-    "superfw_build": 1096,
+    "version": "8.5.0",
+    "superfw_build": 2269,
     "assets_directory": "vendor/offline/kernels",
     "kernels": {
-      "ezfomegade-rev-a-b": {"tag": "v8.4.3", "file": "ezkernelnew-v8.4.3.bin", "sha256": "fff1d30282d19deb59ff70a749723db8d881ca0f54386a1bc81bbb10115f8fff"},
-      "ezfomega-original": {"tag": "v8.4.3-omega", "file": "ezkernel-v8.4.3-omega.bin", "sha256": "640542542675207717aa82d96b30fa3fed47edd110083d481314962a257efdfd"},
-      "ezfblue": {"tag": "v8.4.3-blue", "file": "ezbluekernel-v8.4.3-blue.bin", "sha256": "1bee48686b6126d649b7a80c1376df45ccdaaa6615e01099495c082b5f8e116a"},
-      "supercard-chis": {"tag": "v8.4.3-superfw", "file": "superfw-chis-v8.4.3-superfw.fw", "sha256": "324e4d96f2a0e46380bd100be07d4135049cabcb5f8c106be8870aa89051f319"},
-      "supercard-sd": {"tag": "v8.4.3-superfw", "file": "superfw-sd-v8.4.3-superfw.fw", "sha256": "924860c07c4d61a370689667be7390c1c85351eab4a6fe1402c4d93730d6cecb"},
-      "supercard-lite": {"tag": "v8.4.3-superfw", "file": "superfw-lite-v8.4.3-superfw.fw", "sha256": "020b533a11fecc1fef8c085c427c663c4a5503a4ee05a2575cbef068f6a0fcf0"}
+      "ezfomegade-rev-a-b": {"tag": "v8.5.0", "file": "ezkernelnew-v8.5.0.bin", "sha256": "831abc6cbe58fec40fd85a84305a5eddd28d57d83647de2dc1cd641b87758f2d"},
+      "ezfomega-original": {"tag": "v8.5.0-omega", "file": "ezkernel-v8.5.0-omega.bin", "sha256": "ccafdc302f4d30d2749c1a067659fdb9a2bb51aa21860d67d8b94f5c28ba4a80"},
+      "ezfblue": {"tag": "v8.5.0-blue", "file": "ezbluekernel-v8.5.0-blue.bin", "sha256": "d799bc9222d4798c758ef0fb4c4bf256d4c0d646b3197408d2d9a3db8195d06e"},
+      "supercard-chis": {"tag": "v8.5.0-superfw", "file": "superfw-chis-v8.5.0-superfw.fw", "sha256": "c59fe79880a44c5b0a76141d70e6674fe0a56f6d8add17b844b4ebde7191e038"},
+      "supercard-sd": {"tag": "v8.5.0-superfw", "file": "superfw-sd-v8.5.0-superfw.fw", "sha256": "4e34c6c8799f296106f9420340b9f11148bfc7138d9691267a13f34cfc2ed0ab"},
+      "supercard-lite": {"tag": "v8.5.0-superfw", "file": "superfw-lite-v8.5.0-superfw.fw", "sha256": "1ceebd59a930d3874a5e50f829c89fe0d4356f9063ed89d43f9f4a600b9dc6b4"}
     },
     "qualification": {
-      "date": "2026-12-03",
+      "date": "2026-12-18",
       "frames_per_profile": 3200,
       "image_mib": 4096,
-      "pristine_image_sha256": "d6ef8b52cd53a7d9b87f260789be1e2cf90bcc43674bc7bbc7be548d9379d03f",
-      "log": "work/dssmm-843/six/qualification.log",
-      "result": "All six profiles passed the SD/model gate with identical pre-run image hashes, zero reported SD failures, and clean exFAT checks. Physical behavior and per-title handoff remain unverified by this gate."
+      "pristine_image_sha256": "1410f36c85f04056faeaeb5653ea754824003c18e2b180eccd5fa4bdfcdff990",
+      "log": "work/dssmm-850/six/qualification.log",
+      "result": "All six profiles passed the SD/model gate with the same pristine image hash restored before each run, zero reported SD failures, and clean exFAT checks. EZ lanes: DE 568 commands/655 block reads/195 writes, OMEGA 512/599/195, BLUE 568/655/195, failures=0. SuperCard SD/Lite/Chis: 808 SD commands/1,011 block loads, load_failures=0. Physical behavior and per-title handoff remain unverified by this gate."
     },
-    "historical_evidence": "The profiles and shared SD validation below record the previous 8.4.2 runs."
+    "historical_evidence": "The profiles and shared SD validation below record earlier 8.4.2 runs; 8.4.3 and 8.4.2 kernel assets remain under vendor/offline/kernels for replay."
   },
   "layers": [
     "mGBA GBA-system model",
@@ -168,7 +168,7 @@
   "kernel_update": {
     "local_staging_directory": "work/kernels/ (ignored); prebuilt offline copies in vendor/offline/kernels/",
     "ezflash_binary_overrides": {
-      "ezfomegade": "EZ_DE_KERNEL_GBA (e.g. work/kernels/ezkernelnew.bin or vendor/offline/kernels/ezkernelnew-v8.4.2.bin)",
+      "ezfomegade": "EZ_DE_KERNEL_GBA (e.g. work/kernels/ezkernelnew.bin or vendor/offline/kernels/ezkernelnew-v8.5.0.bin)",
       "ezfomega": "EZ_OMEGA_KERNEL_GBA",
       "ezfblue": "EZ_BLUE_KERNEL_GBA"
     },

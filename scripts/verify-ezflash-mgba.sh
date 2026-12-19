@@ -81,9 +81,9 @@ while IFS='|' read -r tag lane kernel_rel kernel_env bundled; do
   test "$rom_hash" = "$(sha256sum "$rom_source" | awk '{print $1}')"
   echo "profile=$lane kernel_source=$kernel_source kernel_sha256=$kernel_hash image_sha256=$(sha256sum "$image" | awk '{print $1}') plugin_sha256=$plugin_hash rom_sha256=$rom_hash"
 done <<'PROFILES'
-v8.4.1|ezfomegade|ezfomegade.gba|EZ_DE_KERNEL_GBA|ezkernelnew-v8.4.3.bin
-v8.4.1-omega-test5|ezfomega|ezfomega.gba|EZ_OMEGA_KERNEL_GBA|ezkernel-v8.4.3-omega.bin
-v8.4.1-blue-test5|ezfblue|targets/blue/ezbluekernel-development.gba|EZ_BLUE_KERNEL_GBA|ezbluekernel-v8.4.3-blue.bin
+v8.4.1|ezfomegade|ezfomegade.gba|EZ_DE_KERNEL_GBA|ezkernelnew-v8.5.0.bin
+v8.4.1-omega-test5|ezfomega|ezfomega.gba|EZ_OMEGA_KERNEL_GBA|ezkernel-v8.5.0-omega.bin
+v8.4.1-blue-test5|ezfblue|targets/blue/ezbluekernel-development.gba|EZ_BLUE_KERNEL_GBA|ezbluekernel-v8.5.0-blue.bin
 PROFILES
 
 restore_checkout
