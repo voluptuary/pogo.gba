@@ -22,3 +22,11 @@ or test ROM exercises them). For licenses see
 `THIRD_PARTY_NOTICES.md` in the repository root (NGPGBA entry); the
 patch files themselves carry per-file "Modified in this repository"
 notices matching the downstream tree.
+
+Save-state bounds ownership (DSSMM vendoring): the chain/length bounds
+in `GBA_Shared.patch` are upstream-owned, so a downstream vendor can
+drop its local copies of those bounds once this set is applied.
+Plugin-mode behavior (launched-ROM state names, plugin state loading,
+`usingFlashCart` guards) and the flash-overlay/MB layout stay
+downstream-owned here.
+
