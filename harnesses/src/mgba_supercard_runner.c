@@ -803,6 +803,27 @@ int main(int argc, char **argv) {
         return 2;
     }
     int trace_keys = getenv("POGO_TRACE_KEYS") != NULL;
+    /* Optional per-frame framebuffer hash trace (POGO_FRAME_HASH_FILE), used
+     * for replay comparisons such as savestate round-trips. */
+    FILE *frame_hash_file = NULL;
+    const char *frame_hash_path = getenv("POGO_FRAME_HASH_FILE");
+    if (frame_hash_path && *frame_hash_path) {
+        if (same_file_path(frame_hash_path, argv[1]) ||
+            same_file_path(frame_hash_path, model.sd_path)) {
+            fputs("frame hash path matches kernel/SD image path; refusing to truncate it\n",
+                  stderr);
+            free(video_buffer);
+            cleanup(core, &bus, &model, config_initialized);
+            return 2;
+        }
+        frame_hash_file = fopen(frame_hash_path, "w");
+        if (!frame_hash_file) {
+            fprintf(stderr, "could not open frame hash output %s\n", frame_hash_path);
+            free(video_buffer);
+            cleanup(core, &bus, &model, config_initialized);
+            return 2;
+        }
+    }
     for (unsigned long i = 0; i < frames; ++i) {
         pogo_hw_faults_sram_frame(&hw_faults, gba);
         bus.frame_index = (uint32_t)i;
@@ -1027,6 +1048,11 @@ int main(int argc, char **argv) {
             free(video_buffer);
             cleanup(core, &bus, &model, config_initialized);
             return 1;
+        }
+        if (frame_hash_file) {
+            size_t bytes = (size_t)base_width * base_height * sizeof(*video_buffer);
+            fprintf(frame_hash_file, "frame=%lu fnv64=%016" PRIX64 "\n", i,
+                    hash_bytes((const uint8_t *)video_buffer, 0, bytes, bytes));
         }
         if (plugin_stopped) break;
         int32_t trace_pc = -1;
@@ -1283,6 +1309,10 @@ int main(int argc, char **argv) {
             putchar('\n');
             core->step(core);
         }
+    }
+    if (frame_hash_file) {
+        fclose(frame_hash_file);
+        frame_hash_file = NULL;
     }
     uint64_t frame_hash = 0;
     unsigned video_width = 0, video_height = 0;
