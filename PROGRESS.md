@@ -22,12 +22,12 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 - **Pre-publish verification:** two clean rebuilds from the sources at `1302b7b` each reproduced `003f97e6…`; the exact artifact reached the game screen in the Chis harness with `test-roms/ngpcdev-sample.ngc` (`fnv64=CD318945FAE71D63`, 95 unique colours, `load_failures=0`).
 - **Published in place:** `current/ngc.gba`/`ngp.gba` and the `build-all-plugins.sh` EXPECTED entry updated; tag `ngpgba-v0.6.4` moved to this commit; the `ngpgba-v0.6.4.zip` asset replaced (same title/version, cumulative notes gained the bounded-walk fix). Hardware RTC/HI-chip/Sonic-save details beyond the owner's pass remain `UNVERIFIED`.
 
-### Satoru savestate loader fix (2026-12-19, harness-verified; hardware test needed)
+### Satoru savestate loader fix (2026-12-19, hardware-confirmed)
 
 - Animated open GB workload: `test-roms/make_gb_state_test.py` draws a rolling checksum of every past frame into tile 0 (a plain counter would repeat every 256 frames), so a bad restore cannot alias.
 - **Root cause found in `satoru/src/sram.c`:** `savestate2()` rounds the compressed sizes up to 4 bytes (`((size - 1) | 3) + 1`), but `loadstate2()` required `lzo1x_decompress_safe` to return exactly `LZO_E_OK` for the rounded size. When the true LZO stream is shorter (75% of states), the safe decompressor returns `LZO_E_INPUT_NOT_CONSUMED` for the padding and the loader silently rejects the state - quicksave wrote a valid state that quickload and Load State could never restore. Owner hardware works, so the hardware-tested bytes may simply have hit aligned sizes; the loader is wrong either way.
 - **Fix:** accept `LZO_E_INPUT_NOT_CONSUMED` (only together with a complete expected output) for both the state and SRAM parts. Harness proof: `scripts/test-satoru-savestate.py` quicksaves, advances, quickloads and requires the post-load frame-hash sequence to replay contiguously in a reference run - fixed build 50/50 identical frames; the released binary 0/50. `POGO_FRAME_HASH_FILE` was added to the SuperCard runner for this.
-- Candidate builds (not published): SuperCard `ce13098b…`, EZ-Flash `82c194d8…`; `build-all` now reports Satoru hash mismatches until the owner hardware-tests these bytes and a release is authorized.
+- **Owner hardware confirmation (2026-12-19):** save state loading works on hardware (card/ROM details not supplied). Two clean rebuilds of both variants reproduced SuperCard `ce13098b…` and EZ-Flash `82c194d8…`, and the final artifact replayed 50/50 frames in the harness. Published in place under tag `v1.13` (zip replaced, notes updated, `current/` + build-all EXPECTED refreshed).
 
 ### Harness fidelity pass (2026-12-19)
 
