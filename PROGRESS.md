@@ -6,6 +6,15 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 
 ## 1. Current task
 
+### Ten-plugin harness sweep (2026-12-19)
+
+- **Build:** `scripts/build-all-plugins.sh` reproduced nine of ten plugins byte-for-byte against their release binaries. NGPGBA differed only because its source is ahead of the published v0.6.4; after the same-tag refresh below, its EXPECTED entry matches the verified `003f97e6…` binary.
+- **Launch sweep** (SuperFW/Chis mGBA profile via `scripts/test-plugin.sh`, one plugin + one workload per image):
+  - PASS: 2600 GBA (`flappy.a26`), NGPGBA (`ngpcdev-sample.ngc`), Image Viewer (`quad.png`), GBAmp3 (`test.mp3`), GBAvid (`sample.agv`), Satoru (`dmg-acid2.gb`).
+  - PASS with justified classifier tuning: PocketNES (Snail Maze title, 3 colours on black, `TEST_MIN_COLORS=3`), S8GBA (`s8-smoke.sms` documented solid backdrop, `TEST_SOLID_MAX=100 TEST_MIN_COLORS=1`; `sms-sprite-collision.sms`, `TEST_MIN_COLORS=3 TEST_SOLID_MAX=99`).
+  - Needs a tuned replay: PCEAdvance reaches its own colour-cycling UI but not a game screen with the generic taps; GBAtxt launches into its file browser but does not auto-open the staged file. Both are open items, not classified as plugin failures.
+  - Not run: the `.gg` EEPROM smoke ROM (the staging script requires the ROM suffix to equal `PLUGIN_NAME`, while the kernel maps `gg` to `sms.gba`).
+
 ### NGPGBA v0.6.4 same-tag release refresh (2026-12-19, owner hardware-confirmed)
 
 - **Owner hardware result:** the exact `003f97e6…` build works on hardware. Card/ROM details were not supplied; recorded as an owner hardware pass for those bytes only.
