@@ -39,7 +39,7 @@ PLUGIN_SD_IMAGE=work/nes-sd.img \
 
 Run the same card runners described below with the new image, matching firmware, and the GBA input replay for that kernel/menu. For the six-profile exFAT script, pass the same primary plugin and ROM settings. It defaults to the PocketNES control, which may conflict with a `.nes` plugin under test: use `SIX_PROFILE_INCLUDE_CONTROL=0` or provide a control with a different suffix through `CONTROL_PLUGIN_GBA`, `CONTROL_PLUGIN_EXT`, `CONTROL_ROM`, and `CONTROL_ROM_NAME`. Set `SIX_PROFILE_EZ_EVENTS`, `SIX_PROFILE_SUPERCARD_EVENTS`, and `SIX_PROFILE_FRAMES` when the workload needs a different menu replay or budget (an empty event list supplies no input). A storage pass alone does not prove the intended guest software started.
 
-### Synchronized plugin checkpoints (SuperCard runner)
+### Synchronized plugin checkpoints (mGBA runners)
 
 Use an aligned, volatile 32-bit word in the plugin's GBA EWRAM or IWRAM. Write distinct nonzero values after completing the selected start and stop guest states. Choose a deterministic, contiguous state range to hash: for example, a snapshot of NES CPU/PPU state or PC Engine CPU/VDC state, excluding pointers, padding, or host timing. Use the same checkpoint values and snapshot layout in both builds. Existing guest counters can work if the selected values identify complete, reproducible states and cannot be mistaken for kernel or menu state.
 
@@ -55,7 +55,7 @@ POGO_SUPERCARD_BOARD=chis \
 
 Resolve full addresses from each linked ELF with `arm-none-eabi-nm` after every relink. The runner steps the GBA core and hashes the declared state and GBA VRAM at `plugin_gate edge=start` and `edge=stop`. It stops immediately on the stop checkpoint and writes the current scanout capture. It fails if the window is missing or empty, or if there are SD load failures. For comparisons, restore a fresh image per run, use identical firmware/ROM/input settings, and repeat at least three times. Require matching start/stop checkpoint, state, VRAM, and capture hashes before comparing the stop edge's `gba_cycles`. Keep input taps before the start checkpoint unless the workload verifies that in-window inputs reached the same guest phase.
 
-This mode does not require Atari symbols. The existing Atari matrix adds Atari-specific phase and state checks and remains the entry point for Atari release measurements. For EZ-FLASH, use matched-kernel launch/storage smoke and captures; this checkpoint mode is currently in the SuperCard runner.
+This mode does not require Atari symbols. The existing Atari matrix adds Atari-specific phase and state checks and remains the entry point for Atari release measurements. Both `supercard-mgba-runner` and `ezflash-mgba-runner` support it: the EZ runner accepts the same `PLUGIN_*` variables and prints the same `plugin_gate` lines, but has no Atari-specific gate.
 
 ## New-build test playbook (first-try checklist)
 

@@ -5,6 +5,7 @@
 #include <mgba/core/config.h>
 #include <mgba/core/core.h>
 #include <mgba/core/log.h>
+#include <mgba/core/timing.h>
 #include <mgba/gba/core.h>
 #include <mgba/internal/gba/gba.h>
 #include <mgba/internal/gba/io.h>
@@ -94,6 +95,52 @@ static uint32_t ez_line_keys_mask(const KeyEvent *events, size_t count,
         }
     }
     return mask;
+}
+
+static uint32_t env_u32(const char *name, uint32_t fallback) {
+    const char *text = getenv(name);
+    if (!text || !*text) return fallback;
+    char *end = NULL;
+    unsigned long value = strtoul(text, &end, 0);
+    if (end && !*end && value <= UINT32_MAX) return (uint32_t)value;
+    fprintf(stderr, "warning: ignoring malformed %s=%s (using default %u)\n",
+            name, text, fallback);
+    return fallback;
+}
+
+static uint32_t read_le32(const uint8_t *memory, unsigned offset) {
+    return (uint32_t)memory[offset] |
+           ((uint32_t)memory[offset + 1u] << 8) |
+           ((uint32_t)memory[offset + 2u] << 16) |
+           ((uint32_t)memory[offset + 3u] << 24);
+}
+
+static uint64_t hash_bytes(const uint8_t *memory, unsigned offset,
+                           size_t length, size_t mem_size) {
+    uint64_t hash = UINT64_C(14695981039346656037);
+    if (offset > mem_size || length > mem_size - offset) return 0;
+    for (size_t i = 0; i < length; ++i) {
+        hash ^= memory[offset + i];
+        hash *= UINT64_C(1099511628211);
+    }
+    return hash;
+}
+
+/* Same span rules as the SuperCard runner: EWRAM, IWRAM, VRAM or palette. */
+static uint8_t *plugin_ram_span(struct GBA *gba, uint32_t address, uint32_t size) {
+    if (address >= 0x02000000u && size <= 0x40000u &&
+        address - 0x02000000u <= 0x40000u - size)
+        return (uint8_t *)gba->memory.wram + (address - 0x02000000u);
+    if (address >= 0x03000000u && size <= 0x8000u &&
+        address - 0x03000000u <= 0x8000u - size)
+        return (uint8_t *)gba->memory.iwram + (address - 0x03000000u);
+    if (address >= 0x06000000u && size <= 0x18000u &&
+        address - 0x06000000u <= 0x18000u - size)
+        return (uint8_t *)gba->video.vram + (address - 0x06000000u);
+    if (address >= 0x05000000u && size <= 0x400u &&
+        address - 0x05000000u <= 0x400u - size)
+        return (uint8_t *)gba->video.palette + (address - 0x05000000u);
+    return NULL;
 }
 
 static void ez_line_keys_apply(const KeyEvent *events, size_t count,
@@ -195,6 +242,21 @@ int main(int argc, char **argv) {
     char *end = NULL;
     unsigned long frames = strtoul(argv[2], &end, 10);
     if (!end || *end || !frames || frames > 1000000) return 2;
+    int plugin_gate = getenv("PLUGIN_GATE_ADDR") || getenv("PLUGIN_GATE_START") ||
+                      getenv("PLUGIN_GATE_STOP") || getenv("PLUGIN_STATE_ADDR") ||
+                      getenv("PLUGIN_STATE_SIZE");
+    uint32_t plugin_gate_addr = env_u32("PLUGIN_GATE_ADDR", 0);
+    uint32_t plugin_gate_start = env_u32("PLUGIN_GATE_START", 0);
+    uint32_t plugin_gate_stop = env_u32("PLUGIN_GATE_STOP", 0);
+    uint32_t plugin_state_addr = env_u32("PLUGIN_STATE_ADDR", 0);
+    uint32_t plugin_state_size = env_u32("PLUGIN_STATE_SIZE", 0);
+    if (plugin_gate && (!plugin_gate_start || !plugin_gate_stop ||
+        plugin_gate_start == plugin_gate_stop || (plugin_gate_addr & 3u) ||
+        !plugin_state_size)) {
+        fputs("plugin gate requires an aligned address, distinct nonzero "
+              "checkpoints, and a state range\n", stderr);
+        return 2;
+    }
     mLogSetDefaultLogger(&(struct mLogger){.log = quiet_log});
     struct mCore *core = GBACoreCreate();
     EZFlashSDModel model = {0};
@@ -263,6 +325,19 @@ int main(int argc, char **argv) {
     }
     core->reset(core);
     struct GBA *fault_gba = core->board;
+    const uint8_t *plugin_gate_word = NULL, *plugin_state = NULL;
+    if (plugin_gate) {
+        plugin_gate_word = plugin_ram_span(fault_gba, plugin_gate_addr, 4);
+        plugin_state = plugin_ram_span(fault_gba, plugin_state_addr, plugin_state_size);
+        if (!plugin_gate_word || !plugin_state) {
+            fputs("plugin checkpoint and state ranges must each fit within GBA memory\n",
+                  stderr);
+            goto cleanup;
+        }
+    }
+    int plugin_started = 0, plugin_stopped = 0;
+    uint32_t plugin_last_cycles = 0;
+    uint64_t plugin_cycles = 0;
     if (!pogo_hw_faults_rtc_install(&hw_faults, core)) {
         fputs("warning: could not install configured RTC fault\n", stderr);
     }
@@ -396,13 +471,43 @@ int main(int argc, char **argv) {
         if (trace_keys && line_keys_active)
             printf("key_change frame=%lu vcount=%d keys=0x%03" PRIX32 "\n",
                    frame, line_keys_vcount, keys);
-        if (line_keys_active) {
+        if (plugin_gate || line_keys_active) {
             uint32_t frame_before = core->frameCounter(core);
-            while (core->frameCounter(core) == frame_before) {
+            while (core->frameCounter(core) == frame_before && !plugin_stopped) {
                 core->step(core);
-                ez_line_keys_apply(key_events, key_count, frame, frame_keys,
-                                   &hw_faults, core, &line_keys_vcount,
-                                   &line_keys_mask, trace_keys);
+                if (line_keys_active)
+                    ez_line_keys_apply(key_events, key_count, frame, frame_keys,
+                                       &hw_faults, core, &line_keys_vcount,
+                                       &line_keys_mask, trace_keys);
+                if (plugin_gate) {
+                    uint32_t checkpoint = read_le32(plugin_gate_word, 0);
+                    if (checkpoint != (plugin_started ? plugin_gate_stop
+                                                     : plugin_gate_start))
+                        continue;
+                    uint32_t now = (uint32_t)mTimingCurrentTime(&fault_gba->timing);
+                    if (plugin_started) plugin_cycles += now - plugin_last_cycles;
+                    printf("plugin_gate edge=%s checkpoint=0x%08" PRIX32
+                           " gba_cycles=%" PRIu64 " state=%016" PRIX64
+                           " vram=%016" PRIX64 "\n",
+                           plugin_started ? "stop" : "start", checkpoint,
+                           plugin_cycles,
+                           hash_bytes(plugin_state, 0, plugin_state_size,
+                                      plugin_state_size),
+                           hash_bytes((const uint8_t *)fault_gba->video.vram,
+                                      0, 0x18000u, 0x18000u));
+                    if (plugin_started) {
+                        plugin_stopped = 1;
+                    } else {
+                        plugin_started = 1;
+                        plugin_last_cycles = now;
+                    }
+                }
+            }
+            if (plugin_started && !plugin_stopped) {
+                /* A frame is shorter than one wrap of the core cycle counter. */
+                uint32_t now = (uint32_t)mTimingCurrentTime(&fault_gba->timing);
+                plugin_cycles += now - plugin_last_cycles;
+                plugin_last_cycles = now;
             }
         } else {
             core->runFrame(core);
@@ -546,7 +651,11 @@ int main(int argc, char **argv) {
                address, gba->memory.wram[offset], address + 4u,
                gba->memory.wram[offset + 1u]);
     }
-    result = model.failures ? 1 : 0;
+    int plugin_failed = plugin_gate && (!plugin_started || !plugin_stopped ||
+                                        !plugin_cycles);
+    if (plugin_failed)
+        fputs("plugin replay did not reach both checkpoints\n", stderr);
+    result = (model.failures || plugin_failed) ? 1 : 0;
     /* WAITCNT assertion and model-sensitivity probe. mGBA's wait states are a
      * software timing model, not physical ARM7 timing. */
     const char *expect_waitcnt = getenv("POGO_EXPECT_WAITCNT");
