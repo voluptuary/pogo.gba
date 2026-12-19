@@ -302,6 +302,23 @@ int supercard_store_memory(SuperCardModel *model, uint32_t address,
     return 1;
 }
 
+/* SD command CRC7 byte (polynomial x^7 + x^3 + 1, end bit set). The bitwise
+ * recurrence matches the kernel driver's reference LUT: an 8-bit register
+ * aligned to bits 7..1 with feedback 0x12. Known vectors: CMD0 0x95,
+ * CMD8 0x87, CMD55 0x65, ACMD41 0x77. */
+static uint8_t sd_command_crc(const uint8_t *data, size_t size) {
+    uint8_t crc = 0;
+    for (size_t byte = 0; byte < size; ++byte) {
+        uint8_t reg = (uint8_t)(crc ^ data[byte]);
+        for (int bit = 0; bit < 8; ++bit) {
+            reg = (reg & 0x80u) ? (uint8_t)((reg << 1) ^ 0x12u)
+                               : (uint8_t)(reg << 1);
+        }
+        crc = reg;
+    }
+    return (uint8_t)(crc | 1u);
+}
+
 static void queue_short_response(SuperCardModel *model, unsigned index,
                                  uint32_t payload) {
     size_t out = 0;
@@ -371,6 +388,18 @@ int supercard_sd_command_write(SuperCardModel *model, uint32_t address,
         model->sd_last_command = (uint8_t)index;
         model->sd_last_argument = argument;
         ++model->sd_commands_decoded;
+        /* A real card checks the command CRC7 and silently ignores a bad
+         * command. Default mode only records it so existing fixtures with
+         * synthetic CRCs keep working; strict mode rejects it. */
+        if (command[5] != sd_command_crc(command, 5)) {
+            ++model->sd_command_crc_errors;
+            if (model->sd_strict) {
+                return 1;
+            }
+        }
+        if ((index == 23u || index == 41u) && !model->sd_application_command) {
+            ++model->sd_acmd_without_cmd55;
+        }
         if (index == 0u) {
             model->sd_application_command = 0;
         } else if (index == 8u && argument == 0x000001AAu) {

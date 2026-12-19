@@ -43,6 +43,9 @@ typedef struct {
     size_t sd_response_length;
     size_t sd_response_bit;
     uint64_t sd_commands_decoded;
+    uint64_t sd_command_crc_errors; /* commands whose CRC7 byte was wrong */
+    uint64_t sd_acmd_without_cmd55; /* ACMD41/ACMD23 sent without CMD55 */
+    int sd_strict;                  /* reject bad-CRC commands like a real card */
     uint64_t sd_responses_issued;
     uint64_t sd_response_bits_read;
     uint8_t sd_last_command;

@@ -184,6 +184,27 @@ int main(void) {
     }
     assert(response_payload == 0x40); /* First CSD byte at resp[1]. */
 
+    /* SD command CRC7 validation against standard reference bytes
+     * (CMD0 0x95, CMD8 0x87, ACMD41 0x77). */
+    uint64_t crc_errors = model.sd_command_crc_errors;
+    const uint8_t cmd0_good[] = {0x40, 0, 0, 0, 0, 0x95};
+    send_command(&model, cmd0_good);
+    assert(model.sd_command_crc_errors == crc_errors);
+    const uint8_t cmd8_bad[] = {0x48, 0, 0, 1, 0xAA, 0x00};
+    uint64_t responses = model.sd_responses_issued;
+    send_command(&model, cmd8_bad);
+    assert(model.sd_command_crc_errors == crc_errors + 1);
+    assert(model.sd_responses_issued == responses + 1); /* non-strict answers */
+    model.sd_strict = 1;
+    send_command(&model, cmd8_bad);
+    assert(model.sd_command_crc_errors == crc_errors + 2);
+    assert(model.sd_responses_issued == responses + 1); /* strict ignores */
+    model.sd_strict = 0;
+    uint64_t unpaired = model.sd_acmd_without_cmd55;
+    const uint8_t acmd41[] = {0x69, 0x40, 0, 0, 0, 0x77};
+    send_command(&model, acmd41);
+    assert(model.sd_acmd_without_cmd55 == unpaired + 1);
+
     const uint8_t payload[] = {1, 2, 3, 4};
     supercard_set_payload(&model, 4096, payload, sizeof(payload));
     assert(memcmp(sdram + 4096, payload, sizeof(payload)) == 0);

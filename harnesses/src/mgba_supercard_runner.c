@@ -471,6 +471,7 @@ int main(int argc, char **argv) {
     }
     supercard_reset(&model);
     apply_sd_fault_env(&model.sd_fault_mode, &model.sd_fault_param);
+    model.sd_strict = env_u32("POGO_SD_STRICT", 0) != 0;
     model.sdram_size = 0x02000000u;
     model.sdram = calloc(1, model.sdram_size);
     if (!model.sdram) {
@@ -1388,14 +1389,17 @@ int main(int argc, char **argv) {
            " responses=%" PRIu64 " response_line_reads=%" PRIu64
            " data_port_reads=%" PRIu64 " argument=0x%08" PRIX32
            " data_active=%d data_lba=%" PRIu32 " block_loads=%" PRIu64
-           " load_failures=%" PRIu64 " token_polls=%" PRIu64 " image=%s"
+           " load_failures=%" PRIu64 " token_polls=%" PRIu64
+           " command_crc_errors=%" PRIu64 " acmd_without_cmd55=%" PRIu64
+           " strict=%d image=%s"
            " sd_fault=%u/%u rtc_fault=%u key_fault=%u/0x%03X sram_fault=%u\n",
            model.sd_commands_decoded, model.sd_last_command,
            model.sd_responses_issued, model.sd_response_bits_read,
            bus.sd_data_reads, model.sd_last_argument, model.sd_data_active,
            model.sd_data_lba, model.sd_data_blocks_loaded,
            model.sd_data_load_failures, model.sd_data_token_polls,
-           model.sd_path ? model.sd_path : "(none)",
+           model.sd_command_crc_errors, model.sd_acmd_without_cmd55,
+           model.sd_strict, model.sd_path ? model.sd_path : "(none)",
            model.sd_fault_mode, model.sd_fault_param,
            hw_faults.rtc_mode, hw_faults.key_mode, (unsigned)hw_faults.key_mask,
            hw_faults.sram_mode);
@@ -1479,6 +1483,12 @@ int main(int argc, char **argv) {
     }
     if (model.sd_data_load_failures || model.sd_write_failures) {
         fputs("SD load/write failures during run\n", stderr);
+        return 1;
+    }
+    if (model.sd_strict &&
+        (model.sd_command_crc_errors || model.sd_acmd_without_cmd55)) {
+        fputs("strict SD: command CRC or ACMD pairing violation during run\n",
+              stderr);
         return 1;
     }
     return 0;
