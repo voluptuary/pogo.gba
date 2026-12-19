@@ -60,6 +60,12 @@ From repo root:
     build/harness-cmake/ezflash-sd-model-test
     build/harness-cmake/ezflash-mgba-sd-smoke
 
+Evidence manifests: `scripts/run-with-manifest.py` wraps any command and records a JSON manifest (source commit/branch, dirty paths, selected `--env` values, `--tool` versions, timeout, exit status, duration) plus the full log under ignored `build/manifests/`:
+
+    python3 scripts/run-with-manifest.py --label atari-matrix \
+      --env A26_MATRIX_AUDIO_MODES --tool python3 --tool gcc \
+      -- bash scripts/run-atari-performance-matrix.sh
+
 `build-plugin.sh`: `A26_OPT_LEVEL=0|1|2|3|s` (default 3; -O3 measured ~1.2% faster in the Chis fixed-state replay with identical capture). `A26_LTO=1` was rejected (state/output diverged); `A26_RENDER_MODE=mode4` is experimental (scanout mismatch). Default Mode 3 for production. `make clean` before switching SuperFW `BOARD` (`chis`/`sd`/`lite` share generated names). Card/kernel/SD evidence stays separate; see `harnesses/README.md`, `PROGRESS.md`.
 
 For another emulator, stage the exact plugin with `PLUGIN_NAME`, `PLUGIN_GBA`, and `PLUGIN_ROM`. See `harnesses/README.md` → **Bringing up another emulator plugin** for the PocketNES example, six-profile workload overrides, and system-independent SuperCard checkpoints. The Atari-specific standalone fixture and matrix are separate.
