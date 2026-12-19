@@ -167,3 +167,7 @@ ticking and synchronization remain open (see above).
 ## Reproduction
 
 Build the plugin and runner using `WORKSPACE.md`, create the shared image, and run the Chis profile with the environment expected by `scripts/verify-six-profile-image.sh`. Set `POGO_CAPTURE_AUDIO=work/audio.wav`; use `POGO_TRACE_ATARI_GLOBALS=1` and `POGO_STOP_ATARI_TV_COUNTER=41` for the stop-boundary trace. Keep WAVs and other generated captures under ignored `work/`.
+
+## Host invariants and regression fingerprint (2026-12-19)
+
+`tests/tia_audio_test.c` now also checks mixer linearity (the two-channel output equals the sum of each channel rendered alone), volume bounds, silence at zero volume, determinism, and a golden FNV-1a fingerprint over 256 pseudo-random AUDC/AUDF/AUDV writes (`0x80946ED1EEF5813E`). The fingerprint is a regression guard across all register paths, not an independent hardware oracle: it was produced by the current generator, so an intended audio change must regenerate it deliberately. TIA frequency/volume accuracy against a primary reference remains `UNVERIFIED`.
