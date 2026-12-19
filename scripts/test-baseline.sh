@@ -10,6 +10,7 @@ bash scripts/build-plugin.sh
 python3 scripts/check-satoru-variants.py
 python3 scripts/test-pogo-abi.py
 python3 harnesses/test-shared-pogoshell.py
+bash harnesses/run-dssmm-arm-replays.sh
 bash scripts/verify-harness.sh
 mkdir -p build/harness
 cc -std=c11 -Wall -Wextra -Werror -pedantic -Iharnesses/include \
