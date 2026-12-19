@@ -31,6 +31,7 @@ build/harness-cmake/ezflash-sd-model-test
 build/harness-cmake/ezflash-psram-model-test
 build/harness-cmake/ezflash-nor-model-test
 build/harness-cmake/pogo-hw-faults-test
+python3 scripts/check-hardware-budgets.py
 
 plugin="$PLUGIN_SOURCE_DIR/prototype.gba"
 plugin_hash=$(sha256sum "$plugin" | awk '{print $1}')

@@ -102,6 +102,37 @@ def main():
         for lineno, line in enumerate(src.read_text(errors="ignore").splitlines(), 1):
             if pat.search(line) and "no-speedup" not in line:
                 failures.append(f"{src.relative_to(ROOT)}:{lineno}: speedup config: {line.strip()}")
+
+    # Repo-wide no-speedup lint for harness scripts (adapted from DSSMM's
+    # tests/test-hardware-budgets.py): any line naming mGBA must not select
+    # frameskip, turbo or a speed multiplier.
+    speedup = re.compile(r"(?i)(--frameskip\b|\bspeed\s*=|\bturbo\b\s*=|\bframeskip\b\s*=)")
+    tracked = subprocess.check_output(
+        ["git", "-C", str(ROOT), "ls-files"], text=True).splitlines()
+    mgba_lines = 0
+    for rel in tracked:
+        if not rel.endswith((".sh", ".py")) or rel == "scripts/check-hardware-budgets.py":
+            continue
+        for lineno, line in enumerate(
+                (ROOT / rel).read_text(errors="ignore").splitlines(), 1):
+            if "mgba" not in line.lower():
+                continue
+            mgba_lines += 1
+            if speedup.search(line):
+                failures.append(f"{rel}:{lineno}: mGBA speedup config: {line.strip()}")
+            tokens = line.replace('"', ' ').replace("'", ' ').split()
+            for index, token in enumerate(tokens):
+                if token == "-s" and index and "mgba" in tokens[index - 1].lower():
+                    failures.append(f"{rel}:{lineno}: mGBA frameskip flag: {line.strip()}")
+    if mgba_lines < 10:
+        failures.append(
+            f"mGBA no-speedup lint found only {mgba_lines} invocations; "
+            "expected the harness scripts to be present")
+
+    # The budget gate must stay wired into the aggregate scripts.
+    for rel in ("scripts/build-all-plugins.sh", "scripts/test-baseline.sh"):
+        if "check-hardware-budgets.py" not in (ROOT / rel).read_text(errors="ignore"):
+            failures.append(f"{rel}: does not run scripts/check-hardware-budgets.py")
     if checked == 0:
         print("\nFAIL: no plugin ELFs were found to check (build plugins first)")
         return 1

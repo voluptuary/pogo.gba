@@ -177,4 +177,10 @@ for n in sms gg sg sc rom; do cp s8gba/s8gba.gba "current/$n.gba"; done
 cp satoru/satoru_ezflash.gba current/satoru_ezflash.gba
 cp satoru/satoru_supercard.gba current/satoru_supercard.gba
 
+echo
+if ! python3 scripts/check-hardware-budgets.py; then
+  echo "build-all: hardware budget check failed"
+  exit 1
+fi
+
 echo "build-all: all plugins built and match their current releases byte-for-byte"
