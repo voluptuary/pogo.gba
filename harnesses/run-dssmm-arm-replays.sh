@@ -37,4 +37,11 @@ else
     echo "FAIL test-superfw-directsave-cache.sh"
     status=1
 fi
+echo "=== test-flash-update.sh"
+if bash harnesses/dssmm/test-flash-update.sh; then
+    echo "PASS test-flash-update.sh"
+else
+    echo "FAIL test-flash-update.sh"
+    status=1
+fi
 exit "$status"
