@@ -6,6 +6,14 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 
 ## 1. Current task
 
+### Harness fidelity pass (2026-12-19)
+
+- Analyzed upstream voluptuary/dssmm at `cec602c` (read-only clone under ignored `work/`) against this repo's harness layers. The pinned source bundle here is still `37c9e069` (DSSMM/SuperFW Build769 era), so newer kernel-source replays self-skip by default; `DSSMM_SUPERFW_ROOT` selects an exact-source checkout (8.5.0 kernel source `b675fb7`, recorded in `harnesses/cards.json`).
+- Imported from DSSMM: shared PogoShell conformance (`harnesses/test-shared-pogoshell.py` + `harnesses/fixtures/shared-card.json`) compiling the pinned kernels' real FatFs, plugin resolver and ABI builders under ASan/UBSan against one FAT32 image and one independent 96+88-byte vector; production-stub ARM replays (`harnesses/dssmm/`, `harnesses/run-dssmm-arm-replays.sh`); evidence-manifest wrapper (`scripts/run-with-manifest.py`); hardware-budget gate wiring and repo-wide no-speedup lint; a coverage/gaps table in `harnesses/README.md`.
+- ARM replays: adapters, boot snapshot, return stub, reset routine and WAITCNT patch pass on the pinned tree; save-bank switch, direct-save cache and flash-update fault ordering pass on the 8.5.0 source and self-skip on the pinned tree.
+- Runner/model upgrades: beam-edge key events (`frame.line:mask`, `POGO_TRACE_KEYS`); optional real BIOS (`GBA_BIOS`, user-supplied, untracked); SD command CRC7 validation and `POGO_SD_STRICT` (8.5.0 Chis kernel: 2,107 commands, zero CRC/ACMD errors, capture identical to the normal run); power-loss save fault (`POGO_SRAM_FAULT=powerloss[:N]`) and `POGO_SAVE_OUT`; WAITCNT assertion/probe; synchronized plugin checkpoints on the EZ runner; image-decoder ASan/UBSan mutation fuzzing (`image/tests/run-fuzz.sh`); TIA audio mixer invariants plus a documented regression fingerprint.
+- Not done from the requested list: savestate round-trip fuzzing (needs a savestate-capable workload), mGBA-suite qualification (needs the external `mgba-emu/suite` vendored), hardware-capture ingest (no owner captures available), Game Boy Micro timing profile (needs hardware evidence), and the six-profile handoff assertion (the gate now exists on both runners, but identifying the per-lane launch flow is still open work). Physical hardware remains `UNVERIFIED`.
+
 ### GBAmp3 source audit + v1.0.8 asset refresh (2026-12-17)
 
 - Full read-through of `gbamp3/main.c` (all 2475 lines), findings verified before fixing:
