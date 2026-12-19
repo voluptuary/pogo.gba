@@ -1,0 +1,26 @@
+--- a/src/sram.c
++++ b/src/sram.c
+@@ -2692,8 +2692,12 @@
+ 	
+ 	uncompressed_save = sram_copy + 0xE000;
+ 	
++	/* The stored compressed sizes are rounded up to a 4-byte boundary
++	 * (savestate2: partN_size = ((size - 1) | 3) + 1), so a valid stream may
++	 * leave padding unconsumed. Accept that only with a complete output. */
+ 	lzo_uint bytesDecompressed = uncompressedStateSize;
+-	if (lzo1x_decompress_safe(src, compressedStateSize, uncompressed_save, &bytesDecompressed, NULL) != LZO_E_OK ||
++	int stateResult = lzo1x_decompress_safe(src, compressedStateSize, uncompressed_save, &bytesDecompressed, NULL);
++	if ((stateResult != LZO_E_OK && stateResult != LZO_E_INPUT_NOT_CONSUMED) ||
+ 		bytesDecompressed != uncompressedStateSize)
+ 	{
+ 		return 0;
+@@ -2702,7 +2706,8 @@
+ 	if (uncompressedSramSize > 0)
+ 	{
+ 		lzo_uint bytesDecompressed2 = uncompressedSramSize;
+-		if (lzo1x_decompress_safe(src2, compressedSramSize, XGB_SRAM, &bytesDecompressed2, NULL) != LZO_E_OK ||
++		int sramResult = lzo1x_decompress_safe(src2, compressedSramSize, XGB_SRAM, &bytesDecompressed2, NULL);
++		if ((sramResult != LZO_E_OK && sramResult != LZO_E_INPUT_NOT_CONSUMED) ||
+ 			bytesDecompressed2 != uncompressedSramSize)
+ 		{
+ 			return 0;

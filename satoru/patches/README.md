@@ -17,6 +17,17 @@ and is not in these patches.
   titled with the plugin name. The bounded walk and copy guard come from the
   earlier second-pass audit (`b16906e`).
 
+- `sram-savestate-rounded-lzo.patch` - applies to upstream `src/sram.c` at
+  Satoru v1.13 as imported (merge parent `2cc6fe0`). `savestate2()` stores the
+  compressed state/SRAM sizes rounded up to a 4-byte boundary, but
+  `loadstate2()` required exactly `LZO_E_OK`; for a shorter stream
+  `lzo1x_decompress_safe` returns `LZO_E_INPUT_NOT_CONSUMED` on the padding, so
+  the loader silently rejected a valid state (quicksave wrote it, quickload and
+  Load State could never restore it). The patch accepts that result only when
+  the complete expected output was produced. Found 2026-12-19 (`8f2711d`)
+  with the harness savestate replay: the released binary matched 0/50
+  post-load frames, the fixed build 50/50 (`scripts/test-satoru-savestate.py`).
+
 Apply from the upstream repository root:
 
     patch -p1 < main-pogoshell-romname.patch
