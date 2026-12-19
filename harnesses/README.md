@@ -2,6 +2,10 @@
 
 Three independent layers: (1) mGBA runs GBA kernel/plugin code (CPU/memory/timers/video/DMA/input); (2) the matching DSSMM kernel + per-model card profile — never merge card mappings or kernel builds; (3) SD storage raw block image with plugins/ROMs/saves. The kernel is the runner's cartridge input, not a file on the SD image. Restore the pristine image byte-for-byte before every matching-kernel run; filesystem checks alone don't prove the emulated SD path. Profiles: `cards.json`; kernels: [voluptuary/dssmm](https://github.com/voluptuary/dssmm) (old untagged `f6350776…` audit snapshot is not release validation).
 
+## Shared PogoShell conformance (host)
+
+`harnesses/test-shared-pogoshell.py` builds one 64 MiB FAT32 image from `harnesses/fixtures/shared-card.json` and compiles the pinned DSSMM kernels' production plugin resolvers (`Check_file_type`, `find_pogo_plugin`) and PogoShell argument builders (`make_pogoshell_arguments`, `pogo_layout`/`pogo_arguments`) from `harnesses/third_party/dssmm/` with ASan/UBSan. All four kernels must return the fixture's resolution results and emit the same 96-byte argument block plus 88-byte command table as the independently computed vector. This is host-side launch-contract evidence: it does not run plugin code, model the SD bus, or prove physical card behavior. `scripts/test-baseline.sh` runs it.
+
 ## Bringing up another emulator plugin
 
 Image staging, file verification, and both card runners use the same PogoShell layout for every system. For example, stage a locally built PocketNES as the plugin under test:

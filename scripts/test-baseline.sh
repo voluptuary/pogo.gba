@@ -9,6 +9,7 @@ export PLUGIN_SOURCE_DIR="${PLUGIN_SOURCE_DIR:-2600gba}"
 bash scripts/build-plugin.sh
 python3 scripts/check-satoru-variants.py
 python3 scripts/test-pogo-abi.py
+python3 harnesses/test-shared-pogoshell.py
 bash scripts/verify-harness.sh
 mkdir -p build/harness
 cc -std=c11 -Wall -Wextra -Werror -pedantic -Iharnesses/include \

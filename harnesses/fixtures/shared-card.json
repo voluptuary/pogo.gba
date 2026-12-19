@@ -1,0 +1,45 @@
+{
+  "format": "FAT32",
+  "size_mib": 64,
+  "files": [
+    { "path": "/SYSTEM/PLUG/nes.bin", "size": 257, "seed": 1 },
+    { "path": "/SYSTEM/PLUG/nes.gba", "size": 263, "seed": 2 },
+    { "path": "/SYSTEM/PLUG/nes.mb", "size": 269, "seed": 3 },
+    { "path": "/SYSTEM/PLUG/nes.mbz", "size": 275, "seed": 4 },
+    { "path": "/SYSTEM/PLUG/sms.gba", "size": 281, "seed": 5 },
+    { "path": "/SYSTEM/PLUG/pce.mb", "size": 299, "seed": 8 },
+    { "path": "/SYSTEM/PLUG/ngc.gba", "size": 307, "seed": 12 },
+    { "path": "/SYSTEM/PLUG/agv.gba", "size": 313, "seed": 13 },
+    { "path": "/SYSTEM/PLUG/jpg.gba", "size": 317, "seed": 14 },
+    {
+      "path": "/SYSTEM/PLUG/pogoshell-plugin-with-a-long-name-for-abi.bin",
+      "size": 257,
+      "seed": 11
+    },
+    { "path": "/ROMS/Probe.NES", "size": 8193, "seed": 21 },
+    {
+      "path": "/ROMS/A-very-long-game-filename-for-Pogoshell-ABI.NES",
+      "size": 8193,
+      "seed": 27
+    }
+  ],
+  "resolution_cases": [
+    { "filename": "Probe.NES", "ez_type": 4, "ez_plugin": "/SYSTEM/PLUG/nes.bin", "superfw_plugin": "/SYSTEM/PLUG/nes.bin" },
+    { "filename": "Probe.SMS", "ez_type": 5, "ez_plugin": "/SYSTEM/PLUG/sms.gba", "superfw_plugin": "/SYSTEM/PLUG/sms.gba" },
+    { "filename": "Probe.PCE", "ez_type": 6, "ez_plugin": "/SYSTEM/PLUG/pce.mb", "superfw_plugin": "/SYSTEM/PLUG/pce.mb" },
+    { "filename": "Probe.NGC", "ez_type": 5, "ez_plugin": "/SYSTEM/PLUG/ngc.gba", "superfw_plugin": "/SYSTEM/PLUG/ngc.gba" },
+    { "filename": "Probe.AGV", "ez_type": 5, "ez_plugin": "/SYSTEM/PLUG/agv.gba", "superfw_plugin": "/SYSTEM/PLUG/agv.gba" },
+    { "filename": "Probe.JPG", "ez_type": 5, "ez_plugin": "/SYSTEM/PLUG/jpg.gba", "superfw_plugin": "/SYSTEM/PLUG/jpg.gba" },
+    { "filename": "Probe.GG", "ez_type": 255, "superfw_plugin": "/SYSTEM/PLUG/sms.gba" },
+    { "filename": "Probe.GBC", "ez_type": 1 },
+    { "filename": "Probe.GB", "ez_type": 2 },
+    { "filename": "Probe.GBA", "ez_type": 0 },
+    { "filename": "Probe.Q", "ez_type": 255 }
+  ],
+  "abi_vector": {
+    "plugin": "/SYSTEM/PLUG/pogoshell-plugin-with-a-long-name-for-abi.bin",
+    "game": "/ROMS/A-very-long-game-filename-for-Pogoshell-ABI.NES",
+    "plugin_size": 257,
+    "game_size": 8193
+  }
+}
