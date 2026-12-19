@@ -73,6 +73,14 @@ if(TARGET mgba)
     $<TARGET_PROPERTY:mgba,COMPILE_DEFINITIONS>)
   target_link_libraries(supercard_mgba_bus PUBLIC supercard_model mgba)
 
+  add_executable(mgba-suite-runner src/mgba_suite_runner.c)
+  target_include_directories(mgba-suite-runner PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/mgba/include
+    ${CMAKE_CURRENT_BINARY_DIR}/third_party/mgba/include)
+  target_compile_definitions(mgba-suite-runner PRIVATE
+    $<TARGET_PROPERTY:mgba,COMPILE_DEFINITIONS>)
+  target_link_libraries(mgba-suite-runner PRIVATE mgba)
+
   add_executable(mgba-core-smoke src/mgba_core_smoke.c)
   target_include_directories(mgba-core-smoke PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/mgba/include

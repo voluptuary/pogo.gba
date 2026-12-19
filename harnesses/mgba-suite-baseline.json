@@ -1,0 +1,20 @@
+{
+  "suite_commit": "e6942030d25ffe3ba76c72b73a86da073ec857cc",
+  "mgba_commit": "431935616c0e216d650b25b2ea0c0acccd359038",
+  "note": "Recorded 2026-12-19 on the pinned mGBA core. mGBA is not cycle-accurate, so timing/timer/SIO suites fail against hardware expectations; these are known limits, not regressions. The Video suite never starts after the preceding suites under the driver and is not recorded. A suite result below this baseline fails the gate; improvements are allowed.",
+  "suites": {
+    "Memory tests": [1552, 1552],
+    "I/O read tests": [130, 130],
+    "Timing tests": [1768, 2020],
+    "Timer count-up tests": [639, 936],
+    "Timer IRQ tests": [70, 90],
+    "Shifter tests": [140, 140],
+    "Carry tests": [93, 93],
+    "Multiply long tests": [52, 72],
+    "BIOS math tests": [615, 615],
+    "DMA tests": [1244, 1244],
+    "SIO register R/W tests": [61, 90],
+    "SIO timing tests": [0, 8],
+    "Misc. edge case tests": [4, 12]
+  }
+}

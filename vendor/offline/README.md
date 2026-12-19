@@ -4,6 +4,7 @@ This directory contains the pinned source/toolchain inputs and an Ubuntu 24.04 x
 
 - `sources/mgba-431935616c0e216d650b25b2ea0c0acccd359038.tar.gz`: source snapshot of mGBA, MPL-2.0.
 - `sources/dssmm-37c9e069c1f44c2d53ea633fa1bdcf97e788dcd4.bundle`: local Git bundle with DSSMM history and EZ release tags / SuperFW Build769 source, Apache-2.0.
+- `sources/mgba-suite-e6942030d25ffe3ba76c72b73a86da073ec857cc.tar.gz`: source snapshot of the mGBA test suite (mgba-emu/suite), MIT, built offline with the vendored devkitARM/libgba by `scripts/test-mgba-suite.sh` to qualify the pinned mGBA core.
 - PocketNES source control now lives in the repository root `pocketnes/` directory (history-preserving subtree import of Dwedit/PocketNES @ `9c07f3d1d2a26b957769c5cde942060cc9ea6e64`, with GamingFanboy365/pocketnes changes ported on top; see `THIRD_PARTY_NOTICES.md`). The upstream repository has no top-level license file; the repository owner authorizes GitHub source use under GPL-2.0. Preserve this provenance; do not publish built PocketNES binaries from this project.
 - `sources/libgba-b8fa7f9c5c47289ec2e1e199d970042315bc1900.bundle`: devkitPro libgba v0.5.4 source, including its LGPL license and static-linking exception. The cold-start script builds and installs it into the ignored local devkitPro tree because DSSMM kernels link `-lgba` and `-lmm`.
 - `sources/maxmod-ce8adb2a6bf1f29ec203b6c3410c1ddf8e270811.bundle`: devkitPro Maxmod GBA source at packaged v1.0.15 commit, including its license. The cold-start script builds `libmm.a` locally; DSSMM links it as `-lmm`.
