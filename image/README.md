@@ -84,13 +84,17 @@ re-decode at the new view behind the popup.
   (quadrant/gradient PNG/BMP/GIF/JPG incl. Adam7 interlaced PNG,
   oversize variants) into `work/image-test/`.
 - `tests/` — host tests for the decoders + view mapper (128 checks,
-  no GBA needed).
+  no GBA needed), plus a deterministic mutation fuzzer under
+  ASan/UBSan (`tests/run-fuzz.sh [iterations]`; third-party decoders are
+  ASan-only and the alignment check is excluded because GBA structs need
+  only 4-byte alignment).
 
 ## Build and test
 
 ```sh
 source work/offline/devkitpro/devkitarm.sh
 bash image/tests/run-host-tests.sh     # host decoder/view tests
+bash image/tests/run-fuzz.sh 8000       # sanitizer mutation fuzzing
 make -C image/plugin                   # -> image/plugin/image.gba
 python3 image/make-test-images.py
 
