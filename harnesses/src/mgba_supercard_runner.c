@@ -11,8 +11,10 @@
 #include <mgba/internal/gba/input.h>
 #include "audio_capture.h"
 #include <mgba-util/image.h>
+#include <mgba-util/vfs.h>
 
 #include <errno.h>
+#include <fcntl.h>
 #include <limits.h>
 #include <inttypes.h>
 #include <stdio.h>
@@ -552,6 +554,22 @@ int main(int argc, char **argv) {
         }
     }
 
+    /* Optional real BIOS: mGBA defaults to its HLE BIOS. The image is
+     * copyrighted, so it is user-supplied via GBA_BIOS and never tracked;
+     * mGBA owns the VFile after a successful load. */
+    const char *bios_path = getenv("GBA_BIOS");
+    if (bios_path && *bios_path) {
+        struct VFile *bios = VFileOpen(bios_path, O_RDONLY);
+        if (!bios || !core->loadBIOS(core, bios, 0)) {
+            fprintf(stderr, "GBA_BIOS: could not load %s (need a 16 KiB GBA BIOS image)\n",
+                    bios_path);
+            if (bios) bios->close(bios);
+            free(video_buffer);
+            cleanup(core, &bus, &model, config_initialized);
+            return 2;
+        }
+        printf("bios=%s (user-supplied; HLE disabled)\n", bios_path);
+    }
     core->reset(core);
     if (!pogo_hw_faults_rtc_install(&hw_faults, core)) {
         fputs("warning: could not install configured RTC fault\n", stderr);
