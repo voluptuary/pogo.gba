@@ -2,6 +2,22 @@
 
 Three independent layers: (1) mGBA runs GBA kernel/plugin code (CPU/memory/timers/video/DMA/input); (2) the matching DSSMM kernel + per-model card profile — never merge card mappings or kernel builds; (3) SD storage raw block image with plugins/ROMs/saves. The kernel is the runner's cartridge input, not a file on the SD image. Restore the pristine image byte-for-byte before every matching-kernel run; filesystem checks alone don't prove the emulated SD path. Profiles: `cards.json`; kernels: [voluptuary/dssmm](https://github.com/voluptuary/dssmm) (old untagged `f6350776…` audit snapshot is not release validation).
 
+## Coverage and gaps
+
+Adapted from DSSMM's `harnesses/verification-audit.md`: every gate below establishes software behavior only. A pass never upgrades evidence that a closer layer could provide.
+
+| Target | Offline evidence in this repo | Remaining qualification |
+|---|---|---|
+| mGBA GBA core | CPU/memory/timers/video/DMA/input behavior under the pinned mGBA | mGBA is not cycle-exact; physical ARM7 timing remains `UNVERIFIED` |
+| SuperCard SD/Lite/Chis | mode-register transcript, SD command decode, block I/O, Chis NOR map, SRAM bank model | physical SD timing/mapping, NOR/SRAM behavior, board revisions |
+| EZ-FLASH DE/OMEGA/BLUE | SD register transcript, PSRAM page model, S71/S98 NOR model | physical PSRAM/NOR/card timing, shell return, hardware mirroring |
+| SD storage | raw FAT32/exFAT images, `fsck`, six-profile gate | card latency/removal, power loss, physical media errors |
+| Kernel | prebuilt DSSMM kernels run under mGBA; pinned-source PogoShell conformance, ARM replays | the pinned source bundle is the Build769 tree, not the exact 8.5.0 kernel source; physical kernel behavior |
+| Plugin | exact artifact hashes, synchronized Atari gates, state/video/capture hashes | physical gameplay, audio, input latency |
+| Input/audio/RTC/saves | beam-edge key events, audio capture and TIA host tests, RTC/key/SRAM/NOR fault models | physical input latency, audio fidelity, battery-backed persistence |
+
+Fixed-frame captures are smoke tests, not synchronized state comparisons. Fault runs are diagnostics, not qualification. Results from one card/kernel/SD image never transfer to another.
+
 ## Shared PogoShell conformance (host)
 
 `harnesses/test-shared-pogoshell.py` builds one 64 MiB FAT32 image from `harnesses/fixtures/shared-card.json` and compiles the pinned DSSMM kernels' production plugin resolvers (`Check_file_type`, `find_pogo_plugin`) and PogoShell argument builders (`make_pogoshell_arguments`, `pogo_layout`/`pogo_arguments`) from `harnesses/third_party/dssmm/` with ASan/UBSan. All four kernels must return the fixture's resolution results and emit the same 96-byte argument block plus 88-byte command table as the independently computed vector. This is host-side launch-contract evidence: it does not run plugin code, model the SD bus, or prove physical card behavior. `scripts/test-baseline.sh` runs it.
