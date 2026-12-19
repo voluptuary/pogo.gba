@@ -81,7 +81,10 @@ grep -qE 'block_loads=[1-9][0-9]*' "$out/run.log" || { echo "FAIL: no SD block l
 grep -qE 'decoded_commands=[1-9][0-9]*' "$out/run.log" || { echo "FAIL: no SD commands decoded"; exit 1; }
 grep -qE 'frame_counter_delta=[1-9][0-9]*' "$out/run.log" || { echo "FAIL: no frames advanced"; exit 1; }
 
-python3 - "$out/run.ppm" "${TEST_MENU_TOP:-231,231,231}" "${TEST_MENU_NEXT:-}" <<'PY'
+# TEST_MIN_COLORS / TEST_SOLID_MAX let a plugin with a legitimately sparse
+# screen (e.g. a black-background title) tune the generic classifier.
+python3 - "$out/run.ppm" "${TEST_MENU_TOP:-231,231,231}" "${TEST_MENU_NEXT:-}" \
+  "${TEST_MIN_COLORS:-4}" "${TEST_SOLID_MAX:-95}" <<'PY'
 import sys
 from collections import Counter
 from PIL import Image
@@ -107,11 +110,11 @@ if sys.argv[3]:
     if top_color == (255, 255, 255) and top_count / n > 0.5 and cols.get(nxt, 0) / n > 0.1:
         print("FAIL: plugin menu with no ROM loaded (plugin ROM path failed)")
         sys.exit(1)
-if top_count / n > 0.95:
-    print("FAIL: near-solid frame (white/black hang)")
+if top_count / n > int(sys.argv[5]) / 100:
+    print(f"FAIL: near-solid frame (top colour > {sys.argv[5]}%)")
     sys.exit(1)
-if len(cols) < 4:
-    print(f"FAIL: only {len(cols)} unique colours (solid/near-solid screen)")
+if len(cols) < int(sys.argv[4]):
+    print(f"FAIL: only {len(cols)} unique colours (min {sys.argv[4]})")
     sys.exit(1)
 print("PASS: game screen reached")
 PY
