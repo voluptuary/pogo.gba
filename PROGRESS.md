@@ -22,6 +22,13 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 - **Pre-publish verification:** two clean rebuilds from the sources at `1302b7b` each reproduced `003f97e6…`; the exact artifact reached the game screen in the Chis harness with `test-roms/ngpcdev-sample.ngc` (`fnv64=CD318945FAE71D63`, 95 unique colours, `load_failures=0`).
 - **Published in place:** `current/ngc.gba`/`ngp.gba` and the `build-all-plugins.sh` EXPECTED entry updated; tag `ngpgba-v0.6.4` moved to this commit; the `ngpgba-v0.6.4.zip` asset replaced (same title/version, cumulative notes gained the bounded-walk fix). Hardware RTC/HI-chip/Sonic-save details beyond the owner's pass remain `UNVERIFIED`.
 
+### Savestate round-trip investigation (2026-12-19, open)
+
+- Animated open GB workload added: `test-roms/make_gb_state_test.py` draws a per-VBlank counter into tile 0 (captures at different frames differ), so a bad restore is detectable.
+- Satoru quicksave works in the harness only with the owner's hold order: R held before SELECT (`2800-2815:0x100` + `2805-2808:0x4`) wrote a state block (framecount 1664). Pressing both on the same frame did nothing.
+- Quickload (R held before START) does not restore the traced frame sequence: the post-load framebuffer hashes never replay the post-save sequence, and a later menu save shows an advanced frame counter. Whether that is plugin behavior or a replay artifact is not established; the round-trip test remains unwritten.
+- Added `POGO_FRAME_HASH_FILE` to the SuperCard runner for exact frame-sequence comparisons.
+
 ### Harness fidelity pass (2026-12-19)
 
 - Analyzed upstream voluptuary/dssmm at `cec602c` (read-only clone under ignored `work/`) against this repo's harness layers. The pinned source bundle here is still `37c9e069` (DSSMM/SuperFW Build769 era), so newer kernel-source replays self-skip by default; `DSSMM_SUPERFW_ROOT` selects an exact-source checkout (8.5.0 kernel source `b675fb7`, recorded in `harnesses/cards.json`).
