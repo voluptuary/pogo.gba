@@ -5,6 +5,18 @@
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+### Full-repo adversarial audit (2026-12-21, in progress)
+
+- Method: one plugin at a time, every first-party line read, each suspected bug verified against a reference or a reproduction before changing anything, then the fix re-verified (host tests/harness captures) before commit.
+- **2600gba (complete, 11.7k lines):** one real bug found and fixed - undocumented `ANC` (0x0B/0x2B) did not set carry from bit 7 of the result, confirmed against Stella's `M6502.ins` and reproduced with a synthetic 2600 ROM (stored carry 0, expected 1); fixed and re-verified (carry 1) with the Flappy 3200-frame capture byte-identical to the released binary (`E47B819EF34E43F4`). Candidate findings that proved correct already: `tiaRead` is declared `aligned(4)`, the menu `Up` handlers already clamp unsigned selections, and the PSG register map (0x62/0x68/0x6C) matches the GBA's NR11/12/21/22/23/24 register layout. `REG_MOSAIC_L/H` were u32 and are now u16 (unused, byte-neutral rebuild `0581068e`).
+- **image (complete first-party, ~3.5k lines):** no verified bugs. BMP/GIF/PNG/JPEG bounds, the shared scratch slices, view mapping and the browser are consistent. A malformed PNG chunk length can wrap `len + 4` in a skip (bounded reader, no OOB); noted only.
+- **gbatxt (complete, 2.4k lines):** fixed a stale soft-wrap comment (30 vs TXT_COLS 40) and `disk_ioctl()` returning RES_OK without filling the buffer (now explicit CTRL_SYNC/GET_SECTOR_SIZE/GET_BLOCK_SIZE, RES_PARERR otherwise); A/B capture identical to the released binary.
+- **gbamp3 (complete first-party, ~3.1k lines):** no verified bugs (ID3 bounds, ring/DMA arithmetic, seek and EQ paths checked).
+- **gbavid (complete plugin, 1.8k lines):** no verified bugs (AGV validation, stream bounds, keyframe scan, seek/pause/menu paths).
+- **ngpgba (local modules in progress):** Main.c, FileHandling.c, Memory.s, biosHLE.c, Cart.s and Gfx.s read; no verified bugs (the `biosBase` pre-biased pointer and flash-window decode are correct). Remaining: the other local modules and the vendored cores.
+- **Not yet line-audited:** s8gba, pceadvance, pocketnes, satoru (large upstream cores), and ngpgba's remaining local files.
+- Unpublished source fixes now ahead of the release binaries: 2600gba (`ANC`, built `0581068e` vs released `32ba06f0`) and gbatxt (built `83dea802` vs released `276cd23f`); both need the owner's normal release flow after hardware verification.
+
 
 ### Ten-plugin harness sweep (2026-12-19)
 
