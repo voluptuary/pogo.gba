@@ -456,7 +456,7 @@ void drawtextl(int row,const char *str,int hilite, int len)
 		if (hilite >= 0)
 		{
 			hi = hilite ? 0x80 : 0;
-			*dest++ = hilite ? '>'+0x80 : ' ';
+			*dest++ = hilite ? '*'+0x80 : ' ';
 		}
 		else
 		{
