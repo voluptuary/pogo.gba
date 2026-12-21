@@ -40,3 +40,6 @@ gbamp3/exe/resources/
 gbamp3/exe/preview*.png
 # Local editor settings (may contain absolute paths)
 .vscode/
+
+# Local hardware test builds (generated binaries, never committed)
+hardware-test/
