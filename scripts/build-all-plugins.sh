@@ -173,7 +173,7 @@ cp gbavid/plugin/agv.gba current/agv.gba
 cp gbatxt/txt.gba current/txt.gba
 for n in jpg jpeg png gif bmp; do cp image/plugin/image.gba "current/$n.gba"; done
 for n in ngc ngp; do cp ngpgba/ngpgba.gba "current/$n.gba"; done
-for n in sms gg sg sc rom; do cp s8gba/s8gba.gba "current/$n.gba"; done
+for n in sms gg sg sc col; do cp s8gba/s8gba.gba "current/$n.gba"; done
 cp satoru/satoru_ezflash.gba current/satoru_ezflash.gba
 cp satoru/satoru_supercard.gba current/satoru_supercard.gba
 

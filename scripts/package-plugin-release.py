@@ -77,7 +77,7 @@ PLUGINS = {
     "s8gba": (
         [("current/sms.gba", "sms.gba"), ("current/gg.gba", "gg.gba"),
          ("current/sg.gba", "sg.gba"), ("current/sc.gba", "sc.gba"),
-         ("current/rom.gba", "rom.gba")],
+         ("current/col.gba", "col.gba")],
         [("s8gba/source/Shared/LICENSE.txt", "LICENSES/GBA_Shared-LICENSE.txt")],
         ["S8GBA (Sega 8-bit"],
     ),
