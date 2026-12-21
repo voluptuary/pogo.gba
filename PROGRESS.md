@@ -14,7 +14,10 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 - **gbamp3 (complete first-party, ~3.1k lines):** no verified bugs (ID3 bounds, ring/DMA arithmetic, seek and EQ paths checked).
 - **gbavid (complete plugin, 1.8k lines):** no verified bugs (AGV validation, stream bounds, keyframe scan, seek/pause/menu paths).
 - **ngpgba (local modules in progress):** Main.c, FileHandling.c, Memory.s, biosHLE.c, Cart.s and Gfx.s read; no verified bugs (the `biosBase` pre-biased pointer and flash-window decode are correct). Remaining: the other local modules and the vendored cores.
-- **Not yet line-audited:** s8gba, pceadvance, pocketnes, satoru (large upstream cores), and ngpgba's remaining local files.
+- **s8gba (local files complete):** fixed the 3D Display label reading the BIOS tri-state table for a boolean (now Off/On) and clamped `gMachineSet` in `getMachineText()`/`ui11()` against `machTxt[]`/the machine menu (a config from another build can exceed the eleven listed machines; `HW_SELECT_END` is 13). Rebuilt `da133f9a` with an SMS harness capture identical to the released binary. `inputHW` cycling only the implemented pad types was checked and is not a bug.
+- **ngpgba (local modules complete):** all first-party modules read (Main.c, Gui.c, FileHandling.c, bios.c, biosHLE.c, Memory.s, Cart.s, Gfx.s, io.s, Sound.s, SpeedHacks.s, AsmHleBios.s, cpu.s, NeoGeoPocket.c, patch-crt0.py); no verified bugs.
+- **pceadvance (partial):** main.c, sram.c, ui.c, boot.s, memory.s, visoly.s and h6280.s read; no verified bugs so far. Remaining: h6280mac.h, vdc.s, io.s, cart.s, cdrom.s, sound.s, arcadecard.s, and the upstream cores of pocketnes/satoru.
+- **Not yet line-audited:** the remainder above plus `gbamp3/exe` re-encoder and pocketnes/satoru (large upstream cores). A literal every-line pass over those exceeds one session; the local/Merkin-delta coverage above is what has been established.
 - Unpublished source fixes now ahead of the release binaries: 2600gba (`ANC`, built `0581068e` vs released `32ba06f0`) and gbatxt (built `83dea802` vs released `276cd23f`); both need the owner's normal release flow after hardware verification.
 
 
