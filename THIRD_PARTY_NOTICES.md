@@ -34,7 +34,14 @@ component):
 - **Upstream project:** Satoru (Game Boy / Game Boy Color emulator for GBA)
 - **Upstream author:** Excalica
 - **Upstream source:** https://github.com/Excalica/Satoru
-- **Imported revision:** `0cd2693` (upstream master HEAD including
+- **Imported revision:** `d800e4c` (upstream master HEAD including
+  the `v1.20` tag, 2026-12-21), subtree-merged into `satoru/` on top
+  of the `v1.13` import `93e7a67`; the v1.20 bring-in adds the GB mode
+  menu page, the reworked clock menu, sprite/PPU accuracy fixes
+  (sprite size switched during lines, OBJ palettes per line), the
+  EverDrive tilt build and new menu text; our in-game version stays
+  aligned to upstream (`VERSION "v1.20"`). Before that: `0cd2693`
+  (upstream master HEAD including
   the `v1.11` tag, 2026-12-15; the range includes upstream `v1.1`
   tag `ce90960`, 2026-12-14), subtree-merged into `satoru/` on top
   of the previous import `517844a` (upstream master HEAD including
