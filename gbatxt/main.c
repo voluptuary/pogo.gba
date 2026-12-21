@@ -15,7 +15,7 @@
 #include "font8x8n.h"  /* PocketNES font: menus only (editor text uses DSSMM) */
 
 #ifndef GBATXT_VERSION_STRING
-#define GBATXT_VERSION_STRING "1.0.2"
+#define GBATXT_VERSION_STRING "1.0.3"
 #endif
 
 #define REG_DISPCNT   (*(volatile uint16_t *)0x04000000)
