@@ -8,7 +8,7 @@ PocketNES-style text menu, variant builds, slimming) stays in this repository
 and is not in these patches.
 
 - `main-pogoshell-romname.patch` - applies to upstream `src/main.c` at Satoru
-  v1.13 as imported (tree commit `93e7a67` in this repository). It bounds the
+  v1.20 as imported (upstream commit `d800e4c` in this repository). It bounds the
   PogoShell ABI string walk, advances past the plugin name's NUL before
   backtracking to the ROM basename, and replaces the fixed 32-byte `memcpy`
   with a terminated 31-char copy. The NUL advance fixes the 2026-12-17 finding
@@ -18,7 +18,7 @@ and is not in these patches.
   earlier second-pass audit (`b16906e`).
 
 - `sram-savestate-rounded-lzo.patch` - applies to upstream `src/sram.c` at
-  Satoru v1.13 as imported (merge parent `2cc6fe0`). `savestate2()` stores the
+  Satoru v1.20 as imported (upstream commit `d800e4c`). `savestate2()` stores the
   compressed state/SRAM sizes rounded up to a 4-byte boundary, but
   `loadstate2()` required exactly `LZO_E_OK`; for a shorter stream
   `lzo1x_decompress_safe` returns `LZO_E_INPUT_NOT_CONSUMED` on the padding, so

@@ -1,6 +1,6 @@
 --- a/src/main.c
 +++ b/src/main.c
-@@ -369,14 +369,23 @@
+@@ -390,14 +391,23 @@
  	if(pogoshell)
  	{
  		char *d=(char*)0x203fc08;
