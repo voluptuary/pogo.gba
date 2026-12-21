@@ -5,6 +5,12 @@
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+### Releases 2026-12-21: version-policy change and five publishes
+
+- **Owner policy (AGENTS.md):** upstream-tracked plugins (Satoru, NGPGBA, PocketNES, S8GBA, PCEAdvance) pin their release version to the current upstream version, always titled `<Name> v<version> Merkin's Mix`, even when that moves a version backwards (NGPGBA v0.6.0, S8GBA v1.1.9, PocketNES 9.98, PCEAdvance v7.5). No-upstream plugins (2600 GBA, GBAvid, GBAmp3, GBAtxt, Image) increment normally.
+- **Published (hardware-tested set):** Satoru v1.20 Merkin's Mix (tag `v1.20`, EZ `09c2b2b8` / SC `4ea742d1`, double clean rebuild reproduced, exact zip artifact boot-tested and matching stock upstream v1.20 acid2); 2600 GBA v0.3.20 (`9864cebf`, ANC carry fix, Atari releases retained); GBAtxt v1.0.3 (`a1a8917a`); S8GBA v1.1.9 Merkin's Mix (`da133f9a`); PocketNES v9.98 Merkin's Mix (`3bb81b35`, the tested bytes - its footer still shows 9.99 - with the four audit fixes).
+- Old non-Atari releases were deleted per the sweep rule (v1.13 Satoru, v1.0.2 GBAtxt, v1.1.13 S8GBA, v9.99 PocketNES). NGPGBA and PCEAdvance were not re-released: their pinned backwards titles would need a version-string rebuild and a new hardware pass.
+
 ### Full-repo adversarial audit (2026-12-21, in progress)
 
 - Method: one plugin at a time, every first-party line read, each suspected bug verified against a reference or a reproduction before changing anything, then the fix re-verified (host tests/harness captures) before commit.
