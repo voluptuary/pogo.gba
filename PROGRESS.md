@@ -5,6 +5,13 @@
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+### image/s8gba release refresh (2026-12-22, owner hardware-verified)
+
+- Owner reported all hardware verifications pass for the DSSMM-sourced fixes.
+- **Pre-publish:** two clean rebuilds each from the exact sources with all object files deleted reproduced image `4dfc7f0e` and s8gba `610fc9f0`; the exact artifacts had already launched through the kernel menu on the SuperFW Chis and EZ Omega DE lanes (two-lane launch matrix; byte-identical SHA-256).
+- **Same-tag replacement** (version strings unchanged: Image 1.0.4; S8GBA About shows V1.1.13 while the release title stays pinned to upstream v1.1.9): tags `image-v1.0.4` and `s8gba-v1.1.9` moved to `ad32bd7`, zips rebuilt with `scripts/package-plugin-release.py`, assets replaced in place, cumulative notes updated, and both downloaded assets re-hashed to `current/` (`4dfc7f0e…`, `610fc9f0…`). No other plugin binary changed, so no other release was touched.
+- **Final gate:** `build-all-plugins.sh` PASS for all ten plugins byte-for-byte against `current/`, hardware budgets PASS (10 plugins); both releases are non-prerelease with a single refreshed asset.
+
 ### Two-lane launch matrix, all ten plugins (2026-12-22)
 
 - Ran every plugin from SD through the kernel menu on **SuperFW Chis** and **EZ Omega DE** (bundled 8.5.0 kernels, 4,200 frames each, plugin in `SYSTEM/PLUG` + ROM in `ROMS`, no appended ROM): all 20 launches reached the plugin/game screen with zero load failures.
@@ -56,7 +63,7 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 - **s8gba (local files):** fixed the 3D Display label (boolean read from the BIOS tri-state table; now Off/On) and clamped `gMachineSet` in `getMachineText()`/`ui11()` against `machTxt[]`/the machine menu (`HW_SELECT_END` is 13). Rebuilt `da133f9a`, SMS capture identical. `inputHW` cycling only implemented pad types is not a bug.
 - **pocketnes (complete, ~30k lines):** every C/asm/header file and all 61 mapper files read. Four real bugs found and fixed: `readconfig()` restored unmasked `scaling`/`gammavalue` from SRAM (clamped); the SRMX (MMC5 PRG RAM banks 1-3) and mapper-211 register savestate blocks had been dropped by the rebuild-tree adoption (restored; old states still load); `bytecmp()` never advanced its pointers, so the Capcom speed-hack signature matched on one byte; and `bigchr_setup()`'s live call was lost in the same adoption (restored, >256K CHR). Each rebuild was capture-identical on Snail Maze except the intended changes, and the final binary replays 100/100 identical frames after a quicksave/quickload round-trip. Recorded, not changed: `pogoshell_filesize = FILETAIL - FILEHEAD` is wrong under the DSSMM ABI but only compiles in MULTIBOOT/COMPY builds (`GOMULTIBOOT`/`MULTIBOOT` are 0 in the cartridge build); the NES 2.0 widening absence is intentional (reverted in `84064e9`, hardware load wedges); mapper 18's mirroring polarity is unverified (no test ROM).
 - **Not yet line-audited:** pocketnes' remaining core files (cart.s, 6502.s, sound.s, timeout.s, savestate2.c, cheat.c, speed hacks, mappers, ...) and the Satoru delta (its two Merkin patches were reviewed; the rest of its local files were not). `gbamp3/exe` re-encoder also remains. A literal every-line pass over the remaining upstream cores exceeds one session's context; the coverage above is what has been established and committed.
-- Unpublished source fixes now ahead of the release binaries: image (DSSMM left-clip/error deltas, built `4dfc7f0e` vs released `6f91c18a`) and s8gba (DSSMM ROM-guard/ABI deltas, built `610fc9f0` vs released `da133f9a`); both need the owner's normal release flow after hardware verification. (2600gba and gbatxt now reproduce their 2026-12-21 release binaries `9864cebf`/`a1a8917a`.)
+- Unpublished source fixes now ahead of the release binaries: none. image (`4dfc7f0e`) and s8gba (`610fc9f0`) were refreshed in place under their existing tags after the owner's hardware pass; 2600gba and gbatxt reproduce their 2026-12-21 release binaries `9864cebf`/`a1a8917a`.
 
 
 ### Ten-plugin harness sweep (2026-12-19)
