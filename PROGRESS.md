@@ -5,6 +5,14 @@
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+### Satoru size audit (2026-12-22, owner decision: keep as is)
+
+- **Question:** does `satoru/` carry dead weight that can be trimmed given the Merkin's Mix changes always applied here?
+- **Method:** scratch rebuild of the EZ variant in ignored `work/satoru-gcsec/` with `-ffunction-sections -fdata-sections -Wl,--gc-sections` (tree untouched); section and symbol inspection of the linked ELF.
+- **Result:** only 580 B of 194,756 B (~0.3%) is unreachable. The remaining size is live code and data: fullscreen tables ~14.8 KB (IWRAM), `mbc6_erased` 8.2 KB, five-language table 2.8 KB, Satoru border assets ~3.3 KB, LZ77 font 1.7 KB. Source-only leftovers (`src/my_mb.specs`, the commented multiboot block in `ui.c`, the `DATA3 := #../satoru_mb.gba` comment) contribute zero bytes; `MOVIEPLAYER 0`, `MULTIBOOT 0` and the icon menu are already compiled out or deleted.
+- **Risk:** the gc-sections build dropped `lzo1x_decompress` although `sram.c` references it (table-dispatched paths), so gc-sections can silently break code for a 0.3% gain. Further reduction would mean feature cuts (languages, MBC6, fullscreen modes/borders) or untested LTO, each needing the acid2 gate and hardware verification.
+- **Owner decision (2026-12-22):** keep the Satoru builds as they are; no trim applied.
+
 ### DSSMM drop-in vendoring + single kernel base (2026-12-22)
 
 - **Line endings:** added a repo `.gitattributes` (`text=auto eol=lf`, binaries and `vendor/**`/`harnesses/third_party/**` excluded) and normalized every CRLF text file in the plugin trees. Clean rebuilds after normalization reproduced the exact release hashes for image, s8gba, Satoru EZ/SC and PCEAdvance.
