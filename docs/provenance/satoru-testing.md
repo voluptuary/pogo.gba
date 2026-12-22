@@ -57,7 +57,7 @@ works as the test ROM; the repro used `dmg-acid2.gb` (extracted from
 ```sh
 POGO_SUPERCARD_BOARD=chis \
 build/harness-cmake/supercard-mgba-runner \
-  vendor/offline/kernels/superfw-chis-v8.4.3-superfw.fw \
+  vendor/offline/kernels/historical/superfw-chis-v8.4.3-superfw.fw \
   4200 work/satoru-test.img work/satoru-test.ppm \
   '900-940:0x1,1500-1540:0x1,2100-2140:0x80,2500-2540:0x1'
 ```

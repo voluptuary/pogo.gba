@@ -12,7 +12,7 @@ Fast/Turbo already used the same mechanism with different cadences (`%3 != 0` an
 
 ## Measurement
 
-Kernel: `vendor/offline/kernels/superfw-chis-v8.4.2-superfw.fw`, SHA-256 `f9ecf71d8a185295af580f93afa883288ec34efaaa1e8c3e04514c35e85a620e`. Runner: `build/harness-cmake/supercard-mgba-runner`; fresh 64 MiB FAT32 image per replay from the exact plugin under test. The precise TV10→41 gate and input taps (`600:0x1,1200:0x1,1800:0x80,1900:0x1`) match `docs/provenance/atari-performance-baseline.md`. Observer offsets were re-read with `arm-none-eabi-nm` and masked to 15-bit IWRAM offsets. Three replays per case were identical and had `load_failures=0`.
+Kernel: `vendor/offline/kernels/historical/superfw-chis-v8.4.2-superfw.fw`, SHA-256 `f9ecf71d8a185295af580f93afa883288ec34efaaa1e8c3e04514c35e85a620e`. Runner: `build/harness-cmake/supercard-mgba-runner`; fresh 64 MiB FAT32 image per replay from the exact plugin under test. The precise TV10→41 gate and input taps (`600:0x1,1200:0x1,1800:0x80,1900:0x1`) match `docs/provenance/atari-performance-baseline.md`. Observer offsets were re-read with `arm-none-eabi-nm` and masked to 15-bit IWRAM offsets. Three replays per case were identical and had `load_failures=0`.
 
 | Renderer (scaling On, audio Off) | Plugin SHA-256 (first 12) | Cycles | Capture FNV64 |
 |---|---|---:|---|

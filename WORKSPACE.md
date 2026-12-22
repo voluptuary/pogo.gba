@@ -99,15 +99,7 @@ Direct EZ runner examples (kernel is the runner cartridge input, not on the SD i
     scripts/verify-six-profile-image.sh
     SIX_PROFILE_IMAGE_MIB=64 scripts/verify-six-profile-image.sh   # fast debug only; default 4096 for qualification
 
-The gate defaults to the bundled 8.5.0 binaries and prints each `kernel_sha256`. To select another complete set, pass all six overrides; for example, to reproduce the earlier 8.4.2 setup:
-
-    EZ_DE_KERNEL_GBA=vendor/offline/kernels/ezkernelnew-v8.4.2.bin \
-    EZ_OMEGA_KERNEL_GBA=vendor/offline/kernels/ezkernel-v8.4.2-omega.bin \
-    EZ_BLUE_KERNEL_GBA=vendor/offline/kernels/ezbluekernel-v8.4.2-blue.bin \
-    SUPERFW_SD_FW=vendor/offline/kernels/superfw-sd-v8.4.2-superfw.fw \
-    SUPERFW_LITE_FW=vendor/offline/kernels/superfw-lite-v8.4.2-superfw.fw \
-    SUPERFW_CHIS_FW=vendor/offline/kernels/superfw-chis-v8.4.2-superfw.fw \
-      scripts/verify-six-profile-image.sh
+The gate uses the bundled 8.5.0 binaries (the single supported kernel base) and prints each `kernel_sha256`. The six `EZ_DE_KERNEL_GBA`/`EZ_OMEGA_KERNEL_GBA`/`EZ_BLUE_KERNEL_GBA`/`SUPERFW_*_FW` overrides still exist for experimental kernel sets, but the 8.4.x images under `vendor/offline/kernels/historical/` are historical artifacts kept only to replay earlier results, not supported alternatives.
 
 The offline control ROM is `vendor/offline/roms/snailmaze.nes` (retrobrews/nes-games `d20061bf...`); stage it under `work/retrobrews-nes-games/` or set `SNAILMAZE_ROM`. Snail Maze rights vary; keep it out of new distributions.
 

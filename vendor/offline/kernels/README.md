@@ -2,6 +2,8 @@
 
 These binaries are copied from `voluptuary/dssmm` GitHub releases for reproducible setup (no download required during restore).
 
+DSSMM 8.5.0 is the single kernel base for the harnesses, the six-profile gate and the documentation. Older kernel images are kept only as clearly-labelled historical artifacts under `historical/` for replaying earlier results; they are not supported alternatives.
+
 ## Current: DSSMM 8.5.0
 
 All four release tags resolve to source commit [`b675fb73d4391bfcd4a760653419f88be969eca7`](https://github.com/voluptuary/dssmm/tree/b675fb73d4391bfcd4a760653419f88be969eca7). SuperFW is Build 2269 (release title).
@@ -17,34 +19,34 @@ All four release tags resolve to source commit [`b675fb73d4391bfcd4a760653419f88
 
 The release `license-update.zip` is retained as `dssmm-license-update-v8.5.0.zip`. Optional artwork is `dssmm-folder-art-v8.5.0.zip`. Full hashes are recorded in `../SHA256SUMS` and `../../../harnesses/cards.json`.
 
-## Historical: DSSMM 8.4.3
+## Historical: DSSMM 8.4.3 (in `historical/`)
 
-All four 8.4.3 release tags resolve to source commit `dcc53bc25fdbff3501ef78b7f6daf35c93f43f3f`. SuperFW is Build 1259 (the kernels README previously recorded 1096; the release binaries were updated in place, see DSSMM `docs/current-builds.md`). Retained for replaying earlier results.
+All four 8.4.3 release tags resolve to source commit `dcc53bc25fdbff3501ef78b7f6daf35c93f43f3f`. SuperFW is Build 1259 (the kernels README previously recorded 1096; the release binaries were updated in place, see DSSMM `docs/current-builds.md`). Retained for replaying earlier results only.
 
-- `ezkernelnew-v8.4.3.bin` — EZ-FLASH OMEGA Definitive Edition Rev. A/B
-- `ezkernel-v8.4.3-omega.bin` — EZ-FLASH OMEGA
-- `ezbluekernel-v8.4.3-blue.bin` — EZ-FLASH BLUE
-- `superfw-chis-v8.4.3-superfw.fw`, `superfw-sd-v8.4.3-superfw.fw`, `superfw-lite-v8.4.3-superfw.fw` — SuperFW
-- `dssmm-license-update-v8.4.3.zip`, `dssmm-folder-art-v8.4.3.zip`
+- `historical/ezkernelnew-v8.4.3.bin` — EZ-FLASH OMEGA Definitive Edition Rev. A/B
+- `historical/ezkernel-v8.4.3-omega.bin` — EZ-FLASH OMEGA
+- `historical/ezbluekernel-v8.4.3-blue.bin` — EZ-FLASH BLUE
+- `historical/superfw-chis-v8.4.3-superfw.fw`, `historical/superfw-sd-v8.4.3-superfw.fw`, `historical/superfw-lite-v8.4.3-superfw.fw` — SuperFW
+- `historical/dssmm-license-update-v8.4.3.zip`, `historical/dssmm-folder-art-v8.4.3.zip`
 
-## Historical: DSSMM 8.4.2
+## Historical: DSSMM 8.4.2 (in `historical/`)
 
-The following assets remain available for replaying earlier results.
+The following assets remain available for replaying earlier results only.
 
 ### EZ-FLASH (prebuilt)
 
-- `ezkernelnew-v8.4.2.bin` — from release tag `v8.4.2`, asset `ezkernelnew.bin` (EZ-FLASH OMEGA Definitive Edition Rev. A/B)
-- `ezkernel-v8.4.2-omega.bin` — from release tag `v8.4.2-omega`, asset `ezkernel.bin` (EZ-FLASH OMEGA)
-- `ezbluekernel-v8.4.2-blue.bin` — from release tag `v8.4.2-blue`, asset `ezbluekernel.bin` (EZ-FLASH OMEGA DE B / BLUE; upstream notes hardware untested)
+- `historical/ezkernelnew-v8.4.2.bin` — from release tag `v8.4.2`, asset `ezkernelnew.bin` (EZ-FLASH OMEGA Definitive Edition Rev. A/B)
+- `historical/ezkernel-v8.4.2-omega.bin` — from release tag `v8.4.2-omega`, asset `ezkernel.bin` (EZ-FLASH OMEGA)
+- `historical/ezbluekernel-v8.4.2-blue.bin` — from release tag `v8.4.2-blue`, asset `ezbluekernel.bin` (EZ-FLASH OMEGA DE B / BLUE; upstream notes hardware untested)
 
 ### SuperFW (prebuilt)
 
-- `superfw-chis-v8.4.2-superfw.fw` — from release tag `v8.4.2-superfw`, asset `superfw-chis.fw`
-- `superfw-sd-v8.4.2-superfw.fw` — from release tag `v8.4.2-superfw`, asset `superfw-sd.fw`
-- `superfw-lite-v8.4.2-superfw.fw` — from release tag `v8.4.2-superfw`, asset `superfw-lite.fw`
+- `historical/superfw-chis-v8.4.2-superfw.fw` — from release tag `v8.4.2-superfw`, asset `superfw-chis.fw`
+- `historical/superfw-sd-v8.4.2-superfw.fw` — from release tag `v8.4.2-superfw`, asset `superfw-sd.fw`
+- `historical/superfw-lite-v8.4.2-superfw.fw` — from release tag `v8.4.2-superfw`, asset `superfw-lite.fw`
 
 ### Optional artwork
 
-- `dssmm-folder-art-v8.4.2.zip` — from DSSMM release `v8.4.2` (`folder-art.zip`). Place as `work/folder-art.zip` or set `FOLDER_ART_ZIP` before running `scripts/make-sd-image.sh`.
+- `historical/dssmm-folder-art-v8.4.2.zip` — from DSSMM release `v8.4.2` (`folder-art.zip`). Place as `work/folder-art.zip` or set `FOLDER_ART_ZIP` before running `scripts/make-sd-image.sh`.
 
 Source: https://github.com/voluptuary/dssmm (see `harnesses/cards.json` for recorded commit/tags and SHA-256).

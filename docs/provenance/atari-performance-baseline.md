@@ -41,7 +41,7 @@ Capture FNV64 is stable per renderer across prefast/current (`367C55793E5697C4` 
 
 ## New-kernel baseline matrix (2026-11-29)
 
-Freeze the current build for future A/B work: renderer Normal/Fast/Turbo (`app_data.renderer` 0/1/2) × PCM `OFF`/`PCM` (`app_data.audio`) × scaling `Off`/`On` (`app_data.scaling`). Method: same Chis mGBA TV10→41 gate and input taps as above, fresh 64 MiB FAT32 image per replay, observer offsets re-read from each relinked ELF, three replays per case. The kernel was the bundled prebuilt `vendor/offline/kernels/superfw-chis-v8.4.2-superfw.fw` (SHA-256 `f9ecf71d8a185295af580f93afa883288ec34efaaa1e8c3e04514c35e85a620e`). One build per case patched only the three defaults; afterward the source was restored and rebuilt to plugin SHA-256 `8a50136003f0f8b48ccc3791b584aa0eb3cdc8eafa97c62bce88bf9fdfe30404`. All 36 replays were identical within each case, had `load_failures=0`, and reached TV10→41. Start/stop game-RAM hashes were identical across all cases (`82ED60596D157A21` / `B41B384D77D63371`), as were RIOT read/write hashes; sampled PC (`0xF9F4`/`0xF9F6`), `clkcount` (2/3), and TIA/register hashes vary slightly with the frame-boundary sample phase, so they are not used as state-parity evidence here.
+Freeze the current build for future A/B work: renderer Normal/Fast/Turbo (`app_data.renderer` 0/1/2) × PCM `OFF`/`PCM` (`app_data.audio`) × scaling `Off`/`On` (`app_data.scaling`). Method: same Chis mGBA TV10→41 gate and input taps as above, fresh 64 MiB FAT32 image per replay, observer offsets re-read from each relinked ELF, three replays per case. The kernel was the bundled prebuilt `vendor/offline/kernels/historical/superfw-chis-v8.4.2-superfw.fw` (SHA-256 `f9ecf71d8a185295af580f93afa883288ec34efaaa1e8c3e04514c35e85a620e`). One build per case patched only the three defaults; afterward the source was restored and rebuilt to plugin SHA-256 `8a50136003f0f8b48ccc3791b584aa0eb3cdc8eafa97c62bce88bf9fdfe30404`. All 36 replays were identical within each case, had `load_failures=0`, and reached TV10→41. Start/stop game-RAM hashes were identical across all cases (`82ED60596D157A21` / `B41B384D77D63371`), as were RIOT read/write hashes; sampled PC (`0xF9F4`/`0xF9F6`), `clkcount` (2/3), and TIA/register hashes vary slightly with the frame-boundary sample phase, so they are not used as state-parity evidence here.
 
 | Renderer | Scaling | Audio OFF cycles | PCM cycles | PCM cost | Capture FNV64 |
 |---|---|---:|---:|---:|---|
@@ -679,7 +679,7 @@ logs: `work/perf/121-timer-status/`.
 
 ## Chis Build 1096 baseline (2026-12-03)
 
-The matrix now defaults to `vendor/offline/kernels/superfw-chis-v8.4.3-superfw.fw`
+The matrix now defaults to `vendor/offline/kernels/historical/superfw-chis-v8.4.3-superfw.fw`
 (SHA-256 `324e4d96f2a0e46380bd100be07d4135049cabcb5f8c106be8870aa89051f319`).
 The unchanged `0.2.11` source was rebuilt for all four renderer modes, all
 three audio modes and both scaling settings. All 24 cells passed three

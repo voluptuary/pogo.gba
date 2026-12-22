@@ -17,7 +17,7 @@ No TIA timing, ROM, input, menu, renderer cadence, audio, or output geometry cha
 
 ## Method
 
-- Kernel: `vendor/offline/kernels/superfw-chis-v8.4.2-superfw.fw`, SHA-256 `f9ecf71d8a185295af580f93afa883288ec34efaaa1e8c3e04514c35e85a620e`.
+- Kernel: `vendor/offline/kernels/historical/superfw-chis-v8.4.2-superfw.fw`, SHA-256 `f9ecf71d8a185295af580f93afa883288ec34efaaa1e8c3e04514c35e85a620e`.
 - Runner: `build/harness-cmake/supercard-mgba-runner`; fresh 64 MiB FAT32 SD image per replay from the exact `2600gba/prototype.gba` under test. Observer offsets were re-read from each relinked ELF with `arm-none-eabi-nm` and masked to 15-bit IWRAM offsets.
 - Input taps were identical and before the start gate: `600:0x1,1200:0x1,1800:0x80,1900:0x1`. Gate: TV counter 10 → 41; `load_failures=0` on every run; three replays per build/case produced identical cycles and hashes.
 - Because the guest advances less per sampled GBA frame after the raster speedup, no second common sampled CPU phase was found for a matched-phase gate (the only common non-boot phase was TV23 `PC=0xF8A8`, `clk=455400`). Parity therefore uses the same frozen matrix convention as `docs/provenance/atari-performance-baseline.md`: capture, `bscreen`, VRAM, game RAM and RIOT hashes at both gate edges. Sampled CPU registers/TIA scratch registers can differ by the TV41 frame-boundary phase and are not treated as a behavior change.
