@@ -5,6 +5,13 @@
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+### Version-string consistency audit (2026-12-22, owner-directed)
+
+- **Requirement:** footer == About page == release notes for every plugin; for Merkin's Mix plugins the number is the upstream version (PCEAdvance is the exception and stays on this repository's v7.7.4 line).
+- **Fixed:** S8GBA `source/Gui.c` About `V1.1.13 2026-12-18` → `V1.1.9 2026-12-21` and `source/Shared/EmuMenu.c` footer `1.1.13` → `1.1.9` (upstream v1.1.9); NGPGBA `source/Shared/EmuMenu.c` footer `0.6.4` → `0.6.0` (upstream v0.6.0; the About page already said V0.6.0). PocketNES already displayed `9.98` in the shipped binary matching its v9.98 release and upstream's last release; only a stale source comment was corrected (binary unchanged `072ccf08…`).
+- **Already consistent:** 2600 GBA 0.3.20, GBAvid 1.0.5, GBAmp3 1.0.10, GBAtxt 1.0.3, Image 1.0.4 (footer and About share one macro), Satoru v1.20, PCEAdvance v7.7.4 (exception), PocketNES 9.98.
+- **New binaries, unpublished pending owner hardware verification:** s8gba `deb046d9…` (released `610fc9f0…`) and ngpgba `e4a04c5e…` (released `25d61229…`). Both launched their test ROM through the kernel menu on the SuperFW Chis and EZ Omega DE lanes after the change (s8gba smoke fixture; ngpgba `ngpcdev-sample.ngc`, 95 colours, capture unchanged). `current/` and EXPECTED keep the released bytes until the owner hardware-tests these builds.
+
 ### image/s8gba release refresh (2026-12-22, owner hardware-verified)
 
 - Owner reported all hardware verifications pass for the DSSMM-sourced fixes.
