@@ -1,3 +1,32 @@
-# One line ending per file across DSSMM rolls: normalize text sources to LF.
-ngpgba/source/** text eol=lf
-ngpgba/source/**/*.png -text
+# One line ending per DSSMM roll: normalize text sources to LF.
+# DSSMM vendors the plugin directories directly (third_party/** is -text
+# there), so whatever bytes live here are what DSSMM's tree gets.
+* text=auto eol=lf
+
+# Windows scripts keep CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files are never converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.bmp binary
+*.bin binary
+*.gba binary
+*.mb binary
+*.zip binary
+*.7z binary
+*.pdf binary
+*.dll binary
+*.exe binary
+*.fw binary
+*.img binary
+*.o binary
+*.elf binary
+
+# Vendored third-party trees keep their upstream bytes untouched.
+vendor/** -text
+harnesses/third_party/** -text
