@@ -132,3 +132,9 @@ Verified in the mGBA harnesses (2026-12-08):
   SD-browser streaming and menu Exit back to the EZ kernel menu.
 
 Physical card behavior remains `UNVERIFIED`.
+
+## DSSMM vendoring
+
+DSSMM copies this directory over `third_party/image`; keep it drop-in: self-contained build inputs, LF line endings, and no DSSMM-only edits inside the tree. The contract and the full switch list are in the pogo.gba repository's [`docs/provenance/dssmm-vendoring.md`](https://github.com/voluptuary/pogo.gba/blob/main/docs/provenance/dssmm-vendoring.md).
+
+Build entry: `make -C image/plugin`.

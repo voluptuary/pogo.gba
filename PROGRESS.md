@@ -5,6 +5,20 @@
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+### DSSMM drop-in vendoring + single kernel base (2026-12-22)
+
+- **Line endings:** added a repo `.gitattributes` (`text=auto eol=lf`, binaries and `vendor/**`/`harnesses/third_party/**` excluded) and normalized every CRLF text file in the plugin trees. Clean rebuilds after normalization reproduced the exact release hashes for image, s8gba, Satoru EZ/SC and PCEAdvance.
+- **Kernel base:** moved the 8.4.2/8.4.3 kernel images, artwork and license zips to `vendor/offline/kernels/historical/` (manifest refreshed, offline setup PASS) and removed the 8.4.2 override example from `WORKSPACE.md`. 8.5.0 is the single supported base; harness scripts already defaulted to it.
+- **DSSMM-local code deltas adopted** (source: DSSMM's vendored copies vs their recorded pogo pins; most differences were only DSSMM's mandatory per-file provenance headers, which are not functional):
+  - image: left-clip copy-count fix in `img_view_segment` (`cnt2 -= soff`), error-screen classification (`IMG_ERR_IO`, accurate unsupported text), browser error screen for non-image files, and the two DSSMM host regressions (BMP INT_MIN width, left-clipped segment). Host tests now 168 checks, 0 failures. New binary `4dfc7f0e…` (release `6f91c18a…`).
+  - s8gba: reject missing/empty ROM before `loadCart`, and the bounded PogoShell ABI walk (no over-read past the EWRAM string area). Harness PASS (`s8-smoke.sms`, classifier tuned as before). New binary `610fc9f0…` (release `da133f9a…`).
+  - gbamp3: removed the dead stdio default-I/O callbacks in `helix/helix_mp3.c` (`helix_mp3_init` rejects NULL io; `init_file` returns `-ENOTSUP`). Binary unchanged (`f4d132c8…`, linker already dropped them).
+  - satoru: `rtc` is now defined regardless of `RTCSUPPORT` (UI/config keep the flags), and `make RTCSUPPORT=0` is a documented override; `RTCSUPPORT=0` now links (`195e8ff7…`) and the default EZ/SC builds still reproduce `09c2b2b8…`/`4ea742d1…`.
+  - ngpgba/pocketnes/2600gba/gbatxt/gbavid: no functional delta remained (their copies differ only by provenance headers, already-present fixes, or cosmetic whitespace).
+- **Stale artifact:** removed tracked `pceadvance/pce.gba` (47,836 B, unused generated payload; the build writes `pceadvance.gba`).
+- **Docs:** new `docs/provenance/dssmm-vendoring.md` (the drop-in contract, switch table, roll procedure, stock EZ-Flash compatibility rule) and a vendoring section in every plugin README (new `satoru/README.md`).
+- Owner hardware verification of every new binary remains `UNVERIFIED`; no releases were made.
+
 ### Releases 2026-12-21: version-policy change and five publishes
 
 - **Owner policy (AGENTS.md):** upstream-tracked plugins (Satoru, NGPGBA, PocketNES, S8GBA, PCEAdvance) pin their release version to the current upstream version, always titled `<Name> v<version> Merkin's Mix`, even when that moves a version backwards (NGPGBA v0.6.0, S8GBA v1.1.9, PocketNES 9.98; PCEAdvance is the exception at v7.7). No-upstream plugins (2600 GBA, GBAvid, GBAmp3, GBAtxt, Image) increment normally.
@@ -27,7 +41,7 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 - **s8gba (local files):** fixed the 3D Display label (boolean read from the BIOS tri-state table; now Off/On) and clamped `gMachineSet` in `getMachineText()`/`ui11()` against `machTxt[]`/the machine menu (`HW_SELECT_END` is 13). Rebuilt `da133f9a`, SMS capture identical. `inputHW` cycling only implemented pad types is not a bug.
 - **pocketnes (complete, ~30k lines):** every C/asm/header file and all 61 mapper files read. Four real bugs found and fixed: `readconfig()` restored unmasked `scaling`/`gammavalue` from SRAM (clamped); the SRMX (MMC5 PRG RAM banks 1-3) and mapper-211 register savestate blocks had been dropped by the rebuild-tree adoption (restored; old states still load); `bytecmp()` never advanced its pointers, so the Capcom speed-hack signature matched on one byte; and `bigchr_setup()`'s live call was lost in the same adoption (restored, >256K CHR). Each rebuild was capture-identical on Snail Maze except the intended changes, and the final binary replays 100/100 identical frames after a quicksave/quickload round-trip. Recorded, not changed: `pogoshell_filesize = FILETAIL - FILEHEAD` is wrong under the DSSMM ABI but only compiles in MULTIBOOT/COMPY builds (`GOMULTIBOOT`/`MULTIBOOT` are 0 in the cartridge build); the NES 2.0 widening absence is intentional (reverted in `84064e9`, hardware load wedges); mapper 18's mirroring polarity is unverified (no test ROM).
 - **Not yet line-audited:** pocketnes' remaining core files (cart.s, 6502.s, sound.s, timeout.s, savestate2.c, cheat.c, speed hacks, mappers, ...) and the Satoru delta (its two Merkin patches were reviewed; the rest of its local files were not). `gbamp3/exe` re-encoder also remains. A literal every-line pass over the remaining upstream cores exceeds one session's context; the coverage above is what has been established and committed.
-- Unpublished source fixes now ahead of the release binaries: 2600gba (`ANC`, built `0581068e` vs released `32ba06f0`) and gbatxt (built `83dea802` vs released `276cd23f`); both need the owner's normal release flow after hardware verification.
+- Unpublished source fixes now ahead of the release binaries: 2600gba (`ANC`, built `0581068e` vs released `32ba06f0`), gbatxt (built `83dea802` vs released `276cd23f`), image (DSSMM left-clip/error deltas, built `4dfc7f0e` vs released `6f91c18a`) and s8gba (DSSMM ROM-guard/ABI deltas, built `610fc9f0` vs released `da133f9a`); all need the owner's normal release flow after hardware verification.
 
 
 ### Ten-plugin harness sweep (2026-12-19)
