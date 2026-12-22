@@ -122,25 +122,9 @@ static size_t helix_mp3_decode_next_frame(helix_mp3_t *mp3)
     return pcm_samples_read;
 }
 
-/* Modified in this repository: stdio default-IO callbacks stubbed out
- * (GBAmp3 always supplies FatFs callbacks; removes fread/fseek refs). */
-static int helix_mp3_seek(void *user_data, int offset)
-{
-    (void)user_data; (void)offset;
-    return -1;
-}
-
-static size_t helix_mp3_read(void *user_data, void *buffer, size_t size)
-{
-    (void)user_data; (void)buffer; (void)size;
-    return 0;
-}
-
-static helix_mp3_io_t default_io =
-{
-    .seek = helix_mp3_seek,
-    .read = helix_mp3_read
-};
+/* Modified in this repository: the stdio default-I/O callbacks are
+ * removed (never used: helix_mp3_init rejects a NULL io, and GBAmp3
+ * always supplies FatFs callbacks). */
 
 int helix_mp3_init(helix_mp3_t *mp3, const helix_mp3_io_t *io)
 {
@@ -208,7 +192,7 @@ int helix_mp3_init_file(helix_mp3_t *mp3, const char *path)
 {
     (void)mp3;
     (void)path;
-    return -1;
+    return -ENOTSUP; /* stdio file backend intentionally not linked */
 }
 
 

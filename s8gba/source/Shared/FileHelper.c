@@ -132,7 +132,8 @@ const PogoFile *getPogoFile() {
 			pogoFile.size = abi[0];
 			memset(pogoFile.name, 0, sizeof(pogoFile.name));
 			while (s < send && *s) s++;		// Skip plugin name
-			if (s < send) s++;			// Skip '\0' and '/' separator is part of next string
+			if (s == send) return &pogoFile;	// Malformed ABI: no plugin-name terminator
+			s++;					// Skip '\0'; '/' belongs to the next string
 			if (s < send && *s == '/') s++;
 			/* Keep the basename: name is 32 bytes and its extension
 			 * selects GG/SG/SC/Coleco mode (a truncated full path lost it). */
@@ -140,7 +141,11 @@ const PogoFile *getPogoFile() {
 				const char *base = s, *q;
 				for (q = s; q < send && *q; q++)
 					if (*q == '/' || *q == '\\') base = q + 1;
-				strncpy(pogoFile.name, base, sizeof(pogoFile.name) - 1);
+				int n = 0;
+				while (base < send && *base &&
+				       n < (int)sizeof(pogoFile.name) - 1)
+					pogoFile.name[n++] = *base++;
+				pogoFile.name[n] = 0;
 			}
 			return &pogoFile;
 		}

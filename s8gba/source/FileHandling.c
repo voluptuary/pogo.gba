@@ -309,6 +309,11 @@ bool loadGame(const RomHeader *rh) {
 
 //---------------------------------------------------------------------------------
 bool loadROM(const u8 *rom, int size, int emuFlags) {
+	/* A missing or empty selected ROM must not enter the emulation core. */
+	if (!rom || size <= 0) {
+		infoOutput("Could not load ROM.");
+		return true;
+	}
 	selectedGame = selected;
 	gRomSize = size;
 	romSpacePtr = rom;
