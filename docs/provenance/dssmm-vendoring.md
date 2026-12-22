@@ -10,7 +10,10 @@ over its vendored copy, and builds it with its lane scripts.
 
 1. **Self-contained directory.** Every build input (sources, headers,
    Makefile, scripts, assets needed to build) lives inside the plugin
-   directory. Generated outputs (`*.gba`, `*.elf`, objects) are never
+   directory or at a documented sibling path that the `third_party/`
+   layout preserves: `gbamp3`, `gbatxt` and `image` build against
+   `../gbavid/gbaSD` (one shared gbaSD tree, never a duplicate copy).
+   Generated outputs (`*.gba`, `*.elf`, objects) are never
    committed; `current/` at the repository root holds the published
    release binaries and `pceadvance/pce.gba` was removed as a stale
    generated payload (2026-12-22).
