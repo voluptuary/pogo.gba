@@ -5,6 +5,13 @@
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+### Two-lane launch matrix, all ten plugins (2026-12-22)
+
+- Ran every plugin from SD through the kernel menu on **SuperFW Chis** and **EZ Omega DE** (bundled 8.5.0 kernels, 4,200 frames each, plugin in `SYSTEM/PLUG` + ROM in `ROMS`, no appended ROM): all 20 launches reached the plugin/game screen with zero load failures.
+- Clean on both lanes: 2600 GBA (Flappy), GBAvid (`sample.agv`), Image (`quad.png`), NGPGBA (`ngpcdev-sample.ngc`), PocketNES (Snail Maze), S8GBA (`s8-smoke.sms`, solid-backdrop fixture), Satoru (`dmg-acid2.gb`, identical acid2 capture on both lanes).
+- Classifier-tuned sparse screens, visually confirmed as successful launches (not failures): GBAmp3 reaches its browser on both (`test.mp3` listed, footer v1.0.10; 95.4% background on EZ); GBAtxt opens the staged text in the editor on both (3-colour dark-blue screen, 97.4/97.5%); PCEAdvance runs the smoke ROM on both ("PCEADVANCE SMOKE TEST ... JOG OK VCE OK CPU OK", red on Chis / black on EZ).
+- mGBA + real kernel binaries only; physical GBA/cart behaviour remains `UNVERIFIED`.
+
 ### Satoru size audit (2026-12-22, owner decision: keep as is)
 
 - **Question:** does `satoru/` carry dead weight that can be trimmed given the Merkin's Mix changes always applied here?
