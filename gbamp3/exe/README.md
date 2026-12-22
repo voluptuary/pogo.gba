@@ -31,7 +31,7 @@ no Python/FFmpeg install is needed on the target machine.
   `cover.jpg`, `AlbumArtLarge.jpg`, …) is used instead.
 - **Output**: the output folder (default `<folder>/GBAmp3/`)
   mirroring relative paths, mono, ID3 metadata preserved.
-  Partial encodes stage as `.tmp.mp3` inside the output folder
+  Partial encodes stage as `<destination>.tmp` in the output folder
   and are renamed on success (removed on failure/cancel); nothing
   is written next to the sources. All temp locations are pinned
   to the output folder (`TEMP`/`TMP`/`TMPDIR` for FFmpeg), the

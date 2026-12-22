@@ -5,7 +5,7 @@
  * resource) and extracted to "<output folder>\.gbamp3-ffmpeg.exe" for
  * each batch, so no Python, FFmpeg install, or any other file is
  * needed on the target machine. All temp locations (staged encoder,
- * .tmp.mp3 staging files, TEMP/TMP/TMPDIR for FFmpeg) stay inside the
+ * .tmp staging files, TEMP/TMP/TMPDIR for FFmpeg) stay inside the
  * output folder. Every child process runs windowless
  * (CREATE_NO_WINDOW + SW_HIDE).
  *
@@ -1832,7 +1832,7 @@ static int save_window_bmp(HWND hwnd, const wchar_t *path) {
 }
 
 static int count_tmp_residue(const wchar_t *dir) {
-    /* count *.tmp.mp3 anywhere under dir (recursive, simple) */
+    /* count *.tmp anywhere under dir (recursive, simple) */
     int count = 0;
     WStr pat; wstr_init(&pat);
     wstr_cat(&pat, dir);
