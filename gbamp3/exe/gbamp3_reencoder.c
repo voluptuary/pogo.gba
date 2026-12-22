@@ -181,6 +181,28 @@ static int path_equal_ci(const wchar_t *a, const wchar_t *b) {
     return _wcsicmp(a, b) == 0;
 }
 
+/* Same directory on disk? Compares the volume serial and file index, so 8.3
+ * short names, junctions and trailing-dot spellings cannot slip past a
+ * source==output guard (abs_path does not expand them). */
+static int path_same_dir(const wchar_t *a, const wchar_t *b) {
+    if (path_equal_ci(a, b)) return 1;
+    HANDLE ha = CreateFileW(a, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                            NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+    HANDLE hb = CreateFileW(b, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                            NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+    int same = 0;
+    BY_HANDLE_FILE_INFORMATION ia, ib;
+    if (ha != INVALID_HANDLE_VALUE && hb != INVALID_HANDLE_VALUE &&
+        GetFileInformationByHandle(ha, &ia) && GetFileInformationByHandle(hb, &ib) &&
+        ia.dwVolumeSerialNumber == ib.dwVolumeSerialNumber &&
+        ia.nFileIndexHigh == ib.nFileIndexHigh &&
+        ia.nFileIndexLow == ib.nFileIndexLow)
+        same = 1;
+    if (ha != INVALID_HANDLE_VALUE) CloseHandle(ha);
+    if (hb != INVALID_HANDLE_VALUE) CloseHandle(hb);
+    return same;
+}
+
 static wchar_t *path_join(const wchar_t *a, const wchar_t *b) {
     WStr w; wstr_init(&w);
     wstr_cat(&w, a);
@@ -231,8 +253,11 @@ static int mkdirs(const wchar_t *path) {
 typedef struct { wchar_t **v; size_t n, cap; } StrList;
 static void sl_push(StrList *l, wchar_t *s) {
     if (l->n == l->cap) {
-        l->cap = l->cap ? l->cap * 2 : 64;
-        l->v = xrealloc(l->v, l->cap * sizeof(wchar_t *));
+        size_t nc = l->cap ? l->cap * 2 : 64;
+        wchar_t **nv = xrealloc(l->v, nc * sizeof(wchar_t *));
+        if (!nv) return;
+        l->v = nv;
+        l->cap = nc;
     }
     l->v[l->n++] = s;
 }
@@ -266,6 +291,7 @@ static void scan_dir(FindCtx *ctx, const wchar_t *dir_abs, StrList *out) {
         if (ctx->log) {
             wchar_t msg[1024];
             _snwprintf(msg, 1024, L"WARN cannot read folder: %s", dir_abs);
+            msg[1023] = 0;
             ctx->log(ctx->log_ctx, msg);
         }
         return;
@@ -277,6 +303,8 @@ static void scan_dir(FindCtx *ctx, const wchar_t *dir_abs, StrList *out) {
         wchar_t *full = path_join(dir_abs, fd.cFileName);
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
             int skip = 0;
+            /* junctions/symlinks could recurse forever (or leave the tree) */
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) skip = 1;
             if (ctx->out_abs && path_equal_ci(full, ctx->out_abs)) skip = 1;
             if (!skip) {
                 wchar_t *def = path_join(ctx->root_abs, L"GBAmp3");
@@ -414,6 +442,7 @@ static wchar_t *stage_ffmpeg(const wchar_t *out_root, LogFn log, void *ctx) {
     if (!extract_ffmpeg(staged, &got) || got != raw) {
         wchar_t msg[512];
         _snwprintf(msg, 512, L"ERROR: cannot stage bundled ffmpeg in %s", out_root);
+        msg[511] = 0;
         if (log) log(ctx, msg);
         free(staged);
         return NULL;
@@ -453,7 +482,7 @@ static int run_merged(wchar_t **argv, int argc, BytesFn on_bytes, void *bctx,
     SetHandleInformation(rd, HANDLE_FLAG_INHERIT, 0);
     wchar_t nul_name[] = L"NUL";
     HANDLE hin = CreateFileW(nul_name, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
-                             NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+                             &sa, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     STARTUPINFOW si = {0};
     si.cb = sizeof(si);
     si.dwFlags = STARTF_USESTDHANDLES;
@@ -525,7 +554,9 @@ typedef struct {
 static void sink_append(PipeSink *s, const unsigned char *data, DWORD len) {
     if (s->len + len + 1 > s->cap) {
         size_t nc = (s->len + len + 1) * 2 + 4096;
-        s->buf = xrealloc(s->buf, nc);
+        char *nb = xrealloc(s->buf, nc);
+        if (!nb) return;   /* keep the old buffer: no memcpy into NULL */
+        s->buf = nb;
         s->cap = nc;
     }
     memcpy(s->buf + s->len, data, len);
@@ -544,6 +575,11 @@ static uint64_t parse_duration_us(const char *text) {
 }
 
 static void sink_line(PipeSink *s, const char *line) {
+    /* ffmpeg prints the input duration once; probe_duration_us keeps it */
+    if (!s->duration_us) {
+        uint64_t d = parse_duration_us(line);
+        if (d) s->duration_us = d;
+    }
     /* progress keys */
     if (!strncmp(line, "out_time_ms=", 12)) {
         uint64_t us = strtoull(line + 12, NULL, 10);
@@ -617,7 +653,7 @@ static uint64_t probe_duration_us(const wchar_t *exe, const wchar_t *src) {
     PipeSink sink = {0};
     ChildResult res;
     if (run_merged(args, 5, sink_bytes, &sink, &res)) CloseHandle(res.hproc);
-    uint64_t d = parse_duration_us(sink.buf ? sink.buf : "");
+    uint64_t d = sink.duration_us;
     free(sink.buf);
     return d;
 }
@@ -858,8 +894,11 @@ static int insert_bmp_apic(const wchar_t *path, const uint8_t *bmp, uint32_t bmp
     flags = hdr[5];
     if (major < 2 || major > 4) goto done;
     if (major == 2 && (flags & 0x40)) goto done;   /* v2.2 compression flag */
+    if (flags & 0x80) goto done;   /* unsynchronised tag: appending a plain
+                                     APIC while keeping the flag would
+                                     corrupt it, so leave it alone */
     tag_size = synchsafe_decode(hdr + 6);
-    tag_total = 10ull + tag_size + ((flags & 0x10) ? 10 : 0);
+    tag_total = 10ull + tag_size + ((major == 4 && (flags & 0x10)) ? 10 : 0);
     if (tag_size == 0 || tag_total > fsz || tag_size > (32u << 20)) goto done;
     tag = (uint8_t *)xmalloc(tag_size);
     if (!tag || !read_at(hf, 10, tag, tag_size)) goto done;
@@ -870,19 +909,25 @@ static int insert_bmp_apic(const wchar_t *path, const uint8_t *bmp, uint32_t bmp
         /* skip extended header (v2.3 size excludes the size field,
          * v2.4 synchsafe size includes it; accept either for v2.3) */
         pos = 0;
-        if (major >= 3 && (flags & 0x40) && tag_size >= 4) {
-            if (major >= 4) {
-                uint32_t v = synchsafe_decode(tag);
-                if (v >= 10 && v <= tag_size) pos = v;
-            } else {
-                uint32_t v = ((uint32_t)tag[0] << 24) | ((uint32_t)tag[1] << 16) |
-                             ((uint32_t)tag[2] << 8) | tag[3];
-                uint32_t c1 = 4 + v, c2 = v;
-                if (c1 + 4 <= tag_size && (tag[c1] == 0 || thumb_frame_id_ok(tag + c1, 4)))
-                    pos = c1;
-                else if (c2 + 4 <= tag_size && (tag[c2] == 0 || thumb_frame_id_ok(tag + c2, 4)))
-                    pos = c2;
+        if (major >= 3 && (flags & 0x40)) {
+            int ext_ok = 0;
+            if (tag_size >= 4) {
+                if (major >= 4) {
+                    /* v2.4: synchsafe size includes the size field, min 6 */
+                    uint32_t v = synchsafe_decode(tag);
+                    if (v >= 6 && v <= tag_size) { pos = v; ext_ok = 1; }
+                } else {
+                    uint32_t v = ((uint32_t)tag[0] << 24) | ((uint32_t)tag[1] << 16) |
+                                 ((uint32_t)tag[2] << 8) | tag[3];
+                    uint32_t c1 = 4 + v, c2 = v;
+                    if (c1 + 4 <= tag_size && (tag[c1] == 0 || thumb_frame_id_ok(tag + c1, 4))) {
+                        pos = c1; ext_ok = 1;
+                    } else if (c2 + 4 <= tag_size && (tag[c2] == 0 || thumb_frame_id_ok(tag + c2, 4))) {
+                        pos = c2; ext_ok = 1;
+                    }
+                }
             }
+            if (!ext_ok) goto done;   /* keep the flag only with a real header */
         }
         while (pos + (uint32_t)hdrlen <= tag_size) {
             const uint8_t *fh = tag + pos;
@@ -895,8 +940,11 @@ static int insert_bmp_apic(const wchar_t *path, const uint8_t *bmp, uint32_t bmp
             else
                 fs = (((uint32_t)fh[4] << 24) | ((uint32_t)fh[5] << 16) |
                       ((uint32_t)fh[6] << 8) | fh[7]);
-            if (fs == 0 || pos + (uint32_t)hdrlen + fs > tag_size) break;
-            pos += (uint32_t)hdrlen + fs;
+            /* 64-bit: pos + hdrlen + fs can wrap uint32 (a crafted size
+             * like 0xFFFFFFF6 would pass the bounds check and loop forever) */
+            uint64_t next = (uint64_t)pos + (uint32_t)hdrlen + fs;
+            if (fs == 0 || next > tag_size) break;
+            pos = (uint32_t)next;
         }
         frames_end = pos;
         {
@@ -1129,7 +1177,7 @@ static EncodeStats encode_folder(const wchar_t *folder, const wchar_t *out_root_
     EncodeStats st = {0, 0, 0, 0};
     wchar_t *folder_abs = abs_path(folder);
     wchar_t *out_root = abs_path(out_root_in);
-    if (path_equal_ci(out_root, folder_abs)) {
+    if (path_same_dir(out_root, folder_abs)) {
         log_fmt(hk, L"Output folder must differ from the music folder (sources would be overwritten).");
         free(folder_abs); free(out_root);
         st.failed = 1;
@@ -1293,6 +1341,7 @@ static int headless_main(int argc, wchar_t **argv) {
     if (!path_is_dir(folder)) {
         wchar_t buf[1024];
         _snwprintf(buf, 1024, L"not a folder: %s", folder);
+        buf[1023] = 0;
         console_write(buf);
         return 2;
     }
@@ -1301,6 +1350,7 @@ static int headless_main(int argc, wchar_t **argv) {
     if (!rate_end || *rate_end || rate <= 0 || rate > 192000) {
         wchar_t rbuf[256];
         _snwprintf(rbuf, 256, L"invalid sample rate: %s", rate_s);
+        rbuf[255] = 0;
         console_write(rbuf);
         return 2;
     }
@@ -1317,7 +1367,7 @@ static int headless_main(int argc, wchar_t **argv) {
     EncodeStats st = encode_folder(folder, out_abs, (int)rate, bitrate,
                                    overwrite, norm, thumb, &hk);
     free(out_abs);
-    return st.failed ? 1 : 0;
+    return (st.failed || st.cancelled) ? 1 : 0;   /* README: 1 = failed or cancelled */
 }
 
 /* ------------------------------------------------------------------ */
@@ -1440,7 +1490,7 @@ static void start_encode_ui(void) {
     wchar_t *oa;
     if (outb[0]) oa = abs_path(outb);
     else oa = path_join(fa, L"GBAmp3");
-    if (path_equal_ci(oa, fa)) {
+    if (path_same_dir(oa, fa)) {
         MessageBoxW(g_hwnd, L"Output folder must differ from the music folder.", APP_TITLE_W, MB_OK | MB_ICONWARNING);
         free(fa); free(oa);
         return;
@@ -1606,11 +1656,13 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     case WM_APP_LOG: {
+        if (!IsWindow(hwnd)) { free((void *)lp); return 0; }
         append_log((const wchar_t *)lp);
         free((void *)lp);
         return 0;
     }
     case WM_APP_PROGRESS: {
+        if (!IsWindow(hwnd)) return 0;
         int overall = (int)wp;
         if (overall >= 0) {
             SendMessageW(g_progress, PBM_SETPOS, (WPARAM)overall, 0);
@@ -1623,6 +1675,9 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_APP_DONE: {
         g_encoding = 0;
         if (g_worker) { CloseHandle(g_worker); g_worker = NULL; }
+        /* WM_CLOSE waits for the worker, whose final message can still be
+         * queued after DestroyWindow: the controls are gone by then */
+        if (!IsWindow(hwnd)) return 0;
         EnableWindow(g_btn_encode, TRUE);
         EnableWindow(g_btn_cancel, FALSE);
         if (g_cancel) {
@@ -1692,7 +1747,9 @@ static int gui_main(wchar_t **argv, int argc) {
         } else {
             wchar_t *copy = xstrdup(argv[i]);
             wchar_t *slash = wcsrchr(copy, L'\\');
+            if (!slash) slash = wcsrchr(copy, L'/');
             if (slash) { *slash = 0; set_folder_ui(copy); }
+            else set_folder_ui(L".");
             free(copy);
         }
     }
@@ -1921,7 +1978,7 @@ static int selftest_main(const wchar_t *result_path, const wchar_t *folder,
         HANDLE th = CreateThread(NULL, 0, dismiss_thread, &dc, 0, NULL);
         SendMessageW(g_btn_encode, BM_CLICK, 0, 0);
         pump_messages(400);
-        if (th) { WaitForSingleObject(th, 3000); CloseHandle(th); }
+        if (th) { WaitForSingleObject(th, INFINITE); CloseHandle(th); }
         CHECK(dc.clicked, L"invalid-folder-warned");
         CHECK(!g_encoding, L"invalid-folder-no-encode");
     }
@@ -1936,7 +1993,7 @@ static int selftest_main(const wchar_t *result_path, const wchar_t *folder,
         HANDLE th = CreateThread(NULL, 0, dismiss_thread, &dc, 0, NULL);
         SendMessageW(g_btn_encode, BM_CLICK, 0, 0);
         pump_messages(400);
-        if (th) { WaitForSingleObject(th, 3000); CloseHandle(th); }
+        if (th) { WaitForSingleObject(th, INFINITE); CloseHandle(th); }
         CHECK(dc.clicked, L"output-eq-folder-warned");
         CHECK(!g_encoding, L"output-eq-folder-no-encode");
         g_output_touched = 0;
