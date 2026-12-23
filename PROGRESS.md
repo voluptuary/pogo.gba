@@ -5,6 +5,16 @@
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+### Release-notes audit: upstream content removed (2026-12-22)
+
+- All 71 release bodies scanned. Corrected the notes that mixed upstream changes into this repository's accounting (titles unchanged, bodies re-downloaded and verified):
+  - **Satoru v1.20:** removed upstream v1.20's menu chord / shoulder key hiding / R+Left-Right screen keys, the fullscreen redraw fix and the v1.11 save-key warning; kept our text menu, solo-tap shoulder hotkey, menu standardization and three audit fixes; base line corrected v1.13 → v1.20.
+  - **PocketNES v9.98:** removed the imported Dwedit/GamingFanboy365 mapper, MMC5, banked CHR-RAM, $4011 DAC, unofficial-opcode, builder.py and IRQ bullets; kept our menu, multiboot removal and audit fixes (big-CHR, CHR-RAM, reload addresses, MMC5 flush, speed-hack match, config clamp, SRAM bounds, EWRAM copy); upstream link now `Dwedit/PocketNES`.
+  - **NGPGBA v0.6.0:** removed the MUL/MULS and DIV/DIVS bullets (v0.6.9 restored the upstream TLCS900H core instead) and merged the duplicate bounds bullet.
+  - **S8GBA v1.1.9:** removed the upstream full-menu and save-state/NVRAM bullets (our standardization, BIOS boot, GG EEPROM and fixes remain).
+  - **GBAtxt v1.0.3:** Downloads named the v1.0.2 zip; removed the "Version 1.0.3." bookkeeping bullet.
+- Remaining upstream-word matches are legitimate (the PocketNES base description and a comparison to upstream's builder in an S8GBA fix). No other release contained upstream content.
+
 ### MMC5 redraw path: still hardware-blocked (2026-12-22)
 
 - Sourced the open MMC5 test ROMs from `christopherpow/nes-test-roms` (test use only, ignored `work/`): `mmc5test`, `mmc5test_v2` and the ExRAM copper-bars demo. They are interactive/visual demos with no machine-readable result, and there is no desktop NES emulator or OCR in this workspace to judge their captures; `mmc5test_v2` does boot and render in PocketNES through the Chis harness (15 colours, 74% background, `PASS: game screen reached`). The ext-attribute mid-map flush still needs the requested SimCity hardware test or a purpose-built self-checking MMC5 ROM, which the earlier synthetic attempt could not drive.
