@@ -17,7 +17,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 VENDOR = ROOT / "vendor" / "offline"
 WORK = ROOT / "work" / "offline"
-MGBA_COMMIT = "431935616c0e216d650b25b2ea0c0acccd359038"
+MGBA_COMMIT = "d93e4449b8b2ed334e70bd1eb629d3a4484851cb"
 MGBA_HARNESS_PATCH = ROOT / "harnesses" / "patches" / "mgba-rtc-fault-hooks.patch"
 DSSMM_COMMIT = "37c9e069c1f44c2d53ea633fa1bdcf97e788dcd4"
 LIBGBA_COMMIT = "b8fa7f9c5c47289ec2e1e199d970042315bc1900"

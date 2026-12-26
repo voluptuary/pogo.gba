@@ -1,10 +1,16 @@
 # Current state and next actions
 
-**Updated:** 2026-12-17 · **Branch:** `main`
+**Updated:** 2026-12-25 · **Branch:** `main`
 
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+### Pinned mGBA updated to 0.11.0 (2026-12-25)
+
+- Pinned mGBA snapshot advanced from `431935616c0e216d650b25b2ea0c0acccd359038` (2026-11-24 pre-release) to upstream 0.11.0 tag commit `d93e4449b8b2ed334e70bd1eb629d3a4484851cb` (2026-12-23). Replaced `vendor/offline/sources/mgba-*.tar.gz` with the new flat-tree snapshot (SHA-256 `6f9b1b8c265be7e7030e56bd6a358b7c8dca0c7824f6cbcf3c062ad0d22bb873`), refreshed `vendor/offline/SHA256SUMS` (749 entries), and updated `scripts/setup-offline-workspace.py`, `harnesses/cards.json`, `harnesses/mgba-suite-baseline.json`, `vendor/offline/README.md`, and `harnesses/README.md`.
+- Upstream 0.11.0 GBA-facing changes: ARM `CMN/CMP/TEQ/TST` PC operands with SPSR; GBA DMA/savestate audio-DMA offsets (`GBADMADeserialize`); GBA serialize always loads `biosPrefetch`; GB timer TIMA savestate (GB core disabled in the harness); plus util/core safety fixes. No local harness/plugin workaround was made obsolete: the RTC fault-hook patch still applies cleanly to `gpio.c` and remains required; the PSRAM-to-`GBAMemory.rom` fetch mirror and LDM/STM ascending walk still match upstream memory behavior (upstream memory/fetch code unchanged). The audit found no local savestate/audio-DMA workaround tied to the fixed paths.
+- Verification from a fresh extraction by `scripts/setup-offline-workspace.py` (patch applied): clean CMake build; `scripts/test-baseline.sh` PASS (plugin SHA `9864cebf…` matches `current/a26.gba`); `scripts/verify-harness.sh` PASS; `scripts/offline-baseline.sh` (core, extended skipped) PASS; `scripts/test-mgba-suite.sh` PASS with the same 13-suite baseline (6 pass / 7 known fail; results unchanged); `scripts/verify-ezflash-mgba.sh` PASS all three bundled 8.5.0 lanes (`failures=0`, framebuffer `3DB0B0392899E8FC`); `scripts/verify-six-profile-image.sh` PASS default 4 GiB exFAT image (`baseline_image_sha256=d41b6fef…`, all six lanes 3,200 frames, `failures=0`/`load_failures=0`, clean `fsck.exfat`). No plugin binary/source changed; physical GBA/card behavior remains `UNVERIFIED`.
+
 ### Release-notes audit: upstream content removed (2026-12-22)
 
 - All 71 release bodies scanned. Corrected the notes that mixed upstream changes into this repository's accounting (titles unchanged, bodies re-downloaded and verified):

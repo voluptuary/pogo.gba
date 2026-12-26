@@ -8,7 +8,7 @@ Adapted from DSSMM's `harnesses/verification-audit.md`: every gate below establi
 
 | Target | Offline evidence in this repo | Remaining qualification |
 |---|---|---|
-| mGBA GBA core | CPU/memory/timers/video/DMA/input behavior under the pinned mGBA | mGBA is not cycle-exact; physical ARM7 timing remains `UNVERIFIED` |
+| mGBA GBA core | CPU/memory/timers/video/DMA/input behavior under the pinned mGBA 0.11.0 | mGBA is not cycle-exact; physical ARM7 timing remains `UNVERIFIED` |
 | SuperCard SD/Lite/Chis | mode-register transcript, SD command decode, block I/O, Chis NOR map, SRAM bank model | physical SD timing/mapping, NOR/SRAM behavior, board revisions |
 | EZ-FLASH DE/OMEGA/BLUE | SD register transcript, PSRAM page model, S71/S98 NOR model | physical PSRAM/NOR/card timing, shell return, hardware mirroring |
 | SD storage | raw FAT32/exFAT images, `fsck`, six-profile gate | card latency/removal, power loss, physical media errors |
@@ -154,7 +154,7 @@ The 2026-12-18 run of `scripts/verify-six-profile-image.sh` used the default 8.5
 
 ## mGBA test-suite qualification
 
-`scripts/test-mgba-suite.sh` builds the pinned mgba-emu/suite ROM (source vendored under `vendor/offline/sources/`, built offline with the vendored devkitARM/libgba) and runs it against our pinned mGBA through `mgba-suite-runner`, which drives the interactive menu and parses the debug-console `BEGIN`/`END: pass/total` results. Known failures are recorded in `harnesses/mgba-suite-baseline.json`: mGBA is not cycle-accurate, so the timing, timer, multiply-long, SIO and misc-edge suites fail against hardware expectations, and the Video suite does not start under the driver. The gate fails only when a suite drops below the baseline; improvements are allowed. This qualifies the emulator, not our plugins or card models.
+`scripts/test-mgba-suite.sh` builds the pinned mgba-emu/suite ROM (source vendored under `vendor/offline/sources/`, built offline with the vendored devkitARM/libgba) and runs it against our pinned mGBA 0.11.0 through `mgba-suite-runner`, which drives the interactive menu and parses the debug-console `BEGIN`/`END: pass/total` results. Known failures are recorded in `harnesses/mgba-suite-baseline.json`: mGBA is not cycle-accurate, so the timing, timer, multiply-long, SIO and misc-edge suites fail against hardware expectations, and the Video suite does not start under the driver. The gate fails only when a suite drops below the baseline; improvements are allowed. This qualifies the emulator, not our plugins or card models.
 
 ## Atari handoff gate (all six profiles)
 

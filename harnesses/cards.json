@@ -95,7 +95,7 @@
   ],
   "mGBA_upstream": {
     "url": "https://github.com/mgba-emu/mgba",
-    "commit": "431935616c0e216d650b25b2ea0c0acccd359038",
+    "commit": "d93e4449b8b2ed334e70bd1eb629d3a4484851cb",
     "license": "MPL-2.0"
   },
   "existing_tests": {

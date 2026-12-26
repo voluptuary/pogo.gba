@@ -2,7 +2,7 @@
 
 This directory contains the pinned source/toolchain inputs and an Ubuntu 24.04 x86_64 offline package repository used to rebuild and run the GBA/card harnesses and desktop Stella captures without contacting upstream services.
 
-- `sources/mgba-431935616c0e216d650b25b2ea0c0acccd359038.tar.gz`: source snapshot of mGBA, MPL-2.0.
+- `sources/mgba-d93e4449b8b2ed334e70bd1eb629d3a4484851cb.tar.gz`: source snapshot of mGBA 0.11.0, MPL-2.0.
 - `sources/dssmm-37c9e069c1f44c2d53ea633fa1bdcf97e788dcd4.bundle`: local Git bundle with DSSMM history and EZ release tags / SuperFW Build769 source, Apache-2.0.
 - `sources/mgba-suite-e6942030d25ffe3ba76c72b73a86da073ec857cc.tar.gz`: source snapshot of the mGBA test suite (mgba-emu/suite), MIT, built offline with the vendored devkitARM/libgba by `scripts/test-mgba-suite.sh` to qualify the pinned mGBA core.
 - PocketNES source control now lives in the repository root `pocketnes/` directory (history-preserving subtree import of Dwedit/PocketNES @ `9c07f3d1d2a26b957769c5cde942060cc9ea6e64`, with GamingFanboy365/pocketnes changes ported on top; see `THIRD_PARTY_NOTICES.md`). The upstream repository has no top-level license file; the repository owner authorizes GitHub source use under GPL-2.0. Preserve this provenance; do not publish built PocketNES binaries from this project.
