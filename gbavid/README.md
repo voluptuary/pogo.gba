@@ -89,11 +89,11 @@ large files (up to 2 GiB) from the card.
 - When the same video starts at frame 0 (appended or SD-streamed), the
   plugin validates the record's CRC, size, AGV header, sampled-content
   hash and frame range. A match draws a PocketNES-style prompt
-  (`Resume last session?`, `Saved position: m:ss`,
-  `*A: Resume last session`, `B: Start over`, centered footer); A seeks
-  to the saved frame via its preceding keyframe and resumes audio there,
-  while B zeroes the record and starts over at frame 0. Up and Down move
-  the `*`/highlight between the two choices and wrap at either end.
+  (`Resume last session?`, `Saved position: m:ss`, `*Resume last session`,
+  `Start over`, centered footer). Up and Down move the `*`/highlight and
+  wrap at either end; A activates the highlighted choice. Resume seeks to
+  the saved frame via its preceding keyframe and resumes audio, while
+  Start over zeroes the record and begins at frame 0.
 - Records belonging to a different or modified video, or with damaged
   header/CRC/frame data, are ignored without writing SRAM. Playback read
   failures, browser/kernel autoplay returns and other non-Exit paths do
@@ -221,8 +221,9 @@ Verified in the mGBA harness (2026-12-08):
   SD-saved record opened appended at `0:10`, SRAM preserved). End-to-end
   kernel-menu runs saved at frame 213 (SD stream) and 220 (appended)
   through `/SYSTEM/SAVER/sample.sav`, then re-launched to `0:10`/`0:11`
-  prompts with SRAM preserved; A resumed playback and kept the record,
-  single-frame B zeroed the 72-byte record and played from frame 0.
+  prompts with SRAM preserved; A resumed playback and kept the record.
+  The updated prompt was separately checked: Down then A on `Start over`
+  zeroed the 72-byte record and started from frame 0.
   A same-size/header stream with one content byte changed and a
   damaged-magic record were rejected without a prompt or SRAM write,
   and an invalid frame-index read failure left SRAM intact. Captures

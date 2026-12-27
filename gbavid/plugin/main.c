@@ -973,8 +973,8 @@ static void session_clear(void)
 static int run_resume_prompt(const Player *p, uint32_t frame)
 {
     static const char *const choices[2] = {
-        "A: Resume last session",
-        "B: Start over",
+        "Resume last session",
+        "Start over",
     };
     char tm[12], line[40];
     int o = 0, sel = 0;
@@ -996,11 +996,10 @@ static int run_resume_prompt(const Player *p, uint32_t frame)
         uint16_t pressed = keys & ~(uint16_t)prev;
         prev = keys;
         /* D-pad moves the PocketNES '*' highlight between the two
-         * choices and wraps in both directions; A/B still confirm
-         * resume/start-over respectively. */
+         * choices and wraps in both directions. A activates the
+         * highlighted choice. */
         if (pressed & (KEY_UP | KEY_DOWN)) { sel ^= 1; continue; }
-        if (pressed & KEY_A) return 1;
-        if (pressed & KEY_B) return 0;
+        if (pressed & KEY_A) return sel == 0;
     }
 }
 
