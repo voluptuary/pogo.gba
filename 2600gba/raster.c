@@ -29,8 +29,6 @@ typedef unsigned short u16;
 extern u16 *screen;
 /* Playfield screen position */
 BYTE *pf_pos;
-unsigned int line_ptr;
-BYTE bkc;
 //BYTE vline=0;
 /* Precomputed k=5->4 output pointer for each Atari line. Entry = 40+240*row
  * where row = line+2-line/5; 0xFFFF means no output row (every 5th line and
@@ -640,15 +638,6 @@ static inline void draw_player(int line, int num)
 /* Draw one tv raster line */
 void __attribute__((section(".iwram"))) tv_raster1( int line )
 {
-	if (!app_data.scaling && line>=16 && line<176) {
-		/* Native 1:1 pixels, centered horizontally, with a 16-line crop.
-		   Derive absolutely from the line number: an incremental counter
-		   goes stale when scaling is toggled mid-frame (or a savestate
-		   load starts mid-frame) and can overrun bscreen. */
-		line_ptr=40u + (unsigned int)(line-16)*240u;
-	}
-	bkc=tiaWrite[COLUBK];
-
 	if(tiaWrite[CTRLPF] & 0x02) {
 	/* Alterate priority */
 	draw_missile(line,1);
@@ -1090,7 +1079,8 @@ void __attribute__((target("arm"),section(".iwram"))) tv_raster( int line ){
 		tv_raster1(line);
 		pf_mask_valid=1;
 		mask_composed_seq=a26_mask_dirty;
-		draw_vector1(line_ptr);
+		/* Absolute native row stays valid across mid-frame scale changes. */
+		draw_vector1(40u + (unsigned int)(line-16)*240u);
 	} else {
 		/* Overscan/non-visible lines still compose and collide. */
 		compose_collide_line(line);
