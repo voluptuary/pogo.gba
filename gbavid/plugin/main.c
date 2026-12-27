@@ -17,7 +17,7 @@
 #ifndef GBAVID_VERSION_STRING
 /* Keep in sync with the gbavid-v<version> release tag so the About
  * screen never lags the published build. */
-#define GBAVID_VERSION_STRING "1.0.5"
+#define GBAVID_VERSION_STRING "1.0.6"
 #endif
 #ifndef GBAVID_BUILD_NUMBER
 #define GBAVID_BUILD_NUMBER 0

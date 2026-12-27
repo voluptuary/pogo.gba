@@ -90,7 +90,7 @@ large files (up to 2 GiB) from the card.
   plugin validates the record's CRC, size, AGV header, sampled-content
   hash and frame range. A match draws a PocketNES-style prompt
   (`Resume last session?`, `Saved position: m:ss`, `*Resume last session`,
-  `Start over`, centered footer). Up and Down move the `*`/highlight and
+  `Start over`, centered `GBAvid v1.0.6` footer). Up and Down move the `*`/highlight and
   wrap at either end; A activates the highlighted choice. Resume seeks to
   the saved frame via its preceding keyframe and resumes audio, while
   Start over zeroes the record and begins at frame 0.
