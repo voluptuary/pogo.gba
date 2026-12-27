@@ -72,6 +72,30 @@ large files (up to 2 GiB) from the card.
   matching `a26.gba` and PocketNES. Physical behavior
   remains `UNVERIFIED`.
 
+## Session resume
+
+- Leaving playback through the L+R menu's Exit writes a 72-byte session
+  record to cart SRAM at `0x0E000000` (byte-wise access only; the DSSMM
+  kernel flushes the SRAM window to the plugin's `.sav` on return):
+  `"AGVS"` magic, version, saved frame, 64-bit stream size, the raw
+  40-byte AGV header, a content hash sampled from the stream's frame
+  index, frame data, audio and end windows, and a CRC-32. The magic
+  byte is invalidated before the body is written and committed last so
+  an interrupted write never leaves a valid-looking record.
+- When the same video starts at frame 0 (appended or SD-streamed), the
+  plugin validates the record's CRC, size, AGV header, sampled-content
+  hash and frame range. A match draws a PocketNES-style prompt
+  (`Resume last session?`, `Saved position: m:ss`,
+  `*A: Resume last session`, `B: Start over`, centered footer); A seeks
+  to the saved frame via its preceding keyframe and resumes audio there,
+  while B zeroes the record and starts over at frame 0.
+- Records belonging to a different or modified video, or with damaged
+  header/CRC/frame data, are ignored without writing SRAM. Playback read
+  failures, browser/kernel autoplay returns and other non-Exit paths do
+  not save, so an interrupted load does not overwrite the last position.
+  Physical cart SRAM persistence and kernel `.sav` flushing on hardware
+  remain `UNVERIFIED`.
+
 ## Upstream sources and licenses
 
 See `THIRD_PARTY_NOTICES.md` (repo root) for the authoritative record:
@@ -178,6 +202,27 @@ Verified in the mGBA harness (2026-12-08):
   root cause and patch in `docs/provenance/ez-exfat-filetxn.md`).
   With source-built patched kernels selected, all six profiles play
   video on the exFAT image. Physical behavior remains `UNVERIFIED`.
+
+- Session resume (2026-12-27): clean rebuild `f640814b…` (marker build;
+  `make clean all` reproduced); the `AUTOPLAY_SD=1` test variant
+  `agv_sdtest.gba` is `9d182492…`. `scripts/test-plugin.sh` PASS
+  (`game screen reached`, 4,200 frames)
+  and `scripts/verify-harness.sh` PASS (plugin on SD `f640814b…`).
+  Exiting through the playback menu saved frame 146 (appended, CRC
+  `0x5c9c700d`) and frame 208 (SD stream, CRC `0x7ec52bbe`,
+  `load_failures=0`); both modes produced stream size `353790` and
+  content hash `0x599f2dbc`. Cross-mode prompts were verified both
+  ways (appended-saved record opened by the SD variant at `0:07`,
+  SD-saved record opened appended at `0:10`, SRAM preserved). End-to-end
+  kernel-menu runs saved at frame 213 (SD stream) and 220 (appended)
+  through `/SYSTEM/SAVER/sample.sav`, then re-launched to `0:10`/`0:11`
+  prompts with SRAM preserved; A resumed playback and kept the record,
+  single-frame B zeroed the 72-byte record and played from frame 0.
+  A same-size/header stream with one content byte changed and a
+  damaged-magic record were rejected without a prompt or SRAM write,
+  and an invalid frame-index read failure left SRAM intact. Captures
+  and logs are under ignored `work/gbavid/session-final/`; physical
+  hardware/SRAM behavior remains `UNVERIFIED`.
 
 Physical card behavior remains `UNVERIFIED`; verification is the mGBA
 DSSMM harness (see `harnesses/README.md`).

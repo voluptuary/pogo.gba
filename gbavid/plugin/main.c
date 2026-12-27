@@ -408,6 +408,9 @@ typedef struct {
     uint32_t total_audio;
     uint32_t frame_len;
     const char *title;
+    uint64_t stream_size;
+    uint32_t video_hash;
+    int video_hash_ok;
 } Player;
 
 static int frame_index_ex(Player *p, uint32_t idx, uint32_t *out)
@@ -797,6 +800,201 @@ static int run_gbavid_menu(void)
 }
 
 
+/* ---------------- playback session (cart SRAM) ---------------- */
+/* Single saved playback location in the 64 KiB cart SRAM window the
+ * DSSMM kernel flushes to this plugin's .sav on return. Byte-wise
+ * access only (8-bit SRAM bus). Layout at 0x0E000000, 72 bytes:
+ *   [0..3]   "AGVS"
+ *   [4]      version = 1
+ *   [5..7]   reserved = 0
+ *   [8..11]  saved frame (little-endian)
+ *   [12..15] reserved = 0
+ *   [16..23] stream size (little-endian)
+ *   [24..63] AGV header (40 bytes, raw)
+ *   [64..67] video content hash (little-endian)
+ *   [68..71] CRC-32 of bytes 0..67 (little-endian)
+ * A valid record is matched against the reopened stream's size, AGV
+ * header and sampled-content hash, so a different video is never
+ * offered another video's frame position. */
+#define SESSION_SRAM ((volatile uint8_t *)0x0E000000u)
+#define SESSION_SIZE 72u
+#define SESSION_MAGIC0 'A'
+#define SESSION_MAGIC1 'G'
+#define SESSION_MAGIC2 'V'
+#define SESSION_MAGIC3 'S'
+#define SESSION_VERSION 1u
+
+static uint32_t rd_le32(const uint8_t *p)
+{
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
+           ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+static uint64_t rd_le64(const uint8_t *p)
+{
+    return (uint64_t)rd_le32(p) | ((uint64_t)rd_le32(p + 4) << 32);
+}
+
+static void wr_le32(uint8_t *p, uint32_t v)
+{
+    p[0] = (uint8_t)v;
+    p[1] = (uint8_t)(v >> 8);
+    p[2] = (uint8_t)(v >> 16);
+    p[3] = (uint8_t)(v >> 24);
+}
+
+static void wr_le64(uint8_t *p, uint64_t v)
+{
+    wr_le32(p, (uint32_t)v);
+    wr_le32(p + 4, (uint32_t)(v >> 32));
+}
+
+static uint32_t session_crc32(const uint8_t *p, uint32_t n)
+{
+    uint32_t crc = 0xFFFFFFFFu;
+    while (n--) {
+        crc ^= *p++;
+        for (int i = 0; i < 8; i++)
+            crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
+    }
+    return ~crc;
+}
+
+static uint32_t video_hash_update(uint32_t h, const void *data, uint32_t n)
+{
+    const uint8_t *p = (const uint8_t *)data;
+    while (n--) {
+        h ^= *p++;
+        h *= 16777619u;
+    }
+    return h;
+}
+
+/* FNV-1a over size + AGV header + fixed 64-byte windows at structural
+ * positions (index, frame data, audio). Same bytes -> same identity
+ * whether launched appended or streamed from SD. */
+static int video_hash_compute(Player *p, uint32_t *out)
+{
+    uint64_t size = p->st->is_sd ? p->st->file_size : (uint64_t)p->st->base_size;
+    uint64_t index_end = 40ull + (uint64_t)p->hdr.total_frames * 4ull;
+    uint64_t audio_off = p->hdr.audio_offset;
+    uint64_t offs[7];
+    uint8_t size_le[8];
+    uint8_t buf[64];
+    uint32_t h = 2166136261u;
+    if (size < 40ull || index_end > size || audio_off < index_end ||
+        audio_off > size)
+        return -1;
+    wr_le64(size_le, size);
+    h = video_hash_update(h, size_le, sizeof(size_le));
+    h = video_hash_update(h, &p->hdr, sizeof(p->hdr));
+    offs[0] = 40ull;                         /* frame-index start */
+    offs[1] = index_end;                     /* frame data start */
+    offs[2] = index_end + (audio_off - index_end) / 2;
+    offs[3] = (audio_off > index_end + 64ull) ? audio_off - 64ull : index_end;
+    offs[4] = audio_off;                     /* audio start */
+    offs[5] = audio_off + (size - audio_off) / 2;
+    offs[6] = (size > 64ull) ? size - 64ull : 0ull;
+    for (unsigned i = 0; i < sizeof(offs) / sizeof(offs[0]); i++) {
+        uint64_t off = offs[i];
+        if (off > size) off = size;
+        uint32_t len = (size - off >= sizeof(buf)) ? (uint32_t)sizeof(buf)
+                                                   : (uint32_t)(size - off);
+        if (len && stream_read(p->st, off, buf, len) != 0) return -1;
+        h = video_hash_update(h, buf, len);
+    }
+    *out = h;
+    return 0;
+}
+
+static int session_load(uint32_t *frame, uint64_t *size, AgvHeader *hdr,
+                        uint32_t *hash)
+{
+    volatile uint8_t *s = SESSION_SRAM;
+    uint8_t b[SESSION_SIZE];
+    for (unsigned i = 0; i < SESSION_SIZE; i++) b[i] = s[i];
+    if (b[0] != SESSION_MAGIC0 || b[1] != SESSION_MAGIC1 ||
+        b[2] != SESSION_MAGIC2 || b[3] != SESSION_MAGIC3)
+        return 0;
+    if (b[4] != SESSION_VERSION) return 0;
+    if (session_crc32(b, 68) != rd_le32(b + 68)) return 0;
+    *frame = rd_le32(b + 8);
+    *size = rd_le64(b + 16);
+    memcpy(hdr, b + 24, 40);
+    *hash = rd_le32(b + 64);
+    if (hdr->magic != 0x31564741u || hdr->total_frames == 0 ||
+        *frame >= hdr->total_frames)
+        return 0;
+    return 1;
+}
+
+static int session_match(Player *p, uint32_t *frame_out)
+{
+    uint32_t frame, hash;
+    uint64_t size;
+    AgvHeader hdr;
+    if (!p->video_hash_ok) return 0;
+    if (!session_load(&frame, &size, &hdr, &hash)) return 0;
+    if (size != p->stream_size) return 0;
+    if (memcmp(&hdr, &p->hdr, sizeof(hdr)) != 0) return 0;
+    if (hash != p->video_hash) return 0;
+    if (frame >= p->total_frames) return 0;
+    *frame_out = frame;
+    return 1;
+}
+
+static void session_save(Player *p, uint32_t frame)
+{
+    volatile uint8_t *s = SESSION_SRAM;
+    uint8_t b[SESSION_SIZE];
+    if (!p->video_hash_ok || frame >= p->total_frames) return;
+    memset(b, 0, sizeof(b));
+    b[0] = SESSION_MAGIC0; b[1] = SESSION_MAGIC1;
+    b[2] = SESSION_MAGIC2; b[3] = SESSION_MAGIC3;
+    b[4] = SESSION_VERSION;
+    wr_le32(b + 8, frame);
+    wr_le64(b + 16, p->stream_size);
+    memcpy(b + 24, &p->hdr, sizeof(p->hdr));
+    wr_le32(b + 64, p->video_hash);
+    wr_le32(b + 68, session_crc32(b, 68));
+    /* Invalidate first, write the body, then commit magic byte 0 last so
+     * a power cut mid-write never exposes a half-written valid record. */
+    s[0] = 0;
+    for (unsigned i = 1; i < SESSION_SIZE; i++) s[i] = b[i];
+    s[0] = b[0];
+}
+
+static void session_clear(void)
+{
+    volatile uint8_t *s = SESSION_SRAM;
+    for (unsigned i = 0; i < SESSION_SIZE; i++) s[i] = 0;
+}
+
+static int run_resume_prompt(const Player *p, uint32_t frame)
+{
+    char tm[12], line[40];
+    int o = 0;
+    fmt_mmss(tm, p->fps ? frame / p->fps : 0);
+    for (const char *s = "Saved position: "; *s && o < 39; s++) line[o++] = *s;
+    for (const char *s = tm; *s && o < 39; s++) line[o++] = *s;
+    line[o] = 0;
+    menu_frame("Resume last session?");
+    draw_str(8, 44, line, TEXT_NORMAL, 1);
+    draw_str(0, 68, "*", TEXT_HILITE, 1);
+    draw_str(8, 68, "A: Resume last session", TEXT_HILITE, 1);
+    draw_str(8, 84, "B: Start over", TEXT_NORMAL, 1);
+    uint16_t prev = keys_now();
+    for (;;) {
+        wait_vblank();
+        uint16_t keys = keys_now();
+        uint16_t pressed = keys & ~(uint16_t)prev;
+        prev = keys;
+        if (pressed & KEY_A) return 1;
+        if (pressed & KEY_B) return 0;
+    }
+}
+
+
 /* ---------------- playback loop ---------------- */
 /* Returns on B (exit plugin) — caller decides browser vs kernel exit. */
 static void play_stream(Player *p, uint32_t init_frame)
@@ -805,6 +1003,14 @@ static void play_stream(Player *p, uint32_t init_frame)
     uint32_t cur_frame = init_frame;
     uint32_t audio_stream_start = 0, audio_write_head = 0, audio_dma_base = 0;
     int show_hud = 0;
+
+    if (cur_frame == 0) {
+        uint32_t saved_frame;
+        if (session_match(p, &saved_frame)) {
+            if (run_resume_prompt(p, saved_frame)) cur_frame = saved_frame;
+            else session_clear();
+        }
+    }
 
     REG_SOUNDCNT_X = 0x0080;
     REG_SOUNDCNT_L = 0;
@@ -903,7 +1109,10 @@ static void play_stream(Player *p, uint32_t init_frame)
             break;
         menu_now:
             stop_audio();
-            if (run_gbavid_menu()) gbavid_exit();
+            if (run_gbavid_menu()) {
+                session_save(p, cur_frame);
+                gbavid_exit();
+            }
             prev_keys = keys_now();
             if (menu_was_paused) {
                 menu_was_paused = 0;
@@ -1012,6 +1221,8 @@ static int player_init(Player *p, Stream *st, const char *title)
     if (computed_audio > avail) computed_audio = avail;
     if (computed_audio > 0xFFFFFFFFu) computed_audio = 0xFFFFFFFFu;
     p->total_audio = (uint32_t)computed_audio;
+    p->stream_size = st->is_sd ? st->file_size : (uint64_t)st->base_size;
+    p->video_hash_ok = (video_hash_compute(p, &p->video_hash) == 0);
     idx_cache_base = 0xFFFFFFFFu;
     return 0;
 }

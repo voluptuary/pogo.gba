@@ -1,10 +1,16 @@
 # Current state and next actions
 
-**Updated:** 2026-12-25 · **Branch:** `main`
+**Updated:** 2026-12-27 · **Branch:** `main`
 
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+### GBAvid session resume (2026-12-27, unpublished)
+
+- **Feature (owner request):** playback exit through the L+R menu now saves a 72-byte `AGVS` record in cart SRAM at `0x0E000000` (version 1: frame, 64-bit stream size, raw 40-byte AGV header, FNV-1a content hash over size/header/seven fixed 64-byte stream windows, CRC-32; byte 0 invalidated first and committed last; SRAM read/write disassembly is byte-wise only). On the next launch of the same video at frame 0 (appended or SD-streamed), `play_stream` validates CRC/size/header/content hash/frame range and offers a PocketNES-style prompt (`Resume last session?`, `Saved position: m:ss`, `*A: Resume last session`, `B: Start over`, footer `GBAvid v1.0.5`). A seeks via the preceding keyframe and resumes audio; B zeroes the record and starts over. Mismatched or damaged records are ignored without touching SRAM; read failures and non-Exit paths never save.
+- **mGBA harness evidence (SuperFW Chis, mGBA 0.11.0):** clean rebuild `f640814b…` (`make -C gbavid/plugin clean all`, marker build) reproduced; SD test variant `agv_sdtest.gba` (`AUTOPLAY_SD=1`) `9d182492…`; `scripts/test-plugin.sh` PASS (`game screen reached`, 4,200 frames); `scripts/verify-harness.sh` PASS (plugin on SD `f640814b…`). Appended exit saved frame 146 (CRC `0x5c9c700d`) and SD exit saved frame 208 (CRC `0x7ec52bbe`, `load_failures=0`); both modes produced stream size `353790` and hash `0x599f2dbc`. Cross-mode prompts verified both ways: appended-saved record opened by the `AUTOPLAY_SD=1` SD variant (`0:07`, SRAM preserved) and SD-saved record opened appended (`0:10`, SRAM preserved). End-to-end kernel-menu runs saved via menu Exit at frame 213 (SD stream) and 220 (appended) to `/SYSTEM/SAVER/sample.sav`, then re-launched to `0:10`/`0:11` prompts with SRAM preserved; A resumed playback and preserved the record, single-frame B zeroed the 72-byte record (rest `0xFF`) and played from frame 0. A same-size/header stream with one content byte flipped and a damaged-magic record gave no prompt and left SRAM untouched; an invalid frame-index read failure did not overwrite SRAM. Captures/logs under ignored `work/gbavid/session-final/`.
+- **Not published:** `current/agv.gba` and `scripts/build-all-plugins.sh` EXPECTED still hold the published v1.0.5 bytes `6f924e3c…`; source (`gbavid/plugin/main.c`, +212/−1) stays ahead pending owner hardware verification. Physical cart SRAM persistence and kernel `.sav` flushing on GBA remain `UNVERIFIED`.
+
 ### Pinned mGBA updated to 0.11.0 (2026-12-25)
 
 - Pinned mGBA snapshot advanced from `431935616c0e216d650b25b2ea0c0acccd359038` (2026-11-24 pre-release) to upstream 0.11.0 tag commit `d93e4449b8b2ed334e70bd1eb629d3a4484851cb` (2026-12-23). Replaced `vendor/offline/sources/mgba-*.tar.gz` with the new flat-tree snapshot (SHA-256 `6f9b1b8c265be7e7030e56bd6a358b7c8dca0c7824f6cbcf3c062ad0d22bb873`), refreshed `vendor/offline/SHA256SUMS` (749 entries), and updated `scripts/setup-offline-workspace.py`, `harnesses/cards.json`, `harnesses/mgba-suite-baseline.json`, `vendor/offline/README.md`, and `harnesses/README.md`.
