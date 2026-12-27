@@ -5,6 +5,11 @@
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+### 2600 GBA opcode fetch (2026-12-27)
+
+- Unpublished `6a2fb551…`: `2600gba/macro.h` folds ROM selection and hotspot exclusion into one unsigned comparison. Exhaustive address check matched the prior route and index for all 65,536 PCs. Build, baseline and harness checks passed; 436 B stack headroom.
+- Same Flappy PSG gates below against 791b9d31: Normal scaled 39,534,715→39,385,592; Normal native 40,569,959→40,420,042; Turbo scaled 32,893,819→32,743,779 mGBA cycles. Three identical repeats per case, matched observed state/video/capture and zero load failures. Discarded C background loop (+0.018% cycles) and inline ARM variant (stack budget failed). Physical speed and audio sync UNVERIFIED.
+
 ### 2600 GBA scanline setup (2026-12-27)
 
 - Unpublished `b9e02c12…` removes the unused background copy and computes native row addresses only at output. Same Flappy PSG gates below against 4fe25ee9: Normal scaled 39,624,935→39,534,715; Normal native 40,762,105→40,569,959; Turbo scaled 32,933,921→32,893,819 mGBA cycles. Three identical repeats each, state/video/capture/load comparisons passed. Build, baseline and harness checks passed, 420 B stack headroom. Physical timing UNVERIFIED.
