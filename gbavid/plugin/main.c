@@ -972,23 +972,33 @@ static void session_clear(void)
 
 static int run_resume_prompt(const Player *p, uint32_t frame)
 {
+    static const char *const choices[2] = {
+        "A: Resume last session",
+        "B: Start over",
+    };
     char tm[12], line[40];
-    int o = 0;
+    int o = 0, sel = 0;
+    uint16_t prev;
     fmt_mmss(tm, p->fps ? frame / p->fps : 0);
     for (const char *s = "Saved position: "; *s && o < 39; s++) line[o++] = *s;
     for (const char *s = tm; *s && o < 39; s++) line[o++] = *s;
     line[o] = 0;
     menu_frame("Resume last session?");
     draw_str(8, 44, line, TEXT_NORMAL, 1);
-    draw_str(0, 68, "*", TEXT_HILITE, 1);
-    draw_str(8, 68, "A: Resume last session", TEXT_HILITE, 1);
-    draw_str(8, 84, "B: Start over", TEXT_NORMAL, 1);
-    uint16_t prev = keys_now();
+    menu_lines_invalidate();
+    prev = keys_now();
     for (;;) {
+        int i;
+        for (i = 0; i < 2; i++)
+            menu_line(i, 68 + i * 16, choices[i], i == sel);
         wait_vblank();
         uint16_t keys = keys_now();
         uint16_t pressed = keys & ~(uint16_t)prev;
         prev = keys;
+        /* D-pad moves the PocketNES '*' highlight between the two
+         * choices and wraps in both directions; A/B still confirm
+         * resume/start-over respectively. */
+        if (pressed & (KEY_UP | KEY_DOWN)) { sel ^= 1; continue; }
         if (pressed & KEY_A) return 1;
         if (pressed & KEY_B) return 0;
     }
@@ -1341,34 +1351,11 @@ static int name_equal_ci(const char *a, const char *b)
     return *a == 0 && *b == 0;
 }
 
-/* Match a browser entry name against the kernel ABI file name: exact
- * case-insensitive, the kernel's short_name truncation (names over
- * 31 chars keep the extension with the head cut to fit 31 total), or a
- * pure-prefix truncation (plugin-capped ABI copy of a longer name). */
-static int name_match_kernel(const char *entry, const char *abi)
+static int prefix_equal_ci(const char *s, const char *prefix, size_t n)
 {
-    if (name_equal_ci(entry, abi)) return 1;
-    size_t al = strlen(abi), el = strlen(entry);
-    if (el <= al) return 0;
-    if (al >= 8) {
-        size_t i;
-        for (i = 0; i < al; i++) {
-            char a = entry[i], b = abi[i];
-            if (a >= 'a' && a <= 'z') a -= 32;
-            if (b >= 'a' && b <= 'z') b -= 32;
-            if (a != b) break;
-        }
-        if (i == al) return 1;
-    }
-    if (al != 31) return 0;
-    const char *aext = 0, *eext = 0;
-    for (size_t i = 0; i < al; i++) if (abi[i] == '.') aext = abi + i;
-    for (size_t i = 0; i < el; i++) if (entry[i] == '.') eext = entry + i;
-    if (!aext || !eext) return 0;
-    if (!name_equal_ci(eext, aext)) return 0;
-    size_t head = al - (size_t)(aext - abi);
-    for (size_t i = 0; i < head; i++) {
-        char a = entry[i], b = abi[i];
+    for (size_t i = 0; i < n; i++) {
+        char a = s[i], b = prefix[i];
+        if (!a || !b) return 0;
         if (a >= 'a' && a <= 'z') a -= 32;
         if (b >= 'a' && b <= 'z') b -= 32;
         if (a != b) return 0;
@@ -1376,42 +1363,179 @@ static int name_match_kernel(const char *entry, const char *abi)
     return 1;
 }
 
-static BrowserEntry found_entry;
+/* Match an actual basename against the kernel ABI file string. The
+ * DSSMM 8.5.0 kernel caps the basename at 47 raw characters with no
+ * extension preservation, so a 47-character ABI name is a prefix of a
+ * longer name (its .agv suffix can be cut off). Older kernels used a
+ * 31-char short_name that preserved the extension with the head cut
+ * to fit; accept that shape as well when the entry is longer. */
+static int selected_base_matches(const char *entry, const char *abi)
+{
+    size_t al = strlen(abi), el = strlen(entry);
+    if (name_equal_ci(entry, abi)) return 1;
+    if (el <= al) return 0;
+    if (al == 47 && prefix_equal_ci(entry, abi, al))
+        return 1;
+    if (al == 31) {
+        const char *aext = 0, *eext = 0;
+        for (size_t i = 0; i < al; i++) if (abi[i] == '.') aext = abi + i;
+        for (size_t i = 0; i < el; i++) if (entry[i] == '.') eext = entry + i;
+        if (!aext || !eext || !name_equal_ci(eext, aext)) return 0;
+        size_t head = al - (size_t)(aext - abi);
+        return head <= el && prefix_equal_ci(entry, abi, head);
+    }
+    return 0;
+}
+
+static const char *path_basename(const char *path)
+{
+    const char *base = path;
+    for (const char *s = path; *s; s++)
+        if (*s == '/' || *s == '\\') base = s + 1;
+    return base;
+}
+
+/* Validate an exact candidate path against the selected-file ABI
+ * strings and confirm it exists. The ABI path (when present) is a
+ * prefix of the original path (possibly truncated by the 96-byte block);
+ * the basename must match the ABI basename under the truncation rules. */
+static int validate_selected_path(const char *path, const char *abi_file,
+                                  const char *abi_path, char *name_out,
+                                  int name_cap)
+{
+    size_t len = strlen(path);
+    if (!abi_file[0] || !path[0] || path[0] != '/' || len > 126) return 0;
+    if (!ends_with_ci(path, ".agv")) return 0;
+    const char *base = path_basename(path);
+    if (!base[0]) return 0;
+    if (!selected_base_matches(base, abi_file)) return 0;
+    if (abi_path[0]) {
+        size_t pl = strlen(abi_path);
+        if (len < pl || !prefix_equal_ci(path, abi_path, pl)) return 0;
+    }
+    FILINFO fno;
+    if (f_stat(path, &fno) != FR_OK || (fno.fattrib & AM_DIR)) return 0;
+    if (name_out) {
+        int o = 0;
+        while (base[o] && o < name_cap - 1) { name_out[o] = base[o]; o++; }
+        name_out[o] = 0;
+    }
+    return 1;
+}
+
+/* The DSSMM kernel calls insert_recent_flush() before launching a file
+ * (launch aborts if the flush fails), so line 0 of /SYSTEM/RECENT.TXT is
+ * the exact selected path. Read and sanity-check that first line; it is
+ * only used to disambiguate ABI strings truncated to the 96-byte block. */
+static int recent_selected_path(char *out, int cap)
+{
+    FIL f;
+    char buf[256];
+    UINT got = 0;
+    if (f_open(&f, "/SYSTEM/RECENT.TXT", FA_READ) != FR_OK) return 0;
+    FRESULT fr = f_read(&f, buf, sizeof(buf), &got);
+    f_close(&f);
+    if (fr != FR_OK || got == 0) return 0;
+    int n = 0;
+    while (n < (int)got && buf[n] != '\n') n++;
+    if (n == (int)got) return 0; /* unterminated or overlong line */
+    while (n > 0 && buf[n - 1] == '\r') n--;
+    if (n <= 0 || n >= cap || n > 126) return 0;
+    for (int i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)buf[i];
+        if (c < 0x20 || c == 0x7f) return 0;
+        out[i] = (c == '\\') ? '/' : (char)c;
+    }
+    out[n] = 0;
+    if (out[0] != '/' || out[n - 1] == '/') return 0;
+    /* Reject empty and dot segments (malformed/non-canonical lines). */
+    for (int i = 1; i < n; ) {
+        int start = i;
+        while (i < n && out[i] != '/') i++;
+        int len = i - start;
+        if (len == 0 || (len == 1 && out[start] == '.') ||
+            (len == 2 && out[start] == '.' && out[start + 1] == '.'))
+            return 0;
+        i++; /* skip '/' */
+    }
+    return 1;
+}
+
 static int scan_budget;
 static char scan_stack[128][128] __attribute__((section(".sbss")));
 
-/* Direct-location lookup for the kernel-selected file: a handful of
- * f_stat calls, no scan. Covers the card root and the conventional
- * video folders; the card search below handles anything else. */
-static int try_direct_paths(const char *name)
+/* Direct-location exact-name lookup (root and conventional video folders):
+ * a handful of f_stat calls, no scan. Only used on older kernels that do
+ * not pass a full path in the ABI (no third string). */
+static int try_direct_paths(const char *name, char *out_path, int path_cap,
+                            char *out_name, int name_cap)
 {
     static const char *const prefixes[] = {
         "/", "/ROMS/", "/VIDEOS/", "/VIDEO/", "/MEDIA/", "/MOVIES/",
     };
     for (unsigned i = 0; i < sizeof(prefixes) / sizeof(prefixes[0]); i++) {
-        char path[128];
+        char path[128], base_name[48];
         int o = 0;
         for (const char *s = prefixes[i]; *s && o < 120; s++) path[o++] = *s;
         for (const char *s = name; *s && o < 126; s++) path[o++] = *s;
         path[o] = 0;
-        FILINFO fno;
-        if (f_stat(path, &fno) == FR_OK && !(fno.fattrib & AM_DIR)) {
-            int j = 0;
-            for (const char *s = name; *s && j < 46; s++) found_entry.name[j++] = *s;
-            found_entry.name[j] = 0;
-            j = 0;
-            for (const char *s = path; *s && j < 126; s++) found_entry.path[j++] = *s;
-            found_entry.path[j] = 0;
-            found_entry.size = fno.fsize;
-            return 1;
+        if (!validate_selected_path(path, name, "", base_name,
+                                    sizeof(base_name)))
+            continue;
+        o = 0;
+        while (path[o] && o < path_cap - 1) { out_path[o] = path[o]; o++; }
+        out_path[o] = 0;
+        o = 0;
+        while (base_name[o] && o < name_cap - 1) {
+            out_name[o] = base_name[o];
+            o++;
         }
+        out_name[o] = 0;
+        return 1;
     }
     return 0;
 }
 
+static int copy_path(char *out, int cap, const char *src)
+{
+    int o = 0;
+    while (src[o] && o < cap - 1) { out[o] = src[o]; o++; }
+    out[o] = 0;
+    return o;
+}
+
+/* Resolve the kernel-selected .agv to one exact SD path, or return 0 to
+ * show the browser without auto-playing anything. Priority: validated
+ * ABI full path (exact, one f_stat), validated /SYSTEM/RECENT.TXT line
+ * 0 (disambiguates ABI strings truncated by the 96-byte block), then
+ * legacy conventional-folder lookup when the kernel passes no path.
+ * Never performs a full-card scan or a same-prefix sibling fallback. */
+static int resolve_selected_file(const char *abi_file, const char *abi_path,
+                                 char *out_path, int path_cap,
+                                 char *out_name, int name_cap)
+{
+    char candidate[128];
+    if (abi_path[0] &&
+        validate_selected_path(abi_path, abi_file, abi_path,
+                               out_name, name_cap)) {
+        copy_path(out_path, path_cap, abi_path);
+        return 1;
+    }
+    if (recent_selected_path(candidate, sizeof(candidate)) &&
+        validate_selected_path(candidate, abi_file, abi_path,
+                               out_name, name_cap)) {
+        copy_path(out_path, path_cap, candidate);
+        return 1;
+    }
+    if (!abi_path[0] && ends_with_ci(abi_file, ".agv") &&
+        try_direct_paths(abi_file, out_path, path_cap,
+                         out_name, name_cap))
+        return 1;
+    return 0;
+}
+
 /* Depth-first card walk: collects .agv entries (up to MAX_ENTRIES)
- * and, when want!=NULL, stops at the first name match (in
- * found_entry). Children are collected into the stack and the
+ * for the browser. Children are collected into the stack and the
  * directory closed before descending -- FatFs DIRs share the FS
  * sector window, so nested iteration would corrupt the parent
  * listing. DFS with a 128-entry stack replaces the previous
@@ -1421,8 +1545,8 @@ static int try_direct_paths(const char *name)
  * browser; same failure class as GBAmp3 issue #2). /SYSTEM is
  * skipped at the root and the examined-dirent budget bounds the
  * worst case. The current directory is shown while scanning.
- * Returns 1 on a match. */
-static int scan_dfs(const char *want)
+ * Selected-file launches never use this walk for name matching. */
+static void scan_dfs(void)
 {
     int sp = 0, visited = 0;
     scan_stack[sp][0] = '/';
@@ -1445,7 +1569,7 @@ static int scan_dfs(const char *want)
         FILINFO fno; /* gbaSD FatFs: fname[] holds the LFN when FF_USE_LFN > 0 */
         for (;;) {
             FRESULT fr;
-            if (scan_budget-- <= 0) { f_closedir(&d); return 0; }
+            if (scan_budget-- <= 0) { f_closedir(&d); return; }
             fr = f_readdir(&d, &fno);
             if (fr != FR_OK || fno.fname[0] == 0) break;
             if (fno.fattrib & AM_DIR) {
@@ -1465,14 +1589,13 @@ static int scan_dfs(const char *want)
             }
             const char *name = fno.fname;
             if (!ends_with_ci(name, ".agv")) continue;
+            if (entry_count >= MAX_ENTRIES) continue;
             {
                 size_t dirlen = strlen(dir);
                 size_t need = dirlen + ((dirlen && dir[dirlen - 1] != '/') ? 1u : 0u) + strlen(name);
                 if (need >= 126) continue; /* would truncate path[128] */
             }
-            int is_match = (want && name_match_kernel(name, want));
-            if (!is_match && entry_count >= MAX_ENTRIES) continue;
-            BrowserEntry *e = is_match ? &found_entry : &entries[entry_count];
+            BrowserEntry *e = &entries[entry_count];
             int oo = 0;
             for (const char *s = dir; *s && oo < 120; s++) e->path[oo++] = *s;
             if (oo && e->path[oo - 1] != '/') e->path[oo++] = '/';
@@ -1482,19 +1605,17 @@ static int scan_dfs(const char *want)
             for (const char *s = name; *s && oo < 46; s++) e->name[oo++] = *s;
             e->name[oo] = 0;
             e->size = fno.fsize;
-            if (!is_match) entry_count++;
-            else { f_closedir(&d); return 1; }
+            entry_count++;
         }
         f_closedir(&d);
     }
-    return 0;
 }
 
-static int scan_card(const char *want)
+static void scan_card(void)
 {
     entry_count = 0;
     scan_budget = 200000;
-    return scan_dfs(want);
+    scan_dfs();
 }
 static void draw_scanning(void)
 {
@@ -1595,10 +1716,13 @@ int main(void)
     REG_SOUNDCNT_H = 0;
     memset((void *)VRAM_FB, 0, 240 * 160 * 2);
 
-    /* Selected-file name from the kernel ABI strings ("plugin\0file\0"
-     * after the magic at 0x0203FBF8+8). When the selected file was too
-     * large to append, the kernel still passes its name (game size 0);
-     * the SD browser below then plays the same-named entry directly. */
+    /* Selected-file strings from the kernel ABI ("/plugin\0/file\0/path\0"
+     * in the 96-byte block at 0x0203FBF8; magic at +8). The block holds
+     * at most 80 bytes of strings: DSSMM 8.5.0 caps the raw basename at
+     * 47 chars (extension can be lost) and the full path at the
+     * remaining room, so either can be truncated. The selected file is
+     * resolved by exact path validation against /SYSTEM/RECENT.TXT line
+     * 0 when needed, never by a fuzzy card scan. */
     char abi_file[48];
     char abi_path[128];
     abi_file[0] = 0;
@@ -1607,29 +1731,33 @@ int main(void)
         const volatile uint32_t *abi = (const volatile uint32_t *)0x0203FBF8;
         if (abi[2] == 0xFAB0BABE && abi[3] == 2) {
             const volatile char *s = (const volatile char *)(abi + 4);
-            char buf[160];
+            char buf[80];
             int i;
-            for (i = 0; i < 160; i++) buf[i] = s[i];
-            buf[159] = 0; /* sentinel: no scan/copy may cross the 160-byte window */
+            for (i = 0; i < 80; i++) buf[i] = s[i];
+            const char *end = buf + 80;
             const char *p = buf;
-            while (p < buf + 159 && *p) p++;
-            if (p < buf + 159) p++; /* past the NUL: file string starts here */
+            while (p < end && *p) p++;
+            if (p < end) p++; /* past the NUL: file string starts here */
             const char *base = p;
             const char *q = p;
-            while (q < buf + 159 && *q) {
+            while (q < end && *q) {
                 if (*q == '/' || *q == '\\') base = q + 1;
                 q++;
             }
             int o = 0;
-            while (base[o] && o < 47) { abi_file[o] = base[o]; o++; }
+            while (base + o < q && o < 47) {
+                char ch = base[o];
+                if (!ch) break;
+                abi_file[o++] = ch;
+            }
             abi_file[o] = 0;
-            /* Third string (newer kernels): the file's full path. With
-             * it, the selected oversize file plays directly with no
-             * search at all; normalize separators for FatFs. */
-            if (q < buf + 159) {
+            /* Third string (newer kernels): the file's full path, bounded
+             * by the 96-byte block. It may be truncated mid-name; exact
+             * validation + RECENT.TXT line 0 resolve it without guessing. */
+            if (q < end) {
                 const char *full = q + 1;
                 o = 0;
-                while (full[o] && o < 126) {
+                while (o < 126 && full + o < end && full[o]) {
                     char ch = full[o];
                     abi_path[o] = (ch == '\\') ? '/' : ch;
                     o++;
@@ -1663,25 +1791,11 @@ int main(void)
 
     /* SD streaming (large files): gbaSD cart detection + FatFs. */
     if (cart_sd_init() == 0 && f_mount(&g_fs, "", 0) == FR_OK) {
-#ifndef GBAVID_SD_AUTOPLAY_LARGEST
-        /* Kernel passed the selected file's full path: open it directly,
-         * no scanning. Falls through to search/browser on failure. */
-        if (abi_path[0] && play_sd_entry(abi_path, abi_file)) {
-            draw_scanning();
-            scan_card(NULL);
-            run_browser();
-        }
-#endif
-        draw_scanning();
-        entry_count = 0;
-        int found = 0;
-        if (abi_file[0] && ends_with_ci(abi_file, ".agv"))
-            found = try_direct_paths(abi_file);
-        if (!found) found = scan_card(abi_file[0] ? abi_file : NULL);
 #ifdef GBAVID_SD_AUTOPLAY_LARGEST
         /* Test-only: play the largest .agv on the card (streaming proof
          * without menu navigation). Not built into the shipped plugin. */
-        if (found) { entry_count = 0; scan_card(NULL); }
+        draw_scanning();
+        scan_card();
         {
             int best = -1;
             uint64_t best_size = 0;
@@ -1691,14 +1805,24 @@ int main(void)
         }
         gbavid_exit();
 #else
-        if (found) {
-            /* Kernel-selected oversize file: play it now, then rescan
-             * for the browser list. */
-            play_sd_entry(found_entry.path, found_entry.name);
-            draw_scanning();
-            scan_card(NULL);
+        /* A kernel-selected .agv has an ABI basename ending in .agv or
+         * truncated to 47 raw chars (extension possibly lost). Resolve
+         * that exact file and open it directly with no scan; if it
+         * cannot be validated, fall through to the browser without
+         * auto-playing any same-prefix sibling. Plugin-only launches
+         * (no video ABI) keep single-entry browser autoplay. */
+        int selected = abi_file[0] &&
+            (ends_with_ci(abi_file, ".agv") || strlen(abi_file) == 47);
+        if (selected) {
+            char sel_path[128], sel_name[48];
+            if (resolve_selected_file(abi_file, abi_path, sel_path,
+                                      sizeof(sel_path), sel_name,
+                                      sizeof(sel_name)))
+                play_sd_entry(sel_path, sel_name);
         }
-        if (!found && entry_count == 1)
+        draw_scanning();
+        scan_card();
+        if (!selected && entry_count == 1)
             play_sd_entry(entries[0].path, entries[0].name);
         run_browser();
 #endif

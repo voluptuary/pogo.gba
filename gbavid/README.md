@@ -38,14 +38,18 @@ large files (up to 2 GiB) from the card.
   autoplay from there. This covers small files on every kernel.
 - Files too large to append play through the plugin's own SD
   streaming: selecting the file in the kernel menu (with the
-  plugin-only launch fallback above) passes its name to the plugin,
-  which searches the whole card recursively (depth 3) and streams the
-  same-named file — it can live in any folder, no `/ROMS` (or
-  `/VIDEOS`) requirement. Launching the plugin itself opens the same
-  recursive browser; with exactly one `.agv` on the card it autoplays. On SuperFW, selecting an oversize `.agv` directly
+  plugin-only launch fallback above) passes the selected path in the
+  DSSMM ABI. The plugin opens that exact path directly. DSSMM 8.5.0
+  bounds the ABI strings to a 96-byte block, so a long path or basename
+  can be truncated; in that case the plugin validates line 0 of
+  `/SYSTEM/RECENT.TXT` against the ABI strings and opens the exact
+  selected path. If it cannot establish the exact file, it shows the
+  browser without auto-playing a same-prefix sibling. Launching the
+  plugin itself opens the recursive browser (depth 3); with exactly one
+  `.agv` on the card it autoplays. On SuperFW, selecting an oversize `.agv` directly
   in the kernel menu now launches the plugin alone (kernel passes the
   file name with game size 0 — DSSMM PR voluptuary/dssmm#33) and the
-  plugin plays the same-named SD entry; older SuperFW firmware instead
+  plugin streams the selected SD file; older SuperFW firmware instead
   rejects it with "Invalid plugin/game size." (the 14 MiB appended
   SDRAM payload bound) — use the browser path until the firmware is
   updated. Files stream sector-by-sector through FatFs — no preload —
@@ -88,7 +92,8 @@ large files (up to 2 GiB) from the card.
   (`Resume last session?`, `Saved position: m:ss`,
   `*A: Resume last session`, `B: Start over`, centered footer); A seeks
   to the saved frame via its preceding keyframe and resumes audio there,
-  while B zeroes the record and starts over at frame 0.
+  while B zeroes the record and starts over at frame 0. Up and Down move
+  the `*`/highlight between the two choices and wrap at either end.
 - Records belonging to a different or modified video, or with damaged
   header/CRC/frame data, are ignored without writing SRAM. Playback read
   failures, browser/kernel autoplay returns and other non-Exit paths do
