@@ -984,33 +984,23 @@ static void __attribute__((target("arm"))) collide_only(void)
 	int i;
 	BYTE last=0xFF;
 	const unsigned int *cw=(const unsigned int *)colvect;
-	for (i=0; i<(tv_width>>2); i++) {
-		unsigned int w = cw[i];
-		if (w==0) {
-			last = 0;
+	/* Empty and playfield-only pixels contribute no collision bits.
+	 * Skip whole spans without disturbing the last accumulated mask. */
+	for (i=0; i+16<=tv_width; i+=16) {
+		const unsigned int *p=cw+(i>>2);
+		int k, end=i+16;
+		if (!((p[0]|p[1]|p[2]|p[3]) & ~(PF_MASK * 0x01010101u)))
 			continue;
-		}
-		if (w==0x20202020u) {	/* PF_MASK in every byte */
-			if (last != PF_MASK) {
-				last = PF_MASK;
-				lo |= a26_coll_lo[PF_MASK];
-				hi |= a26_coll_hi[PF_MASK];
-			}
-			continue;
-		}
-		{
-			int k;
-			for (k=0; k<4; k++) {
-				BYTE mask = (BYTE)(w >> (k*8));
-				if (mask != last) {
-					last = mask;
-					lo |= a26_coll_lo[mask];
-					hi |= a26_coll_hi[mask];
-				}
+		for (k=i; k<end; k++) {
+			BYTE mask = colvect[k];
+			if (mask != last) {
+				last = mask;
+				lo |= a26_coll_lo[mask];
+				hi |= a26_coll_hi[mask];
 			}
 		}
 	}
-	for (i=(tv_width&~3); i<tv_width; i++) {
+	for (; i<tv_width; i++) {
 		BYTE mask = colvect[i];
 		if (mask != last) {
 			last = mask;

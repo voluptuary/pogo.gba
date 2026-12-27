@@ -5,6 +5,12 @@
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+### 2600 GBA collision scan (2026-12-27)
+
+- Unpublished `9565e803…` ahead of `current/a26.gba` (`9864cebf…`). `2600gba/raster.c` skips 16-pixel groups containing only empty or playfield pixels on non-output lines. Build, `scripts/test-baseline.sh`, `scripts/verify-harness.sh` passed (364 B stack headroom). Host differential check of the extracted routine against per-pixel table OR passed 100,000 randomized lines, widths 0–256 and preloaded latches.
+- `scripts/run-atari-performance-matrix.sh` against efbd4c1b, Flappy/Chis 8.5.0, `POGO_STEP_ATARI_GATE=1`, TV 10→41, PC F9F9 at clocks 182308→799673, PSG scaling on, three identical repeats per side. Normal 39,814,650→39,624,935 (0.48% fewer mGBA cycles); Turbo 33,560,789→32,933,921 (1.87% fewer). Matched observed state, video, captures and zero load failures. PSG capture silent; audible sync, other games, input latency and physical speed UNVERIFIED.
+- Discarded slower operand/collision and opcode-fetch experiments and background loops (stack budget failures or slower with size optimization). Next: profile visible lines and CPU dispatch. PocketNES-class playback remains open.
+
 ### GBAvid v1.0.6 (2026-12-27)
 
 - **Feature (owner request):** playback exit through the L+R menu now saves a 72-byte `AGVS` record in cart SRAM at `0x0E000000` (version 1: frame, 64-bit stream size, raw 40-byte AGV header, FNV-1a content hash over size/header/seven fixed 64-byte stream windows, CRC-32; byte 0 invalidated first and committed last; SRAM read/write disassembly is byte-wise only). On the next launch of the same video at frame 0 (appended or SD-streamed), `play_stream` validates CRC/size/header/content hash/frame range and offers a PocketNES-style prompt (`Resume last session?`, `Saved position: m:ss`, `*Resume last session`, `Start over`, footer `GBAvid v1.0.6`). Up/Down moves the highlight; A activates the selected choice. Resume seeks via the preceding keyframe and resumes audio; Start over clears the record and begins at frame 0. Mismatched or damaged records are ignored without touching SRAM; read failures and non-Exit paths never save.
