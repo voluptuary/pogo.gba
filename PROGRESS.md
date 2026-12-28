@@ -5,11 +5,11 @@
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
-### 2600 GBA v1.0.0 release (2026-12-27)
+### 2600 GBA v1.0.0 published (2026-12-27)
 
 - Main menu options remain left-aligned and are moved to y=56–96 (six 8-pixel rows centered vertically); selectable rows on Controls and Display pages also move down. Footer and About both show `1.0.0`. mGBA menu capture `2600gba/fixture-0.png` shows the centered main list.
-- Owner confirmed physical hardware test passed for exact candidate `af4aff4a…`. Updated `current/a26.gba` and `scripts/build-all-plugins.sh` EXPECTED; preparing bare tag `1.0.0`, clean tag rebuild, exact-artifact game-screen launch, zip/package verification, then GitHub release. Release title: `2600 GBA v1.0.0`; Atari history retained.
-- Menu: main options remain left-aligned and are moved to y=56–96 (six 8-pixel rows centered vertically); selectable rows on Controls and Display pages also move down. Footer and About both show `1.0.0`. mGBA menu capture `2600gba/fixture-0.png` shows the centered main list. Candidate `af4aff4a51c5a3664b06e5de398b4afab4471420638cec309c8f387efa81b5c7`; clean devkitARM build, `test-baseline.sh`, `verify-harness.sh`, six-profile `verify-atari-handoff.py` passed; 724 B IWRAM stack headroom.
+- Owner confirmed physical hardware test passed for exact candidate `af4aff4a…`. Bare tag `1.0.0` clean-rebuilt byte-identically, exact `current/a26.gba` reached the Flappy game screen in `scripts/test-plugin.sh`, six-profile handoff passed, repo-wide `build-all-plugins.sh` reproduced all ten release hashes. Packaged relevant licenses, uploaded and re-downloaded the release zip; downloaded archive SHA-256 `90d4461f07b200759234bbdd8a739b8502a8b6aa604d36b34cf95048d4865e83`, embedded plugin SHA matches. Release: `https://github.com/voluptuary/pogo.gba/releases/tag/1.0.0`.
+- Menu: main options remain left-aligned and are moved to y=56–96 (six 8-pixel rows centered vertically); selectable rows on Controls and Display pages also move down. Footer and About both show `1.0.0`. mGBA menu capture `2600gba/fixture-0.png` shows the centered main list. Release binary `af4aff4a51c5a3664b06e5de398b4afab4471420638cec309c8f387efa81b5c7`; 724 B IWRAM stack headroom. Atari release history retained.
 
 ### 2600 GBA packed pixel lookup (2026-12-27)
 
@@ -98,7 +98,7 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 
 - **Requirement:** footer == About page == release notes for every plugin; for Merkin's Mix plugins the number is the upstream version (PCEAdvance is the exception and stays on this repository's v7.7.4 line).
 - **Fixed:** S8GBA `source/Gui.c` About `V1.1.13 2026-12-18` → `V1.1.9 2026-12-21` and `source/Shared/EmuMenu.c` footer `1.1.13` → `1.1.9` (upstream v1.1.9); NGPGBA `source/Shared/EmuMenu.c` footer `0.6.4` → `0.6.0` (upstream v0.6.0; the About page already said V0.6.0). PocketNES already displayed `9.98` in the shipped binary matching its v9.98 release and upstream's last release; only a stale source comment was corrected (binary unchanged `072ccf08…`).
-- **Already consistent:** 2600 GBA 0.3.20, GBAvid 1.0.5, GBAmp3 1.0.10, GBAtxt 1.0.3, Image 1.0.4 (footer and About share one macro), Satoru v1.20, PCEAdvance v7.7.4 (exception), PocketNES 9.98.
+- **Already consistent:** 2600 GBA 1.0.0, GBAvid 1.0.5, GBAmp3 1.0.10, GBAtxt 1.0.3, Image 1.0.4 (footer and About share one macro), Satoru v1.20, PCEAdvance v7.7.4 (exception), PocketNES 9.98.
 - **Published (owner hardware pass):** s8gba `deb046d9…` and ngpgba `e4a04c5e…` replaced in place under tags `s8gba-v1.1.9`/`ngpgba-v0.6.0` (tags moved to `0f6d77f`, zips repackaged, downloaded assets re-hashed to `current/`, notes corrected: NGPGBA's download filename and S8GBA's stale About note). Both had launched their test ROM through the kernel menu on the SuperFW Chis and EZ Omega DE lanes after the change (s8gba smoke fixture; ngpgba `ngpcdev-sample.ngc`, 95 colours, capture unchanged).
 - **Final gate:** `build-all-plugins.sh` PASS for all ten plugins byte-for-byte against `current/`; hardware budgets PASS (10 plugins).
 
@@ -141,7 +141,7 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 ### Releases 2026-12-21: version-policy change and five publishes
 
 - **Owner policy (AGENTS.md):** upstream-tracked plugins (Satoru, NGPGBA, PocketNES, S8GBA, PCEAdvance) pin their release version to the current upstream version, always titled `<Name> v<version> Merkin's Mix`, even when that moves a version backwards (NGPGBA v0.6.0, S8GBA v1.1.9, PocketNES 9.98; PCEAdvance is the exception at v7.7). No-upstream plugins (2600 GBA, GBAvid, GBAmp3, GBAtxt, Image) increment normally.
-- **Published (hardware-tested set):** Satoru v1.20 Merkin's Mix (tag `v1.20`, EZ `09c2b2b8` / SC `4ea742d1`, double clean rebuild reproduced, exact zip artifact boot-tested and matching stock upstream v1.20 acid2); 2600 GBA v0.3.20 (`9864cebf`, ANC carry fix, Atari releases retained); GBAtxt v1.0.3 (`a1a8917a`); S8GBA v1.1.9 Merkin's Mix (`da133f9a`); PocketNES v9.98 Merkin's Mix (`3bb81b35`, the tested bytes - its footer still shows 9.99 - with the four audit fixes).
+- **Published (hardware-tested set):** 2600 GBA v1.0.0 (`af4aff4a`, tag `1.0.0`); Satoru v1.20 Merkin's Mix (tag `v1.20`, EZ `09c2b2b8` / SC `4ea742d1`, double clean rebuild reproduced, exact zip artifact boot-tested and matching stock upstream v1.20 acid2); GBAtxt v1.0.3 (`a1a8917a`); S8GBA v1.1.9 Merkin's Mix (`da133f9a`); PocketNES v9.98 Merkin's Mix (`3bb81b35`, the tested bytes - its footer still shows 9.99 - with the four audit fixes).
 - Old non-Atari releases were deleted per the sweep rule (v1.13 Satoru, v1.0.2 GBAtxt, v1.1.13 S8GBA, v9.99 PocketNES). NGPGBA and PCEAdvance were not re-released: their pinned backwards titles would need a version-string rebuild and a new hardware pass.
 
 ### Full-repo adversarial audit (2026-12-21, in progress)
