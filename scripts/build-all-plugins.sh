@@ -31,7 +31,7 @@ fi
 
 # Expected SHA-256 of each current release binary (see WORKSPACE.md).
 declare -A EXPECTED=(
-  [2600gba]=9864cebf35ea3f8ee9ea4315e51c1fff01cd42a65ab59fb2cee984ab1600d4ab
+  [2600gba]=af4aff4a51c5a3664b06e5de398b4afab4471420638cec309c8f387efa81b5c7
   [s8gba]=deb046d9f43ab5e2e3b41983bc9122945ab72c735075169ca7b732ceef277bcd
   [gbavid]=60430ef75f35e6c1bbb82b11f6575993502e481868d4dd5377d64096909aac29
   [image]=4dfc7f0e11fafa80839bca6fd49b35571d94aa9c73b55a1e798be750ac1be215

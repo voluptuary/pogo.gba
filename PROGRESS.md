@@ -5,11 +5,11 @@
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
-### 2600 GBA v1.0.0 menu candidate (2026-12-27)
+### 2600 GBA v1.0.0 release (2026-12-27)
 
 - Main menu options remain left-aligned and are moved to y=56–96 (six 8-pixel rows centered vertically); selectable rows on Controls and Display pages also move down. Footer and About both show `1.0.0`. mGBA menu capture `2600gba/fixture-0.png` shows the centered main list.
-- Candidate `af4aff4a…` is in `dist/a26.gba`; `dist/07f8c885/a26.gba` retains the prior build the owner reported hardware-tested. Clean devkitARM build, `test-baseline.sh`, `verify-harness.sh`, and six-profile `verify-atari-handoff.py` passed; 724 B IWRAM stack headroom. Exact hash read from plugin in SD image: `af4aff4a51c5a3664b06e5de398b4afab4471420638cec309c8f387efa81b5c7`.
-- **Not published:** this menu/version edit creates new binary bytes, so the exact candidate needs physical hardware verification before release under repository policy. Keep `current/a26.gba`, release tag, release zip, and `build-all-plugins.sh` EXPECTED at the published v0.3.20 until owner confirms the v1.0.0 candidate.
+- Owner confirmed physical hardware test passed for exact candidate `af4aff4a…`. Updated `current/a26.gba` and `scripts/build-all-plugins.sh` EXPECTED; preparing bare tag `1.0.0`, clean tag rebuild, exact-artifact game-screen launch, zip/package verification, then GitHub release. Release title: `2600 GBA v1.0.0`; Atari history retained.
+- Menu: main options remain left-aligned and are moved to y=56–96 (six 8-pixel rows centered vertically); selectable rows on Controls and Display pages also move down. Footer and About both show `1.0.0`. mGBA menu capture `2600gba/fixture-0.png` shows the centered main list. Candidate `af4aff4a51c5a3664b06e5de398b4afab4471420638cec309c8f387efa81b5c7`; clean devkitARM build, `test-baseline.sh`, `verify-harness.sh`, six-profile `verify-atari-handoff.py` passed; 724 B IWRAM stack headroom.
 
 ### 2600 GBA packed pixel lookup (2026-12-27)
 
