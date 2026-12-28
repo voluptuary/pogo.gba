@@ -84,11 +84,9 @@ PLUGINS = {
     "satoru": (
         [("current/satoru_ezflash.gba", "satoru_ezflash.gba"),
          ("current/satoru_supercard.gba", "satoru_supercard.gba")],
-        [("2600gba/COPYING", "LICENSES/a26-COPYING-GPL-3.0.txt"),
-         ("2600gba/NOTICE.txt", "LICENSES/a26-NOTICE.txt"),
-         ("satoru/src/minilzo.107/COPYING", "LICENSES/minilzo-COPYING-GPL-2.0.txt"),
+        [("satoru/src/minilzo.107/COPYING", "LICENSES/minilzo-COPYING-GPL-2.0.txt"),
          ("satoru/LICENSE", "LICENSES/satoru-LICENSE-GPL-2.0.txt")],
-        ["Satoru", "miniLZO", "a26 / Atari 2600"],
+        ["Satoru", "miniLZO (bundled in Satoru)"],
     ),
 }
 
