@@ -5,6 +5,11 @@
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+### 2600 GBA cartridge decode (2026-12-27)
+
+- `a69e88c9…` limits mapper calls to the supported hotspot range, testing cart RAM ports before loading mapper flags. Host check compared extracted old/new reads and writes over every mirrored cart address, bank 0–5 and both SC flags (786,432 cases), including returned byte, active ROM and cart RAM. Initial extraction accidentally matched `undecRead`; corrected to the decoded read section and passed.
+- Against db881b3c, three-repeat stepped Flappy PSG TV41: Normal scaled 38,909,572→38,897,689, native 39,944,892→39,933,300, Turbo scaled 32,269,188→32,257,491 mGBA cycles. State/video/captures matched, no load failures. Build/baseline/harness passed, 692 B stack headroom. Other games and physical timing UNVERIFIED.
+
 ### 2600 GBA stopped beam (2026-12-27)
 
 - `598d4746…` uses the beam origin to skip idle video calls while retaining menu polls. Against c125c460, same three-repeat stepped Flappy PSG TV41 gates: Normal scaled 38,926,173→38,909,572, native 39,962,088→39,944,892, Turbo scaled 32,286,253→32,269,188 mGBA cycles. State/video/captures matched, no load failures. Build/baseline/harness passed, 572 B stack headroom. Explicit end-of-line inlining produced identical bytes and was discarded. Physical results UNVERIFIED.
