@@ -205,18 +205,12 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 			/* The legacy paddle counter counts instructions, not WSYNC waits. */
 			paddle_clock_base += skipped;
 		}
-		hbeam_state=HSYNCSTATE;
-		update_beam_edge();
-		set_beam_x(-tv_hsync);
-		sbeamx=0;
+		reset_hsync();
 		break;
 	case RSYNC:
 		/* Hardware resets the horizontal beam to the start of the line
 		 * (no clock skip, unlike WSYNC). */
-		hbeam_state=HSYNCSTATE;
-		update_beam_edge();
-		set_beam_x(-tv_hsync);
-		sbeamx=0;
+		reset_hsync();
 		break;
 	case NUSIZ0:
 		if (pl[0].nusize != (b & 0x07) || ml[0].width != ((b & 0x30) >> 4)) a26_mask_dirty++;

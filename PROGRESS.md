@@ -5,6 +5,10 @@
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+### 2600 GBA horizontal sync (2026-12-27)
+
+- `536a2161…` removes unread second playfield and beam snapshots; WSYNC/RSYNC now reset the beam directly. Build/baseline/harness passed, 532 B stack headroom. Against fdf3070b, same stepped Flappy PSG setup below, three identical repeats per side: Normal native 40,420,042→40,020,049 and Turbo scaled 32,743,779→32,344,167 mGBA cycles. Normal scaled TV41 rejected: precise VRAM/cache and guest state matched but 29 final capture pixels differed on row 156. Alternate `A26_MATRIX_STOP_TV=40 A26_MATRIX_STOP_CLK=779700` passed including capture: 38,123,220→37,735,453. No load failures. Physical scanout and timing UNVERIFIED.
+
 ### 2600 GBA opcode fetch (2026-12-27)
 
 - Unpublished `6a2fb551…`: `2600gba/macro.h` folds ROM selection and hotspot exclusion into one unsigned comparison. Exhaustive address check matched the prior route and index for all 65,536 PCs. Build, baseline and harness checks passed; 436 B stack headroom.
