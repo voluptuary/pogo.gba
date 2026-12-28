@@ -376,13 +376,13 @@ void __attribute__((section(".iwram"))) reset_hsync(void)
 	beam_offset=-tv_hsync-beam_origin;
 }
 
-/* Main screen logic */
+/* Called only for a running beam. Its origin is zero during horizontal
+ * sync and the visible width during drawing (see update_beam_edge). */
 void __attribute__((target("arm"),section(".iwram"))) do_screen(int next_offset)
 {
 	int in_draw = (vbeam_state == DRAWSTATE);
-	if (vbeam_state == OVERSTATE || hbeam_state == OVERSTATE) return;
 	beam_offset = next_offset;
-	if (hbeam_state == HSYNCSTATE) {
+	if (beam_origin == 0) {
 		if (beam_offset >= 0) {
 			hbeam_state = DRAWSTATE;
 			beam_origin = tv_width;

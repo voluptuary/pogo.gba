@@ -5,6 +5,10 @@
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+### 2600 GBA stopped beam (2026-12-27)
+
+- `598d4746…` uses the beam origin to skip idle video calls while retaining menu polls. Against c125c460, same three-repeat stepped Flappy PSG TV41 gates: Normal scaled 38,926,173→38,909,572, native 39,962,088→39,944,892, Turbo scaled 32,286,253→32,269,188 mGBA cycles. State/video/captures matched, no load failures. Build/baseline/harness passed, 572 B stack headroom. Explicit end-of-line inlining produced identical bytes and was discarded. Physical results UNVERIFIED.
+
 ### 2600 GBA beam handoff (2026-12-27)
 
 - Candidate `8d87deaf…` passes the computed beam offset to `do_screen`, recalculating after menu use because Restart can reset clocks. Build/baseline/harness passed, 540 B stack headroom. `scripts/verify-atari-handoff.py` passed all six FAT32 model launches, storage OK. Staged `dist/a26.gba`; physical timing, input and audio sync UNVERIFIED.

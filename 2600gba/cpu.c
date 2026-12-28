@@ -139,8 +139,10 @@ void __attribute__((section(".iwram"))) mainloop()
 	        /* Restart can reinitialize both clocks and the beam. */
 	        next_beam_offset = beam_offset + (int)clkcount * 3;
 	      }
+	      /* A negative origin denotes a stopped beam. Recheck after
+	       * the menu because Restart resets the video hardware. */
+	      if (beam_origin >= 0) do_screen(next_beam_offset);
 	    }
-	    do_screen(next_beam_offset);
 	  }
 	//  if (app_data.debug) x_loop();
 	  b=fetch_exec_byte(PC);	/* opcode fetch can trigger a bankswitch */
