@@ -5,6 +5,11 @@
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+### 2600 GBA packed pixel lookup (2026-12-27)
+
+- Candidate `07f8c885…` combines priority and both collision tables into 64 words in `2600gba/raster.c`. Checked 64 masks × 256 CTRLPF values and all 4,096 collision mask pairs against the previous tables. Cartridge ROM won over IWRAM (Normal scaled 38,753,368 vs 38,790,367; Turbo 32,109,848 vs 32,116,785). Stack headroom 724 B. Build/baseline/harness and all six `scripts/verify-atari-handoff.py` model launches passed.
+- Same stepped Flappy TV41 gates, three repeats: against 976417c6 PSG Normal scaled 38,897,689→38,753,368, native 39,933,300→39,761,048, Turbo scaled 32,257,491→32,109,848 mGBA cycles. Against c125c460 Normal scaled PCM 39,054,926→38,880,658, non-silent required. State/video/captures matched, zero load failures. Staged `dist/a26.gba`, previous build `dist/8d87deaf/a26.gba`. Physical timing, audio sync and other games UNVERIFIED.
+
 ### 2600 GBA cartridge decode (2026-12-27)
 
 - `a69e88c9…` limits mapper calls to the supported hotspot range, testing cart RAM ports before loading mapper flags. Host check compared extracted old/new reads and writes over every mirrored cart address, bank 0–5 and both SC flags (786,432 cases), including returned byte, active ROM and cart RAM. Initial extraction accidentally matched `undecRead`; corrected to the decoded read section and passed.
@@ -16,7 +21,7 @@ This is the concise status/evidence index. Rules → `AGENTS.md`, cold start →
 
 ### 2600 GBA beam handoff (2026-12-27)
 
-- Candidate `8d87deaf…` passes the computed beam offset to `do_screen`, recalculating after menu use because Restart can reset clocks. Build/baseline/harness passed, 540 B stack headroom. `scripts/verify-atari-handoff.py` passed all six FAT32 model launches, storage OK. Staged `dist/a26.gba`; physical timing, input and audio sync UNVERIFIED.
+- Candidate `8d87deaf…` passes the computed beam offset to `do_screen`, recalculating after menu use because Restart can reset clocks. Build/baseline/harness passed, 540 B stack headroom. `scripts/verify-atari-handoff.py` passed all six FAT32 model launches, storage OK. Archived `dist/8d87deaf/a26.gba`; physical timing, input and audio sync UNVERIFIED.
 - Three repeats per side, same stepped Flappy gates below. Against e4c1d5e8, Normal scaled TV40 37,735,453→37,678,661, native TV41 40,020,049→39,962,088, Turbo scaled TV41 32,344,167→32,286,253 mGBA cycles. Against fdf3070b, Normal scaled TV41 PSG 39,385,592→38,926,173, PCM 39,513,530→39,054,926 (`A26_MATRIX_AUDIO_REQUIRE_NONSILENT=1` for PCM). All comparisons matched observed state, video and captures including TV41; zero load failures. Earlier row 156 mismatch confined to intermediate build in these runs.
 
 ### 2600 GBA horizontal sync (2026-12-27)
