@@ -101,7 +101,7 @@ extern void use_pfraster_change( struct PlayField *pf, struct RasterChange *rc);
 
 extern void init_hardware(void);
 /* set_timer/do_timer are static inlines in timer.h (decRead/decWrite sites). */
-extern void do_screen(int clks);
+extern void do_screen(int next_offset);
 
 #endif
 

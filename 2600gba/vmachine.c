@@ -377,11 +377,11 @@ void __attribute__((section(".iwram"))) reset_hsync(void)
 }
 
 /* Main screen logic */
-void __attribute__((target("arm"),section(".iwram"))) do_screen(int clks)
+void __attribute__((target("arm"),section(".iwram"))) do_screen(int next_offset)
 {
 	int in_draw = (vbeam_state == DRAWSTATE);
 	if (vbeam_state == OVERSTATE || hbeam_state == OVERSTATE) return;
-	beam_offset += clks * 3;
+	beam_offset = next_offset;
 	if (hbeam_state == HSYNCSTATE) {
 		if (beam_offset >= 0) {
 			hbeam_state = DRAWSTATE;

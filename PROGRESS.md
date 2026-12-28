@@ -5,6 +5,11 @@
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+### 2600 GBA beam handoff (2026-12-27)
+
+- Candidate `8d87deaf…` passes the computed beam offset to `do_screen`, recalculating after menu use because Restart can reset clocks. Build/baseline/harness passed, 540 B stack headroom. `scripts/verify-atari-handoff.py` passed all six FAT32 model launches, storage OK. Staged `dist/a26.gba`; physical timing, input and audio sync UNVERIFIED.
+- Three repeats per side, same stepped Flappy gates below. Against e4c1d5e8, Normal scaled TV40 37,735,453→37,678,661, native TV41 40,020,049→39,962,088, Turbo scaled TV41 32,344,167→32,286,253 mGBA cycles. Against fdf3070b, Normal scaled TV41 PSG 39,385,592→38,926,173, PCM 39,513,530→39,054,926 (`A26_MATRIX_AUDIO_REQUIRE_NONSILENT=1` for PCM). All comparisons matched observed state, video and captures including TV41; zero load failures. Earlier row 156 mismatch confined to intermediate build in these runs.
+
 ### 2600 GBA horizontal sync (2026-12-27)
 
 - `536a2161…` removes unread second playfield and beam snapshots; WSYNC/RSYNC now reset the beam directly. Build/baseline/harness passed, 532 B stack headroom. Against fdf3070b, same stepped Flappy PSG setup below, three identical repeats per side: Normal native 40,420,042→40,020,049 and Turbo scaled 32,743,779→32,344,167 mGBA cycles. Normal scaled TV41 rejected: precise VRAM/cache and guest state matched but 29 final capture pixels differed on row 156. Alternate `A26_MATRIX_STOP_TV=40 A26_MATRIX_STOP_CLK=779700` passed including capture: 38,123,220→37,735,453. No load failures. Physical scanout and timing UNVERIFIED.

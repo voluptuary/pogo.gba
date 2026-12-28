@@ -134,9 +134,13 @@ void __attribute__((section(".iwram"))) mainloop()
 	    /* Poll at beam edges. A stopped beam has no edges, so keep
 	       the instruction-based fallback for stalled or overscan code. */
 	    if (beam_origin >= 0 || (menu_poll++ & 63) == 0) {
-	      if (((~(*KEYS)) & 0x300) == 0x300 && atari_menu()) return;
+	      if (((~(*KEYS)) & 0x300) == 0x300) {
+	        if (atari_menu()) return;
+	        /* Restart can reinitialize both clocks and the beam. */
+	        next_beam_offset = beam_offset + (int)clkcount * 3;
+	      }
 	    }
-	    do_screen(clkcount);
+	    do_screen(next_beam_offset);
 	  }
 	//  if (app_data.debug) x_loop();
 	  b=fetch_exec_byte(PC);	/* opcode fetch can trigger a bankswitch */
