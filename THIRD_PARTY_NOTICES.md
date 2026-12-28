@@ -34,55 +34,34 @@ component):
 - **Upstream project:** Satoru (Game Boy / Game Boy Color emulator for GBA)
 - **Upstream author:** Excalica
 - **Upstream source:** https://github.com/Excalica/Satoru
-- **Imported revision:** `d800e4c` (upstream master HEAD including
-  the `v1.20` tag, 2026-12-21), subtree-merged into `satoru/` on top
-  of the `v1.13` import `93e7a67`; the v1.20 bring-in adds the GB mode
-  menu page, the reworked clock menu, sprite/PPU accuracy fixes
-  (sprite size switched during lines, OBJ palettes per line), the
-  EverDrive tilt build and new menu text; our in-game version stays
-  aligned to upstream (`VERSION "v1.20"`). Before that: `0cd2693`
-  (upstream master HEAD including
-  the `v1.11` tag, 2026-12-15; the range includes upstream `v1.1`
-  tag `ce90960`, 2026-12-14), subtree-merged into `satoru/` on top
-  of the previous import `517844a` (upstream master HEAD including
-  the `v1.02` tag `6b22ca9`, 2026-12-10), itself on top of the
-  previous import
-  `cc01649130ea887c663dfc8fe34a573db7689c36` (upstream `v1.01` tag,
-  2026-12-09), itself on `4520562ee516fee2a5747e7a5e1e920065a87273`
-  (upstream `v1.0` tag `e790a53`, 2026-12-08); upstream commits are
-  ancestors. Previous imports were upstream
-  `305237271e9bd91ca5405f877e5163e3a6fa0bcc` ("v0.99-rc1"), before
-  that `4436f2b` ("Version v0.9-rc1"). The v1.02 bring-in adds
-  upstream's quick save/load in fullscreen, Li Cheng and Sintax
-  mapper support, the Link's Awakening fullscreen sprite-DMA fix,
-  and upstream's multiboot removal (adopted: mbclient and the
-  Link/Multiboot menu entries are gone); our in-game version
-  stays aligned to upstream (`VERSION "v1.02"`). The v1.11
-  bring-in adds upstream's per-game save keys with save migration,
-  per-game clocks/palettes in multi-ROM compilations, the working
-  delete menu, game-list names, Sachen multicarts starting their
-  own menu, delay-loop speedups, and the v1.1 fullscreen/SGB fixes;
-  our in-game version stays aligned to upstream (`VERSION "v1.11"`).
-  The v1.01
-  bring-in adds upstream's fullscreen/io/lcd/sgb/state fixes and
-  timeout handling. The v1.0 bring-in includes
-  the fullscreen renderer's changed-lines redraw (fixing the grey
-  hash marks at the top left on SuperChis Prime / EZ-Flash Omega DE
-  with the DSSMM plugin, Pokémon Trading Card Game, reported by
-  Merkin), CPU-core shortcuts, and the JR sled linker sections;
-  upstream `tools/`, `docs/`, `.github/` and README translations
-  remain excluded per the Merkin slimming, `PERMISSIONS.md` kept.
+- **Imported revision:** `defbe392f2df41e1af8d86641bd71d1e45c82112`
+  (upstream `v2.0` tag, 2026-12-28), subtree-merged into `satoru/` on top
+  of the `v1.20` import `d800e4c`. The v2.0 bring-in adds upstream's
+  cheat database/menu, autosave/ask-before-load state flow, border/plate
+  design data, speed improvements, and v2.0 config/flash mapping changes;
+  our in-game version stays aligned to upstream (`VERSION "v2.0"`).
+  Before that: `d800e4c` (upstream master HEAD including the `v1.20` tag,
+  2026-12-21), subtree-merged on top of the `v1.13` import `93e7a67`;
+  the v1.20 bring-in adds the GB mode menu page, the reworked clock menu,
+  sprite/PPU accuracy fixes, the EverDrive tilt build and new menu text.
+  Before that: `0cd2693` (v1.11, 2026-12-15; including `v1.1` `ce90960`),
+  `517844a` (v1.02, 2026-12-10), `cc0164913` (v1.01, 2026-12-09),
+  `4520562e` (v1.0, 2026-12-08), `30523727` (v0.99-rc1), `4436f2b`
+  (v0.9-rc1). Upstream commits are ancestors.
+  Upstream `tools/`, `docs/`, `.github/` and README translations remain
+  excluded per the Merkin slimming, `PERMISSIONS.md` kept.
 - **Local changes on top (Merkin's Mix, reapplied on the import):** text
-  main menu instead of icon tiles; Display-menu palette row and preview
-  fixes; shoulder-button hotkey on release; `DATA2` trimmed to
-  `fontpal.bin designs.bin` (menu-icon/logo3D bins not embedded, icon-tile
-  menu not carried over); upstream Rocket Games/Wisdom Tree mapper support
-  kept from upstream. The upstream RTC clock menu is included as a text
-  menu entry (hidden when the game has no MBC3/HuC-3/TAMA5 clock). The
-  PogoShell ABI ROM-name walk is bounded and advances past the plugin
-  name's NUL before backtracking to the ROM basename, with a terminated
-  31-char copy; the re-appliable patch and rationale are in
-  `satoru/patches/README.md`.
+  main menu instead of icon tiles (PocketNES-style, `*` marker, `->`
+  submenus, centered version footer, no icon glyph/chip), Display-menu
+  palette row and preview fixes, shoulder-button hotkey on release,
+  ezflash/supercard variant builds (`SLOW_ROM_CART=1` on supercard),
+  `RTCSUPPORT` override kept, trimmed embedded bins (menu-icon/logo3D/fontpal
+  assets not embedded) while keeping upstream v2.0 required data
+  (`designs.bin`, `borders.bin`, `titles.bin`, `plates.bin`, `cheatdb.bin`,
+  `xmas.bin`, `xmaspal.bin`), and the PogoShell ABI ROM-name walk bounded
+  and terminated before backtracking to the ROM basename (patch in
+  `satoru/patches/README.md`). The upstream savestate rounded-LZO loader
+  fix is now present upstream in v2.0.
 - **License:** GPL-2.0-or-later (see `satoru/LICENSE`)
 - **Original copyright notice retained (from upstream Satoru README, as
   imported into this repository):**

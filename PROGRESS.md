@@ -5,6 +5,12 @@
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+### Satoru v2.0 upstream merge (2026-12-28, UNVERIFIED)
+
+- Subtree-merged upstream Satoru `v2.0` (`defbe392f2df41e1af8d86641bd71d1e45c82112`, 2026-12-28) into `satoru/` with `git merge -s ours --no-commit` so upstream commits remain ancestors; merged the v2.0 tree while preserving the local DSSMM/Merkin layout (trimmed `tools/`, `docs/`, `.github/`, README translations, `RELEASE_NOTES.md`, logo/menu-icon/fontpal bins, etc.).
+- Reapplied/kept Merkin deltas on the v2.0 base: ezflash/supercard variants (`SLOW_ROM_CART=1` on supercard), `RTCSUPPORT` override, PocketNES-style text menu (`*` marker, `->` submenus, About/Controls, centered `Satoru v2.0` footer), no top-level palette tile / Exit last / guarded multiboot dead code / shoulder hotkey, PogoShell ROM-name bounds+NUL fix (patch refreshed), sram rounded-LZO patch removed as obsolete (v2.0 `unpack()` accepts `LZO_E_INPUT_NOT_CONSUMED`). Upstream v2.0 cheat menu integrated into the local text menu; v2.0 data/code kept (`cheats.c/h`, `cheatdb.bin`, `borders.bin`, `plates.bin`, `titles.bin`, `xmas.bin`, `xmaspal.bin`, `fsblink.c`, `layout.c`, `pcm.c`, `prism*.s`, `late.s`, etc.). Design names updated to v2.0 (`DESIGN_COUNT 12`, `white_seen`/`DESIGN_ROW`); `SATORU_VERSION` is `Satoru v2.0`.
+- Builds: `python3 scripts/check-satoru-variants.py work/satoru-upstream-v2.0/Makefile` PASS; clean `make -C satoru VARIANT=ezflash` and `VARIANT=supercard` (devkitARM from `work/offline/devkitpro/devkitarm.sh`) both link (`satoru_ezflash.gba`, `satoru_supercard.gba`). No hardware test, no dmg-acid2 savestate/harness run, and no release/publication in this session; physical behavior `UNVERIFIED`. `current/satoru_*.gba` unchanged.
+
 ### 2600 GBA v1.0.0 published (2026-12-27)
 
 - Main menu options remain left-aligned and are moved to y=56–96 (six 8-pixel rows centered vertically); selectable rows on Controls and Display pages also move down. Footer and About both show `1.0.0`. mGBA menu capture `2600gba/fixture-0.png` shows the centered main list.
