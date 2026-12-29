@@ -237,10 +237,16 @@ u32 getmenuinput(int menuitems)
 
 // Main menu actions, shared by the text renderer and input loop.
 enum { T_SAVE, T_LOAD, T_DISPLAY, T_PALETTE, T_BUTTONS, T_OPTIONS, T_SPEED, T_LANG,
-	T_SRAM, T_SLEEP, T_RESTART, T_EXIT, T_CREDITS, T_LINK, T_MBOOT, T_CLOCK, T_GBMODE, T_CHEATS };	//(make_icons.py's order)
+	T_SRAM, T_SLEEP, T_RESTART, T_EXIT, T_CREDITS, T_LINK, T_MBOOT, T_CLOCK, T_GBMODE
+#if CHEATS
+	, T_CHEATS
+#endif
+};	//(make_icons.py's order)
 typedef struct { u8 id; fptr fn; } tile_t;
 static void rtc_menu(void);
+#if CHEATS
 static void cheats_menu(void);
+#endif
 static const tile_t tiles_cart[] = {
 #if CARTSRAM
 	{T_SAVE,savestatemenu}, {T_LOAD,loadstatemenu},
@@ -250,7 +256,10 @@ static const tile_t tiles_cart[] = {
 #if CARTSRAM
 	{T_SRAM,managesram},
 #endif
-	{T_CLOCK,rtc_menu}, {T_CHEATS,cheats_menu},
+	{T_CLOCK,rtc_menu},
+#if CHEATS
+	{T_CHEATS,cheats_menu},
+#endif
 	{T_SLEEP,sleep_},
 #if MULTIBOOT
 	{T_LINK,multiboot},
@@ -261,7 +270,10 @@ static const tile_t tiles_cart[] = {
 	{T_RESTART,restart}, {T_CREDITS,credits}, {T_EXIT,exit_}};
 static const tile_t tiles_multi[] = {
 	{T_DISPLAY,ui3}, {T_BUTTONS,ui5}, {T_OPTIONS,ui2}, {T_SPEED,ui4},
-	{T_LANG,langset}, {T_GBMODE,ui6}, {T_CLOCK,rtc_menu}, {T_CHEATS,cheats_menu},
+	{T_LANG,langset}, {T_GBMODE,ui6}, {T_CLOCK,rtc_menu},
+#if CHEATS
+	{T_CHEATS,cheats_menu},
+#endif
 #if MULTIBOOT
 	{T_LINK,multiboot},
 #endif
@@ -273,8 +285,18 @@ static const tile_t tiles_multi[] = {
 //cheats entry for a game the cheat tables don't know (cheats.c cheat_game).
 static int tile_hidden(int id)
 {
-	cheat_list_t l;
-	return (id == T_CLOCK && clock_kind() == CLK_NONE) || (id == T_CHEATS && cheat_game(&l) <= 0);
+	if (id == T_CLOCK && clock_kind() == CLK_NONE)
+		return 1;
+#if CHEATS
+	{
+		cheat_list_t l;
+		if (id == T_CHEATS && cheat_game(&l) <= 0)
+			return 1;
+	}
+#else
+	(void)id;
+#endif
+	return 0;
 }
 static const tile_t *grid_entry(int i)
 {
@@ -291,7 +313,11 @@ static const tile_t *grid_entry(int i)
 }
 static int grid_visible(void)
 {
-	return grid_n - tile_hidden(T_CLOCK) - tile_hidden(T_CHEATS);
+	int n = grid_n - tile_hidden(T_CLOCK);
+#if CHEATS
+	n -= tile_hidden(T_CHEATS);
+#endif
+	return n;
 }
 //Sprite cells the clock menu (rtc_menu below) draws its card with, as the icon menu's tiles did:
 //icons_take keeps the game's DISPCNTs and sprite tiles behind them, icons_hide gives them back.
@@ -796,13 +822,19 @@ void drawui1()
 	const char *names[] = {
 		L->save, L->load, L->display, L->palette, L->buttons, L->other,
 		L->speed, L->langname, L->sram, L->sleep, L->restart, L->exit,
-		L->credits, "", "", L->tile[T_CLOCK], L->tile[T_GBMODE], L->cheats[0]
+		L->credits, "", "", L->tile[T_CLOCK], L->tile[T_GBMODE]
+#if CHEATS
+		, L->cheats[0]
+#endif
 	};
 	//First-level entries that open another menu end with an arrow.
-	static const unsigned char submenu[T_CHEATS + 1] = {
+	static const unsigned char submenu[] = {
 		[T_SAVE] = 1, [T_LOAD] = 1, [T_DISPLAY] = 1,
 		[T_BUTTONS] = 1, [T_OPTIONS] = 1, [T_SPEED] = 1, [T_SRAM] = 1, [T_CLOCK] = 1,
-		[T_GBMODE] = 1, [T_CREDITS] = 1, [T_CHEATS] = 1
+		[T_GBMODE] = 1, [T_CREDITS] = 1
+#if CHEATS
+		, [T_CHEATS] = 1
+#endif
 	};
 	for (int i = 0; i < grid_visible(); ++i)
 	{
@@ -1035,6 +1067,7 @@ void multiboot()
 }
 #endif
 
+#if CHEATS
 //Cheats (main menu, for a game the cheat tables know: cheats.c): its cheats, a line each with ON or
 //OFF; A switches one, Left and Right turn the page (12 lines). A cheat that asks for its value
 //shows it instead of ON: A opens it, Up/Down change it by 1, Left/Right by 16, A switches it on.
@@ -1230,6 +1263,7 @@ static void cheats_menu(void)
 {
 	menu_stack(cheats_menu_run, 0);
 }
+#endif
 
 //Credits (main menu): the people and projects Satoru builds on, as in the README's list
 //(Satoru's own author is in the menu header), then the special thanks and who gave test carts.

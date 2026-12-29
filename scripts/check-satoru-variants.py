@@ -32,6 +32,7 @@ SRC = ROOT / "satoru" / "src"
 REQUIRED = {
     "supercard": {"SLOW_ROM_CART=1"},
     "superchis": {"SLOW_ROM_CART=1"},
+    "superfw": {"SLOW_ROM_CART=1"},
     "ezflash": {"EZFLASH_OMEGA_BUILD", "EZFLASH_DE_BUILD=1", "RUMBLE_GPIO_BUILD=1"},
     "ezode": {"EZFLASH_OMEGA_BUILD", "EZFLASH_DE_BUILD=1", "RUMBLE_GPIO_BUILD=1"},
     "ezo": {"EZFLASH_OMEGA_BUILD"},
@@ -70,10 +71,14 @@ def parse_gamecode(text):
 def parse_data_files(text):
     files = []
     for name in ("DATA1", "DATA2", "DATA3"):
-        m = re.search(rf"^{name}\s*:=\s*(.*)$", text, re.M)
-        if m:
-            files += [t for t in m.group(1).split() if not t.startswith("#")]
-    return files
+        for m in re.finditer(rf"^{name}\s*:=\s*(.*)$", text, re.M):
+            files += [t for t in m.group(1).split() if not t.startswith("#") and t != ""]
+    # de-dup while preserving order
+    out = []
+    for f in files:
+        if f not in out:
+            out.append(f)
+    return out
 
 
 def main():

@@ -354,7 +354,12 @@ static u32 rom_sums(u32 (*sum)(u32 address, u32 bytes), u32 n, u32 behind, u32 m
 void rom_speed(int fast)
 {
 	extern const u32 romsum[], romsum_end[];
-	extern const u8 designs_bin[], cheatdb_bin_end[];	//(next to each other in Makefile DATA2)
+	extern const u8 designs_bin[];
+#if CHEATS
+	extern const u8 cheatdb_bin_end[];	//(next to each other in Makefile DATA2)
+#else
+	extern const u8 designs_bin_end[];
+#endif
 	extern u8 __rom_end__[];
 	u32 code[24];
 	u32 (*sum)(u32 address, u32 bytes) = (u32 (*)(u32, u32))code;
@@ -370,7 +375,11 @@ void rom_speed(int fast)
 		return;
 	}
 	n = ((u32)designs_bin - 0x08000000) & ~31;
+#if CHEATS
 	behind = ((u32)cheatdb_bin_end + 31) & ~31;
+#else
+	behind = ((u32)designs_bin_end + 31) & ~31;
+#endif
 	m = ((u32)__rom_end__ - behind) & ~31;
 	memcpy(code, romsum, (u8*)romsum_end - (u8*)romsum);
 	slow = rom_sums(sum, n, behind, m);
