@@ -36,8 +36,9 @@ declare -A EXPECTED=(
   [gbavid]=60430ef75f35e6c1bbb82b11f6575993502e481868d4dd5377d64096909aac29
   [image]=4dfc7f0e11fafa80839bca6fd49b35571d94aa9c73b55a1e798be750ac1be215
   [ngpgba]=e4a04c5e4740b02adbedecc4fa06c9a2fb117054a7ca9c75e7577a052e504585
-  [satoru-ezflash]=7e0a0d435674ef73aae0157b93af5561d1b148e49e4eb84d4dfba9b4abe05bec
-  [satoru-supercard]=0c5129fb3d807d0c50394eb11c63cf4afc452903de420dc956044730dc5d8c39
+  [satoru-ezflash]=2af37e9d53b9be5f25792041632a5dabafc309746324015cc5c5584ed1199b87
+  [satoru-supercard]=13772ce81e66124314774d7621a47fb8cd46ce7a4a1f7c3667d7a90a1362940d
+  [satoru-superfw]=334c9edd728083ea8e56b55b7404b1414c6233f6464a2dcedbb0d0da8ce69b6a
   [pocketnes]=072ccf08176d0944b5bb1895d7eb6240dc7d4be8141305c42291ad6c6e7020de
   [pceadvance]=8ba9407e58b193ae39e7893d14a18ffc58e623ba352d3dea49be8b34364a372d
   [gbamp3]=f4d132c83d6f9e761c46bb688b3d12248c3622760dd8abd570be00eb780b53ed
@@ -134,6 +135,11 @@ find satoru -name '*.o' -delete
 if run satoru-supercard satoru-supercard.log make -C satoru VARIANT=supercard -j4; then
   check satoru-supercard satoru/satoru_supercard.gba
 fi
+make -C satoru clean >/dev/null 2>&1
+find satoru -name '*.o' -delete
+if run satoru-superfw satoru-superfw.log make -C satoru VARIANT=superfw -j4; then
+  check satoru-superfw satoru/satoru_superfw.gba
+fi
 
 # pocketnes (offline devkitARM build — the only supported method,
 # never Docker; source lists are pinned in the Makefiles so this
@@ -176,6 +182,7 @@ for n in ngc ngp; do cp ngpgba/ngpgba.gba "current/$n.gba"; done
 for n in sms gg sg sc col; do cp s8gba/s8gba.gba "current/$n.gba"; done
 cp satoru/satoru_ezflash.gba current/satoru_ezflash.gba
 cp satoru/satoru_supercard.gba current/satoru_supercard.gba
+cp satoru/satoru_superfw.gba current/satoru_superfw.gba
 
 echo
 if ! python3 scripts/check-hardware-budgets.py; then

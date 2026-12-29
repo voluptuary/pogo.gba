@@ -83,7 +83,8 @@ PLUGINS = {
     ),
     "satoru": (
         [("current/satoru_ezflash.gba", "satoru_ezflash.gba"),
-         ("current/satoru_supercard.gba", "satoru_supercard.gba")],
+         ("current/satoru_supercard.gba", "satoru_supercard.gba"),
+         ("current/satoru_superfw.gba", "satoru_superfw.gba")],
         [("satoru/src/minilzo.107/COPYING", "LICENSES/minilzo-COPYING-GPL-2.0.txt"),
          ("satoru/LICENSE", "LICENSES/satoru-LICENSE-GPL-2.0.txt")],
         ["Satoru", "miniLZO (bundled in Satoru)"],
