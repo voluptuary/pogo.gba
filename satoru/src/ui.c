@@ -133,7 +133,7 @@ const fptr fnlist2[]={vblset,fpsset,sleepset,autostateset,loadaskset,autosaveset
 autodetect_speedhack,
 #endif
 changeautoborder};
-const fptr fnlist3[]={chpalette,brightset,colorset,screenset,fsrateset,fslinepalset,sgbpalnum,satoruborderset,designset};
+const fptr fnlist3[]={chpalette,brightset,colorset,screenset,fsrateset,fslinepalset,sgbpalnum,designset};
 
 const fptr fnlist4[]={
 #if SPEEDHACKS_OLD
@@ -172,7 +172,7 @@ static const u8 vals2[]={3,2,4,2,2,2,
 0,
 #endif
 2};
-static const u8 vals3[]={0,5,2,4,5,2,4,4,0};
+static const u8 vals3[]={0,5,2,4,5,2,4,0};
 static const u8 vals4[]={
 #if SPEEDHACKS_OLD
 0,
@@ -376,7 +376,7 @@ static void draw_design_list(int selected, int from, int count)
 
 void designset(void)	//text version (Merkin's Mix): the Design submenu as a list, no icon tiles
 {
-	int key, from = DESIGN_ROW(DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0), count = DESIGN_COUNT - !white_seen;
+	int key, from = DESIGN_ROW(DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0), count = DESIGN_COUNT;
 	setdarkness(16);		//black behind the list, also while a preview of the game was fading
 	selected = from;
 	draw_design_list(selected, from, count);
@@ -388,8 +388,6 @@ void designset(void)	//text version (Merkin's Mix): the Design submenu as a list
 			selected = (selected + (key & UP ? count - 1 : 1)) % count;
 			DESIGN_SET(DESIGN_ROW(selected));
 			draw_design_list(selected, from, count);
-			if ((g_satoru_border & 3) == 3)
-				satoru_border_load();	//the Satoru border, if it shows: the design's own
 			waitframe();	//(does not wait: the vblank it has come to is this one, and getmenuinput waits for the next)
 		}
 	} while (!(key & (A_BTN + B_BTN + R_BTN + L_BTN)));
@@ -399,8 +397,6 @@ void designset(void)	//text version (Merkin's Mix): the Design submenu as a list
 		DESIGN_SET(DESIGN_ROW(selected));
 		draw_design_list(selected, from, count);
 	}
-	if ((g_satoru_border & 3) == 3)
-		satoru_border_load();	//the Satoru border, if it shows: the design's own
 	while (key & (B_BTN + L_BTN + R_BTN))
 	{
 		waitframe();		//(polling REG_P1 too fast seems to cause problems)
@@ -759,7 +755,7 @@ EWRAM_BSS u8 fs_linepal_off;	//full screen: 1 = no per-line palettes (fullscreen
 //The menu's design (Display > Design): the colours of the icon tiles, texts, menu tiles and the 3D
 //logo, 160 bytes each in designs.bin (tools/menuicons/make_designs.py, same order as the names)
 extern const u8 designs_bin[];
-const char *const design_names[DESIGN_COUNT] = {"Satoru", "Berry", "Indigo", "Glacier", "Arctic", "Lime", "Sunset", "Onyx", "Gold", "Classic", "Easteregg", "Christmas"};
+const char *const design_names[DESIGN_COUNT] = {"Satoru", "Berry", "Indigo", "Glacier", "Arctic", "Lime", "Sunset", "Onyx", "Gold", "Classic", "Easteregg"};
 const u8 *design_colours(void)	//icon palettes (64 bytes), font palettes (64), 3D logo palette (32)
 {
 	int d = DESIGN_NOW;
@@ -900,7 +896,6 @@ void drawui3()
 	print_2(L->fsrate,fsratetxt[fs_rate]);
 	print_2(L->fslinepal,L->onoff[!fs_linepal_off]);
 	print_2(L->sgbpalnum,palnumtxt[sgb_palette_number]);
-	print_2(L->satoruborder,g_satoru_border&1 ? palnumtxt[BORDER_NOW+1] : L->onoff[0]);
 	print_2(L->design,design_names[DESIGN_NOW < DESIGN_COUNT ? DESIGN_NOW : 0]);
 }
 
@@ -1772,21 +1767,6 @@ void timermode()
 void changeautoborder()
 {
 	auto_border=!auto_border;
-}
-//Satoru border (satoruborder.c) around the picture of games without an SGB border of their own: off or
-//one of the design's three. On shows it at once (the menu's way out moves it in), off empties it if it is the one shown
-void satoruborderset()
-{
-	int n = ((g_satoru_border & 1 ? BORDER_NOW + 1 : 0) + 1) & 3;	//(0 off, 1-3)
-	g_satoru_border = (g_satoru_border & ~1) | (n != 0);
-	if (n)
-	{
-		BORDER_SET(n - 1);
-		if (!(ui_border_visible & 2) || (g_satoru_border & 2))	//no border, or ours (emptied)
-			satoru_border_load();
-	}
-	else if (g_satoru_border & 2)
-		satoru_border_clear();	//(still "shown": ours, emptied)
 }
 //EWRAM with 1 wait state instead of 2: a few % faster (Satoru keeps its per-line buffers there),
 //but the GBA Micro and the DS crash with it. Not saved, so a power cycle always undoes it.

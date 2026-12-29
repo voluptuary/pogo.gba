@@ -162,7 +162,7 @@ CFILES		:=	$(filter-out fsblink.c,$(CFILES))	# (behind the others, see OFILES)
 CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
 SFILES		:=	all.s
 DATA1		:=	font.lz77
-DATA2		:=	designs.bin borders.bin titles.bin plates.bin cheatdb.bin xmas.bin xmaspal.bin
+DATA2		:=	designs.bin cheatdb.bin
 DATA3		:=	#../satoru_mb.gba
 
 #---------------------------------------------------------------------------------
