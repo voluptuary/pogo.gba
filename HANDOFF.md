@@ -2,7 +2,9 @@
 
 When the owner says "Read AGENTS.md," treat it as the kickoff: read `AGENTS.md`, this file, `PROGRESS.md`, `WORKSPACE.md`; then `git status --short --branch` and `git log -5 --oneline`. Resume `PROGRESS.md` §1 without re-asking for context; reconcile stale state with the checkout.
 
-## Current checkpoint (2026-12-31)
+## Current checkpoint (2027-01-01)
+
+- **2600 GBA unpublished candidate** `dist/a26.gba` (`99b891f9…`). CPU fetch and dispatch changes saved 3.17–3.93% of modeled cycles in four matched Flappy cases. Six-profile handoff passed on the candidate and v1.0.0. See `PROGRESS.md` §1 for settings and limits. Physical testing pending. `current/a26.gba` and the build-all hash remain at published v1.0.0.
 
 - **Satoru v2.0a Merkin's Mix published (2026-12-31):** upstream Satoru v2.0a (`d8bdf57ebc8e83190527213191dbe62497405194`) subtree-merged into `satoru/` (`23ef74cc`, upstream commits remain ancestors; CR-stripped stages, 3 conflict blocks). Merkin's Mix kept (text menu, ezflash/supercard/superfw variants, CHEATS/RTC overrides, stripped assets/borders/xmas, refreshed ROM-name patch); `directsave.o` + DS flags cover all three `SLOW_ROM_CART` lanes; footer `Satoru v2.0a`. Owner confirmed the hardware test passed (details not recorded). Pre-publish from the exact tagged sources: `build-all-plugins.sh` all-ten byte-identical + budgets PASS, both-lane boot tests PASS (Chis ×3 builds, EZ Omega DE ezflash), dmg-acid2 capture byte-identical to the previous v2.0 build. Published as [`Satoru v2.0a Merkin's Mix`](https://github.com/voluptuary/pogo.gba/releases/tag/v2.0a) (tag `v2.0a` → `1fba6f46`, asset `satoru-v2.0a.zip` `05297ed6…50cda`, download byte-verified against `current/`); old `v2.0` release + remote tag deleted. Savestate round-trip test still fails identically with the previous v2.0 binary (known open item, not a regression). Details in `PROGRESS.md` §1.
 

@@ -125,6 +125,8 @@ void __attribute__((section(".iwram"))) mainloop()
 	SP = 0xFF;
 	while (1) {
 	  int next_beam_offset;
+	  BYTE scratch[3];
+	  const BYTE *instruction;
 //	  keyboard();
 	  next_beam_offset = beam_offset + (int)clkcount * 3;
 	  /* Most instructions finish before the next beam edge. */
@@ -145,7 +147,8 @@ void __attribute__((section(".iwram"))) mainloop()
 	    }
 	  }
 	//  if (app_data.debug) x_loop();
-	  b=fetch_exec_byte(PC);	/* opcode fetch can trigger a bankswitch */
+	  instruction = fetch_instruction(PC, scratch);
+	  b = instruction[0];
 
 switch (b) {
 case 0:
@@ -164,7 +167,7 @@ break;
 
 case 1:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
 	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1 + XR));
 	PC += 2;
 
@@ -179,7 +182,7 @@ break;
 
 case 5:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
 	register unsigned src=LOAD_ZERO(p1);
 	PC += 2;
 
@@ -223,7 +226,7 @@ break;
 
 case 9:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
 	register unsigned src=p1;
 	PC += 2;
 
@@ -254,7 +257,7 @@ break;
 
 case 13:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2);
 	PC += 3;
 
@@ -269,7 +272,7 @@ break;
 
 case 14:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
     register unsigned src=LOAD(p2);
     PC += 3;
 
@@ -287,7 +290,7 @@ break;
 case 16:
 /*  BPL,    RELATIVE */
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
 	register unsigned src=p1;
 	register BYTE hb;
 
@@ -312,7 +315,7 @@ break;
 case 17:
 /* ORA,    INDIRECT_Y */
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
 	register ADDRESS p2 = LOAD_ZERO_ADDR(p1);
 	register unsigned src=LOAD(p2 + YR);
 	PC += 2;
@@ -335,7 +338,7 @@ break;
 
 case 21:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1 + XR);
     PC += 2;
 
@@ -350,7 +353,7 @@ break;
 
 case 22:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1 + XR);
 	PC += 2;
 
@@ -378,7 +381,7 @@ break;
 case 25:
 /*  ORA,    ABSOLUTE_Y */
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + YR);
     PC += 3;
 
@@ -401,7 +404,7 @@ break;
 case 29:
 /*   ORA,    ABSOLUTE_X */
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + XR);
     PC += 3;
 
@@ -423,7 +426,7 @@ break;
 
 case 30:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + XR);
     PC += 3;
 
@@ -440,7 +443,7 @@ break;
 
 case 32:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
     register unsigned src=p2;
     PC += 3;
 		   /* Jump to subroutine. */
@@ -455,7 +458,7 @@ break;
 
 case 33:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
 	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1 + XR));
     PC += 2;
 
@@ -470,7 +473,7 @@ break;
 
 case 36:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1);
     PC += 2;
 
@@ -484,7 +487,7 @@ break;
 
 case 37:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1);
     PC += 2;
 
@@ -499,7 +502,7 @@ break;
 
 case 38:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1);
     PC += 2;
 
@@ -531,7 +534,7 @@ break;
 
 case 41:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=p1;
     PC += 2;
 
@@ -564,7 +567,7 @@ break;
 
 case 44:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2);
     PC += 3;
 
@@ -578,7 +581,7 @@ break;
 
 case 45:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2);
     PC += 3;
 
@@ -593,7 +596,7 @@ break;
 
 case 46:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2);
     PC += 3;
 
@@ -613,7 +616,7 @@ break;
 case 48:
 /*   BMI,    RELATIVE */
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=p1;
     register BYTE hb;
     PC += 2;
@@ -638,7 +641,7 @@ break;
 case 49:
 /*  AND,    INDIRECT_Y*/
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register ADDRESS p2 = LOAD_ZERO_ADDR(p1);
 	register unsigned src=LOAD(p2 + YR);
     PC += 2;
@@ -660,7 +663,7 @@ break;
 
 case 53:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1 + XR);
     PC += 2;
 
@@ -675,7 +678,7 @@ break;
 
 case 54:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1 + XR);
     PC += 2;
 
@@ -705,7 +708,7 @@ break;
 case 57:
 /*  AND,    ABSOLUTE_Y */
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + YR);
     PC += 3;
     if( pagetest(p2,YR))
@@ -726,7 +729,7 @@ break;
 case 61:
 /*   AND,    ABSOLUTE_X */
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + XR);
     PC += 3;
     if( pagetest(p2,XR))
@@ -746,7 +749,7 @@ break;
 
 case 62:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + XR);
     PC += 3;
 
@@ -787,7 +790,7 @@ break;
 
 case 65:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
 	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1 + XR));
     PC += 2;
 
@@ -802,7 +805,7 @@ break;
 
 case 69:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1);
     PC += 2;
 
@@ -817,7 +820,7 @@ break;
 
 case 70:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1);
     PC += 2;
 
@@ -849,7 +852,7 @@ break;
 
 case 73:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=p1;
     PC += 2;
 
@@ -880,7 +883,7 @@ break;
 
 case 76:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
     register unsigned src=p2;
     PC += 3;
 
@@ -892,7 +895,7 @@ break;
 
 case 77:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2);
     PC += 3;
 
@@ -907,7 +910,7 @@ break;
 
 case 78:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2);
     PC += 3;
 
@@ -925,7 +928,7 @@ break;
 case 80:
 /*   BVC,    RELATIVE */
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=p1;
     register BYTE hb;
     PC += 2;
@@ -950,7 +953,7 @@ break;
 case 81:
 /* EOR,    INDIRECT_Y */
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register p2=LOAD_ZERO_ADDR(p1);
 	register unsigned src=LOAD(p2 + YR);
     PC += 2;
@@ -972,7 +975,7 @@ break;
 
 case 85:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1 + XR);
     PC += 2;
 
@@ -987,7 +990,7 @@ break;
 
 case 86:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1 + XR);
     PC += 2;
 
@@ -1015,7 +1018,7 @@ break;
 case 89:
 /*  EOR,    ABSOLUTE_Y */
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + YR);
     PC += 3;
     if( pagetest(p2,YR))
@@ -1037,7 +1040,7 @@ break;
 case 93:
 /*  EOR,    ABSOLUTE_X */
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + XR);
     PC += 3;
     if( pagetest(p2,XR))
@@ -1058,7 +1061,7 @@ break;
 
 case 94:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + XR);
     PC += 3;
 
@@ -1094,7 +1097,7 @@ break;
 
 case 97:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
 	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1 + XR));
     register unsigned int temp = src + AC + (IF_CARRY() ? 1 : 0);    PC += 2;
 
@@ -1132,7 +1135,7 @@ break;
 
 case 101:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1);
     register unsigned int temp = src + AC + (IF_CARRY() ? 1 : 0);    PC += 2;
 
@@ -1170,7 +1173,7 @@ break;
 
 case 102:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1);
     PC += 2;
 
@@ -1206,7 +1209,7 @@ break;
 
 case 105:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=p1;
     register unsigned int temp = src + AC + (IF_CARRY() ? 1 : 0);    PC += 2;
 
@@ -1262,7 +1265,7 @@ break;
 
 case 108:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
     /* NMOS 6507 page-wrap bug: the high byte comes from the same page. */
     register unsigned src=LOADEXEC(p2) | (LOADEXEC((p2 & 0xff00) | ((p2 + 1) & 0xff)) << 8);
     PC += 3;
@@ -1275,7 +1278,7 @@ break;
 
 case 109:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2);
     register unsigned int temp = src + AC + (IF_CARRY() ? 1 : 0);    PC += 3;
 
@@ -1313,7 +1316,7 @@ break;
 
 case 110:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2);
     PC += 3;
 
@@ -1333,7 +1336,7 @@ break;
 case 112:
 /*   BVS,    RELATIVE */
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=p1;
     register BYTE hb;
     PC += 2;
@@ -1357,7 +1360,7 @@ break;
 
 case 113:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register ADDRESS p2=LOAD_ZERO_ADDR(p1);
 	register unsigned src=LOAD(p2 + YR);
     register unsigned int temp = src + AC + (IF_CARRY() ? 1 : 0);    PC += 2;
@@ -1402,7 +1405,7 @@ break;
 
 case 117:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1 + XR);
     register unsigned int temp = src + AC + (IF_CARRY() ? 1 : 0);    PC += 2;
 
@@ -1440,7 +1443,7 @@ break;
 
 case 118:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1 + XR);
     PC += 2;
 
@@ -1470,7 +1473,7 @@ break;
 case 121:
 /*   ADC,    ABSOLUTE_Y */
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + YR);
     register unsigned int temp = src + AC + (IF_CARRY() ? 1 : 0);    PC += 3;
 
@@ -1515,7 +1518,7 @@ break;
 case 125:
 /*  ADC,    ABSOLUTE_X */
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + XR);
     register unsigned int temp = src + AC + (IF_CARRY() ? 1 : 0);    PC += 3;
 
@@ -1559,7 +1562,7 @@ break;
 
 case 126:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + XR);
     PC += 3;
 
@@ -1578,7 +1581,7 @@ break;
 
 case 129:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=AC;
     PC += 2;
 
@@ -1591,7 +1594,7 @@ break;
 case 132:
 /*  STY,    ZERO_PAGE */
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=YR;
 
     clkcount = 3;
@@ -1610,7 +1613,7 @@ break;
  case 133:
 /*   STA,    ZERO_PAGE */
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=AC;
 
     clkcount = 3;
@@ -1629,7 +1632,7 @@ break;
 case 134:
 /*  STX,    ZERO_PAGE */
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=XR;
 
     clkcount = 3;
@@ -1672,7 +1675,7 @@ break;
 case 140:
 /*  STY,    ABSOLUTE */
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
     register unsigned src=YR;
     PC += 3;
 
@@ -1686,7 +1689,7 @@ break;
 case 141:
 /*  STA,    ABSOLUTE */
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
     register unsigned src=AC;
     PC += 3;
 
@@ -1700,7 +1703,7 @@ break;
 case 142:
 /*  STA,    ABSOLUTE */
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
     register unsigned src=XR;
     PC += 3;
 
@@ -1714,7 +1717,7 @@ break;
 case 144:
 /*  BCC,    RELATIVE */
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register hb;
     register unsigned src=p1;
     PC += 2;
@@ -1738,7 +1741,7 @@ break;
 
 case 145:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=AC;
     PC += 2;
 
@@ -1750,7 +1753,7 @@ break;
 
 case 148:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=YR;
     PC += 2;
 
@@ -1763,7 +1766,7 @@ break;
 case 149:
 /*  STA,    ZERO_PAGE_X */
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=AC;
     clkcount = 4;
     PC += 2;
@@ -1777,7 +1780,7 @@ break;
 
 case 150:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=XR;
     PC += 2;
 
@@ -1802,7 +1805,7 @@ break;
 
 case 153:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=AC;
     PC += 3;
 
@@ -1825,7 +1828,7 @@ break;
 
 case 157:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
     register unsigned src=AC;
     PC += 3;
 
@@ -1837,7 +1840,7 @@ break;
 
 case 160:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=p1;
     PC += 2;
 
@@ -1851,7 +1854,7 @@ break;
 
 case 161:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
 	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1 + XR));
     PC += 2;
 
@@ -1865,7 +1868,7 @@ break;
 
 case 162:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=p1;
     PC += 2;
 
@@ -1879,7 +1882,7 @@ break;
 
 case 164:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1);
     PC += 2;
 
@@ -1893,7 +1896,7 @@ break;
 
 case 165:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
 
 	if (p1 >= 0x80)
 		AC = theRam[p1 & 0x7f];
@@ -1912,7 +1915,7 @@ break;
 case 166:
 /*	LDX,   ZERO_PAGE*/
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
 	XR=LOAD_ZERO(p1);
 
 	clkcount = 3;
@@ -1939,7 +1942,7 @@ break;
 
 case 169:
 {
-	AC=LOADEXEC(PC+1);
+	AC=instruction[1];
 	PC+=2;
 	SET_SIGN(AC);
 	SET_ZERO(AC);
@@ -1961,7 +1964,7 @@ break;
 
 case 172:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2);
     PC += 3;
 
@@ -1975,7 +1978,7 @@ break;
 
 case 173: /* LDA absolute */
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
     register unsigned src;
 	clkcount=4;
 	src=LOAD(p2);
@@ -1991,7 +1994,7 @@ break;
 
 case 174:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2);
     PC += 3;
 
@@ -2006,7 +2009,7 @@ break;
 case 176:
 /*   BCS,    RELATIVE */
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=p1;
     register BYTE hb;
     PC += 2;
@@ -2031,7 +2034,7 @@ break;
 case 177:
 /*   LDA,    INDIRECT_Y */
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register ADDRESS p2 = LOAD_ZERO_ADDR(p1);
 	register unsigned src=LOAD(p2 + YR);
     PC += 2;
@@ -2053,7 +2056,7 @@ break;
 
 case 180:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1 + XR);
     PC += 2;
 
@@ -2067,7 +2070,7 @@ break;
 
 case 181:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1 + XR);
     PC += 2;
 
@@ -2081,7 +2084,7 @@ break;
 
 case 182:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1 + YR);
     PC += 2;
 
@@ -2105,7 +2108,7 @@ break;
 
 case 185:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + YR);
     PC += 3;
     if( pagetest(p2,YR))
@@ -2139,7 +2142,7 @@ break;
 case 188:
 /*   LDY,    ABSOLUTE_X */
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + XR);
 	PC += 3;
     if( pagetest(p2,XR))
@@ -2161,7 +2164,7 @@ break;
 case 189:
 /*  LDA,    ABSOLUTE_X */
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + XR);
     PC += 3;
 
@@ -2183,7 +2186,7 @@ break;
 case 190:
 /*   LDX,    ABSOLUTE_Y */
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + YR);
     PC += 3;
     if( pagetest(p2,YR))
@@ -2203,7 +2206,7 @@ break;
 
 case 192:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=p1;
     PC += 2;
 
@@ -2218,7 +2221,7 @@ break;
 
 case 193:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
 	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1 + XR));
 	PC += 2;
 
@@ -2233,7 +2236,7 @@ break;
 
 case 196:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1);
     PC += 2;
 
@@ -2248,7 +2251,7 @@ break;
 
 case 197:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
 	register unsigned src=LOAD_ZERO(p1);
 	PC += 2;
 
@@ -2263,7 +2266,7 @@ break;
 
 case 198:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
 	register unsigned src=LOAD_ZERO(p1);
     PC += 2;
 
@@ -2290,7 +2293,7 @@ break;
 
 case 201:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
 	register unsigned src=p1;
 	PC += 2;
 
@@ -2316,7 +2319,7 @@ break;
 
 case 204:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2);
     PC += 3;
 
@@ -2331,7 +2334,7 @@ break;
 
 case 205:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2);
     PC += 3;
 
@@ -2346,7 +2349,7 @@ break;
 
 case 206:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2);
     PC += 3;
 
@@ -2362,7 +2365,7 @@ break;
 case 208:
 /*  BNE,    RELATIVE */
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=p1;
     register BYTE hb;
     PC += 2;
@@ -2387,7 +2390,7 @@ break;
 case 209:
 /*   CMP,    INDIRECT_Y */
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register ADDRESS p2=LOAD_ZERO_ADDR(p1);
 	register unsigned src=LOAD(p2 + YR);
     PC += 2;
@@ -2408,7 +2411,7 @@ break;
 
 case 213:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1 + XR);
     PC += 2;
 
@@ -2423,7 +2426,7 @@ break;
 
 case 214:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
 	register unsigned src=LOAD_ZERO(p1 + XR);
     PC += 2;
 
@@ -2449,7 +2452,7 @@ break;
 case 217:
 /*   CMP,    ABSOLUTE_Y */
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + YR);
     PC += 3;
     if( pagetest(p2,YR))
@@ -2470,7 +2473,7 @@ break;
 case 221:
 /*   CMP,    ABSOLUTE_X */
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + XR);
     PC += 3;
     if( pagetest(p2,XR))
@@ -2490,7 +2493,7 @@ break;
 
 case 222:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + XR);
     PC += 3;
 
@@ -2505,7 +2508,7 @@ break;
 
 case 224:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=p1;
     PC += 2;
 
@@ -2520,7 +2523,7 @@ break;
 
 case 225:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
 	register unsigned src=LOAD(LOAD_ZERO_ADDR(p1 + XR));
     register unsigned int temp = AC - src - (IF_CARRY() ? 0 : 1);    PC += 2;
 
@@ -2549,7 +2552,7 @@ break;
 
 case 228:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1);
     PC += 2;
 
@@ -2564,7 +2567,7 @@ break;
 
 case 229:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1);
     register unsigned int temp = AC - src - (IF_CARRY() ? 0 : 1);    PC += 2;
 
@@ -2593,7 +2596,7 @@ break;
 
 case 230:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=LOAD_ZERO(p1);
 	PC += 2;
 
@@ -2620,7 +2623,7 @@ break;
 case 233:
 /*  SBC,    IMMEDIATE */
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=p1;
     register unsigned int temp = AC - src - (IF_CARRY() ? 0 : 1);    PC += 2;
 
@@ -2673,7 +2676,7 @@ break;
 
 case 236:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2);
 	PC += 3;
 
@@ -2688,7 +2691,7 @@ break;
 
 case 237:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2);
     register unsigned int temp = AC - src - (IF_CARRY() ? 0 : 1);    PC += 3;
 
@@ -2717,7 +2720,7 @@ break;
 
 case 238:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2);
 	PC += 3;
 
@@ -2733,7 +2736,7 @@ break;
 case 240:
 /*   BEQ,    RELATIVE */
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register unsigned src=p1;
     register BYTE hb;
     PC += 2;
@@ -2757,7 +2760,7 @@ break;
 
 case 241:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
     register ADDRESS p2=LOAD_ZERO_ADDR(p1);
 	register unsigned src=LOAD(p2 + YR);
     register unsigned int temp = AC - src - (IF_CARRY() ? 0 : 1);    PC += 2;
@@ -2794,7 +2797,7 @@ break;
 
 case 245:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
 	register unsigned src=LOAD_ZERO(p1 + XR);
     register unsigned int temp = AC - src - (IF_CARRY() ? 0 : 1);    PC += 2;
 
@@ -2823,7 +2826,7 @@ break;
 
 case 246:
 {
-	register p1 = LOADEXEC(PC+1);
+	register p1 = instruction[1];
 	register unsigned src=LOAD_ZERO(p1 + XR);
 	PC += 2;
 
@@ -2848,7 +2851,7 @@ break;
 case 249:
 /*  SBC,    ABSOLUTE_Y */
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + YR);
     register unsigned int temp = AC - src - (IF_CARRY() ? 0 : 1);    PC += 3;
 
@@ -2885,7 +2888,7 @@ break;
 case 253:
 /*   SBC,    ABSOLUTE_X */
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + XR);
     register unsigned int temp = AC - src - (IF_CARRY() ? 0 : 1);    PC += 3;
 
@@ -2921,7 +2924,7 @@ break;
 
 case 254:
 {
-	register p2 = load_abs_addr;
+	register p2 = LOHI(instruction[1], instruction[2]);
 	register unsigned src=LOAD(p2 + XR);
     PC += 3;
 

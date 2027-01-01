@@ -29,18 +29,18 @@ static inline BYTE fast_exec_read(ADDRESS a) {
 	return (a & 0x1000) ? theRom[a & 0xfff] : theRam[a & 0x7f];
 }
 
-/* Opcode fetch: fetches at bankswitch hotspots switch banks first (the
- * canonical JMP $FFF9 trampoline relies on this); the byte then comes
- * from the newly selected bank. Only the PC fetch sites use this, so
- * the IWRAM mainloop does not grow a check at every LOADEXEC site. */
-static inline BYTE fetch_exec_byte(ADDRESS a) {
-	/* Put the 13-bit bus address at the top of a word. Flipping A12
-	 * puts regular ROM below the hotspot range, then RAM mirrors.
-	 * $FE0 shifted left 19 is the first excluded offset. */
+/* The ordinary cart path has room for the longest instruction, even
+ * at $FDF. Operand reads use the active bank without switching. For
+ * RAM mirrors and hotspots, decode each byte separately so a fetch
+ * can switch banks first and operands can wrap across a bus boundary. */
+static inline const BYTE *fetch_instruction(ADDRESS a, BYTE scratch[3]) {
 	unsigned bus = ((unsigned)a << 19) ^ 0x80000000u;
 	if (__builtin_expect(bus < 0x7f000000u, 1))
-		return theRom[bus >> 19];
-	return (a & 0x1000) ? hotspot_fetch(a & 0xfff) : theRam[a & 0x7f];
+		return theRom + (bus >> 19);
+	scratch[0] = (a & 0x1000) ? hotspot_fetch(a & 0xfff) : theRam[a & 0x7f];
+	scratch[1] = fast_exec_read(a + 1);
+	scratch[2] = fast_exec_read(a + 2);
+	return scratch;
 }
 #define LOADEXEC(a)      	fast_exec_read(a)
 #define DLOAD(a)                dbgRead(a)

@@ -1,10 +1,16 @@
 # Current state and next actions
 
-**Updated:** 2026-12-31 · **Branch:** `main`
+**Updated:** 2027-01-01 · **Branch:** `main`
 
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+### 2600 GBA CPU fetch and dispatch (2027-01-01)
+
+- Initial `scripts/verify-atari-handoff.py --skip-build` failed EZ DE/Omega/Blue (5/5/9 high-IWRAM samples). The smaller binary moved hot code below the fixed cutoff. The observer now resolves the exact CPU loop from each ELF and keeps the 100-sample minimum. Both builds passed all six FAT32 launches with storage OK (EZ counts 705/736/682 → 643/677/669). No card model changes. Separate 4 GiB exFAT qualification not rerun.
+- Unpublished `dist/a26.gba` SHA-256 `99b891f921f9fb063a0d04c6a007785d899e0e6321d949c25cdccb6f2857cf51`. Ordinary ROM instructions reuse the opcode pointer for operands. RAM and hotspot instructions preserve individual address wrapping and switch order. ASan/UBSan host comparison of old and new fetch helpers matched all 65,536 PCs (three bytes and switch count with a bank-changing stub). Non-LTO builds move the 1,024-byte CPU switch table into IWRAM. Build, baseline and SD verification passed. Size 58,068 → 54,724 bytes, stack headroom 724 → 3,044 bytes.
+- Compared with v1.0.0 `af4aff4a…` using `scripts/run-atari-performance-matrix.sh`, Flappy, Chis 8.5.0, Mode 3, `POGO_STEP_ATARI_GATE=1 A26_MATRIX_BSCREEN_SYMBOL=1 A26_MATRIX_START_PC=0xF9F9 A26_MATRIX_START_CLK=182308 A26_MATRIX_STOP_PC=0xF9F9 A26_MATRIX_STOP_CLK=799673`. TV10 → 41 observed clocks 182377 → 799742. Three identical repeats per side per case, matching state, video, capture and zero load failures. mGBA cycles for PSG Normal scaled 38,753,318 → 37,490,703 (−3.26%), native 39,761,160 → 38,498,766 (−3.17%), Turbo scaled 32,109,984 → 30,847,443 (−3.93%), PCM Normal scaled 38,880,627 → 37,615,445 (−3.25%). PSG active but silent on both builds, PCM non-silent. Physical timing, input latency, audio sync, other games and PocketNES parity UNVERIFIED.
+
 ### Satoru v2.0a release (2026-12-31)
 
 - Subtree-merged upstream Satoru `v2.0a` (`d8bdf57ebc8e83190527213191dbe62497405194`, 2026-12-30) into `satoru/` (`git merge -s subtree --no-ff`, merge commit `23ef74cc`, on top of the v2.0 import `ffa4229b`); upstream commits remain ancestors. Upstream blobs are CRLF vs our LF, so stages were CR-stripped before `git merge-file` — only three real conflict blocks remained (Makefile ×2, `ui.c` ×1). Deleted-in-HEAD upstream docs/tools stay deleted (`AGENTS.md`, `BUILDING.md`, `RELEASE_NOTES.md`, README translations, `docs/`, `tools/` incl. `multipatcher/directsave*.go`).
