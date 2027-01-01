@@ -11,9 +11,16 @@ This covers the loader's tolerance of 4-byte-rounded compressed sizes: a
 state whose LZO stream is not a multiple of 4 bytes used to be rejected
 silently (lzo1x_decompress_safe returns LZO_E_INPUT_NOT_CONSUMED for the
 padding), so quickload did nothing.
+
+Upstream v1.20 made the R+Select / R+Start quick keys opt-in (off in a new
+config), and SuperFW erases GBA SRAM when the selected ROM has no .sav file.
+Both runs therefore stage a minimal Satoru SRAM chain as
+/SYSTEM/SAVER/gb-state-test.sav with both quick keys enabled in its CONFIG
+entry; SuperFW loads it into SRAM before launching Satoru.
 """
 import os
 import re
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -30,6 +37,21 @@ QUICKLOAD = "3600-3615:0x100,3605-3608:0x8"
 REPLAY_START = 3650
 REPLAY_FRAMES = 50
 REFERENCE_SEARCH = (2850, 2990)
+ROM_NAME = "gb-state-test.gb"
+SAVE_NAME = Path(ROM_NAME).with_suffix(".sav").name
+
+
+def quickkey_save_image():
+    """Satoru SRAM chain: STATEID + one CONFIG entry with both quick keys on."""
+    # configdata.reserved4: "CFG\0", 26 RTC bytes, one spare byte, then
+    # reserved4[31] where bit 7 is the quick-load key (ui.h QUICKKEY_ON(1)).
+    reserved4 = b"CFG\0" + b"\0" * 26 + b"\0" + b"\x80"
+    config = (struct.pack("<HH", 160, 2) +  # sizeof(configdata), CONFIGSAVE
+              bytes([0x02, 0, 0, 0]) +      # display: bit 1 = quick-save key
+              struct.pack("<II", 0, 0) +    # sram_checksum, zero
+              reserved4 + bytes(160 - 48))
+    return (struct.pack("<I", 0x57A731D8) + config +
+            bytes(0x8000 - 4 - len(config)))
 
 
 def run(label, frames, taps):
@@ -40,7 +62,13 @@ def run(label, frames, taps):
                    cwd=ROOT, check=True, stdout=subprocess.DEVNULL,
                    env={**os.environ, "PLUGIN_NAME": "gb",
                         "PLUGIN_GBA": str(PLUGIN),
-                        "PLUGIN_ROM": str(OUT / "gb-state-test.gb")})
+                        "PLUGIN_ROM": str(OUT / ROM_NAME)})
+    seed = OUT / SAVE_NAME
+    seed.write_bytes(quickkey_save_image())
+    subprocess.run(["mcopy", "-i", str(image), str(seed),
+                    f"::/SYSTEM/SAVER/{SAVE_NAME}"],
+                   cwd=ROOT, check=True,
+                   env={**os.environ, "MTOOLS_SKIP_CHECK": "1"})
     env = {**os.environ, "POGO_SUPERCARD_BOARD": "chis",
            "POGO_FRAME_HASH_FILE": str(hashes)}
     with log.open("w") as stream:
@@ -62,7 +90,7 @@ def main():
             raise SystemExit(f"missing {path}")
     OUT.mkdir(parents=True, exist_ok=True)
     subprocess.run([sys.executable, "test-roms/make_gb_state_test.py",
-                    str(OUT / "gb-state-test.gb")],
+                    str(OUT / ROM_NAME)],
                    cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
 
     reference = run("reference", 3000, f"{LAUNCH},{QUICKSAVE}")
