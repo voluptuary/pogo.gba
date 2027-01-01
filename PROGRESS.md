@@ -5,6 +5,10 @@
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+### Repository cleanup (2027-01-01)
+
+- Full ignored-file cleanup removed all generated/scratch data: build outputs, `.o`/`.gba`/`.elf`/`.map` files, logs, SD images, plugin build dirs, `.vscode/`, `dist/`, `work/`, `hardware-test/`, `harnesses/third_party/mgba`, and the nested ignored vendor/history clones (`work/maxmod`, `work/libgba`, `work/mgba-upstream`, `work/relnotes-audit`, `harnesses/third_party/dssmm`). Tracked files, `current/` release binaries, and history remain; offline inputs can be restored with the offline setup scripts.
+
 ### 2600 GBA v1.1.0 published (2027-01-01)
 
 - Owner confirmed the hardware pass for `a53ae534…` and explicitly waived retesting only the two verified label bytes. Rebuilt from bare tag `1.1.0` (`1155f4b4`) in a fresh source-only directory. Compared with the hardware-tested image, only bytes 25,617 and 25,819 (one-based) changed from ASCII 0 to 1. Menu and About captures show 1.1.0. Physical retest of the relabeled binary UNVERIFIED.
