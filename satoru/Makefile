@@ -47,8 +47,8 @@ include $(DEVKITARM)/gba_rules
 # VARIANT selects a flash cart build: ezo (EZ-Flash Omega), ezode (Omega Definitive Edition), everdrive
 # (EverDrive GBA: clock always on), everdrive_tilt (experimental: the same, and the EverDrive GBA
 # Pro's tilt sensor for the MBC7 games; not tested on hardware), superchis (SuperChis / SuperCard with SuperFW:
-# the standard build, clock detected, but the ROM wait states stay as they are:
-# SLOW_ROM_CART), rumble (rumble also on GPIO pin 3) or
+# the standard build, clock detected, but the ROM wait states stay as they are, with prefetch, saves go to
+# the SD card with SuperFW's Direct-Save, and it leaves with the SuperCard's steps only: SLOW_ROM_CART), rumble (rumble also on GPIO pin 3) or
 # batteryless_carts (repro carts without a save battery: SRAM kept in the flash ROM, batteryless.c;
 # only this build has that code)
 #---------------------------------------------------------------------------------
@@ -93,8 +93,9 @@ VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD -DEZFLASH_DE_BUILD=1 -DRUMBLE_GPIO_BUILD=1
 else ifeq ($(VARIANT),supercard)
 # SuperCard SDRAM cannot run at the fast ROM wait states rom_speed() (main.c)
 # tests for; upstream's superchis variant sets the same define. Without it the
-# build white-screen-hangs on SuperChis hardware.
-VARIANTDEFS	:=	-DSLOW_ROM_CART=1
+# build white-screen-hangs on SuperChis hardware. Direct-Save and the mend
+# defaults follow SLOW_ROM_CART (config.h), as on superchis.
+VARIANTDEFS	:=	-DSLOW_ROM_CART=1 $(if $(DS_BACKGROUND),-DDS_BACKGROUND=$(DS_BACKGROUND)) $(if $(DS_MEND),-DDS_MEND=$(DS_MEND))
 else ifeq ($(VARIANT),ezo)
 VARIANTDEFS	:=	-DEZFLASH_OMEGA_BUILD
 else ifeq ($(VARIANT),ezode)
@@ -104,10 +105,10 @@ VARIANTDEFS	:=	-DRTC_ALWAYS_ON=1
 else ifeq ($(VARIANT),everdrive_tilt)
 VARIANTDEFS	:=	-DRTC_ALWAYS_ON=1 -DEVERDRIVE_TILT=1
 else ifeq ($(VARIANT),superchis)
-VARIANTDEFS	:=	-DSLOW_ROM_CART=1
+VARIANTDEFS	:=	-DSLOW_ROM_CART=1 $(if $(DS_BACKGROUND),-DDS_BACKGROUND=$(DS_BACKGROUND)) $(if $(DS_MEND),-DDS_MEND=$(DS_MEND))	# (config.h; DS_BACKGROUND=0: the game stands still while it is saved)
 else ifeq ($(VARIANT),superfw)
 # SuperFW SD/Lite lane: SuperCard-family wait states, no cheat DB/menu.
-VARIANTDEFS	:=	-DSLOW_ROM_CART=1
+VARIANTDEFS	:=	-DSLOW_ROM_CART=1 $(if $(DS_BACKGROUND),-DDS_BACKGROUND=$(DS_BACKGROUND)) $(if $(DS_MEND),-DDS_MEND=$(DS_MEND))
 CHEATS		?=	0
 else ifeq ($(VARIANT),rumble)
 VARIANTDEFS	:=	-DRUMBLE_GPIO_BUILD=1
@@ -165,7 +166,7 @@ CFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
 ifneq ($(VARIANT),batteryless_carts)
 CFILES		:=	$(filter-out batteryless.c,$(CFILES))	# only that build has it
 endif
-CFILES		:=	$(filter-out fsblink.c,$(CFILES))	# (behind the others, see OFILES)
+CFILES		:=	$(filter-out fsblink.c directsave.c,$(CFILES))	# (behind the others, see OFILES)
 CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
 SFILES		:=	all.s
 DATA1		:=	font.lz77
@@ -190,8 +191,9 @@ else
 endif
 #---------------------------------------------------------------------------------
 
-# fsblink.o last: the veneers the linker makes in the IWRAM keep their places
-export OFILES	:= $(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(SFILES:.s=.o) $(addsuffix .o,$(DATA1) $(DATA2) $(DATA3)) fsblink.o
+# fsblink.o last, and directsave.o (only the SLOW_ROM_CART lanes have it: superchis,
+# supercard, superfw): the veneers the linker makes in the IWRAM keep their places
+export OFILES	:= $(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(SFILES:.s=.o) $(addsuffix .o,$(DATA1) $(DATA2) $(DATA3)) fsblink.o $(if $(filter superchis supercard superfw,$(VARIANT)),directsave.o)
 
 #---------------------------------------------------------------------------------
 # build a list of include paths

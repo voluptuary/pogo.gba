@@ -341,6 +341,7 @@ int enable_ram()
 #define REG_WAITCNT (*(vu16*)0x4000204)
 #define ROM_WAIT_BITS 0x401C
 #define ROM_WAIT_FAST 0x4014
+#define ROM_PREFETCH 0x4000
 int rom_fast(void)
 {
 	return (REG_WAITCNT & ROM_WAIT_BITS) == ROM_WAIT_FAST;
@@ -365,6 +366,12 @@ void rom_speed(int fast)
 	u32 (*sum)(u32 address, u32 bytes) = (u32 (*)(u32, u32))code;
 	u32 n, m, behind, slow;
 	u16 old = REG_WAITCNT;
+	#if SLOW_ROM_CART
+	//the wait states stay at 4 and 2, both ways: only the prefetch buffer comes on. SuperFW starts games
+	//with it as well, but it is off when they start through the BIOS and its logo
+	REG_WAITCNT = (old & ~ROM_WAIT_BITS) | ROM_PREFETCH;
+	return;
+	#endif
 	if (!fast)
 	{
 		REG_WAITCNT = old & ~ROM_WAIT_BITS;
@@ -539,6 +546,24 @@ void C_entry()
 			drawtext(8,"flash block for saves.",0);
 			drawtext(10,"Use fewer or smaller",0);
 			drawtext(11,"Game Boy ROMs.",0);
+			drawtext(19,SATORU_VERSION,0);
+			while (1)
+			{
+				waitframe();
+			}
+		}
+		#endif
+		#if SLOW_ROM_CART
+		if (!ds_init())		//SuperFW's Direct-Save: GBA SRAM comes from the file on the SD card
+		{
+			get_ready_to_display_text();
+			cls(3);
+			ui_x=0;
+			move_ui();
+			drawtext(7,"The save on the SD card",0);
+			drawtext(8,"can't be read.",0);
+			drawtext(10,"Turn the GBA off and",0);
+			drawtext(11,"try it again.",0);
 			drawtext(19,SATORU_VERSION,0);
 			while (1)
 			{

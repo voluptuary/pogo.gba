@@ -159,6 +159,9 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	blx_long layout_load		@the fast RAM and bank 0 as linked, while the game is set up (layout.c)
 	ldr r0,[sp,#4]			@2: the dry run got its border (main.c autoborder_end)
 	blx_long autoborder_end
+	#if LINES_OFF
+	bl_long lines_off		@(lcd.s)
+	#endif
 	ldmfd sp!,{r0,r1}
 	strb_ r1,autoborderstate
 
@@ -168,6 +171,9 @@ loadcart: @called from C:  r0=rom number, r1=emuflags
 	@bl thumbcall_r1
 	
 	blx_long findrom2
+	#if DS_MEND
+	blx_long ds_mend		@(directsave.c)
+	#endif
 	blx_long make_instant_pages
 	
 	mov r3,r0		@r0 now points to rom image

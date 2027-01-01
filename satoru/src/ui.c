@@ -437,6 +437,9 @@ void ui()
 	int savesuccess=1;
 	int usefade=1;
 
+#if DS_BACKGROUND
+	ds_menu(0);				//as soon as the first tile is to be seen all of the cart RAM is on the SD card
+#endif
 	main_ui_selection = 0;
 	ui_border_visible |= 1;			//(the full screen is not set up again meanwhile)
 	full_leave();				//full screen: the menu shows on the GBA tiles (fullscreen.s)
@@ -485,6 +488,15 @@ void ui()
 		}
 		*/
 	}
+#if SLOW_ROM_CART
+#if DS_BACKGROUND
+	int told = ds_menu(1);
+#else
+	int told = ds_all(DS_MENU);	//(as long as the cart RAM is live yet)
+#endif
+	if (told)
+		drawui1();
+#endif
 #if CARTSRAM
 	u32 work[2], now = frametotal;
 	autosave_work(work, 0);
@@ -498,6 +510,10 @@ void ui()
 	}
 #if FLASHCART
 	if (batteryless_save(1, 9))		//asks before writing the flash copy
+		drawui1();
+#endif
+#if SLOW_ROM_CART
+	if (!(told & 2) && ds_all(DS_MENU))
 		drawui1();
 #endif
 	
@@ -548,6 +564,9 @@ void ui()
 #endif
 #if FLASHCART
 	batteryless_save(1, 9);
+#endif
+#if SLOW_ROM_CART
+	ds_all(DS_MENU);
 #endif
 	scrolll(2);
 	/*
@@ -793,6 +812,12 @@ EWRAM_BSS u8 colorcorrect;	//GBC colours as the GBC's LCD shows them: 0 off, 1 o
 
 #if SPEEDHACKS_OLD
 char *const hacknames[]={"jr nz","jr z", "jr nc", "jr c"};
+#endif
+
+//The version text the menu shows on the SLOW_ROM_CART builds: 24 bytes fixed, so a
+//test build and the release differ in this text only (config.h SATORU_VERSION).
+#if SLOW_ROM_CART
+const char satoru_version[24] = VERSION_PAD "Satoru " VERSION;
 #endif
 
 void draw_menu_header(void)	//the menus' first line (drawui1, the ROM menu's drawmenu in main.c)
@@ -1364,6 +1389,9 @@ void restart()
 #if FLASHCART
 	batteryless_save(0, 9);
 #endif
+#if SLOW_ROM_CART
+	ds_all(DS_MENU);
+#endif
 	scrolll(1);
 	jump_to_rommenu();
 }
@@ -1377,6 +1405,13 @@ void exit_()
 #endif
 #if FLASHCART
 	batteryless_save(0, 9);
+#endif
+#if SLOW_ROM_CART
+	if (!ds_leave())
+	{
+		drawui1();
+		return;
+	}
 #endif
 	fadetowhite();
 	REG_DISPCNT=FORCE_BLANK;		//screen OFF

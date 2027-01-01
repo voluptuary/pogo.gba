@@ -6929,6 +6929,18 @@ waitframe2:
 	ldr r0,[r3]
 	add r0,r0,r2
 	str r0,[r3]
+	#if DS_BACKGROUND
+	ldr r3,=ds_state+DS_BACK	@a save is on its way to the SD card (directsave.c): that is what the time is for
+	ldrb r3,[r3]
+	cmp r3,#1
+	bne 1f
+	stmfd sp!,{r12,lr}
+	mov r0,r2
+	ldr r3,=ds_spare
+	mov lr,pc
+	bx r3
+	ldmfd sp!,{r12,lr}
+	#endif
 1:
 	@VSYNC!
 	mov r0,#0				@wait if needed
@@ -9479,7 +9491,7 @@ FF47_W_:
  HB_SHOW	= 12		@Game Boy games: BGP_SHOW, the BGP of each line
 
 bgp_reset:	@CPU reset, and from C (cleanup_ewram) after save code used the EWRAM where this
-	@state lives: per-line palettes off. r0-r2=?
+	@state lives: per-line palettes off. r0-r3=?
 	mov r0,#0
 	ldr r1,=opl_state		@no OBJ palette with other sets, FF6A_W as it is
 	str r0,[r1]
@@ -9510,15 +9522,16 @@ bgp_reset:	@CPU reset, and from C (cleanup_ewram) after save code used the EWRAM
 	ldr r1,=io_write_tbl
 	ldr r2,=FF6A_W
 	str r2,[r1,#0x6A*4]
-	ldr r2,=_gbcmode		@(a GB has no OCPS and no BCPD: they stay locked, io.s IO_reset. Babe and
-	ldrb r2,[r2]			@Friends as a GB writes $00 to them all the time: the low byte of colour 0
+	ldr r3,=_gbcmode		@(a GB has no OCPS and no BCPD: they stay locked, io.s IO_reset. Babe and
+	ldrb r2,[r3]			@Friends as a GB writes $00 to them all the time: the low byte of colour 0
 	cmp r2,#0			@was cleared, its logo's white was light blue)
 	ldreq r2,=void
 	streq r2,[r1,#0x6A*4]
 	streq r2,[r1,#0x69*4]
 	ldrne r2,=FF6B_W		@(opl_ocpd)
 	strne r2,[r1,#0x6B*4]
-	adrl_ r1,pr_from		@no run of palette writes known (_02h)
+	add r1,r3,#(pr_from-gbcmode)&0xFF00	@no run of palette writes known (_02h). Not by r10: C comes here before the first
+	add r1,r1,#(pr_from-gbcmode)&0xFF	@game has started, and what was in it then is from the cart's menu
 	mov r2,#8
 0:	str r0,[r1],#4
 	subs r2,r2,#1
@@ -9604,6 +9617,35 @@ bgp_reset:	@CPU reset, and from C (cleanup_ewram) after save code used the EWRAM
 	strb r1,[r0]
 	strb r1,[r0,#cgbp_max-cgbp_scan]
 	bx lr
+	#if LINES_OFF
+lines_off:	@loadcart, first of all. A game that is loaded clears the memory where the lists of OBJ colours by the line are (oph_state), and only
+	@then comes bgp_reset. When GBA line 7 was in between opl_line7 took an empty list, and opl_hblank wrote the BIOS from address 0 on into
+	@the palettes: with an SGB run before, which only gets the border, four of the border's colours were wrong from then on (Tetris DX,
+	@Nobunaga no Yabou - GameBoy Han 2). So no list any more, and the interrupts that are under way go on to line 151. r0-r3 = ?
+	str lr,[sp,#-4]!
+	mov r2,#REG_BASE
+	str r2,[r2,#REG_IME]		@(=0)
+	bl bgp_reset
+	ldr r1,=hblankfptr
+	ldr r0,[r1]
+	ldr r2,=opl_hblank
+	cmp r0,r2
+	ldrne r2,=opl_hblank_g
+	cmpne r0,r2
+	bne 0f				@(none, or the full screen's)
+	ldr r0,=hblank_palette
+	str r0,[r1]
+	mov r0,#0
+	mov r1,#0xFF
+	ldr r3,=hbl_next		@(none: end_gba_hdma, or now if that line is over)
+	mov lr,pc
+	bx r3
+0:	mov r2,#REG_BASE
+	mov r0,#1
+	str r0,[r2,#REG_IME]
+	ldr pc,[sp],#4
+	.ltorg
+	#endif
 
 bgp_frame_end:	@called at line 144 after the line buffers are swapped
 	ldr r12,=bgp_state
