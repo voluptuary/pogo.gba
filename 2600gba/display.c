@@ -24,7 +24,6 @@
 #include "types.h"
 #include "config.h"
 #include "vmachine.h"
-#include "tia_audio.h"
 #include "address.h"
 #include "files.h"
 #include "colours.h"
@@ -196,8 +195,6 @@ int tv_on()
 /* Displays the 2600 screen display */
 void tv_display(void)
 {
-	if(app_data.audio==A26_AUDIO_PCM)
-		tia_audio_refill();
 	{
 		volatile uint16_t *tm1d=(volatile uint16_t *)0x04000104;
 		volatile uint16_t *tm1cnt=(volatile uint16_t *)0x04000106;

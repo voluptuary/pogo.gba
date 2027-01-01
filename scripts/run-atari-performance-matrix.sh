@@ -67,10 +67,10 @@ matrix_stop_clk_max="${A26_MATRIX_STOP_CLK_MAX:-900000}"
   exit 2
 }
 audio_modes=()
-IFS=, read -r -a audio_modes <<< "${A26_MATRIX_AUDIO_MODES:-OFF,PSG,PCM}"
+IFS=, read -r -a audio_modes <<< "${A26_MATRIX_AUDIO_MODES:-OFF,PSG}"
 for audio in "${audio_modes[@]}"; do
   case "$audio" in
-    OFF|PSG|PCM) ;;
+    OFF|PSG) ;;
     *) echo "unsupported audio mode in A26_MATRIX_AUDIO_MODES: $audio" >&2; exit 2 ;;
   esac
 done
@@ -85,7 +85,7 @@ path = Path(sys.argv[1])
 mode, audio, scaling = sys.argv[2:5]
 text = path.read_text()
 text, n_audio = re.subn(
-    r"^\tapp_data\.audio=A26_AUDIO_(?:OFF|PCM|PSG);",
+    r"^\tapp_data\.audio=A26_AUDIO_(?:OFF|PSG);",
     f"\tapp_data.audio=A26_AUDIO_{audio};", text, count=1, flags=re.M)
 text, n_render = re.subn(
     r"^\tapp_data\.renderer=\d+;",
@@ -333,7 +333,7 @@ run_case() {
 
 # Audio is a separate preflight: a silent/uninitialized capture must not look
 # like a successful audio test, even when ONLY selects a single renderer cell.
-# The matrix already toggles Off/PSG/PCM on a temporary copy of the plugin;
+# The matrix already toggles Off/PSG on a temporary copy of the plugin;
 # production plugins retain their normal default.
 audio_preflight_require_nonsilent="${A26_MATRIX_AUDIO_REQUIRE_NONSILENT:-0}"
 for audio in "${audio_modes[@]}"; do

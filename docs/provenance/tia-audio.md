@@ -1,13 +1,13 @@
 # TIA audio and GBA Direct Sound evidence
 
-**Updated:** 2026-12-05 UTC
-**Status:** PSG is the production default. mGBA captures verify sustain, mute, and several TIA tone periods. Game-audio fidelity, synchronization, continuous PCM playback, and physical audibility remain `UNVERIFIED`.
+**Updated:** 2027-01-01 UTC
+**Status:** PSG is the default and Off is the only other option. The PCM playback mode was removed following persistent ticking reports. The Direct Sound observations below describe earlier builds. WAV captures still contain PCM samples. mGBA captures verify sustain, mute, and several TIA tone periods. Game-audio fidelity, synchronization and physical audibility remain `UNVERIFIED`.
 
 ## Register setup correction
 
 The first `POGO_CAPTURE_AUDIO` run contained only zero-valued PCM. At the end of that run, mGBA reported `SOUNDCNT_H=0` and `SOUNDCNT_X=0`: the plugin had written `0x0B0C` to `SOUNDCNT_L` instead of routing Direct Sound FIFO A in `SOUNDCNT_H` and enabling the sound master in `SOUNDCNT_X`.
 
-The current code disables DMA1/timer 0 before setup, enables the sound master (`SOUNDCNT_X=0x0080`), writes `SOUNDCNT_H=0x0B0C` (FIFO A route/volume and timer selection), configures DMA1 to FIFO A with control `0xB640`, and starts timer 0. The existing display pacing code later sets timer 0 to reload `0xFC00` (period 1,024 GBA cycles, approximately 16.4 kHz). The source buffer produces 272 samples on 14 of every 15 display callbacks and 288 on the fifteenth, averaging 273.07 samples per callback, close to the NTSC Atari frame rate at that timer setting.
+The former PCM path enabled the sound master, routed DMA1 to FIFO A and started Timer 0. Display pacing then set the same timer to reload `0xFC00` (1,024 GBA cycles, approximately 16.4 kHz). The contribution of that interaction to the reported ticking is `UNVERIFIED`.
 
 This configuration change establishes only that the register path is no longer disabled. A 16-bit nonzero PCM capture is not evidence that the samples encode a faithful TIA waveform.
 
@@ -29,7 +29,7 @@ The large timeline mismatch and long silent prefix show that this run does not h
 
 `POGO_CAPTURE_AUDIO` only requests capture; it does not assert non-silent output. `POGO_REQUIRE_AUDIO_ACTIVE=1` rejects a run when mGBA sound or a GBA sound route is disabled. `POGO_REQUIRE_NONSILENT_AUDIO=1` independently rejects zero peak/RMS PCM. `audio_active` means the GBA audio path is enabled; `non_silent` means captured samples have nonzero peak and energy. Neither flag proves synchronized or faithful TIA output.
 
-The `a26` production default is `app_data.audio=A26_AUDIO_PSG`. `scripts/run-atari-performance-matrix.sh` toggles a temporary source copy with `A26_MATRIX_AUDIO_MODES=OFF,PSG,PCM`, runs audio preflight before renderer cells, emits WAVs, and does not skip preflight when `ONLY` is set. PSG/PCM preflight requires `audio_active=1`; `non_silent=0` remains visible. `A26_MATRIX_AUDIO_REQUIRE_NONSILENT=1` rejects silent PSG/PCM preflight output. A silent OFF run is expected. On the bundled Flappy TV10→41 synchronized gate, PSG can have `audio_active=1` with `peak=0 rms_squared=0`; use a workload with known game audio or require non-silent output only when the selected window contains it.
+The `a26` production default is `app_data.audio=A26_AUDIO_PSG`. `scripts/run-atari-performance-matrix.sh` toggles a temporary source copy with `A26_MATRIX_AUDIO_MODES=OFF,PSG`, runs audio preflight before renderer cells, emits WAVs, and does not skip preflight when `ONLY` is set. PSG preflight requires `audio_active=1`; `non_silent=0` remains visible. `A26_MATRIX_AUDIO_REQUIRE_NONSILENT=1` rejects silent PSG preflight output. A silent OFF run is expected. On the bundled Flappy TV10→41 synchronized gate, PSG can have `audio_active=1` with `peak=0 rms_squared=0`; use a workload with known game audio or require non-silent output only when the selected window contains it.
 
 ## PCM and PSG corrections
 
@@ -56,7 +56,7 @@ The ROM and all captures used for troubleshooting remain private under ignored `
 - The capture is from mGBA's software GBA model and does not prove physical GBA output, card behavior, audible speaker/headphone output, or hardware timing.
 - The current TIA generator samples tone state at buffer-fill time; it does not timestamp individual TIA register writes against the Atari color clock. Sound mode/LFSR fidelity and anti-aliasing are not established.
 - The PCM's long silence and later nonzero section make the overall capture a failed continuity check despite its nonzero peak.
-- Next, investigate PCM ticking and PSG timing/fidelity, including callback cadence and FIFO consumption against Atari color clocks. Preserve sample timing when rendered frames are skipped or delayed; physical GBA audio remains `UNVERIFIED`.
+- PSG timing and fidelity across games remain `UNVERIFIED`.
 
 ## Sustained PSG notes (2026-12-05)
 
@@ -92,7 +92,7 @@ The same two-note fixture used above changed from about 2,913/1,440 Hz to 1,425/
 
 ## Repeated PSG register writes
 
-Games commonly rewrite the same `AUDC`/`AUDF`/`AUDV` value every frame. The card-visible write dispatcher now keeps a six-byte shadow of the audio register writes and, in PSG mode only, skips the call when the new byte equals the shadow. Off and PCM call the unchanged register routine directly. A reset clears the shadow with the tone registers, so a value reused across a reset is not mistaken for a duplicate.
+Games commonly rewrite the same `AUDC`/`AUDF`/`AUDV` value every frame. The card-visible write dispatcher now keeps a six-byte shadow of the audio register writes and skips the call when the new byte equals the shadow in either mode. A reset clears the shadow with the tone registers, so a value reused across a reset is not mistaken for a duplicate.
 
 A synthetic cartridge rewrites `AUDC0`, `AUDF0` and `AUDV0` repeatedly in a tight loop. With synchronized start/stop checkpoints, matched guest and video state, and nonzero WAV output, the build before the change used 24,040,159 mGBA cycles and the new build used 18,907,055 (21.35% fewer) on that workload. A second fixture that changes the register values every iteration measured 26,831,368 → 27,532,712 cycles (2.61% more), because no write can be skipped and the shadow check is extra work. The gain therefore depends on redundant writes; a general game benefit is `UNVERIFIED`. Off/PCM runs of the repeated-write fixture also measured about 0.7% more cycles, a write-heavy synthetic case that is not representative of normal frame-rate audio updates.
 
@@ -159,15 +159,15 @@ state. Logs: `work/perf/dec05-deep-noise/`,
 `work/perf/dec05-deep-rel9/` and `work/perf/dec05-deep-mode9/`.
 Physical GBA noise timbre and level remain `UNVERIFIED`.
 
-The PCM mixer (`tia_audio_refill` and `channel_mix`) now runs from IWRAM.
+The former PCM mixer ran from IWRAM.
 Direct A/B on the Normal/PCM/scaling-On gate: 36,314,121 → 36,283,195
 mGBA cycles (0.085% fewer) with identical state/video/capture. PCM
-ticking and synchronization remain open (see above).
+ticking persisted after that change.
 
 ## Reproduction
 
 Build the plugin and runner using `WORKSPACE.md`, create the shared image, and run the Chis profile with the environment expected by `scripts/verify-six-profile-image.sh`. Set `POGO_CAPTURE_AUDIO=work/audio.wav`; use `POGO_TRACE_ATARI_GLOBALS=1` and `POGO_STOP_ATARI_TV_COUNTER=41` for the stop-boundary trace. Keep WAVs and other generated captures under ignored `work/`.
 
-## Host invariants and regression fingerprint (2026-12-19)
+## Host PSG checks (2027-01-01)
 
-`tests/tia_audio_test.c` now also checks mixer linearity (the two-channel output equals the sum of each channel rendered alone), volume bounds, silence at zero volume, determinism, and a golden FNV-1a fingerprint over 256 pseudo-random AUDC/AUDF/AUDV writes (`0x80946ED1EEF5813E`). The fingerprint is a regression guard across all register paths, not an independent hardware oracle: it was produced by the current generator, so an intended audio change must regenerate it deliberately. TIA frequency/volume accuracy against a primary reference remains `UNVERIFIED`.
+`tests/tia_audio_test.c` uses a register array to exercise the same PSG writes as the GBA build. It checks mode selection, muted writes, pitch changes without retriggering, volume, square and noise routing, noise priority and menu suspend/resume. The previous sample fingerprint covered the removed software mixer. These checks cannot establish physical audio fidelity.

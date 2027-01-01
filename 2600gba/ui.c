@@ -237,7 +237,7 @@ static void draw_menu(unsigned page,unsigned selected,unsigned sub) {
     if(!page) {
         text("Controls->",8,56,0==selected);
         text("Display->",8,64,1==selected);
-        text(app_data.audio==A26_AUDIO_PSG?"Audio: PSG":app_data.audio==A26_AUDIO_PCM?"Audio: PCM":"Audio: Off",8,72,2==selected);
+        text(app_data.audio==A26_AUDIO_PSG?"Audio: PSG":"Audio: Off",8,72,2==selected);
         text("About->",8,80,3==selected);
         text("Restart",8,88,4==selected);
         text("Exit",8,96,5==selected);

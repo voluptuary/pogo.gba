@@ -21,124 +21,49 @@ typedef struct {
     BYTE control;
     BYTE frequency;
     BYTE volume;
-    unsigned divider;
-    unsigned divider_max;
-    unsigned phase;
 } TiaTone;
 
 static TiaTone tone[2];
-static volatile uint32_t tia_fifo_ring[2][256] __attribute__((section(".sbss")));
-static unsigned audio_buffer_index;
-static unsigned long last_audio_clk;
-static uint8_t poly4[2];
-static uint8_t poly5[2];
-static uint16_t poly9[2];
-#ifdef A26_GBA_BUILD
+#ifndef PSG_REG
+#define PSG_REG(offset) (*(volatile uint16_t *)(uintptr_t)(0x04000000u + (offset)))
+#endif
 static uint16_t psg_voice[2];
 static uint16_t psg_noise_voice;
 static unsigned psg_noise_owner;
 static unsigned psg_noise_kind;
 enum { PSG_NO_NOISE_OWNER = 2 };
-#endif
-
-/* 15- and 31-step TIA counters; sequences follow StellaDS TIASound. */
-static const uint8_t tia_poly4[15] = {
-    1,1,0,1,1,1,0,0,0,0,1,0,1,0,0
-};
-static const uint8_t tia_poly5[31] = {
-    0,0,1,0,1,1,0,0,1,1,1,1,1,0,0,0,
-    1,1,0,1,1,1,0,1,0,1,0,0,0,0,1
-};
-static const uint8_t tia_div31[31] = {
-    0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,1,0,0,0,0,0,0,0,0,0,0,0
-};
-
-static unsigned poly4_bit(unsigned channel) {
-    return tia_poly4[poly4[channel] & 15u];
-}
-
-static unsigned poly5_bit(unsigned channel) {
-    return tia_poly5[poly5[channel]];
-}
-
-static unsigned poly9_bit(unsigned channel) {
-    poly9[channel] = (poly9[channel] * 73u + 19u) & 0x1ffu;
-    return (poly9[channel] & 1u) != 0;
-}
-
-static unsigned char direct_sample(int value) {
-    return (unsigned char)(int8_t)(value * 4);
-}
-
-static unsigned channel_mix(TiaTone *t);
-
-static int channel_mix_signed(TiaTone *t) {
-    unsigned level = channel_mix(t);
-    return (int)(level * 2u) - (int)t->volume;
-}
-
-static uintptr_t psg_volume_control_address(unsigned channel) {
-    return channel == 0u ? 0x04000062u : 0x04000068u;
-}
-
-static void tia_audio_dma_setup(void) {
-#ifdef A26_GBA_BUILD
-    *(volatile uint16_t *)0x040000c6 = 0;
-    *(volatile uint16_t *)0x04000102 = 0;
-    *(volatile uint16_t *)0x04000080 = 0;
-    *(volatile uint16_t *)0x04000084 = 0x0080;
-    *(volatile uint16_t *)0x04000082 = 0x0b0c;
-
-    *(volatile uint32_t *)0x040000bc = (uint32_t)(uintptr_t)tia_fifo_ring[0];
-    *(volatile uint32_t *)0x040000c0 = 0x040000a0u;
-    *(volatile uint16_t *)0x040000c4 = 4;
-    *(volatile uint16_t *)0x040000c6 = 0xb640;
-
-    *(volatile uint16_t *)0x04000100 = (uint16_t)(0xffffu - 512u);
-    *(volatile uint16_t *)0x04000102 = 0x0080;
-#endif
-}
 
 static void tia_audio_silence(void) {
-#ifdef A26_GBA_BUILD
-    *(volatile uint16_t *)0x040000c6 = 0;
-    *(volatile uint16_t *)0x04000084 = 0;
-    *(volatile uint16_t *)0x04000082 = 0;
-    *(volatile uint16_t *)0x04000080 = 0;
-#endif
+    PSG_REG(0xc6) = 0;
+    PSG_REG(0x84) = 0;
+    PSG_REG(0x82) = 0;
+    PSG_REG(0x80) = 0;
     tia_audio_psg_silence();
 }
 
-
 static void tia_audio_psg_setup(void) {
-#ifdef A26_GBA_BUILD
-    *(volatile uint16_t *)0x04000084 = 0x0080;
+    PSG_REG(0x84) = 0x0080;
     psg_voice[0] = psg_voice[1] = 0;
     psg_noise_voice = 0;
     psg_noise_owner = PSG_NO_NOISE_OWNER;
     psg_noise_kind = 0;
     /* Full PSG volume on both sides; connect each route when it has a tone. */
-    *(volatile uint16_t *)0x04000080 = 0x0077;
+    PSG_REG(0x80) = 0x0077;
     /* 50% master volume doubles the previous 25% PSG setting. */
-    *(volatile uint16_t *)0x04000082 = 0x0001;
-    *(volatile uint16_t *)0x04000060 = 0x0000;
-    *(volatile uint16_t *)psg_volume_control_address(0) = 0x0080;
-    *(volatile uint16_t *)0x04000064 = 0x0000;
-    *(volatile uint16_t *)psg_volume_control_address(1) = 0x0080;
-    *(volatile uint16_t *)0x0400006C = 0x0000;
-#endif
+    PSG_REG(0x82) = 0x0001;
+    PSG_REG(0x60) = 0x0000;
+    PSG_REG(0x62) = 0x0080;
+    PSG_REG(0x64) = 0x0000;
+    PSG_REG(0x68) = 0x0080;
+    PSG_REG(0x6C) = 0x0000;
 }
 
 static void tia_audio_psg_silence(void) {
-#ifdef A26_GBA_BUILD
-    *(volatile uint16_t *)psg_volume_control_address(0) = 0x0080;
-    *(volatile uint16_t *)psg_volume_control_address(1) = 0x0080;
-    *(volatile uint16_t *)0x04000060 = 0x0000;
-#endif
+    PSG_REG(0x62) = 0x0080;
+    PSG_REG(0x68) = 0x0080;
+    PSG_REG(0x60) = 0x0000;
 }
 
-#ifdef A26_GBA_BUILD
 /* A pure TIA tone completes a period in two ticks (six with the /3 divider).
  * Modes 6/A and E complete a period in 31 and 93 ticks. The GBA square
  * approximates their duty cycle and clamps periods below its pitch range. */
@@ -168,9 +93,7 @@ static const uint16_t psg_pitch[PSG_NO_TONE][32] = {
 #undef PSG_PITCH_ROW
 #undef PSG_PITCHES
 #undef PSG_PITCH
-#endif
 
-#ifdef A26_GBA_BUILD
 static void tia_audio_psg_square(unsigned channel, unsigned volume) {
     const TiaTone *t = &tone[channel];
     unsigned pitch_row = psg_pitch_row[t->control];
@@ -180,15 +103,13 @@ static void tia_audio_psg_square(unsigned channel, unsigned volume) {
     /* The low eight bits identify the pitch. Muted voices have no pitch. */
     unsigned voice = volume ? (volume << 8) | (pitch_row << 5) | t->frequency : 0;
     unsigned previous = psg_voice[channel];
-    volatile uint16_t *freq_reg = (channel == 0) ?
-        (volatile uint16_t *)0x04000064 : (volatile uint16_t *)0x0400006C;
-    volatile uint16_t *ctrl_reg =
-        (volatile uint16_t *)psg_volume_control_address(channel);
+    volatile uint16_t *freq_reg = &PSG_REG(channel ? 0x6C : 0x64);
+    volatile uint16_t *ctrl_reg = &PSG_REG(channel ? 0x68 : 0x62);
     if (voice == previous)
         return;
     psg_voice[channel] = voice;
     if ((voice ^ previous) >> 8) {
-        volatile uint16_t *route_reg = (volatile uint16_t *)0x04000080;
+        volatile uint16_t *route_reg = &PSG_REG(0x80);
         unsigned route = 0x1100u << channel;
         /* Disconnect a muted voice even if its last sample is nonzero. */
         if (!volume)
@@ -222,12 +143,12 @@ static void tia_audio_psg_noise(const TiaTone *t) {
         return;
     psg_noise_voice = voice;
     if ((voice ^ previous) >> 8) {
-        *(volatile uint16_t *)0x04000078 = (uint16_t)(0x0080u | (t->volume << 12));
-        *(volatile uint16_t *)0x0400007C = (uint16_t)(0x8000u | period);
+        PSG_REG(0x78) = (uint16_t)(0x0080u | (t->volume << 12));
+        PSG_REG(0x7C) = (uint16_t)(0x8000u | period);
         if (!previous)
-            *(volatile uint16_t *)0x04000080 |= 0x8800u;
+            PSG_REG(0x80) |= 0x8800u;
     } else
-        *(volatile uint16_t *)0x0400007C = (uint16_t)period;
+        PSG_REG(0x7C) = (uint16_t)period;
 }
 
 /* Mode 8 is the pure 9-bit noise output; mode 9 outputs the 31-step
@@ -277,8 +198,8 @@ static int tia_audio_psg_route_noise(unsigned channel)
     if (psg_noise_owner == channel) {
         unsigned other = channel ^ 1u;
         unsigned other_wanted = tia_audio_psg_noise_wanted(&tone[other]);
-        *(volatile uint16_t *)0x04000080 &= (uint16_t)~0x8800u;
-        *(volatile uint16_t *)0x04000078 = 0x0080u;
+        PSG_REG(0x80) &= (uint16_t)~0x8800u;
+        PSG_REG(0x78) = 0x0080u;
         psg_noise_owner = PSG_NO_NOISE_OWNER;
         psg_noise_kind = 0;
         psg_noise_voice = 0;
@@ -287,97 +208,23 @@ static int tia_audio_psg_route_noise(unsigned channel)
     }
     return 0;
 }
-#endif
 
 static void tia_audio_psg_apply(unsigned channel) {
-#ifdef A26_GBA_BUILD
     if (__builtin_expect(tone[channel].control == 8 || tone[channel].control == 9 || psg_noise_owner == channel, 0)) {
         if (tia_audio_psg_route_noise(channel))
             return;
     }
     tia_audio_psg_square(channel, tone[channel].volume);
-#else
-    (void)channel;
-#endif
-}
-
-void __attribute__((section(".iwram"))) tia_audio_refill(void) {
-    unsigned long delta;
-    unsigned samples;
-    unsigned words;
-    unsigned i;
-    unsigned byte;
-    int sample;
-    uint32_t packed;
-    delta = a26_cpu_state.clock - last_audio_clk;
-    if (delta == 0UL)
-        samples = 272u;
-    else {
-        samples = (unsigned)((delta * 16384UL) / 1193182UL);
-        if (samples < 1u)
-            samples = 1u;
-        if (samples > 1024u)
-            samples = 1024u;
-    }
-    last_audio_clk = a26_cpu_state.clock;
-    audio_buffer_index ^= 1u;
-    words = samples / 4u;
-    if (words == 0u)
-        words = 1u;
-    if (words > 256u)
-        words = 256u;
-    samples = words * 4u;
-    for (i = 0; i < words; ++i) {
-        packed = 0;
-        for (byte = 0; byte < 4u; ++byte) {
-            sample = channel_mix_signed(&tone[0]) +
-                     channel_mix_signed(&tone[1]);
-            packed |= (uint32_t)direct_sample(sample) << (byte * 8u);
-        }
-        tia_fifo_ring[audio_buffer_index][i] = packed;
-    }
-#ifdef A26_GBA_BUILD
-    *(volatile uint16_t *)0x040000c6 = 0;
-    *(volatile uint32_t *)0x040000bc =
-        (uint32_t)(uintptr_t)tia_fifo_ring[audio_buffer_index];
-    *(volatile uint32_t *)0x040000c0 = 0x040000a0u;
-    *(volatile uint16_t *)0x040000c4 = 4;
-    *(volatile uint16_t *)0x040000c6 = 0xb640;
-#endif
-}
-
-static void tia_audio_reset_phase(void) {
-    unsigned channel;
-    for (channel = 0; channel < 2; ++channel) {
-        TiaTone *t = &tone[channel];
-        unsigned divisor = (unsigned)t->frequency + 1u;
-        if ((t->control & 12u) == 12u)
-            divisor *= 3u;
-        t->divider = t->control ? divisor : 0u;
-        t->divider_max = t->control ? divisor : 0u;
-        t->phase = 0;
-    }
-    audio_buffer_index = 0;
-    last_audio_clk = a26_cpu_state.clock;
-    poly4[0] = poly4[1] = 0;
-    poly5[0] = poly5[1] = 0;
-    poly9[0] = 137;
-    poly9[1] = 271;
 }
 
 /* Changing the selection must not resume audio while the menu is open. */
 void tia_audio_select_mode(unsigned mode) {
-    if (mode > A26_AUDIO_PSG)
-        mode = A26_AUDIO_OFF;
-    app_data.audio = (char)mode;
-    tia_audio_reset_phase();
+    app_data.audio = mode == A26_AUDIO_PSG ? A26_AUDIO_PSG : A26_AUDIO_OFF;
 }
 
 unsigned tia_audio_next_mode(unsigned mode) {
     if (mode == A26_AUDIO_OFF)
         return A26_AUDIO_PSG;
-    if (mode == A26_AUDIO_PSG)
-        return A26_AUDIO_PCM;
     return A26_AUDIO_OFF;
 }
 
@@ -393,15 +240,12 @@ void tia_audio_suspend(void) {
 }
 
 void tia_audio_resume(void) {
-    if (app_data.audio == A26_AUDIO_PCM)
-        tia_audio_dma_setup();
-    else if (app_data.audio == A26_AUDIO_PSG) {
-        tia_audio_silence();
+    tia_audio_silence();
+    if (app_data.audio == A26_AUDIO_PSG) {
         tia_audio_psg_setup();
         tia_audio_psg_apply(0);
         tia_audio_psg_apply(1);
-    } else
-        tia_audio_silence();
+    }
 }
 
 void tia_audio_write(unsigned index, BYTE value) {
@@ -415,64 +259,6 @@ void tia_audio_write(unsigned index, BYTE value) {
         t->volume = value & 15u;
 
     /* Preserve register state while muted so enabling audio restores live tones. */
-    if (app_data.audio == A26_AUDIO_PSG) {
+    if (app_data.audio == A26_AUDIO_PSG)
         tia_audio_psg_apply(channel);
-        return;
-    }
-    if (app_data.audio == A26_AUDIO_OFF)
-        return;
-
-    if (t->control == 0)
-        t->divider = t->divider_max = 0;
-    else {
-        unsigned divisor = t->frequency + 1u;
-        if ((t->control & 12u) == 12u)
-            divisor *= 3u;
-        t->divider_max = divisor;
-        if (t->divider == 0)
-            t->divider = divisor;
-    }
-}
-
-static unsigned __attribute__((section(".iwram"))) channel_mix(TiaTone *t) {
-    unsigned channel = t == &tone[0] ? 0 : 1;
-    if (t->control == 0)
-        return t->volume;
-    if (!t->divider_max)
-        return 0;
-    if (t->divider > 1u) {
-        t->divider--;
-        return t->phase ? t->volume : 0;
-    }
-    t->divider = t->divider_max;
-
-    if (++poly5[channel] == sizeof(tia_poly5))
-        poly5[channel] = 0;
-    unsigned clocked = 1;
-    if ((t->control & 2u) == 0)
-        clocked = 1;
-    else if ((t->control & 1u) == 0)
-        clocked = tia_div31[poly5[channel]];
-    else
-        clocked = (t->control & poly5_bit(channel)) != 0;
-
-    if (!clocked)
-        return t->phase ? t->volume : 0;
-
-    if (t->control & 4u) {
-        t->phase ^= 1;
-        return t->phase ? t->volume : 0;
-    }
-    if (t->control & 8u) {
-        if (t->control == 9u)
-            return poly9_bit(channel) ? t->volume : 0;
-        return poly5_bit(channel) ? t->volume : 0;
-    }
-    if (++poly4[channel] == sizeof(tia_poly4))
-        poly4[channel] = 0;
-    return poly4_bit(channel) ? t->volume : 0;
-}
-
-unsigned tia_audio_mix(void) {
-    return channel_mix(&tone[0]) + channel_mix(&tone[1]);
 }
