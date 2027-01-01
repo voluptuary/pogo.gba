@@ -20,6 +20,7 @@
 #include "types.h"
 #include "extern.h"
 #include "cpu.h"
+#include "memory.h"
 extern BYTE theRom[4096];
 extern BYTE theRam[128];
 BYTE hotspot_fetch(ADDRESS a);	/* memory.c: rare path for fetches at $FE0-$FFF */
@@ -50,12 +51,24 @@ static inline const BYTE *fetch_instruction(ADDRESS a, BYTE scratch[3]) {
 #define LOAD_ZERO_ADDR(a)	LOAD_ADDR(a)
 
 #define STORE(a,b)     	 	decWrite((a),(b))
-/*#define STORE_ZERO(a,b)		ram[(a)&0xff]=(b)*/
-#define STORE_ZERO(a,b)         decWrite((a),(b))
+/* Zero page and stack share the same 128 RAM bytes. A7 clear selects
+ * the mirrored TIA registers, including for indexed stores past $FF. */
+void write_tia(BYTE a, BYTE b);
+static inline void store_low(BYTE a, BYTE value) {
+	if (a & 0x80)
+		theRam[a & 0x7f] = value;
+	else
+		write_tia(a, value);
+}
+#define STORE_ZERO(a,b)         store_low((a),(b))
 
 
-#define PUSH(b) 		decWrite(SP+0x100,(b));SP--
-#define PULL()			decRead((++SP)+0x100)
+#define PUSH(b) 		store_low(SP,(b));SP--
+static inline BYTE pull_byte(void) {
+	BYTE sp = ++SP;
+	return (sp & 0x80) ? theRam[sp & 0x7f] : decRead(0x100 + sp);
+}
+#define PULL()			pull_byte()
 
 #define UPPER(ad)		(((ad)>>8)&0xff)
 #define LOWER(ad)		((ad)&0xff)

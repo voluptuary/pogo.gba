@@ -1601,10 +1601,7 @@ case 132:
     PC += 2;
 
     beamadj=BEAMNINE;
-    if (p1 >= 0x80)
-        theRam[p1 & 0x7f] = (BYTE)src;
-    else
-        STORE_ZERO(p1, (src));
+    STORE_ZERO(p1, src);
     beamadj=0;
 }
 
@@ -1620,10 +1617,7 @@ break;
     PC += 2;
 
     beamadj=BEAMNINE;
-    if (p1 >= 0x80)
-        theRam[p1 & 0x7f] = (BYTE)src;
-    else
-        STORE_ZERO(p1, (src));
+    STORE_ZERO(p1, src);
     beamadj=0;
 }
 
@@ -1639,10 +1633,7 @@ case 134:
     PC += 2;
 
     beamadj=BEAMNINE;
-	if (p1 >= 0x80)
-		theRam[p1 & 0x7f] = (BYTE)src;
-	else
-		STORE_ZERO(p1, (src));
+    STORE_ZERO(p1, src);
     beamadj=0;
 }
 

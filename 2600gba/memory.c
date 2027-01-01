@@ -114,20 +114,8 @@ BYTE undecRead (ADDRESS a) {
 
 static void switch_bank_hotspot(ADDRESS a);
 
-/* Decoded write */
-void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
-
+void __attribute__((section(".iwram"))) write_tia(BYTE a, BYTE b) {
 	int i;
-
-	/* RAM, mapped to page 0 and 1 (A12 clear, as in decRead) */
-	if (!(a & 0x1000) && (a & 0x280) == 0x80) {
-		theRam[a & 0x7f]=b;
-		return;
-	}
-
-	/* TIA writes decode 6 bits ($00-$2F, mirrored at $40-$7F) and only
-	   with A12 clear; $1000+ is cartridge space (bankswitch hotspots). */
-	if (!(a & 0x1080)) {
 	/* Mask-relevant direct writes bump a26_mask_dirty only when the
 	 * stored value actually changes (per-case below), so tv_raster can
 	 * skip recomposing lines whose masks are provably identical to the
@@ -430,9 +418,19 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 		reset_collisions();
 		pf_mask_valid=0; /* An unchanged skipped line must latch collisions again. */
 		break;
-   }
-   }
-   else if (a & 0x1000) {
+	}
+}
+
+void __attribute__((section(".iwram"))) decWrite(ADDRESS a, BYTE b) {
+	if (!(a & 0x1080)) {
+		write_tia((BYTE)a, b);
+		return;
+	}
+	if ((a & 0x1280) == 0x80) {
+		theRam[a & 0x7f]=b;
+		return;
+	}
+   if (a & 0x1000) {
 		a=a & 0xfff;
 		/* SuperChip RAM (FA carts and the F8SC/F6SC variants): 128 bytes,
 		   write port $F000-$F07F, read port $F080-$F0FF (Stella layout). */
