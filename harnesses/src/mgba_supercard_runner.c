@@ -710,6 +710,8 @@ int main(int argc, char **argv) {
     int trace_pc_frames = getenv("POGO_TRACE_PC_FRAMES") != NULL;
     int trace_reset_tail = getenv("POGO_TRACE_RESET_TAIL") != NULL;
     int trace_atari_globals = getenv("POGO_TRACE_ATARI_GLOBALS") != NULL;
+    uint32_t atari_loop_start = env_u32("POGO_ATARI_LOOP_START", 0);
+    uint32_t atari_loop_end = env_u32("POGO_ATARI_LOOP_END", 0);
     int trace_atari_start = getenv("POGO_TRACE_ATARI_START") != NULL;
     int profile_guest_pc = getenv("POGO_PROFILE_GUEST_PC") != NULL;
     int profile_guest_pairs = getenv("POGO_PROFILE_GUEST_PAIRS") != NULL;
@@ -1058,7 +1060,9 @@ int main(int argc, char **argv) {
         int32_t trace_pc = -1;
         if (core->readRegister(core, "pc", &trace_pc)) {
             const char *region = pc_region((uint32_t)trace_pc);
-            if (trace_atari_globals && strcmp(region, "cartridge") == 0) {
+            if (trace_atari_globals &&
+                (strcmp(region, "cartridge") == 0 ||
+                 ((uint32_t)trace_pc >= atari_loop_start && (uint32_t)trace_pc < atari_loop_end))) {
                 const uint8_t *iwram = (const uint8_t *)gba->memory.iwram;
                 int32_t sp = -1;
                 if (atari_counter_started && core->readRegister(core, "sp", &sp) &&

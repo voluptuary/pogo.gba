@@ -85,6 +85,7 @@ def parse_ez_samples(text: str, launch_frame: int, mainloop: range) -> int:
 
 def parse_sc_probes(text):
     probes = 0
+    last_clk = last_tv = 0
     for line in text.splitlines():
         if not line.startswith("atari_probe "):
             continue
@@ -95,8 +96,9 @@ def parse_sc_probes(text):
             tv = int(fields.get("tv_counter", "0"), 0)
         except ValueError:
             continue
-        if pc >= 0xF000 and clk > 0 and tv > 0:
+        if 0xF000 <= pc <= 0xFFFF and clk > last_clk and tv > last_tv:
             probes += 1
+            last_clk, last_tv = clk, tv
     return probes
 
 
@@ -112,6 +114,8 @@ def run_lane(lane, kind, board, kernel_path, runner, image, video, events,
         env["POGO_SUPERCARD_BOARD"] = board
         env["POGO_TRACE_ATARI_GLOBALS"] = "1"
         env["POGO_TRACE_ATARI_INTERVAL"] = "1"
+        env["POGO_ATARI_LOOP_START"] = hex(mainloop.start)
+        env["POGO_ATARI_LOOP_END"] = hex(mainloop.stop)
         env.update({name: hex(value) for name, value in offsets.items()})
         command = [str(runner), str(kernel_path), str(frames), str(image),
                    str(video), events]
