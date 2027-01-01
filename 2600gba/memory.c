@@ -428,6 +428,7 @@ void __attribute__((section(".iwram"))) decWrite ( ADDRESS a, BYTE b) {
 		break;
 	case CXCLR:
 		reset_collisions();
+		pf_mask_valid=0; /* An unchanged skipped line must latch collisions again. */
 		break;
    }
    }

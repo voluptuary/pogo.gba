@@ -47,7 +47,7 @@ The owner reports persistent ticking in PCM mode despite the signed-sample corre
 
 Three repeated private-game A/B replays with the same inputs and frame count produced identical final video output. Across the full capture, WAV mean-square energy increased from `51,364` with the published write order to `1,841,553` with envelope-before-trigger (about 36×); in the 39–49 second gameplay interval it increased from `275,117` to `9,863,800` (also about 36×). These are private-ROM mGBA diagnostics, not evidence of physical hardware output or complete TIA audio fidelity. A targeted Normal/PSG performance comparison was rejected because start clock and TIA write-state hashes differed, so no performance gain is claimed. PCM ticking remains unresolved, and physical GBA audio remains `UNVERIFIED`.
 
-The PCM producer runs from `tv_display()` and fills samples for elapsed Atari CPU clocks, while the GBA timer consumes at a fixed 16,384 samples/second. On the measured mGBA TV10→41 gate, 31 display callbacks took about 3.49 modeled seconds and spanned 637,275 Atari CPU clocks: approximately 8,751 samples supplied versus 57,237 timer samples consumed (15.3% supply/demand). A private gameplay WAV also has long silent blocks between active bursts. This supports FIFO starvation as a plausible explanation for ticking when emulation cannot keep up, but is not physical-GBA proof or confirmation of the audible waveform's cause. A larger finite buffer would only postpone sustained starvation; changing the timer rate would time-stretch audio. No speculative PCM scheduling change is accepted yet.
+The former PCM producer ran from `tv_display()` and filled samples for elapsed Atari CPU clocks, while the GBA timer consumed at a fixed 16,384 samples/second. On the measured mGBA TV10→41 gate, 31 display callbacks took about 3.49 modeled seconds and spanned 637,275 Atari CPU clocks: approximately 8,751 samples supplied versus 57,237 timer samples consumed (15.3% supply/demand). A private gameplay WAV also has long silent blocks between active bursts. This supports FIFO starvation as a plausible explanation for ticking when emulation cannot keep up, but is not physical-GBA proof or confirmation of the audible waveform's cause. A larger finite buffer would only postpone sustained starvation; changing the timer rate would time-stretch audio. No speculative PCM scheduling change is accepted yet.
 
 The ROM and all captures used for troubleshooting remain private under ignored `work/`; none is included in `test-roms/` or public artifacts.
 
@@ -60,7 +60,7 @@ The ROM and all captures used for troubleshooting remain private under ignored `
 
 ## Sustained PSG notes (2026-12-05)
 
-The old square-channel trigger enabled GBA length counting. A game that set a nonzero TIA volume once could lose its note after about a quarter of a GBA-model second. The PSG mapping now leaves length counting off, skips duplicate voice settings, and writes pitch-only changes without a trigger. Pitch values use a compile-time table with the same mapping for all 64 combinations of frequency and divider class. Off and PCM still use their separate paths.
+The old square-channel trigger enabled GBA length counting. A game that set a nonzero TIA volume once could lose its note after about a quarter of a GBA-model second. The PSG mapping now leaves length counting off, skips duplicate voice settings, and writes pitch-only changes without a trigger. Pitch values use a compile-time table with the same mapping for all 64 combinations of frequency and divider class.
 
 A synthetic 4 KiB cartridge sets `AUDC0=4`, `AUDF0=10`, and `AUDV0=15` once, then leaves them set. On Chis Build 1096, two 3,000-frame replays used the same launch inputs and recorded 32,768 Hz stereo WAVs. Both peaked at 5,760. The old build had six nonzero 50 ms blocks; with sustain enabled, all 339 complete blocks from first output to the end of the capture were nonzero. A second synthetic phrase changed only `AUDF0` (10 → 21), then cleared `AUDV0`. The steady sections measured approximately 2,910 and 1,440 rising zero crossings per second, respectively, followed by silence. A menu replay started the production build in Off, selected PSG and resumed the held note, then cycled back to Off; the final sound master was disabled. This isolates a GBA-model cutoff; the PSG still approximates TIA tones with square waves, and synchronization and physical audibility are `UNVERIFIED`.
 
@@ -167,6 +167,10 @@ ticking persisted after that change.
 ## Reproduction
 
 Build the plugin and runner using `WORKSPACE.md`, create the shared image, and run the Chis profile with the environment expected by `scripts/verify-six-profile-image.sh`. Set `POGO_CAPTURE_AUDIO=work/audio.wav`; use `POGO_TRACE_ATARI_GLOBALS=1` and `POGO_STOP_ATARI_TV_COUNTER=41` for the stop-boundary trace. Keep WAVs and other generated captures under ignored `work/`.
+
+## PSG menu replay (2027-01-01)
+
+The tone cartridge above on Chis 8.5.0 with candidate `01dd4148…` produced a peak of 5,760 in both enabled windows and zero during Off. For the 3,000-frame replay, append `2200-2210:0x300,2230-2233:0x80,2250-2253:0x80,2270-2273:0x1,2290-2293:0x2,2510-2520:0x300,2540-2543:0x80,2560-2563:0x80,2580-2583:0x1,2600-2603:0x2` to the launch inputs. The left WAV channel measured about 1,425 rising zero crossings per second over frames 2000–2170 and 2700–2950. Frames 2350–2480 were silent. These windows use proportional offsets in the full WAV.
 
 ## Host PSG checks (2027-01-01)
 

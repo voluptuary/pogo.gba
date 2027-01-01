@@ -919,7 +919,7 @@ void __attribute__((target("arm"),section(".iwram"),optimize("no-schedule-insns2
 /* Used for when running in frame skipping mode */
 extern unsigned int a26_mask_dirty; /* defined below (compose-skip stamp) */
 
-static void __attribute__((always_inline)) update_registers(void)
+static inline void __attribute__((always_inline)) update_registers(void)
 {
 	int i,num;
 	int changed=0;
@@ -999,12 +999,11 @@ int pf_mask_valid;
 unsigned int a26_mask_dirty;
 static unsigned int mask_composed_seq;
 
-/* Compose + collide a line without rendering it (ROM-resident: the
- * IWRAM tv_raster path stays small). If nothing mask-relevant changed
+/* Compose + collide a line without rendering it. If nothing mask-relevant changed
  * since the last compose (no queued PF/PL changes and no direct
  * mask-register writes), the collisions from that line already
  * latched identically, so the compose is skipped entirely. */
-static void __attribute__((target("arm"))) compose_collide_line(int line)
+static void __attribute__((target("arm"),section(".iwram"))) compose_collide_line(int line)
 {
 	if (pf_mask_valid && pf_change_count[0]==0 && pl_change_count[0]==0 &&
 	    pl_change_count[1]==0 && a26_mask_dirty==mask_composed_seq) {

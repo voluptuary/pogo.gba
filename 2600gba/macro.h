@@ -34,9 +34,10 @@ static inline BYTE fast_exec_read(ADDRESS a) {
  * RAM mirrors and hotspots, decode each byte separately so a fetch
  * can switch banks first and operands can wrap across a bus boundary. */
 static inline const BYTE *fetch_instruction(ADDRESS a, BYTE scratch[3]) {
-	unsigned bus = ((unsigned)a << 19) ^ 0x80000000u;
-	if (__builtin_expect(bus < 0x7f000000u, 1))
-		return theRom + (bus >> 19);
+	/* Sign-extend A12 so ROM occupies -4096..-1, with hotspots at -32..-1. */
+	int offset = (int)((unsigned)a << 19) >> 19;
+	if (__builtin_expect(offset < -32, 1))
+		return theRom + sizeof(theRom) + offset;
 	scratch[0] = (a & 0x1000) ? hotspot_fetch(a & 0xfff) : theRam[a & 0x7f];
 	scratch[1] = fast_exec_read(a + 1);
 	scratch[2] = fast_exec_read(a + 2);
