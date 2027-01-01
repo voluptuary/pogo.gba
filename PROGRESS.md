@@ -1,10 +1,18 @@
 # Current state and next actions
 
-**Updated:** 2026-12-27 · **Branch:** `main`
+**Updated:** 2026-12-31 · **Branch:** `main`
 
 This is the concise status/evidence index. Rules → `AGENTS.md`, cold start → `HANDOFF.md`, setup/commands → `WORKSPACE.md`; durable details → `docs/provenance/` and `harnesses/README.md`.
 
 ## 1. Current task
+### Satoru v2.0a merged, awaiting owner hardware test (2026-12-31)
+
+- Subtree-merged upstream Satoru `v2.0a` (`d8bdf57ebc8e83190527213191dbe62497405194`, 2026-12-30) into `satoru/` (`git merge -s subtree --no-ff`, merge commit `23ef74cc`, on top of the v2.0 import `ffa4229b`); upstream commits remain ancestors. Upstream blobs are CRLF vs our LF, so stages were CR-stripped before `git merge-file` — only three real conflict blocks remained (Makefile ×2, `ui.c` ×1). Deleted-in-HEAD upstream docs/tools stay deleted (`AGENTS.md`, `BUILDING.md`, `RELEASE_NOTES.md`, README translations, `docs/`, `tools/` incl. `multipatcher/directsave*.go`).
+- v2.0a brings the SuperChis/SuperCard Direct-Save path (`directsave.c`/`.h`/`.s`: SuperFW saves go straight to SD), the SuperCard-family exit steps (`visoly.s`), prefetch-only ROM timing for `SLOW_ROM_CART`, `LINES_OFF`/`DS_MEND` hooks, and three fixes (crashes in games that change colours within the picture, wrong tiles after a state load during HBlank DMA, boot hang with a save after a cart-menu launch).
+- Merkin delta kept on the v2.0a base: PocketNES-style text menu, ezflash/supercard/superfw variants, `CHEATS`/`RTCSUPPORT` overrides, stripped assets/Satoru-border/Xmas rows (SGB borders kept), PogoShell ROM-name patch (refreshed; applies to v2.0a `src/main.c` with a 17-line offset after CR strip). `directsave.o` and the `DS_BACKGROUND`/`DS_MEND` overrides now cover all three `SLOW_ROM_CART` lanes (supercard/superfw; ezflash has no `ds_*`/`lines_off`/`satoru_version` symbols, confirmed by `nm`). In-game version/footer is `Satoru v2.0a`.
+- Verification: `scripts/check-satoru-variants.py` PASS; three clean rebuilds reproduce ezflash `050dfbbbc41899f15bf1ed13954daead4a19a940b73a22fc80e2084684a7c01b` (687,780 B), supercard `b1646c582a49d3d5c41355cd701f5c52026bbdf4e1f38f29fdf4236e78526010` (698,408 B), superfw `04fe3e5d31bbaf1469220ec7f2eb2d66493fd75e8f736836a730b0a415643d2d` (297,216 B, `CHEATS=0`); `test-baseline.sh` + `verify-harness.sh` PASS; `test-plugin.sh` launch smoke PASS (game screen reached); dmg-acid2 capture **byte-identical** to the hardware-verified published v2.0 supercard build (same frame, Chis lane, `37891d4e…ae7`). `scripts/test-satoru-savestate.py` still fails 0/50 — identically with the published v2.0 binary, so not a v2.0a regression (known open item 2026-12-22, upstream-dominated loader/menu path).
+- **Not published.** Exact candidates staged in `work/satoru-v20a/` (`SHA256SUMS`) for the owner's hardware test (repo rule: no release without exact-build hardware verification). On pass: clean-rebuild to confirm the hashes, publish as `Satoru v2.0a Merkin's Mix` (tag `v2.0a` per the upstream-pinned-version rule; old `v2.0` release/tag deleted so only the newest remains), refresh `current/satoru_*.gba` + `scripts/build-all-plugins.sh` EXPECTED, repackage the zip. On fail: revert `23ef74cc`. Hardware beyond the owner's test remains `UNVERIFIED`.
+
 ### Satoru v2.0 Merkin's Mix published (2026-12-28)
 
 - Subtree-merged upstream Satoru `v2.0` (`defbe392f2df41e1af8d86641bd71d1e45c82112`, 2026-12-28) into `satoru/` with `git merge -s ours --no-commit` so upstream commits remain ancestors; merged the v2.0 tree while preserving the local DSSMM/Merkin layout (trimmed `tools/`, `docs/`, `.github/`, README translations, `RELEASE_NOTES.md`, logo/menu-icon/fontpal bins, etc.).

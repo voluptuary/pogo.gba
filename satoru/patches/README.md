@@ -8,8 +8,9 @@ PocketNES-style text menu, variant builds, slimming) stays in this repository
 and is not in these patches.
 
 - `main-pogoshell-romname.patch` - applies to upstream `src/main.c` at Satoru
-  v2.0 as imported (upstream commit `defbe392f2df41e1af8d86641bd71d1e45c82112`
-  in this repository). It bounds the PogoShell ABI string walk, advances past
+  v2.0a as imported (upstream commit `d8bdf57ebc8e83190527213191dbe62497405194`
+  in this repository; hunk offsets by 17 lines against the v2.0a file, and
+  upstream files are CRLF - strip `\r` before `patch`). It bounds the PogoShell ABI string walk, advances past
   the plugin name's NUL before backtracking to the ROM basename, and replaces
   the fixed 32-byte `memcpy` with a terminated 31-char copy. The NUL advance
   fixes the 2026-12-17 finding (`6775d67`): a `while(*d)` scan leaves `d` on the

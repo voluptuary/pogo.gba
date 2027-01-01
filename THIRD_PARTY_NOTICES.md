@@ -34,12 +34,20 @@ component):
 - **Upstream project:** Satoru (Game Boy / Game Boy Color emulator for GBA)
 - **Upstream author:** Excalica
 - **Upstream source:** https://github.com/Excalica/Satoru
-- **Imported revision:** `defbe392f2df41e1af8d86641bd71d1e45c82112`
-  (upstream `v2.0` tag, 2026-12-28), subtree-merged into `satoru/` on top
-  of the `v1.20` import `d800e4c`. The v2.0 bring-in adds upstream's
+- **Imported revision:** `d8bdf57ebc8e83190527213191dbe62497405194`
+  (upstream `v2.0a` tag, 2026-12-30), subtree-merged into `satoru/` on top
+  of the `v2.0` import `ffa4229b`. The v2.0a bring-in adds upstream's
+  SuperChis/SuperCard Direct-Save path (`directsave.c`/`.h`/`.s`: saves go
+  straight to the SD card with SuperFW), the SuperCard-family exit steps
+  in `visoly.s`, prefetch-only ROM timing for `SLOW_ROM_CART` builds, and
+  three fixes (crashes in games that change colours within the picture,
+  wrong tiles after a state load during HBlank DMA, a boot hang with a
+  save after a cart-menu launch); our in-game version stays aligned to
+  upstream (`VERSION "v2.0a"`).
+  Before that: `defbe392f2df41e1af8d86641bd71d1e45c82112`
+  (upstream `v2.0` tag, 2026-12-28), which added upstream's
   cheat database/menu, autosave/ask-before-load state flow, border/plate
-  design data, speed improvements, and v2.0 config/flash mapping changes;
-  our in-game version stays aligned to upstream (`VERSION "v2.0"`).
+  design data, speed improvements, and v2.0 config/flash mapping changes.
   Before that: `d800e4c` (upstream master HEAD including the `v1.20` tag,
   2026-12-21), subtree-merged on top of the `v1.13` import `93e7a67`;
   the v1.20 bring-in adds the GB mode menu page, the reworked clock menu,
@@ -54,14 +62,16 @@ component):
   main menu instead of icon tiles (PocketNES-style, `*` marker, `->`
   submenus, centered version footer, no icon glyph/chip), Display-menu
   palette row and preview fixes, shoulder-button hotkey on release,
-  ezflash/supercard variant builds (`SLOW_ROM_CART=1` on supercard),
-  `RTCSUPPORT` override kept, trimmed embedded bins (menu-icon/logo3D/fontpal
-  assets not embedded) while keeping upstream v2.0 required data
-  (`designs.bin`, `borders.bin`, `titles.bin`, `plates.bin`, `cheatdb.bin`,
-  `xmas.bin`, `xmaspal.bin`), and the PogoShell ABI ROM-name walk bounded
-  and terminated before backtracking to the ROM basename (patch in
-  `satoru/patches/README.md`). The upstream savestate rounded-LZO loader
-  fix is now present upstream in v2.0.
+  ezflash/supercard/superfw variant builds (`SLOW_ROM_CART=1` on
+  supercard and superfw, `CHEATS=0` on superfw), `RTCSUPPORT` override
+  kept, unused assets stripped (`menuicons`/`logo3d`/`fontpal` never
+  embedded; `borders.bin`, `titles.bin`, `plates.bin`, `xmas.bin`,
+  `xmaspal.bin` and the Satoru-border/Xmas menu features removed —
+  Super Game Boy border support kept) while keeping upstream required
+  data (`designs.bin`, `cheatdb.bin`), and the PogoShell ABI ROM-name
+  walk bounded and terminated before backtracking to the ROM basename
+  (patch in `satoru/patches/README.md`). The upstream savestate
+  rounded-LZO loader fix is now present upstream in v2.0.
 - **License:** GPL-2.0-or-later (see `satoru/LICENSE`)
 - **Original copyright notice retained (from upstream Satoru README, as
   imported into this repository):**

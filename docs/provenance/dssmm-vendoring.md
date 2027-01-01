@@ -32,7 +32,7 @@ over its vendored copy, and builds it with its lane scripts.
    path); never assume a DSSMM-only ABI feature unconditionally.
 5. **Version strings** follow `AGENTS.md`: upstream-tracked plugins carry
    the pinned upstream version (`NGPGBA V0.6.0`, `S8GBA V1.1.9`,
-   `PocketNES 9.98`, `Satoru v2.0`); plugins without an active upstream
+   `PocketNES 9.98`, `Satoru v2.0a`); plugins without an active upstream
    increment normally.
 
 ## Switches available to DSSMM lanes
