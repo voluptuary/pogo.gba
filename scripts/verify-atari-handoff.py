@@ -7,7 +7,7 @@ fresh 64 MiB FAT32 image with the exact plugin and ROM, the documented menu
 replay, and a lane-specific handoff assertion:
 
 - EZ lanes (mGBA): per-frame PC trace must contain sustained Atari IWRAM
-  execution (0x03005000-0x03008000) after the launch window.
+  execution inside the linked 6502 mainloop after the launch window.
 - SuperCard lanes (mGBA): Atari observer globals (offsets resolved from the
   current ELF) must report cartridge-range 6502 PCs with nonzero clk and
   TV counter.
@@ -44,19 +44,25 @@ def kernel(env_name, fallback):
     return Path(os.environ.get(env_name, KERNELS / fallback))
 
 
-def observer_offsets(elf):
-    output = subprocess.check_output(["arm-none-eabi-nm", str(elf)], text=True)
+def observer_offsets(elf: Path) -> tuple[dict[str, int], range]:
+    output = subprocess.check_output(["arm-none-eabi-nm", "-S", str(elf)], text=True)
     symbols = {}
+    mainloop = range(0)
     for line in output.splitlines():
         parts = line.split()
-        if len(parts) == 3:
-            symbols[parts[2]] = int(parts[0], 16)
+        if len(parts) in (3, 4):
+            symbols[parts[-1]] = int(parts[0], 16)
+        if len(parts) == 4 and parts[2:] == ["T", "mainloop"]:
+            start = symbols["mainloop"]
+            mainloop = range(start, start + int(parts[1], 16))
+    if not 0x03000000 <= mainloop.start < mainloop.stop <= 0x03008000:
+        raise SystemExit(f"FAIL: missing or invalid IWRAM mainloop in {elf}")
     offsets = {}
     for env_name, symbol in OBSERVERS.items():
         if symbol not in symbols:
-            return None, f"missing symbol {symbol} in {elf}"
+            raise SystemExit(f"FAIL: missing symbol {symbol} in {elf}")
         offsets[env_name] = symbols[symbol] & 0x7FFF
-    return offsets, None
+    return offsets, mainloop
 
 
 def image_hashes(image):
@@ -68,11 +74,11 @@ def image_hashes(image):
     return hashes
 
 
-def parse_ez_samples(text, launch_frame):
+def parse_ez_samples(text: str, launch_frame: int, mainloop: range) -> int:
     samples = 0
     for match in re.finditer(r"^trace frame=(\d+) pc=0x([0-9A-F]+)", text, re.M):
         frame, pc = int(match.group(1)), int(match.group(2), 16)
-        if frame >= launch_frame and 0x03005000 <= pc < 0x03008000:
+        if frame >= launch_frame and pc in mainloop:
             samples += 1
     return samples
 
@@ -95,7 +101,7 @@ def parse_sc_probes(text):
 
 
 def run_lane(lane, kind, board, kernel_path, runner, image, video, events,
-             frames, offsets, launch_frame, minimum):
+             frames, offsets, mainloop, launch_frame, minimum):
     log = RESULTS / f"{lane}.log"
     env = dict(os.environ)
     if kind == "ez":
@@ -114,9 +120,9 @@ def run_lane(lane, kind, board, kernel_path, runner, image, video, events,
                        stderr=subprocess.STDOUT, check=False)
     text = log.read_text(errors="replace")
     if kind == "ez":
-        evidence = parse_ez_samples(text, launch_frame)
+        evidence = parse_ez_samples(text, launch_frame, mainloop)
         storage_ok = bool(re.search(r"\bfailures=0(\s|$)", text))
-        label = "atari-iwram-samples"
+        label = "atari-mainloop-samples"
     else:
         evidence = parse_sc_probes(text)
         storage_ok = "load_failures=0" in text
@@ -150,9 +156,7 @@ def main():
     for path in (plugin, elf, rom):
         if not path.exists():
             raise SystemExit(f"FAIL: missing {path}")
-    offsets, error = observer_offsets(elf)
-    if error:
-        raise SystemExit(f"FAIL: {error}")
+    offsets, mainloop = observer_offsets(elf)
 
     RESULTS.mkdir(parents=True, exist_ok=True)
     image = RESULTS / "base.img"
@@ -192,7 +196,7 @@ def main():
                       ez_runner if kind == "ez" else sc_runner,
                       lane_image, RESULTS / f"{lane}.ppm",
                       EZ_EVENTS if kind == "ez" else SC_EVENTS,
-                      args.frames, offsets, args.launch_frame, minimum)
+                      args.frames, offsets, mainloop, args.launch_frame, minimum)
         failures += 0 if ok else 1
     if failures:
         print(f"FAIL: {failures} lane(s) without handoff evidence")
