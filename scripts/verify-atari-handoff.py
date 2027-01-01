@@ -83,7 +83,7 @@ def parse_ez_samples(text: str, launch_frame: int, mainloop: range) -> int:
     return samples
 
 
-def parse_sc_probes(text):
+def parse_sc_probes(text: str) -> int:
     probes = 0
     last_clk = last_tv = 0
     for line in text.splitlines():
@@ -93,8 +93,11 @@ def parse_sc_probes(text):
         try:
             pc = int(fields.get("cpu_pc", "0"), 0)
             clk = int(fields.get("clk", "0"), 0)
+            instruction_clocks = int(fields.get("clkcount", "0"), 0)
             tv = int(fields.get("tv_counter", "0"), 0)
         except ValueError:
+            continue
+        if not 2 <= instruction_clocks <= 8 or tv > clk:
             continue
         if 0xF000 <= pc <= 0xFFFF and clk > last_clk and tv > last_tv:
             probes += 1
